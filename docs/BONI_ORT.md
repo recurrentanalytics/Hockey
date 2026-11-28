@@ -308,3 +308,14 @@ Dieselben Regeln gelten überall. Im Spiel wird mehr dafür ausgegeben, weil die
 - **Gitter:** Die echten Drähte sind zu dünn, um aus der Spielkamera einen Schatten zu zeigen. Im Schattendurchgang wirft das Platzmodell deshalb ein kräftigeres Muster gleicher Art: Rauten für den Zaun (32 cm), Quadrate für die Netze (16 cm). Auf dem Handy sind die Drähte breiter, weil die Schattenkarte dort gröber ist.
 - **Takt:** Kostet ein 3D-Bild mehr als 18 ms, wird die Szene nur noch 10-mal je Sekunde gezeichnet, über 40 ms 5-mal. Das Spiel selbst läuft davon unabhängig.
 - **Gemessen** auf einem Apple M4: 20 Bilder je Sekunde für die 3D-Szene, 3 ms Rechenzeit je Bild. Auf Handy und Tablet nicht gemessen.
+
+## Fallendes Laub und die belebte Welt (2026-11-28)
+
+- **Laub:** Im Herbst lösen sich Blätter in den Kronen der Bäume, die gerade Laub tragen (`laubfall()`: wenig beim Färben, stetig in voller Farbe, am meisten beim Kahlwerden), sinken, flattern, treiben mit dem Wind und bleiben kurz liegen. 80 Blatt-Sprites rund um den Ort, auf den man schaut (Platzmitte im Spiel, die Figur beim Fahren); ein knappes Drittel weht von der Windseite herein, damit auch über dem offenen Platz Laub fällt. Die Blätter sind in Code gezeichnet (4 × 4 Pixel, fünf Herbstfarben), 40 cm groß: größer als echt, wie alles auf der Bühne.
+- **Takt der belebten Welt:** Im Spiel 20 Bilder je Sekunde (langsamer, wo das zu viel kostet), beim Fahren durchs Viertel 10, in den Übersichten keiner. So wiegen sich die Kronen und fällt das Laub auch, wenn die Figur steht. In einem verdeckten Fenster ruht der Takt.
+
+## Sprites in Metern: die Höhe war abgeschnitten (behoben 2026-11-28)
+
+CesiumJS führt die Höhe einer Bildtafel als ganze Zahl, auch wenn sie in Metern zählt. Eine Bank von 0,9 m Höhe bekam die Höhe 0 und wurde gar nicht gezeichnet, ebenso Fahrradbügel (0,85 m) und Picknicktisch (0,8 m); die Spielerfigur (1,44 m) stand 1 m hoch, die Laterne (4,5 m) 4 m. Die Breite war nicht betroffen, die Sprites waren also zusätzlich verzerrt. Jetzt gibt `tafelmass()` in `src/welt/bild.js` die Größe in ganzen Zentimetern an, und der Maßstab der Tafel macht daraus Meter. Gilt für die Art-Bibliothek, die Bäume, die Spielerfigur und das Laub.
+
+Dabei wurden Schläger und Puck sichtbar, die seit der Art-Fabrik (Phase 3) als Probe auf der Platzmitte lagen. Ihre Platzierung ist aus dem Manifest genommen; die Assets bleiben.

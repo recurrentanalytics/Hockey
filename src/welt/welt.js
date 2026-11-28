@@ -7,7 +7,7 @@ import ORT from '../../locations/boni/ort.js';
 import { RELIEF } from '../bau/haus.js';
 import { fromUtm32, toUtm32 } from './utm.js';
 import { placeLibrary, usable, frameImages, fahrbahnen, vomFahrdamm } from './bibliothek.js';
-import { hain, haltAbstand, kronenkarte, baumbilder, pflanze, schattenwerfer, wiegeMass, baumstand, standName, LICHT } from './baeume.js';
+import { hain, haltAbstand, kronenkarte, baumbilder, pflanze, schattenwerfer, wiegeMass, baumstand, standName, laubfall, laubtreiben, LICHT } from './baeume.js';
 import { createEnvironment, weatherPanel } from '../intro/environment.js';
 import { surfaceFor, setSurface } from '../game/surface.js';
 import { starte } from './spieler.js';
@@ -114,7 +114,8 @@ async function main() {
   const baumSaetze = new Map(baumArten.map((a) => [`${a.id}|sommer`, Promise.resolve(baumBilder[a.id])])), baumKleid = new Map(); // "species|dress" → pictures (a promise); tree id → its pictures
   const baumSatz = (art, stand) => { const k = `${art}|${standName(stand)}`; if (!baumSaetze.has(k)) baumSaetze.set(k, baumbilder(baumArten.find((a) => a.id === art), ASSETS, stand).catch(() => baumBilder[art])); return [k, baumSaetze.get(k)]; };
   const bildVon = (t) => (t.art ? baumKleid.get(t.id) ?? baumBilder[t.art] : null);
-  let baumTag = null;
+  let baumTag = null, laub = null; // laub: the falling leaves (baeume.js, laubtreiben), made with the first picture drawn
+  const laubSpender = (tag) => baumListe.map((t) => ({ en: t.en, hoehe: t.hoehe, krone: t.krone, faellt: laubfall(baumstand(t.id, tag)) }));
   async function kleideBaeume(tag) { // dress the grove for this day; redraw it only if a tree changed
     baumTag = tag;
     const neu = new Map();
@@ -122,6 +123,7 @@ async function main() {
     if (baumTag !== tag) return; // the day moved on meanwhile
     let anders = false;
     for (const t of baumListe) if (neu.has(t.id) && bildVon(t) !== neu.get(t.id)) { anders = true; baumKleid.set(t.id, neu.get(t.id)); }
+    laub?.setze(laubSpender(tag)); // who sheds leaves today
     if (anders) build();
   }
   const figur = manifest.assets.find((a) => a.id === 'character.skater.stride' && (a.approved || preview));
@@ -216,7 +218,7 @@ async function main() {
   // façade relief, which the game camera cannot make out, is not drawn meanwhile. The rules are the same everywhere;
   // the match only spends more on them.
   const KLEIN = Math.min(screen.width, screen.height) <= 820 || (navigator.deviceMemory ?? 8) < 4; // a phone: the shadow map stays at 2048
-  const BEWEGT = { seit: performance.now(), luecken: 0.14, takt: 0, abstand: 50, dauer: 0, beginn: 0 };
+  const BEWEGT = { seit: performance.now(), luecken: 0.14, takt: 0, abstand: 50, dauer: 0, beginn: 0, zuletzt: 0, windVon: 240 };
   const wind = () => umwelt?.air?.wind ?? 3;
   let gitter = null; // the court model's shader: lets the mesh and the nets cast where the shadow map is fine enough
   scene.preRender.addEventListener(() => {
@@ -227,21 +229,34 @@ async function main() {
     gitter?.setUniform('u_gitter', fein ? 1 : 0);
     if (document.body.classList.contains('anflug')) return;
     grove.wiege?.(zeit, wind());
+    if (!laub) { laub = laubtreiben({ Cesium, scene, pos }); if (baumTag != null) laub.setze(laubSpender(baumTag)); }
+    { // falling leaves, where the world is lived in: a match, or walking through the quarter
+      const lebt = imSpiel || current === 'fahren';
+      laub.zeige(lebt);
+      if (lebt) { const hin = ((BEWEGT.windVon + 180) * Math.PI) / 180, ab = imSpiel ? [0, 0] : spieler?.zustand?.ab ?? [0, 0]; laub.takt(zeit - BEWEGT.zuletzt, wind(), [Math.sin(hin), Math.cos(hin)], platzmeterZuGitter(ab)); }
+    }
+    BEWEGT.zuletzt = zeit;
     for (const p of baumwerfer) { const u = p.appearance.uniforms; u.u_zeit = zeit; u.u_mass = wiegeMass(wind()); u.u_luecken = imSpiel ? BEWEGT.luecken : 0; }
   });
   scene.postRender.addEventListener(() => {
     if (!imSpiel) return;
     BEWEGT.dauer += (performance.now() - BEWEGT.beginn - BEWEGT.dauer) * 0.1; // a running mean of what a 3D frame costs here
     const soll = BEWEGT.dauer > 40 ? 200 : BEWEGT.dauer > 18 ? 100 : 50;
-    if (soll !== BEWEGT.abstand) { BEWEGT.abstand = soll; clearInterval(BEWEGT.takt); BEWEGT.takt = setInterval(() => scene.requestRender(), soll); }
+    if (soll !== BEWEGT.abstand) { BEWEGT.abstand = soll; takte(); }
   });
+  // The beat of the living world: 20 pictures a second during a match (slower where they cost too much), 10 while
+  // walking through the quarter (crowns sway, leaves fall even when the figure stands still), none in the overviews.
+  function takte() {
+    clearInterval(BEWEGT.takt);
+    const abstand = imSpiel ? BEWEGT.abstand : current === 'fahren' && !document.body.classList.contains('anflug') ? Math.max(100, BEWEGT.abstand) : 0;
+    BEWEGT.takt = abstand ? setInterval(() => { if (!document.hidden) scene.requestRender(); }, abstand) : 0;
+  }
   function spielgrafik(an) {
     scene.shadowMap.softShadows = an;
     scene.shadowMap.size = an && !KLEIN ? 4096 : 2048;
     viertelHaeuser?.relief(an ? false : LAYERS.find((l) => l.id === 'relief').on);
-    clearInterval(BEWEGT.takt);
     BEWEGT.abstand = 50; BEWEGT.dauer = 0;
-    BEWEGT.takt = an ? setInterval(() => scene.requestRender(), BEWEGT.abstand) : 0;
+    takte();
     scene.requestRender();
   }
   // ---- the sky: once landed, CesiumJS's atmosphere stands over the quarter, lit by the clock's sun (blue at noon, warm
@@ -514,6 +529,7 @@ async function main() {
   };
   function view(name) {
     current = name;
+    takte();
     spieler?.folge(name === 'fahren');
     if (name === 'fahren') { status(spieler ? 'Losfahren: Pfeiltasten oder WASD, oder auf den Boden tippen' : 'Kein freigegebener Spieler in der Art-Bibliothek'); return; }
     const v = VIEWS[name];
@@ -695,6 +711,7 @@ async function main() {
     viertelHaeuser?.licht(LICHT); // the houses take the light at once: three numbers, nothing is rebuilt
     HIMMEL.grau = { clouds: 1, rain: 1, fog: 1, snow: 0.9, partly: 0.3 }[st.look] ?? 0; HIMMEL.tag = v.day; himmel();
     BEWEGT.luecken = Math.min(0.5, 0.08 + 0.5 * (1 - (v.leaf ?? 0.85))); // fewer leaves, more light through the crown
+    BEWEGT.windVon = st.air?.windDir ?? 240;
     if (Number.isFinite(v.season?.tag) && Math.round(v.season.tag) !== baumTag) kleideBaeume(Math.round(v.season.tag)); // the trees change their dress, and their cast shadows with it
     clearTimeout(neuZeichnen); neuZeichnen = setTimeout(() => { if (sources.baeume) build(); }, 400); // tree shadows turn with the sun
   };

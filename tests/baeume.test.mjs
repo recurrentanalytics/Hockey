@@ -172,3 +172,16 @@ test('trees: through the year in soft steps: bare, fresh, summer, coloured, bare
   assert.equal(schonGewechselt(3, 3, 0.4), schonGewechselt(5, 5, 0.4), 'a whole cell turns together');
   for (let y = 0; y < 30; y++) for (let x = 0; x < 30; x++) if (schonGewechselt(x, y, 0.25)) assert.ok(schonGewechselt(x, y, 0.5), 'what has turned stays turned');
 });
+
+test('trees: leaves fall only from trees that carry autumn leaves, most while they go bare', async () => {
+  const { laubfall, baumstand, LAUB } = await import('../src/welt/baeume.js');
+  const st = (von, nach, anteil = 0) => ({ von, nach, anteil });
+  for (const s of [st('winter', 'fruehling'), st('winter', 'fruehling', 0.5), st('fruehling', 'sommer', 0.75), st('sommer', 'herbst'), st('winter', 'winter')]) assert.equal(laubfall(s), 0, `${s.von} sheds nothing`);
+  assert.ok(laubfall(st('sommer', 'herbst', 0.5)) > 0 && laubfall(st('sommer', 'herbst', 0.5)) < laubfall(st('herbst', 'winter')), 'a few leaves while colouring');
+  assert.ok(laubfall(st('herbst', 'winter', 0.25)) > laubfall(st('herbst', 'winter')) && laubfall(st('herbst', 'winter', 0.75)) <= 1, 'most while going bare');
+  // over the year: none before September and none after the trees are bare
+  const faellt = (tag) => Array.from({ length: 40 }, (_, i) => laubfall(baumstand(`node/90${i}7`, tag))).reduce((a, b) => a + b, 0);
+  assert.equal(faellt(200), 0); assert.equal(faellt(20), 0); assert.equal(faellt(355), 0);
+  assert.ok(faellt(300) > faellt(270) && faellt(270) > 0, 'more in late October than in late September');
+  assert.ok(LAUB.anzahl <= 120 && LAUB.groesse <= 0.8, 'a handful of leaves, larger than life but still leaves');
+});

@@ -1,6 +1,7 @@
 // The player in the world view: the approved skater sprite, steered with keys or by tapping the
 // ground, held out of tree trunks, followed by the game camera. Positions are court metres.
 import { ausweichen, KAMERA } from './baeume.js';
+import { tafelmass } from './bild.js';
 import { loese, davor, aufDemPlatz } from './hindernisse.js';
 
 export const TEMPO = 5.5; // metres per second
@@ -31,7 +32,7 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
   const figur = entities.add({
     position: new Cesium.CallbackProperty(() => pos(zuGitter(z.ab), -(bilder.unten ?? 0)), false), // the picture's margin below the skates goes into the ground
     billboard: { image: new Cesium.CallbackProperty(() => (z.faehrt ? (z.rechts ? bilder.rechts : bilder.links)[Math.floor(z.phase) % n] : (z.rechts ? bilder.stehenRechts ?? bilder.rechts[0] : bilder.stehenLinks ?? bilder.links[0])), false),
-      sizeInMeters: true, width: hoehe * bilder.seiten, height: hoehe, verticalOrigin: Cesium.VerticalOrigin.BOTTOM },
+      ...tafelmass(hoehe * bilder.seiten, hoehe), verticalOrigin: Cesium.VerticalOrigin.BOTTOM },
     properties: { text: 'Spieler\nPfeiltasten oder WASD, oder auf den Boden tippen' },
   });
   // keys: up is away from the game camera (court axis b), right is court axis a

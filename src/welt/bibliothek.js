@@ -6,7 +6,7 @@
 const ASSETS = new URL('../../assets/', import.meta.url);
 // The Borstentiere kit (docs/art/README.md) for sprites that carry team colours
 export const KIT = { main: '#1b4a2e', shade: '#0d2c1b', trim: '#ecd9a4', trimShade: '#b8460f', helmet: '#245a38', helmetShade: '#12331f', pants: '#2e2118', pantsShade: '#1a120c' };
-import { ladeBild } from './bild.js';
+import { ladeBild, tafelmass } from './bild.js';
 
 export const usable = (manifest, preview) => manifest.assets.filter((a) => (a.approved || preview) && a.place && a.worldHeight);
 
@@ -97,8 +97,8 @@ export async function placeLibrary({ Cesium, entities, billboards = null, manife
     for (const mapped of spots(asset, geo, frame)) {
       const en = asset.place.court ? mapped : stelle(mapped); // a mapped thing may be moved off the carriageway, or left out (welt.js)
       if (!en) continue;
-      if (billboards && frames.length === 1) billboards.add({ position: pos(en, 0), image, sizeInMeters: true, width: w, height: h, verticalOrigin: Cesium.VerticalOrigin.BOTTOM, id: klickInfo(text) });
-      else entities.add({ position: pos(en, 0), billboard: { image, sizeInMeters: true, width: w, height: h, verticalOrigin: Cesium.VerticalOrigin.BOTTOM }, properties: { text } });
+      if (billboards && frames.length === 1) billboards.add({ position: pos(en, 0), image, ...tafelmass(w, h), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, id: klickInfo(text) });
+      else entities.add({ position: pos(en, 0), billboard: { image, ...tafelmass(w, h), verticalOrigin: Cesium.VerticalOrigin.BOTTOM }, properties: { text } });
       count++;
     }
   }

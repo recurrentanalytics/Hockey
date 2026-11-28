@@ -2,7 +2,7 @@
 // a species and a collision circle. Everything follows from the geodata and fixed rules, so the
 // same data always gives the same grove. Pure rules first (tested under Node), drawing below.
 import ORT from '../../locations/boni/ort.js';
-import { ladeBild } from './bild.js';
+import { ladeBild, tafelmass } from './bild.js';
 
 /** One light for the whole world. Compass direction the sun shines from, and its elevation.
  *  Chosen so that in the game camera (looking 118°) light comes from the upper left, as in the art. */
@@ -234,6 +234,16 @@ export function baumstand(id, tag, stufen = 4, tage = 14) {
 }
 export const standName = (st) => (st.anteil ? `${st.von}>${st.nach}:${st.anteil}` : st.von);
 
+/**
+ * How freely a tree in this dress sheds its leaves, 0 … 1: a little while it colours, steadily in full colour, most
+ * while it goes bare; none in winter, spring and summer.
+ */
+export function laubfall(st) {
+  if (st.von === 'sommer' && st.nach === 'herbst') return 0.25 * st.anteil;
+  if (st.von === 'herbst') return st.anteil ? 0.6 + 0.4 * st.anteil : 0.35;
+  return 0;
+}
+
 /** Is this cell of a tree's picture already in its next dress at `anteil`? Leaves turn in small patches (3 x 3 sprite pixels), the same patches for every tree of a species. */
 export const schonGewechselt = (x, y, anteil) => { const n = Math.sin((Math.floor(x / 3) * 12.9898 + Math.floor(y / 3) * 78.233)) * 43758.5453; return n - Math.floor(n) < anteil; };
 
@@ -282,7 +292,7 @@ export async function pflanze({ Cesium, entities, billboards = null, scene = nul
     const text = `Baum ${t.id} (Standort ${t.standort}${t.standort === 'abgeleitet' ? ' aus der Kronenhöhenkarte, Stamm ungefähr' : ''})\nHöhe ${t.hoehe} m (${t.hoeheQuelle}), Krone ${t.krone} m, Stamm ${t.stamm} m\nArt: ${t.art ?? 'ohne Sprite'}${t.artQuelle ? ' (' + t.artQuelle + ')' : ''}`;
     const b = bildVon(t); // its picture of the season (welt.js)
     if (b) {
-      const seite = t.spiegeln ? 1 : 0, mass = { sizeInMeters: true, width: t.hoehe * b.seiten, height: t.hoehe, verticalOrigin: Cesium.VerticalOrigin.BOTTOM };
+      const seite = t.spiegeln ? 1 : 0, mass = { ...tafelmass(t.hoehe * b.seiten, t.hoehe), verticalOrigin: Cesium.VerticalOrigin.BOTTOM };
       if (billboards) { // trunk and crown in one collection, drawn together; the crown turns see-through by its colour
         const id = { properties: { text: { getValue: () => text } } };
         billboards.add({ position: pos(t.en, 0), image: b.stamm[seite], ...mass, id });
@@ -393,4 +403,66 @@ export function schattenwerfer({ Cesium, scene, baeume, bilder, bildVon = (t) =>
       shadows: Cesium.ShadowMode.CAST_ONLY, allowPicking: false })));
   }
   return aus;
+}
+
+/** Colours of a fallen leaf, and how leaves fall: metres a second down, how far the wind carries them, how long one lies before it is gone. */
+export const LAUB = { farben: ['#e8b530', '#f0cf4a', '#d9772b', '#b8561f', '#8f5a2a'], anzahl: 80, sinken: [0.7, 1.4], treiben: 0.4, flattern: 0.6, liegen: [2, 5], groesse: 0.4, umkreis: 42, herein: 0.3 };
+
+/**
+ * Falling leaves: a fixed handful of small leaf sprites that come loose in the crowns of the trees that are shedding
+ * (laubfall), sink, flutter and drift with the wind, lie on the ground for a moment and start again elsewhere. Only
+ * round the place that is looked at (`mitte`, grid metres), so a few leaves are enough to fill the view; some of
+ * them (LAUB.herein) are blown in from upwind, so leaves cross the open court too. Drawn larger than life (LAUB.groesse),
+ * like everything on the stage.
+ * Returns { setze(baeume with .faellt), takt(dt, wind m/s, windrichtung in grid as [e, n], mitte), zeige(an) }.
+ */
+export function laubtreiben({ Cesium, scene, pos }) {
+  const blatt = (farbe, form) => { // a leaf of 4 x 4 pixels, enlarged with hard edges
+    const c = Object.assign(document.createElement('canvas'), { width: 16, height: 16 }), g = c.getContext('2d');
+    g.fillStyle = farbe;
+    for (const [x, y] of form) g.fillRect(x * 4, y * 4, 4, 4);
+    return c.toDataURL();
+  };
+  const formen = [[[1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [2, 3]], [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2], [3, 2], [3, 3]], [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2], [2, 2], [3, 3]]];
+  const bilder = LAUB.farben.flatMap((f) => formen.map((form) => blatt(f, form)));
+  const tafeln = scene.primitives.add(new Cesium.BillboardCollection({ scene }));
+  tafeln.show = false;
+  const zwischen = ([a, b]) => a + Math.random() * (b - a);
+  let spender = [], summe = 0;
+  const blaetter = Array.from({ length: LAUB.anzahl }, (_, i) => ({ tafel: tafeln.add({ position: pos([0, 0], -50), image: bilder[i % bilder.length], ...tafelmass(LAUB.groesse, LAUB.groesse), show: false }), an: false, e: 0, n: 0, z: 0, v: 1, phase: Math.random() * 6.28, ruhe: 0, warte: Math.random() * 6 }));
+  const loese = (b, mitte, richtung) => { // a new leaf comes loose in a shedding crown near the place looked at
+    const nah = spender.filter((t) => Math.hypot(t.en[0] - mitte[0], t.en[1] - mitte[1]) < LAUB.umkreis);
+    const gewicht = nah.reduce((x, t) => x + t.faellt, 0);
+    if (!gewicht) { b.an = false; b.tafel.show = false; b.warte = 1 + Math.random() * 3; return; }
+    let r = Math.random() * gewicht, t = nah[0];
+    for (const k of nah) { r -= k.faellt; if (r <= 0) { t = k; break; } }
+    const w = Math.random() * 6.28, weit = Math.sqrt(Math.random()) * t.krone * 0.9;
+    Object.assign(b, { an: true, e: t.en[0] + Math.cos(w) * weit, n: t.en[1] + Math.sin(w) * weit, z: t.hoehe * (0.45 + 0.45 * Math.random()), v: zwischen(LAUB.sinken), ruhe: zwischen(LAUB.liegen), staerke: gewicht });
+    if (Math.random() < LAUB.herein) { // blown in: it starts upwind of a spot near the middle, already in the air
+      const r = Math.sqrt(Math.random()) * 13, a = Math.random() * 6.28;
+      b.e = mitte[0] + Math.cos(a) * r - richtung[0] * 7; b.n = mitte[1] + Math.sin(a) * r - richtung[1] * 7; b.z = 3.5 + Math.random() * 4;
+    }
+    b.tafel.show = true;
+  };
+  return {
+    /** The trees that shed now: each with `faellt` (laubfall of its dress). */
+    setze(baeume) { spender = baeume.filter((t) => t.faellt > 0); summe = spender.reduce((x, t) => x + t.faellt, 0); if (!summe) for (const b of blaetter) { b.an = false; b.tafel.show = false; } },
+    get faellt() { return summe > 0; },
+    zeige(an) { tafeln.show = an && summe > 0; },
+    takt(dt, wind, richtung, mitte) {
+      if (!tafeln.show || !(dt > 0)) return;
+      const d = Math.min(dt, 0.2), zug = wind * LAUB.treiben;
+      for (const b of blaetter) {
+        if (!b.an) { b.warte -= d; if (b.warte <= 0) loese(b, mitte, richtung); continue; }
+        if (b.z > 0.06) {
+          b.phase += d * 3.1;
+          const quer = Math.sin(b.phase) * LAUB.flattern;
+          b.e += (richtung[0] * zug - richtung[1] * quer) * d; b.n += (richtung[1] * zug + richtung[0] * quer) * d;
+          b.z = Math.max(0.06, b.z - b.v * (0.75 + 0.25 * Math.cos(b.phase * 2)) * d);
+          b.tafel.rotation = Math.sin(b.phase) * 0.9;
+        } else if ((b.ruhe -= d) <= 0) { b.an = false; b.tafel.show = false; b.warte = Math.random() * 2.5 / Math.max(0.2, Math.min(1, (b.staerke ?? 1) / 4)); continue; }
+        b.tafel.position = pos([b.e, b.n], b.z);
+      }
+    },
+  };
 }
