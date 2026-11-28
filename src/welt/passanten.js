@@ -117,7 +117,7 @@ export function passanten(anzahl, tag, netz, regeln) {
  * roaming figure (UTM) or null, `kameraRechts()` the camera's right as a unit [east, north]. Returns
  * { aktiv (how many in the bubble), weg() }.
  */
-export async function zeigePassanten({ Cesium, entities, plaene, netz, regeln, assets, bilder, pos, mitte, figur, kameraRechts, uhr = () => performance.now() / 1000 }) {
+export async function zeigePassanten({ Cesium, entities, plaene, netz, regeln, assets, bilder, pos, mitte, figur, kameraRechts, uhr = () => performance.now() / 1000, schatten = null }) {
   const stand = plaene.map(() => ({ halt: 0, seit: null, zuletzt: null }));
   let aktiv = 0;
   const ents = [];
@@ -138,8 +138,9 @@ export async function zeigePassanten({ Cesium, entities, plaene, netz, regeln, a
     let lage = jetzt(), stempel = -1;
     const aktuell = () => { const t = uhr(); if (t !== stempel) { stempel = t; lage = jetzt(); } return lage; };
     const imBlick = () => { const m = mitte(); return m && Math.hypot(m[0] - aktuell().p[0], m[1] - aktuell().p[1]) < regeln.blase; };
+    const wurf = schatten?.bewegt(a, w, h); // its shadow walks along (figurenschatten.js)
     const e = entities.add({
-      position: new Cesium.CallbackProperty(() => pos(aktuell().p, 0), false),
+      position: new Cesium.CallbackProperty(() => { const l = aktuell(); if (wurf) { wurf.zeige(imBlick()); wurf.ort(l.p); } return pos(l.p, 0); }, false),
       billboard: {
         image: new Cesium.CallbackProperty(() => {
           const l = aktuell(), r = kameraRechts(), blick = l.schaut ? [l.schaut[0] - l.p[0], l.schaut[1] - l.p[1]] : l.richtung;
@@ -151,10 +152,10 @@ export async function zeigePassanten({ Cesium, entities, plaene, netz, regeln, a
       },
       properties: { text: `${pl.name}: ${a.id}` },
     });
-    ents.push({ e, imBlick });
+    ents.push({ e, imBlick, wurf });
   }
   return {
     get aktiv() { aktiv = ents.filter((x) => x.imBlick()).length; return aktiv; },
-    weg() { for (const { e } of ents) entities.remove(e); },
+    weg() { for (const { e, wurf } of ents) { entities.remove(e); wurf?.weg(); } },
   };
 }

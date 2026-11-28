@@ -189,8 +189,9 @@ export function flucht(s, weg, scheu) {
   return [weg[0] * scheu.weit * b, weg[1] * scheu.weit * b, scheu.hoehe * Math.min(1, 1.6 * b)];
 }
 
-export async function placeLibrary({ Cesium, entities, billboards = null, manifest, geo, frame, pos, preview, skip = () => false, stelle = (en) => en, auftritt = [], stimmung = { jubelBis: 0 }, wo = null, bewegt = () => {}, aufgeflogen = () => {} }) {
+export async function placeLibrary({ Cesium, entities, billboards = null, manifest, geo, frame, pos, preview, skip = () => false, stelle = (en) => en, auftritt = [], stimmung = { jubelBis: 0 }, schatten = null, wo = null, bewegt = () => {}, aufgeflogen = () => {} }) {
   let count = 0;
+  const stehen = []; // every sprite put up, for its shadow (figurenschatten.js)
   const jeFigur = new Map();
   for (const a of auftritt) jeFigur.set(a.id, [...(jeFigur.get(a.id) ?? []), a]);
   // trees and the player have systems of their own (skip); a figure is in use when the scene casts it
@@ -239,8 +240,10 @@ export async function placeLibrary({ Cesium, entities, billboards = null, manife
       }
       if (billboards && frames.length === 1 && !asset.scheu) billboards.add({ position, image, ...tafelmass(w, h), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, id: klickInfo(text) });
       else entities.add({ position, billboard: { image, ...tafelmass(w, h), verticalOrigin: Cesium.VerticalOrigin.BOTTOM }, properties: { text } });
+      if (!asset.scheu) stehen.push({ en, asset, breite: w, hoehe: h, spiegeln: bilder !== frames && k % 2 === 1 && !ort.fest });
       count++;
     }
   }
+  schatten?.(stehen); // every sprite that stands gets a cast shadow and a patch under its feet; the shy ones fly off, theirs would stay
   return count;
 }

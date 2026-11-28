@@ -278,6 +278,56 @@ export async function baumbilder(asset, base, stand = { von: 'sommer', nach: 'so
   return { bild: img, seiten: w / h, grenze: grenze / h, krone: [teil(0, grenze, false), teil(0, grenze, true)], stamm: [teil(grenze, h, false), teil(grenze, h, true)] };
 }
 
+// A tree drawn as a face of its own, exactly where its sprite stands (offsets in eye space, like a billboard), that
+// leaves a round window open around the player: every pixel of it that lies in front of the player and inside the
+// circle is left out, with a rim of loose sprite pixels. So a tree between the camera and the player hides nothing
+// of the player, and nothing lies over the picture like a veil.
+const FENSTER_VS = `
+in vec3 position3DHigh;
+in vec3 position3DLow;
+in vec2 st;
+in vec2 ecke;      // metres from the foot of the trunk: across, up
+in float batchId;
+uniform float u_winkel; // the crown's sway about the foot of the trunk (wiegeWinkel)
+out vec2 v_st;
+out float v_tiefe;
+void main() {
+  vec4 p = czm_modelViewRelativeToEye * czm_computePosition();
+  float w = u_winkel * step(0.5, st.y); // the top sways, the foot stands: the trunk leans along
+  float c = cos(w), s = sin(w);
+  p.xy += vec2(ecke.x * c - ecke.y * s, ecke.x * s + ecke.y * c);
+  v_st = st;
+  v_tiefe = -p.z;
+  gl_Position = czm_projection * p;
+}`;
+const FENSTER_FS = `
+in vec2 v_st;
+in float v_tiefe;
+uniform sampler2D u_bild;
+uniform vec2 u_bildMass;
+uniform vec4 u_fenster; // centre in drawing-buffer pixels (from the bottom left), radius in pixels, the player's distance from the eye in metres
+void main() {
+  if (czm_projection[3][3] > 0.5) discard; // not into the shadow map: the cast-only faces throw the tree's shadow
+  vec4 f = texture(u_bild, v_st);
+  if (f.a < 0.5) discard;
+  if (u_fenster.z > 0.0 && v_tiefe < u_fenster.w - 0.3) {
+    float d = distance(gl_FragCoord.xy, u_fenster.xy) / u_fenster.z;
+    if (d < 1.0) discard;
+    if (d < 1.4) { float h = fract(sin(dot(floor(v_st * u_bildMass), vec2(12.9898, 78.233))) * 43758.5453); if (h > (d - 1.0) / 0.4) discard; }
+  }
+  out_FragColor = czm_gammaCorrect(vec4(f.rgb, 1.0));
+}`;
+
+/**
+ * Does the tree stand where its crown could cover the player, seen from a camera at `kamera`? Both in court metres.
+ * Generous on purpose: a crown drawn as a window face looks like its sprite wherever the window does not reach.
+ */
+export function vorDerFigur(punkt, kamera, t, halb = t.krone) {
+  const da = kamera[0] - punkt[0], db = kamera[1] - punkt[1], D = Math.hypot(da, db) || 1, u = [da / D, db / D];
+  const ta = t.ab[0] - punkt[0], tb = t.ab[1] - punkt[1], laengs = ta * u[0] + tb * u[1], quer = Math.abs(-ta * u[1] + tb * u[0]);
+  return laengs > -1 && laengs < D + halb && quer < halb + 2.5;
+}
+
 /**
  * Put the grove into the scene. Returns { baeume, zeige(point) }: call zeige with the player's court
  * metres every frame and canopies between the camera and the player turn see-through.
@@ -295,10 +345,10 @@ export async function pflanze({ Cesium, entities, billboards = null, scene = nul
       const seite = t.spiegeln ? 1 : 0, mass = { ...tafelmass(t.hoehe * b.seiten, t.hoehe), verticalOrigin: Cesium.VerticalOrigin.BOTTOM };
       if (billboards) { // trunk and crown in one collection, drawn together; the crown turns see-through by its colour
         const id = { properties: { text: { getValue: () => text } } };
-        billboards.add({ position: pos(t.en, 0), image: b.stamm[seite], ...mass, id });
+        const stamm = billboards.add({ position: pos(t.en, 0), image: b.stamm[seite], ...mass, id });
         const krone = billboards.add({ position: pos(t.en, 0), image: b.krone[seite], ...mass, color: Cesium.Color.WHITE, id });
         kronen.push([t, (durch) => { krone.color = Cesium.Color.WHITE.withAlpha(durch ? 0.3 : 1); scene?.requestRender(); }]);
-        tafeln.push([t, krone]);
+        tafeln.push([t, krone, b, stamm]);
       } else {
         entities.add({ position: pos(t.en, 0), billboard: { image: b.stamm[seite], ...mass }, properties: { text } });
         const krone = entities.add({ position: pos(t.en, 0), billboard: { image: b.krone[seite], ...mass, color: Cesium.Color.WHITE }, properties: { text } });
@@ -310,9 +360,45 @@ export async function pflanze({ Cesium, entities, billboards = null, scene = nul
       kronen.push([t, (durch) => { krone.ellipsoid.material = Cesium.Color.fromCssColorString('#3f8f3a').withAlpha(durch ? 0.25 : 0.9); }]);
     }
   }
-  const zustand = new Map();
+  const zustand = new Map(), setzer = new Map(kronen), offen = new Map(); // offen: tree → its crown as a window face, built when first needed
+  const fensterkrone = (t, b) => {
+    const H = t.hoehe, halb = (H * b.seiten) / 2, u0 = t.spiegeln ? 1 : 0, u1 = 1 - u0, f = pos(t.en, 0); // the whole tree: a trunk hides the player as well
+    const geometrie = new Cesium.Geometry({
+      attributes: { position: new Cesium.GeometryAttribute({ componentDatatype: Cesium.ComponentDatatype.DOUBLE, componentsPerAttribute: 3, values: new Float64Array([f.x, f.y, f.z, f.x, f.y, f.z, f.x, f.y, f.z, f.x, f.y, f.z]) }),
+        st: new Cesium.GeometryAttribute({ componentDatatype: Cesium.ComponentDatatype.FLOAT, componentsPerAttribute: 2, values: new Float32Array([u0, 0, u1, 0, u1, 1, u0, 1]) }),
+        ecke: new Cesium.GeometryAttribute({ componentDatatype: Cesium.ComponentDatatype.FLOAT, componentsPerAttribute: 2, values: new Float32Array([-halb, 0, halb, 0, halb, H, -halb, H]) }) },
+      indices: new Uint16Array([0, 1, 2, 0, 2, 3]), primitiveType: Cesium.PrimitiveType.TRIANGLES, boundingSphere: new Cesium.BoundingSphere(pos(t.en, H * 0.6), H),
+    });
+    b.textur ??= new Cesium.Texture({ context: scene.context, source: b.bild, sampler: new Cesium.Sampler({ minificationFilter: Cesium.TextureMinificationFilter.NEAREST, magnificationFilter: Cesium.TextureMagnificationFilter.NEAREST }) });
+    const erscheinung = new Cesium.Appearance({ translucent: false, closed: false, vertexShaderSource: FENSTER_VS, fragmentShaderSource: FENSTER_FS,
+      renderState: { depthTest: { enabled: true }, depthMask: true, cull: { enabled: false } } });
+    erscheinung.uniforms = { u_bild: b.textur, u_bildMass: new Cesium.Cartesian2(b.bild.width, b.bild.height), u_winkel: 0, u_fenster: new Cesium.Cartesian4(0, 0, 0, 0) };
+    const p = scene.primitives.add(new Cesium.Primitive({ geometryInstances: new Cesium.GeometryInstance({ geometry: geometrie }), appearance: erscheinung, asynchronous: false, compressVertices: false,
+      shadows: Cesium.ShadowMode.DISABLED, allowPicking: false }));
+    p.show = false;
+    return p;
+  };
   return {
     baeume,
+    /**
+     * The follow view: crowns that could cover the player are drawn as faces with a round window around the player
+     * (in place of their sprite, which rests meanwhile). `sicht`: { punkt, kamera } in court metres, { mitte: [x, y],
+     * radius } in drawing-buffer pixels, `tiefe` the player's distance from the eye in metres; null ends it.
+     */
+    fenster(sicht, zeit = 0, wind = 3) {
+      if (!scene) return;
+      for (const [t, krone, b, stamm] of tafeln) {
+        const dran = !!sicht && !!b?.bild && vorDerFigur(sicht.punkt, sicht.kamera, t, Math.max(t.krone, (t.hoehe * b.seiten) / 2));
+        let p = offen.get(t);
+        if (dran && !p) offen.set(t, (p = fensterkrone(t, b)));
+        if (!p) continue;
+        if (p.show !== dran) { p.show = dran; krone.show = !dran; stamm.show = !dran; scene.requestRender(); }
+        if (dran) { const u = p.appearance.uniforms; u.u_winkel = wiegeWinkel(t.id, zeit, wind); u.u_fenster.x = sicht.mitte[0]; u.u_fenster.y = sicht.mitte[1]; u.u_fenster.z = sicht.radius; u.u_fenster.w = sicht.tiefe; }
+        if (dran && zustand.get(t)) { zustand.set(t, false); setzer.get(t)(false); } // no veil over a crown that has a window
+      }
+    },
+    /** Take the window faces out of the scene (before the grove is planted anew). */
+    raeume() { for (const p of offen.values()) scene.primitives.remove(p); offen.clear(); },
     /** The crowns sway in the wind: turn each crown's picture about the foot of its trunk (wiegeWinkel). Cheap: one number per tree. */
     wiege(zeit, wind) { for (const [t, krone] of tafeln) krone.rotation = wiegeWinkel(t.id, zeit, wind); },
     /** Like zeige, for several points at once (the whole court during a match). */

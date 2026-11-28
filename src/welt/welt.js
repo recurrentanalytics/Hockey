@@ -7,6 +7,7 @@ import ORT from '../../locations/boni/ort.js';
 import { RELIEF } from '../bau/haus.js';
 import { fromUtm32, toUtm32 } from './utm.js';
 import { placeLibrary, usable, frameImages, fahrbahnen, vomFahrdamm, spots, varianten, ersatzfarben } from './bibliothek.js';
+import { figurenschatten } from './figurenschatten.js';
 import { ladeSzenen, aufgeloest, besetzung, reaktion } from './szene.js';
 import { zeichneSchmuck, schmuckAssets } from './schmuck.js';
 import { hain, haltAbstand, kronenkarte, baumbilder, pflanze, schattenwerfer, wiegeMass, baumstand, standName, laubfall, laubtreiben, LICHT } from './baeume.js';
@@ -331,6 +332,8 @@ async function main() {
   let ground = 0;
   const centre = fromUtm32(E0, N0);
   const pos = ([e, n], h = 0) => { const [lon, lat] = fromUtm32(e, n); return Cesium.Cartesian3.fromDegrees(lon, lat, ground + h); };
+  // shadows for everything that is a sprite: a cast shadow in the sprite's shape and a patch under its feet (figurenschatten.js)
+  const figSchatten = Q.get('figurenschatten') === '0' ? null : figurenschatten({ Cesium, scene, pos, frame, basis: ASSETS });
   const ring = (r, h) => r.slice(0, -1).map((p) => pos(p, h));
   const hierarchy = (poly, h) => new Cesium.PolygonHierarchy(ring(poly[0], h), poly.slice(1).map((r) => new Cesium.PolygonHierarchy(ring(r, h))));
   const polygons = (g) => (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []);
@@ -358,7 +361,7 @@ async function main() {
     for (const b of schmuckAssets(szeneAkt?.schmuck)) auftritt.push({ id: b.id, en: vomPlatz(b.court), gruppe: 'schmuck', kennung: b.kennung, kartiert: false, ersetzt: false });
     try { if (szeneAkt?.schmuck) zeichneSchmuck({ Cesium, entities: library, billboards: tafeln, schmuck: szeneAkt.schmuck, court: vomPlatz, pos }); }
     catch (e) { console.error(e); status('Schmuck: ' + e.message); }
-    placeLibrary({ Cesium, entities: library, billboards: tafeln, manifest, geo, frame, pos, preview, auftritt, stimmung, wo: () => (spieler?.zustand?.folgt ? platzmeterZuGitter(spieler.zustand.ab) : null), bewegt: () => anstossen(300), aufgeflogen: () => ton?.flatter(), skip: (a) => a.place?.layer === 'baeume' || a.id === figur?.id, stelle: (en) => vomFahrdamm(en, fahrdamm, hausRinge) })
+    placeLibrary({ Cesium, entities: library, billboards: tafeln, manifest, geo, frame, pos, preview, auftritt, stimmung, schatten: (liste) => { if (nr === aufstellung) figSchatten?.feste(liste).catch((e) => console.error(e)); }, wo: () => (spieler?.zustand?.folgt ? platzmeterZuGitter(spieler.zustand.ab) : null), bewegt: () => anstossen(300), aufgeflogen: () => ton?.flatter(), skip: (a) => a.place?.layer === 'baeume' || a.id === figur?.id, stelle: (en) => vomFahrdamm(en, fahrdamm, hausRinge) })
       .then((n) => { if (nr === aufstellung) $('bibliothek').textContent = `${n} Sprites aus der Art-Bibliothek` + (preview ? ' (mit wartenden)' : '') + (szeneAkt ? `, Szene „${szeneAkt.titel}“` : ''); anstossen(1500); });
     scene.requestRender();
   }
@@ -426,6 +429,7 @@ async function main() {
     const wirft = (t) => baumWurf && !!bildVon(t)?.bild;
     for (const p of baumwerfer) scene.primitives.remove(p);
     baumwerfer = baumWurf ? schattenwerfer({ Cesium, scene, baeume: baumListe, bilder: baumBilder, bildVon, frame, pos, licht: LICHT, welche: wirft }) : [];
+    grove.raeume?.();
     pflanze({ Cesium, entities: trees, billboards: gebuendelt('baeume'), scene, baeume: baumListe, bilder: baumBilder, bildVon, frame, pos, fotoBoden, wirft }).then((g) => { grove = g; });
     const fences = layer('einfriedungen');
     for (const f of einfriedungen.features) {
@@ -789,6 +793,7 @@ async function main() {
     LICHT.nacht = Math.round(Math.min(1, Math.max(0, (0.55 - v.day) / 0.45)) * 8) / 8; LICHT.tag = Math.floor(v.season?.tag ?? 0) % 97; // evening and night: windows light up (haeuser.js)
     if (lampenSchein) lampenSchein.show = LICHT.nacht > 0.3; // and the street lamps
     viertelHaeuser?.licht(LICHT); // the houses take the light at once: three numbers, nothing is rebuilt
+    figSchatten?.licht(LICHT);    // and so do the shadows of the figures
     HIMMEL.grau = { clouds: 1, rain: 1, fog: 1, snow: 0.9, partly: 0.3 }[st.look] ?? 0; HIMMEL.tag = v.day; himmel();
     BEWEGT.luecken = Math.min(0.5, 0.08 + 0.5 * (1 - (v.leaf ?? 0.85))); // fewer leaves, more light through the crown
     BEWEGT.windVon = st.air?.windDir ?? 240;
@@ -915,7 +920,7 @@ async function main() {
         const kleider = {};
         for (const [id, a] of Object.entries(assets)) { const meine = plaene.map((p, k) => [p, k]).filter(([p]) => p.figur === id); const wahl = varianten(a, meine.length, meine.map(([p]) => p.name)); meine.forEach(([, k], i) => { kleider[k] = wahl[i]; }); }
         const bilder = async (id, k) => { const a = assets[id], ersatz = kleider[k] ? ersatzfarben(a, kleider[k]) : null; return { rechts: await frameImages(a, false, { ersatz, ziel: 128 }), links: await frameImages(a, true, { ersatz, ziel: 128 }) }; };
-        const neu = await zeigePassanten({ Cesium, entities: quelle.entities, plaene, netz, regeln: passantenRegeln, assets, bilder, pos, mitte, figur: figurOrt, kameraRechts, uhr: () => (Date.now() / 1000) % 86400 });
+        const neu = await zeigePassanten({ Cesium, schatten: Q.get('figurenschatten') === '0' ? null : figSchatten, entities: quelle.entities, plaene, netz, regeln: passantenRegeln, assets, bilder, pos, mitte, figur: figurOrt, kameraRechts, uhr: () => (Date.now() / 1000) % 86400 });
         if (meins !== nr) { neu.weg(); return; }
         laeuft?.weg(); laeuft = neu;
       };
@@ -959,8 +964,11 @@ async function main() {
   if (figurBilder) {
     const eigene = new Cesium.CustomDataSource('spieler'); // kept apart from the layers build() replaces
     viewer.dataSources.add(eigene);
-    spieler = starte({ Cesium, viewer, entities: eigene.entities, frame, pos, bilder: figurBilder, hoehe: figur.worldHeight ?? 1.4, hain: () => grove, bodenpunkt: groundPoint, welt: hindernisse, zeigeHaeuser,
+    spieler = starte({ Cesium, viewer, entities: eigene.entities, frame, pos, bilder: figurBilder, hoehe: figur.worldHeight ?? 1.4, hain: () => grove, bodenpunkt: groundPoint, welt: hindernisse, zeigeHaeuser, wind,
       aufPlatz: (drin) => { $('spielstart').style.display = drin ? 'block' : 'none'; } });
+    // the roaming figure's own shadow walks with it, and rests while the match has the court
+    const wurf = figSchatten?.bewegt(figur, ((figur.worldHeight ?? 1.4) * figur.frame.w) / figur.frame.h, figur.worldHeight ?? 1.4);
+    if (wurf) scene.preUpdate.addEventListener(() => { wurf.zeige(!imSpiel); wurf.ort(platzmeterZuGitter(spieler.zustand.ab)); });
   }
   // ---- how the world opens: with the approach from space (the default), or straight in with ?sicht=…
   if (Q.has('sicht') || Q.has('ohneanflug')) view(Q.get('sicht') in VIEWS ? Q.get('sicht') : 'schraeg');
