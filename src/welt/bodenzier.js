@@ -188,7 +188,9 @@ export function kleinteile({ plan, nutzung, wege, ausstattung, baeume = [], fram
     const w = streuung(`${e}|${n}|w`) * Math.PI;
     pfuetzen.push({ p, t: [Math.cos(w), Math.sin(w)], ra: 0.6 + 0.8 * streuung(`${e}|${n}|ra`), rb: 0.35 + 0.35 * streuung(`${e}|${n}|rb`) });
   }
-  return { gullys, scheiben, absenkungen, buchten, kreide, pfuetzen };
+  // 7. the street lamps: their light lies on the ground at night
+  const lampen = ausstattung.features.filter((f) => f.properties.highway === 'street_lamp' && f.geometry.type === 'Point').map((f) => ({ p: f.geometry.coordinates }));
+  return { gullys, scheiben, absenkungen, buchten, kreide, pfuetzen, lampen };
 }
 
 /** How many leaves lie on the ground on a day of the year (0 … 1): from early October, most in November, swept by January. */
@@ -197,15 +199,16 @@ export function laubAmBoden(tag) {
   return s(268, 305, tag) * (1 - 0.7 * s(338, 362, tag)) + (tag < 20 ? 0.3 * (1 - s(0, 20, tag)) : 0);
 }
 
-/** The state of the ground from the environment's visuals, in a few steps (the tiles are only painted again when it changes). */
+/** The state of the ground from the environment's visuals, in a few steps (the tiles are only painted again when it changes): wet, snow, leaves, night. */
 export function bodenZustand(v) {
   const stufe = (x, n) => Math.round(Math.min(1, Math.max(0, x)) * n) / n;
   const schnee = stufe((v?.snow ?? 0) / 0.85, 2);
-  return { nass: schnee ? 0 : stufe(v?.wet ?? 0, 2), schnee, laub: schnee ? 0 : stufe(laubAmBoden(v?.season?.tag ?? 172), 4) };
+  return { nass: schnee ? 0 : stufe(v?.wet ?? 0, 2), schnee, laub: schnee ? 0 : stufe(laubAmBoden(v?.season?.tag ?? 172), 4), nacht: stufe((0.55 - (v?.day ?? 1)) / 0.45, 2) };
 }
 
 // ------------------------------------------------------------------ painting (browser, canvas)
 
+const LAMPE = 3.4; // radius of a lamp's pool of light on the ground, m
 const FARBE = {
   umriss: '#2a1d1a', gitter: '#4b4a52', gitterHell: '#7d7868', stein: '#8f8b86', steinHell: '#b9b3a4',
   erde: '#6b4a2f', erdeDunkel: '#4a3322', erdeHell: '#7d5a3a', weiss: '#f7efdc', taktil: '#d9d4c8', taktilPunkt: '#a9a397',
@@ -259,7 +262,7 @@ export function bodenZier({ teile, baeume = [], zuBild, pxJeM, fahrbahnPfad }) {
   const T = {
     gullys: teil(teile.gullys, 0.45), scheiben: teil(teile.scheiben, (s) => s.r + 0.1), absenkungen: teil(teile.absenkungen, (a) => a.breite / 2 + 0.8),
     buchten: teil(teile.buchten.map((b) => ({ ...b, ende: [b.p[0] + b.n[0] * b.tiefe + b.t[0] * b.schraeg, b.p[1] + b.n[1] * b.tiefe + b.t[1] * b.schraeg] })), (b) => Math.hypot(b.tiefe, b.schraeg) + 0.3),
-    kreide: teil(teile.kreide, 2.2), pfuetzen: teil(teile.pfuetzen, (q) => q.ra + 0.2),
+    kreide: teil(teile.kreide, 2.2), pfuetzen: teil(teile.pfuetzen, (q) => q.ra + 0.2), lampen: teil(teile.lampen ?? [], LAMPE),
   };
   for (const b of T.buchten) if (b.rand) { const a = [b.rand[0] + b.n[0] * b.tiefe, b.rand[1] + b.n[1] * b.tiefe], e = b.ende; const bx = [box(a, 0.3), box(e, 0.3)]; b.box = [Math.min(b.box[0], bx[0][0]), Math.min(b.box[1], bx[0][1]), Math.max(b.box[2], bx[0][2]), Math.max(b.box[3], bx[0][3])]; }
   const B = baeume.map((t) => ({ ...t, box: box(t.en, t.krone * 1.15) }));
@@ -284,7 +287,7 @@ export function bodenZier({ teile, baeume = [], zuBild, pxJeM, fahrbahnPfad }) {
   };
 
   function male(g, x0, y0, x1, y1, s, zustand = {}) {
-    const { nass = 0, schnee = 0, laub = 0 } = zustand, nah = s >= 0.25; // far out, small things are not worth a pixel
+    const { nass = 0, schnee = 0, laub = 0, nacht = 0 } = zustand, nah = s >= 0.25; // far out, small things are not worth a pixel
     g.save();
     g.globalCompositeOperation = 'source-atop'; // only where there is ground: the court and the photo beyond stay as they are
     if (nah) {
@@ -353,6 +356,14 @@ export function bodenZier({ teile, baeume = [], zuBild, pxJeM, fahrbahnPfad }) {
       if (fahrbahnPfad) {
         g.fillStyle = `rgba(201, 204, 208, ${(0.55 * schnee).toFixed(3)})`; g.fill(fahrbahnPfad, 'evenodd');
         if (nah) { g.fillStyle = schneeMuster(g, 0.2, FARBE.schnee); g.fill(fahrbahnPfad, 'evenodd'); }
+      }
+    }
+    if (nacht) for (const l of T.lampen) if (trifft(l.box, x0, y0, x1, y1)) { // a pool of warm light under each lamp, dithered to its edge
+      const [cx, cy] = zuBild(l.p), r = LAMPE * m, BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+      g.fillStyle = `rgba(255, 210, 130, ${(0.38 * nacht).toFixed(3)})`;
+      for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) {
+        const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / r;
+        if (d < 1 && (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16 < (1 - d) * 1.3) g.fillRect(x, y, 1, 1);
       }
     }
     g.restore();

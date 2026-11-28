@@ -17,7 +17,7 @@ const platz = ([e, n]) => [(e - e0) * A[0] + (n - n0) * A[1], (e - e0) * B[0] + 
 const inFahrbahn = (p) => plan.fahrbahn.some((v) => innen(p, v));
 
 test('ground details: every kind is there, from the data alone, the same every time', () => {
-  for (const art of ['gullys', 'scheiben', 'absenkungen', 'buchten', 'kreide', 'pfuetzen']) assert.ok(k[art].length > 0, `${art}: some placed`);
+  for (const art of ['gullys', 'scheiben', 'absenkungen', 'buchten', 'kreide', 'pfuetzen', 'lampen']) assert.ok(k[art].length > 0, `${art}: some placed`);
   assert.deepEqual(kleinteile({ plan, ...geo, baeume, frame, tueren: PLATZ_EINGAENGE }, regeln.kleinteile), k);
   assert.equal(k.kreide.length, regeln.kleinteile.kreide.anzahl);
 });
@@ -58,10 +58,11 @@ test('ground in the weather and the year: wet in rain, white in snow, leaves fro
   assert.equal(laubAmBoden(172), 0, 'midsummer: no leaves');
   assert.ok(laubAmBoden(300) > 0.8 && laubAmBoden(320) > 0.95, 'late October, November: a carpet');
   assert.ok(laubAmBoden(360) < 0.5 && laubAmBoden(60) === 0, 'swept by the new year');
-  assert.deepEqual(bodenZustand({ wet: 1, snow: 0, season: { tag: 172 } }), { nass: 1, schnee: 0, laub: 0 });
-  assert.deepEqual(bodenZustand({ wet: 0.3, snow: 0.85, season: { tag: 20 } }), { nass: 0, schnee: 1, laub: 0 }, 'snow lies over everything');
-  assert.deepEqual(bodenZustand({ wet: 0, snow: 0, season: { tag: 310 } }), { nass: 0, schnee: 0, laub: 1 });
-  assert.deepEqual(bodenZustand(undefined), { nass: 0, schnee: 0, laub: 0 });
+  assert.deepEqual(bodenZustand({ wet: 1, snow: 0, season: { tag: 172 } }), { nass: 1, schnee: 0, laub: 0, nacht: 0 });
+  assert.deepEqual(bodenZustand({ wet: 0.3, snow: 0.85, season: { tag: 20 } }), { nass: 0, schnee: 1, laub: 0, nacht: 0 }, 'snow lies over everything');
+  assert.deepEqual(bodenZustand({ wet: 0, snow: 0, season: { tag: 310 } }), { nass: 0, schnee: 0, laub: 1, nacht: 0 });
+  assert.equal(bodenZustand({ day: 0 }).nacht, 1, 'night: the lamps light the ground'); assert.equal(bodenZustand({ day: 0.3 }).nacht, 0.5, 'dusk: a little');
+  assert.deepEqual(bodenZustand(undefined), { nass: 0, schnee: 0, laub: 0, nacht: 0 });
 });
 
 test('ground details: the mixed randomness spreads keys that differ only in the middle', () => {

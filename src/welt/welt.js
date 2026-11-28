@@ -10,7 +10,7 @@ import { placeLibrary, usable, frameImages, fahrbahnen, vomFahrdamm, spots, vari
 import { ladeSzenen, aufgeloest, besetzung, reaktion } from './szene.js';
 import { zeichneSchmuck, schmuckAssets } from './schmuck.js';
 import { hain, haltAbstand, kronenkarte, baumbilder, pflanze, schattenwerfer, wiegeMass, baumstand, standName, laubfall, laubtreiben, LICHT } from './baeume.js';
-import { createEnvironment, weatherPanel } from '../intro/environment.js';
+import { createEnvironment, weatherPanel, LEUCHT_FARBE } from '../intro/environment.js';
 import { surfaceFor, setSurface } from '../game/surface.js';
 import { starte } from './spieler.js';
 import { pixelboden } from './pixelboden.js';
@@ -25,7 +25,7 @@ import { stellplaetze, besetze, stelleAutos, grundrisse, fahrraeder } from './au
 import { gehwege, passanten, zeigePassanten } from './passanten.js';
 import { strassen, fahrten, fahre, draussen } from './verkehr.js';
 import { PLATZ_EINGAENGE } from './hindernisse.js';
-import { ladeBild } from './bild.js';
+import { ladeBild, tafelmass } from './bild.js';
 
 const CESIUM_VERSION = '1.147.0';    // keep in step with tools/android/build.sh and package.json
 const GOOGLE_3D_TILES = 2275207;     // Cesium ion asset, as in the intro
@@ -163,8 +163,8 @@ async function main() {
   if (bodenRegeln) LAYERS.splice(LAYERS.findIndex((l) => l.id === 'pixelboden') + 1, 0, { id: 'boden', name: 'Gezeichneter Boden im Viertel (SpriteCook)', on: true });
   let verkehrNeu = null, draussenJetzt = 1; // the moving cars (verkehr.js); how many are out by light and weather
   let passantenNeu = null, passantenTag = null; // the passers-by (passanten.js): put up again for a scene or a day
-  let autos = null, autosNeu = null; // the parked cars (autos.js); autosNeu() puts them up again for the scene
-  let bodenLayer = null, bodenStand = { nass: 0, schnee: 0, laub: 0 };
+  let autos = null, autosNeu = null, lampenSchein = null; // lampenSchein: the glow of the street lamps at night // the parked cars (autos.js); autosNeu() puts them up again for the scene
+  let bodenLayer = null, bodenStand = { nass: 0, schnee: 0, laub: 0, nacht: 0 };
   /** The ground answers the weather: a new state paints its tiles afresh, the old layer goes once the new one lies over it. */
   const bodenWetter = (z) => {
     const key = JSON.stringify(z);
@@ -781,6 +781,8 @@ async function main() {
     if (umwelt) umwelt.surfaceLabel = belag.label;
     $('surface').textContent = belag.label;
     LICHT.azimut = v.sun.az; LICHT.hoehe = Math.max(v.sun.alt, 8); LICHT.staerke = Math.min(1, v.sunlit * 1.2);
+    LICHT.nacht = Math.round(Math.min(1, Math.max(0, (0.55 - v.day) / 0.45)) * 8) / 8; LICHT.tag = Math.floor(v.season?.tag ?? 0) % 97; // evening and night: windows light up (haeuser.js)
+    if (lampenSchein) lampenSchein.show = LICHT.nacht > 0.3; // and the street lamps
     viertelHaeuser?.licht(LICHT); // the houses take the light at once: three numbers, nothing is rebuilt
     HIMMEL.grau = { clouds: 1, rain: 1, fog: 1, snow: 0.9, partly: 0.3 }[st.look] ?? 0; HIMMEL.tag = v.day; himmel();
     BEWEGT.luecken = Math.min(0.5, 0.08 + 0.5 * (1 - (v.leaf ?? 0.85))); // fewer leaves, more light through the crown
@@ -834,7 +836,7 @@ async function main() {
     const plan = bodenplan({ nutzung, flaechen, wege, platz }, bodenRegeln);
     // the small things of the ground, by rule (gullies, tree pits, bays, lowered kerbs, chalk); ?kleinteile=0 leaves them out
     const teile = bodenRegeln.kleinteile && Q.get('kleinteile') !== '0' ? kleinteile({ plan, nutzung, wege, ausstattung, baeume: baumListe, frame, tueren: PLATZ_EINGAENGE }, bodenRegeln.kleinteile)
-      : { gullys: [], scheiben: [], absenkungen: [], buchten: [], kreide: [], pfuetzen: [] };
+      : { gullys: [], scheiben: [], absenkungen: [], buchten: [], kreide: [], pfuetzen: [], lampen: [] };
     const zier = (zuBild, fahrbahnPfad) => bodenZier({ teile, baeume: baumListe, zuBild, pxJeM: bodenRegeln.px_je_m, fahrbahnPfad });
     const anbieter = bodenKacheln({ Cesium, plan, frame, bilder, pxJeM: bodenRegeln.px_je_m, zier });
     anbieter.zustand = bodenStand; anbieter.teile = teile;
@@ -866,6 +868,23 @@ async function main() {
       autosNeu();
     }
     window.weltAutos = { stelle, get autos() { return autos; }, plaetze };
+    // at night every street lamp shines: a warm glow round its lantern (the pool of light on the ground is in the ground tiles)
+    {
+      const lampe = manifest.assets.find((a) => a.id === 'prop.street-lamp'), kopf = (lampe?.worldHeight ?? 3.4) * 0.86;
+      const leucht = `rgb(${LEUCHT_FARBE.map((x) => Math.round(x * 255)).join(',')})`;
+      const schein = (() => { // 16 × 16 pixels, dithered to its edge, enlarged with hard pixels
+        const c = Object.assign(document.createElement('canvas'), { width: 16, height: 16 }), g = c.getContext('2d'), B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5) / 8; if (d < 1 && (B[(y & 3) * 4 + (x & 3)] + 0.5) / 16 < (1 - d) * 1.3) { g.fillStyle = leucht; g.fillRect(x, y, 1, 1); } } // one key colour: the colour grade keeps it bright at night
+        const gross = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), gg = gross.getContext('2d'); gg.imageSmoothingEnabled = false; gg.drawImage(c, 0, 0, 128, 128);
+        return gross.toDataURL();
+      })();
+      lampenSchein = scene.primitives.add(new Cesium.BillboardCollection({ scene }));
+      for (const f of ausstattung.features) if (f.properties.highway === 'street_lamp' && f.geometry.type === 'Point') {
+        const en = vomFahrdamm(f.geometry.coordinates, fahrdamm, hausRinge); // where the lamp's sprite stands
+        if (en) lampenSchein.add({ position: pos(en, kopf), image: schein, ...tafelmass(1.5, 1.5), disableDepthTestDistance: 0 });
+      }
+      lampenSchein.show = (LICHT.nacht ?? 0) > 0.3;
+    }
     // passers-by on the pavements: as many as the scene says, with plans for the day; drawn only near the view
     const passantenRegeln = await fetch(new URL('welt/passanten.json', ASSETS), { cache: 'reload' }).then((r) => r.json()).catch(() => null);
     if (passantenRegeln && Q.get('passanten') !== '0') {

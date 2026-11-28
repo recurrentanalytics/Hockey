@@ -39,6 +39,9 @@ function guessTemp(season, look, hour) {
   return look === 'snow' ? Math.min(t, -1) : t;
 }
 
+/** The colour of what shines by itself at night (lit windows, the glow of street lamps): the colour grade keeps it bright. */
+export const LEUCHT_FARBE = [1.0, 0.862, 0.553];
+
 /** Seasons to pick by hand: a typical day of each. */
 export const SEASONS = {
   fruehling: { name: 'Frühling', day: [4, 8] }, sommer: { name: 'Sommer', day: [5, 21] },
@@ -155,18 +158,21 @@ export function createEnvironment({ Cesium, viewer, ground, onChange }) {
   const grade = scene.postProcessStages.add(new Cesium.PostProcessStage({
     fragmentShader: `
       uniform sampler2D colorTexture; in vec2 v_textureCoordinates;
-      uniform float u_exposure; uniform vec3 u_tint; uniform float u_sat; uniform float u_fog; uniform vec3 u_fogColor; uniform float u_vignette;
+      uniform float u_exposure; uniform vec3 u_tint; uniform float u_sat; uniform float u_fog; uniform vec3 u_fogColor; uniform float u_vignette; uniform float u_leucht;
       void main() {
         vec4 c = texture(colorTexture, v_textureCoordinates);
         vec3 col = c.rgb * u_exposure * u_tint;
+        // what shines by itself (lit windows, street lamps) is drawn in one key colour (LEUCHT_FARBE): it stays bright in the night
+        float leucht = u_leucht * (1.0 - smoothstep(0.02, 0.07, distance(c.rgb, vec3(${LEUCHT_FARBE.join(', ')}))));
         float l = dot(col, vec3(0.299, 0.587, 0.114));
         col = mix(vec3(l), col, u_sat);
         col = mix(col, u_fogColor, u_fog);
         vec2 d = v_textureCoordinates - 0.5;
         col *= 1.0 - u_vignette * dot(d, d) * 2.2;
+        col = mix(col, c.rgb, leucht);
         out_FragColor = vec4(col, c.a);
       }`,
-    uniforms: { u_exposure: 1, u_tint: new Cesium.Cartesian3(1, 1, 1), u_sat: 1, u_fog: 0, u_fogColor: new Cesium.Cartesian3(0.8, 0.8, 0.8), u_vignette: 0.12 },
+    uniforms: { u_exposure: 1, u_tint: new Cesium.Cartesian3(1, 1, 1), u_sat: 1, u_fog: 0, u_fogColor: new Cesium.Cartesian3(0.8, 0.8, 0.8), u_vignette: 0.12, u_leucht: 0 },
   }));
   // the court floor: dappled light by sun and clouds, wet or snowy
   const floor = new Cesium.CustomShader({
@@ -246,7 +252,7 @@ export function createEnvironment({ Cesium, viewer, ground, onChange }) {
     viewer.clock.currentTime = Cesium.JulianDate.fromDate(date);
     const u = grade.uniforms;
     u.u_exposure = v.exposure; u.u_tint = new Cesium.Cartesian3(...v.tint); u.u_sat = v.sat;
-    u.u_fog = v.fog; u.u_fogColor = new Cesium.Cartesian3(...v.fogColor); u.u_vignette = v.vignette;
+    u.u_fog = v.fog; u.u_fogColor = new Cesium.Cartesian3(...v.fogColor); u.u_vignette = v.vignette; u.u_leucht = Math.min(1, Math.max(0, (0.6 - v.day) / 0.4));
     floor.setUniform('u_sun', v.sunlit);
     floor.setUniform('u_leaves', v.snow ? 0 : Math.min(1, v.season.autumn * 0.7 + v.season.bare * v.season.autumn * 2));
     floor.setUniform('u_warm', v.golden);

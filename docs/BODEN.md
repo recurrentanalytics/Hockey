@@ -33,8 +33,19 @@ Wetter, Uhrzeit und Jahreszeit kommen aus `src/intro/environment.js` (`visuals`)
 | `nass` (0, ½, 1) | Regen | dunklerer, leicht blauer Boden; ab ½ Pfützen mit Lichtreflex; Kreide verblasst |
 | `laub` (in Vierteln) | Tag im Jahr (`laubAmBoden`): ab Oktober, voll im November, zum Jahreswechsel gefegt | Blätter in Herbstfarben unter jeder Krone |
 | `schnee` (0, ½, 1) | Schnee | alles weiß; die Fahrbahn geräumt, grauer Matsch; kein Laub, keine Nässe |
+| `nacht` (0, ½, 1) | Tageslicht (`day`) | unter jeder Laterne ein warmer Lichtkegel, zum Rand hin gerastert |
 
 Ändert sich der Zustand, werden die Kacheln mit einer neuen Ebene neu gemalt. Die alte Ebene verschwindet erst, wenn die neue darüber liegt, so flackert nichts. Das Spielfeld zeigt seinen eigenen Zustand (Laub, Nässe, Schnee im Shader des Platzes). Der Boden malt nur dort, wo schon Boden ist.
+
+## Abends und nachts
+
+Was von selbst leuchtet, hat eine eigene Schlüsselfarbe (`LEUCHT_FARBE` in `src/intro/environment.js`). Der Farbabgleich der Nacht dunkelt die ganze Szene ab, nur Pixel in dieser Farbe lässt er hell.
+
+- **Fenster:** In den Häusern geht abends ein Teil der Fenster an, etwa vier von zehn (`u_nacht`, `u_tag` in `src/welt/haeuser.js`).
+  - Welche, entscheidet der Zufall je Haus, Fenster und Tag.
+  - In der Dämmerung erst gerastert, dann ganz.
+  - Bei den gemalten Fassaden wird das Glas an seiner Farbe erkannt.
+- **Laternen:** Jede Straßenlaterne hat nachts einen Schein am Kopf (`welt.js`) und einen Lichtkegel am Boden (oben, `nacht`).
 
 ## Ausschalten (zum Vergleichen)
 
