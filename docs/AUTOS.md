@@ -1,4 +1,4 @@
-# Parkende Autos
+# Parkende Autos und Fahrräder
 
 Die Autos stehen in den Parkbuchten, die der Boden nach Regel markiert (`docs/BODEN.md`, Kleinteile).
 
@@ -50,7 +50,19 @@ Die Autos stehen in den Parkbuchten, die der Boden nach Regel markiert (`docs/BO
   - Ein messbarer Unterschied ist das nicht.
 - **Nicht gemessen:** Handy, Tablet, echte Grafikkarte.
 
+## Fahrräder
+
+Fahrräder sind Modelle wie die Autos (`fahrrad`) und haben dieselbe Szenen-Füllung. Die Figur kommt an ihnen vorbei; sie sind kein Hindernis.
+
+- **Form:** dünne Rohre im Lack, Sattel und Lenker dunkel, Räder zum Durchsehen.
+- **Wo und wie viele:**
+  - Sie stehen an jedem kartierten Fahrradstand (`amenity=bicycle_parking`).
+  - Es gibt so viele Plätze, wie der Stand hat (`capacity`), höchstens `max`.
+  - Sie stehen in einer Reihe längs zum nächsten Bordstein oder Fußweg, quer dazu und leicht versetzt.
+- **Stand auf der Fahrbahn:** Ist ein Stand auf der Fahrbahn kartiert (ein Bügel in einer früheren Parkbucht), stehen die Räder dort, wo die Art-Bibliothek den Bügel hinstellt: hinter dem Bordstein.
+- **Keine Autos am Stand:** In 3,5 m um einen Fahrradstand parkt kein Auto.
+- **Regeln:** in `autos.json` unter `fahrraeder`.
+
 ## Noch offen
 
-- Fahrräder an den Fahrradständern.
 - Fahrende Fahrzeuge (Roadmap Schritt 5).

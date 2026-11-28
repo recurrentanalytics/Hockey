@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { bodenplan } from '../src/welt/boden.js';
 import { kleinteile, innen } from '../src/welt/bodenzier.js';
-import { typen, teile, netz, atlasLage, stellplaetze, besetze, grundrisse } from '../src/welt/autos.js';
+import { typen, teile, netz, atlasLage, stellplaetze, besetze, grundrisse, fahrraeder, fahrrad } from '../src/welt/autos.js';
 import { PLATZ_EINGAENGE, baueHindernisse, ersetzeZusatz, loese } from '../src/welt/hindernisse.js';
 import { aufgeloest } from '../src/welt/szene.js';
 import { platzmeter } from '../src/welt/baeume.js';
@@ -83,4 +83,26 @@ test('cars: the chosen style, as many as the scene says, and the figure walks ro
   const schritt = [(mitte[0] - weit[0]) / 30, (mitte[1] - weit[1]) / 30]; // as the game moves the figure: from where it is, a little at a time
   for (let i = 1; i <= 40; i++) p = loese([p[0] + schritt[0], p[1] + schritt[1]], p, welt);
   assert.ok(Math.hypot(p[0] - mitte[0], p[1] - mitte[1]) > 0.8, `the figure stays outside the car (${Math.hypot(p[0] - mitte[0], p[1] - mitte[1]).toFixed(2)} m from its centre)`);
+});
+
+test('bicycles: at the mapped stands, as many as they hold, off the carriageway, a car never on a stand', () => {
+  const r = regeln.fahrraeder, stands = geo.ausstattung.features.filter((f) => f.properties.amenity === 'bicycle_parking');
+  const alle = fahrraeder(geo.ausstattung, plan.kanten, r, 1, { umkreis: regeln.umkreis, mitte: frame.ursprung_utm32 });
+  assert.ok(alle.length > 50);
+  for (const [k, gruppe] of Object.entries(Object.groupBy(alle, (b) => b.kante))) {
+    const f = geo.ausstattung.features[Number(k.slice(3))];
+    assert.ok(gruppe.length <= r.max && gruppe.length <= (parseInt(f.properties.capacity, 10) || 4), `${k}: no more bikes than places`);
+    for (let i = 1; i < gruppe.length; i++) assert.notEqual(gruppe[i].farbe, gruppe[i - 1].farbe, 'neighbours differ');
+  }
+  const halb = fahrraeder(geo.ausstattung, plan.kanten, r, 0.5, { umkreis: regeln.umkreis, mitte: frame.ursprung_utm32 });
+  const voll = new Map(alle.map((b) => [b.schluessel, b]));
+  for (const b of halb) assert.deepEqual(voll.get(b.schluessel), b, 'a fuller scene keeps every bike, in its place and colour');
+  // a stand mapped on the carriageway: the bikes stand where the stand is put, behind the kerb
+  const weg = (p) => [p[0] + 5, p[1]], verschoben = fahrraeder(geo.ausstattung, [], r, 1, { stelle: weg });
+  assert.ok(verschoben.length && verschoben.every((b) => stands.some((f) => Math.hypot(b.p[0] - f.geometry.coordinates[0] - 5, b.p[1] - f.geometry.coordinates[1]) < 5)));
+  const frei = stands.map((f) => f.geometry.coordinates), autos = stellplaetze(k.buchten, { umkreis: regeln.umkreis, mitte: frame.ursprung_utm32, frei });
+  for (const a of autos) for (const q of frei) assert.ok(Math.hypot(a.p[0] - q[0], a.p[1] - q[1]) >= 3.5, 'no car on a bicycle stand');
+  const t = fahrrad(3), lage = atlasLage({ t }), m = netz(t, lage.lage.t, lage);
+  for (const v of m.st) assert.ok(v >= 0 && v <= 1);
+  assert.ok(t.laenge > 1.4 && t.laenge < 2 && t.hoehe < 1.2, 'a bicycle\'s size');
 });

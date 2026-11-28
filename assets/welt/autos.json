@@ -1,6 +1,6 @@
 {
  "stand": "Stil 3 (niedlich) gewählt am 2026-11-28 auf Empfehlung, vom Besitzer bestätigt („Folge deiner Empfehlung“). Die anderen Stile bleiben mit ?autostil=1…4 ansehbar.",
- "erklaerung": "Parkende Autos in den markierten Buchten (src/welt/autos.js, docs/AUTOS.md). typen: Gewicht je Typ; farben: Lacke; umkreis: Meter um den Platz; fuelle: Anteil besetzter Buchten, wenn die Szene nichts sagt (Szenen-Schlüssel fahrzeuge.fuelle).",
+ "erklaerung": "Parkende Autos in den markierten Buchten (src/welt/autos.js, docs/AUTOS.md). typen: Gewicht je Typ; farben: Lacke; umkreis: Meter um den Platz; fuelle: Anteil besetzter Buchten, wenn die Szene nichts sagt (Szenen-Schlüssel fahrzeuge.fuelle). fahrraeder: an den kartierten Ständern, höchstens max je Stand, abstand m nebeneinander, quer zum nächsten Bordstein oder Weg im Umkreis fang.",
  "stil": 3,
  "umkreis": 220,
  "fuelle": 0.7,
@@ -20,5 +20,20 @@
   "#2f4a6b",
   "#a8763f",
   "#e07ab0"
- ]
+ ],
+ "fahrraeder": {
+  "max": 10,
+  "abstand": 0.75,
+  "fang": 12,
+  "farben": [
+   "#3a86c8",
+   "#d64933",
+   "#4c9f50",
+   "#2f2b2e",
+   "#f2c14e",
+   "#e07ab0",
+   "#ecd9a4",
+   "#7d7868"
+  ]
+ }
 }

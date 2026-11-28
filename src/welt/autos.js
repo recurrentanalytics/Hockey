@@ -39,8 +39,35 @@ export function typen(stil) {
   };
 }
 
+/** A tube from a to b of thickness d, as a convex counter-clockwise profile. */
+const rohr = ([ax, az], [bx, bz], d) => {
+  const l = Math.hypot(bx - ax, bz - az), nx = (-(bz - az) / l) * (d / 2), nz = ((bx - ax) / l) * (d / 2);
+  const p = [[ax - nx, az - nz], [bx - nx, bz - nz], [bx + nx, bz + nz], [ax + nx, az + nz]];
+  const flaeche = p.reduce((s, [x, z], i) => s + x * p[(i + 1) % 4][1] - p[(i + 1) % 4][0] * z, 0);
+  return flaeche < 0 ? p.reverse() : p;
+};
+
+/** A bicycle, in the same scale and frame as the cars: thin tubes in paint, wheels you can see through. */
+export function fahrrad(stil = 3) {
+  const n = stil >= 3, r = n ? 0.31 : 0.34, wx = n ? 0.48 : 0.52;
+  const bb = [-0.04, r * 0.9], sattel = [-0.2, 0.84], kopfO = [0.36, 0.86], kopfU = [0.4, 0.68], hinten = [-wx, r], vorn = [wx, r];
+  const d = n ? 0.055 : 0.045, y = [-0.022, 0.022];
+  const rahmen = [rohr(bb, sattel, d), rohr(sattel, kopfO, d), rohr(bb, kopfU, d), rohr(bb, hinten, d * 0.8), rohr(sattel, hinten, d * 0.7), rohr(kopfU, vorn, d * 0.8), rohr(kopfU, kopfO, d * 1.1)];
+  return {
+    name: 'Fahrrad', fahrrad: true, laenge: 2 * (wx + r), breite: 0.6, hoehe: 0.98, rad: { r, x: [-wx, wx] }, belt: 0, kabineBreite: 0,
+    teile: [
+      ...rahmen.map((profil) => ({ profil, y0: y[0], y1: y[1], rolle: 'rahmen' })),
+      { profil: kasten(-0.33, -0.08, 0.86, 0.93, 0.03, 0.02, 0.03, 0.02), y0: -0.07, y1: 0.07, rolle: 'dunkel' },     // saddle
+      { profil: rohr([0.36, 0.86], [0.33, 0.95], 0.05), y0: -0.025, y1: 0.025, rolle: 'dunkel' },                        // stem
+      { profil: kasten(0.29, 0.36, 0.93, 0.98), y0: -0.3, y1: 0.3, rolle: 'dunkel' },                                       // handlebar
+      ...[hinten, vorn].map(([x]) => ({ profil: rad(x, r), y0: -0.03, y1: 0.03, rolle: 'rad', mitte: [x, r] })),
+    ],
+  };
+}
+
 /** The parts of a car: [{ profil, y0, y1, rolle }]. */
 export function teile(t) {
+  if (t.teile) return t.teile;
   const w = t.breite / 2, k = t.kabineBreite / 2, aus = [{ profil: t.koerper, y0: -w, y1: w, rolle: 'koerper' }, { profil: t.kabine, y0: -k, y1: k, rolle: 'kabine' }];
   for (const x of t.rad.x) for (const [y0, y1] of [[-w - 0.02, -w + 0.2], [w - 0.2, w + 0.02]]) aus.push({ profil: rad(x, t.rad.r), y0, y1, rolle: 'rad', mitte: [x, t.rad.r] });
   aus.push({ profil: [[-t.laenge / 2 + 0.1, 0.01], [t.laenge / 2 - 0.1, 0.01], [t.laenge / 2 - 0.1, 0.03], [-t.laenge / 2 + 0.1, 0.03]], y0: -w + 0.05, y1: w - 0.05, rolle: 'schatten' });
@@ -61,6 +88,8 @@ export function netz(t, lage, atlas) {
   const uv = (rolle, teil, [x, y, z], [nx, ny, nz]) => {
     const px = (r, u, v) => [(r.x + u) / atlas.w, 1 - (r.y + v) / atlas.h];
     if (rolle === 'schatten') return px(L.schatten, 1, 1);
+    if (rolle === 'rahmen') return px(L.lack, 1, 1);
+    if (rolle === 'dunkel') return px(L.reifen, 1, 1);
     if (rolle === 'rad') {
       if (Math.abs(ny) > 0.9) return px(L.rad, ((x - teil.mitte[0]) / (2 * t.rad.r) + 0.5) * L.rad.w, (0.5 - (z - teil.mitte[1]) / (2 * t.rad.r)) * L.rad.h);
       return px(L.reifen, 1, 1);
@@ -96,8 +125,8 @@ export function atlasLage(alle) {
   for (const [name, t] of Object.entries(alle)) {
     const L = Math.ceil(t.laenge * PX) + 4, W = Math.ceil(t.breite * PX) + 4, H = Math.ceil(t.hoehe * PX) + 4, R = Math.ceil(2 * t.rad.r * PX) + 2;
     const r = { seite: { x: 0, y, w: L, h: H }, vorn: { x: L + 1, y, w: W, h: H }, hinten: { x: L + W + 2, y, w: W, h: H }, oben: { x: L + 2 * W + 3, y, w: L, h: W }, rad: { x: 2 * L + 2 * W + 4, y, w: R, h: R } };
-    r.reifen = { x: r.rad.x, y: y + R + 1, w: 2, h: 2 }; r.schatten = { x: r.rad.x + 3, y: y + R + 1, w: 2, h: 2 };
-    lage[name] = r; breit = Math.max(breit, r.rad.x + R + 1); y += Math.max(H, W, R + 4) + 1;
+    r.reifen = { x: r.rad.x, y: y + R + 1, w: 2, h: 2 }; r.schatten = { x: r.rad.x + 3, y: y + R + 1, w: 2, h: 2 }; r.lack = { x: r.rad.x + 6, y: y + R + 1, w: 2, h: 2 };
+    lage[name] = r; breit = Math.max(breit, r.rad.x + R + 1, r.lack.x + 3); y += Math.max(H, W, R + 4) + 1;
   }
   return { lage, w: breit, h: y };
 }
@@ -106,9 +135,9 @@ export function atlasLage(alle) {
 
 /**
  * Parking spaces from the marked bays: a car stands between two separators of the same kerb that lie one bay
- * apart. Returns [{ p (UTM centre), achse (unit, the car's forward), laenge, breite, schluessel }].
+ * apart, and not where a bicycle stand is mapped (`frei`). Returns [{ p (UTM centre), achse (unit, the car's forward), laenge, breite, schluessel }].
  */
-export function stellplaetze(buchten, { umkreis = Infinity, mitte = [0, 0] } = {}) {
+export function stellplaetze(buchten, { umkreis = Infinity, mitte = [0, 0], frei = [] } = {}) {
   const aus = [];
   for (let i = 0; i + 1 < buchten.length; i++) {
     const a = buchten[i], b = buchten[i + 1];
@@ -118,6 +147,7 @@ export function stellplaetze(buchten, { umkreis = Infinity, mitte = [0, 0] } = {
     const quer = a.richtung !== 'parallel', tief = quer ? a.tiefe : 2.0;
     const p = [a.p[0] + a.t[0] * a.laenge / 2 + a.n[0] * (tief / 2 + 0.05), a.p[1] + a.t[1] * a.laenge / 2 + a.n[1] * (tief / 2 + 0.05)];
     if (Math.hypot(p[0] - mitte[0], p[1] - mitte[1]) > umkreis) continue;
+    if (frei.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 3.5)) continue; // a bay turned into a bicycle stand
     // parallel: along the kerb, in its direction of travel; across: nose to the kerb
     const achse = quer ? [-a.n[0], -a.n[1]] : a.t;
     // where two kerb lines lie close (a narrow island, a doubled edge), the first space keeps its place
@@ -150,11 +180,48 @@ export function besetze(plaetze, fuelle, regeln) {
 /** The outline of each car on the ground, as segments [ax, ay, bx, by] in the units `zu` gives (court metres for the obstacles). */
 export function grundrisse(autos, stil, zu = (p) => p) {
   const alle = typen(stil);
-  return autos.flatMap((a) => {
+  return autos.filter((a) => alle[a.typ]).flatMap((a) => {
     const t = alle[a.typ], L = t.laenge / 2, W = t.breite / 2, q = [-a.achse[1], a.achse[0]];
     const e = [[L, W], [L, -W], [-L, -W], [-L, W]].map(([u, v]) => zu([a.p[0] + a.achse[0] * u + q[0] * v, a.p[1] + a.achse[1] * u + q[1] * v]));
     return e.map((p, i) => [...p, ...e[(i + 1) % 4]]);
   });
+}
+
+/**
+ * Bicycles at the mapped stands (amenity=bicycle_parking): as many places as the stand has (capacity, at most
+ * `regeln.max`), in a row along the nearest kerb or path, at the stand as the art library places it (`stelle`), each bike across it and a little staggered, the row kept
+ * off the kerb. A share `fuelle` is taken, the same way as the cars. Returns [{ p, achse, typ, farbe, schluessel, kante }].
+ */
+export function fahrraeder(ausstattung, linien, regeln, fuelle, { umkreis = Infinity, mitte = [0, 0], stelle = (p) => p } = {}) {
+  const aus = [];
+  ausstattung.features.forEach((f, fi) => {
+    if (f.properties.amenity !== 'bicycle_parking' || f.geometry.type !== 'Point') return;
+    let p = f.geometry.coordinates;
+    if (Math.hypot(p[0] - mitte[0], p[1] - mitte[1]) > umkreis) return;
+    p = stelle(p); // where the art library put the stand (a stand mapped on the carriageway stands behind the kerb)
+    let t = [1, 0], best = null;
+    for (const l of linien) for (let i = 0; i + 1 < l.length; i++) {
+      const a = l[i], v = [l[i + 1][0] - a[0], l[i + 1][1] - a[1]], l2 = v[0] * v[0] + v[1] * v[1];
+      if (!l2) continue;
+      const u = Math.max(0, Math.min(1, ((p[0] - a[0]) * v[0] + (p[1] - a[1]) * v[1]) / l2)), q = [a[0] + v[0] * u, a[1] + v[1] * u], d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+      if (d < regeln.fang && (!best || d < best.d)) best = { q, d, t: [v[0] / Math.sqrt(l2), v[1] / Math.sqrt(l2)] };
+    }
+    if (best) {
+      t = best.t;
+      if (best.d < 1.15) { const w = best.d > 0.01 ? [(p[0] - best.q[0]) / best.d, (p[1] - best.q[1]) / best.d] : [-t[1], t[0]]; p = [best.q[0] + w[0] * 1.15, best.q[1] + w[1] * 1.15]; }
+    }
+    const n = Math.min(regeln.max, parseInt(f.properties.capacity, 10) || 4), quer = [-t[1], t[0]];
+    let vorher = null;
+    for (let i = 0; i < n; i++) {
+      const s = (i - (n - 1) / 2) * regeln.abstand, versatz = i % 2 ? 0.14 : -0.14, schluessel = `${f.properties.osm ?? fi}|${i}`;
+      let farbe = regeln.farben[Math.floor(streuung(`${schluessel}|farbe`) * regeln.farben.length)];
+      if (farbe === vorher) farbe = regeln.farben[(regeln.farben.indexOf(farbe) + 1) % regeln.farben.length];
+      vorher = farbe;
+      if (streuung(`${schluessel}|steht`) >= fuelle) continue;
+      aus.push({ p: [p[0] + t[0] * s + quer[0] * versatz, p[1] + t[1] * s + quer[1] * versatz], achse: quer, typ: 'fahrrad', farbe, schluessel, kante: `rad${fi}` });
+    }
+  });
+  return aus;
 }
 
 // ------------------------------------------------------------------ drawing (browser, CesiumJS)
@@ -181,6 +248,12 @@ export function zeichneAtlas(alle, stil) {
     }
   };
   for (const [name, t] of Object.entries(alle)) {
+    if (t.fahrrad) { // a bicycle: only its wheels have a picture, a dark ring you see through; frame and saddle are swatches
+      const R = lage[name].rad;
+      for (let y = 0; y < R.h; y++) for (let x = 0; x < R.w; x++) { const d = Math.hypot(x + 0.5 - R.w / 2, y + 0.5 - R.h / 2) / (R.w / 2); if (d > 0.66 && d <= 1.05) { g.fillStyle = REIFEN; g.fillRect(R.x + x, R.y + y, 1, 1); } else if (d < 0.2) { g.fillStyle = FELGE; g.fillRect(R.x + x, R.y + y, 1, 1); } }
+      for (const [k, f] of [['reifen', REIFEN], ['schatten', SCHATTEN], ['lack', LACK(140)]]) { g.fillStyle = f; g.fillRect(lage[name][k].x, lage[name][k].y, 2, 2); }
+      continue;
+    }
     const L = lage[name], mx = (x) => (x - 2) / PX - t.laenge / 2, mz = (y) => t.hoehe - (y - 2 + 0.5) / PX, my = (x) => t.breite / 2 - (x - 2 + 0.5) / PX;
     const [kh, kv] = [Math.min(...t.kabine.map((p) => p[0])), Math.max(...t.kabine.map((p) => p[0]))];
     const dachV = Math.max(...t.kabine.filter((p) => p[1] > t.belt + 0.01).map((p) => p[0])), dachH = Math.min(...t.kabine.filter((p) => p[1] > t.belt + 0.01).map((p) => p[0]));
@@ -223,6 +296,7 @@ export function zeichneAtlas(alle, stil) {
     raster(L.rad, () => true, (x, y) => { const d = Math.hypot(x + 0.5 - L.rad.w / 2, y + 0.5 - L.rad.h / 2) / (L.rad.w / 2); return d > 0.68 ? REIFEN : d > 0.24 ? FELGE : KONTUR; });
     g.fillStyle = REIFEN; g.fillRect(L.reifen.x, L.reifen.y, L.reifen.w, L.reifen.h);
     g.fillStyle = SCHATTEN; g.fillRect(L.schatten.x, L.schatten.y, L.schatten.w, L.schatten.h);
+    g.fillStyle = LACK(128); g.fillRect(L.lack.x, L.lack.y, L.lack.w, L.lack.h);
   }
   return { canvas: c, lage, w, h };
 }
@@ -260,6 +334,7 @@ in vec3 v_positionEC;
 in float v_oben;
 void main() {
   vec4 c = texture(u_atlas, v_st);
+  if (c.a < 0.5) discard; // the see-through wheels of the bicycles
   vec3 col = c.rgb;
   bool lack = c.b > 0.97 && c.g < 0.03;
   if (lack) col = v_farbe.rgb * (0.42 + 1.1 * c.r);
@@ -277,7 +352,7 @@ void main() {
  * { primitive, anzahl, ecken, wetter(zustand), weg() }.
  */
 export function stelleAutos({ Cesium, scene, autos, stil, pos }) {
-  const alle = typen(stil), atlas = zeichneAtlas(alle, stil), netze = Object.fromEntries(Object.entries(alle).map(([k, t]) => [k, netz(t, atlas.lage[k], atlas)]));
+  const alle = { ...typen(stil), fahrrad: fahrrad(stil) }, atlas = zeichneAtlas(alle, stil), netze = Object.fromEntries(Object.entries(alle).map(([k, t]) => [k, netz(t, atlas.lage[k], atlas)]));
   const attribut = (werte, n, typ = Cesium.ComponentDatatype.FLOAT) => new Cesium.GeometryAttribute({ componentDatatype: typ, componentsPerAttribute: n, values: werte });
   const geometrie = Object.fromEntries(Object.entries(netze).map(([k, m]) => [k, new Cesium.Geometry({
     attributes: { position: attribut(m.positionen, 3, Cesium.ComponentDatatype.DOUBLE), normal: attribut(m.normalen, 3), st: attribut(m.st, 2) },

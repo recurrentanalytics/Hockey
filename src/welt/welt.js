@@ -21,7 +21,7 @@ import { platzmeter } from './baeume.js';
 import { baueHaeuser } from './haeuser.js';
 import { bodenplan, bodenKacheln } from './boden.js';
 import { kleinteile, bodenZier, bodenZustand } from './bodenzier.js';
-import { stellplaetze, besetze, stelleAutos, grundrisse } from './autos.js';
+import { stellplaetze, besetze, stelleAutos, grundrisse, fahrraeder } from './autos.js';
 import { PLATZ_EINGAENGE } from './hindernisse.js';
 import { ladeBild } from './bild.js';
 
@@ -836,13 +836,17 @@ async function main() {
     viewer.imageryLayers.add(bodenLayer);
     // parked cars in the marked bays: only in the style the owner chose (autos.json, stil), or one to look at with ?autostil=1…4
     const autoRegeln = await fetch(new URL('welt/autos.json', ASSETS), { cache: 'reload' }).then((r) => r.json()).catch(() => null);
-    const plaetze = autoRegeln ? stellplaetze(teile.buchten, { umkreis: autoRegeln.umkreis, mitte: frame.ursprung_utm32 }) : [];
+    const radLinien = wege.features.filter((f) => f.geometry.type === 'LineString' && ['footway', 'path', 'cycleway', 'pedestrian'].includes(f.properties.highway)).map((f) => f.geometry.coordinates);
+    const plaetze = autoRegeln ? stellplaetze(teile.buchten, { umkreis: autoRegeln.umkreis, mitte: frame.ursprung_utm32, frei: ausstattung.features.filter((f) => f.properties.amenity === 'bicycle_parking').map((f) => f.geometry.coordinates) }) : [];
     let stilJetzt = Q.has('autostil') ? Number(Q.get('autostil')) : autoRegeln?.stil;
     // as many as the scene says (fahrzeuge.fuelle); the cars are walls for the roaming figure too
     const stelle = (stil = stilJetzt) => {
       stilJetzt = stil;
       autos?.weg(); autos = null;
-      const liste = stil ? besetze(plaetze, szeneAkt?.fahrzeuge?.fuelle ?? autoRegeln.fuelle, autoRegeln) : [];
+      const fuelle = szeneAkt?.fahrzeuge?.fuelle ?? autoRegeln.fuelle;
+      const liste = stil ? besetze(plaetze, fuelle, autoRegeln) : [];
+      // bicycles at the stands (no obstacle: the figure squeezes past)
+      if (stil && autoRegeln.fahrraeder) liste.push(...fahrraeder(ausstattung, [...plan.kanten, ...radLinien], autoRegeln.fahrraeder, fuelle, { umkreis: autoRegeln.umkreis, mitte: frame.ursprung_utm32, stelle: (en) => vomFahrdamm(en, fahrdamm, hausRinge) }));
       if (liste.length) { autos = stelleAutos({ Cesium, scene, autos: liste, stil, pos }); autos.wetter(bodenStand); }
       ersetzeZusatz(hindernisse, grundrisse(liste, stil, (p) => platzmeter(frame, p)));
       anstossen(800);
