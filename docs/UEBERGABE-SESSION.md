@@ -1,4 +1,4 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-28 nachts, „Stand 58“)
+# Übergabe an eine neue Sitzung (Stand 2026-11-28 nachts, „Stand 59“)
 
 Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
 
@@ -51,12 +51,12 @@ Frag den Besitzer, was als Nächstes kommt. Naheliegend:
   - Ein Hockeyschläger hat einen geraden Schaft und nur unten eine Kelle, nie eine Biegung an beiden Enden.
 - **Quellenangaben:** „© GeoBasis-DE / LGLN, CC BY 4.0“ (Luftbild, ALKIS), „© GeoBasis-DE / LGLN, dl-de/by-2-0“ (LoD2-Dächer), „© OpenStreetMap-Mitwirkende, ODbL“.
 - **Commits:** Erst committen und pushen, wenn alles geprüft ist. Geprüftes ohne Rückfrage pushen.
-  - `node --test tests/*.test.mjs` (heute 188 bestanden; auch mit `TZ=UTC` laufen lassen, die CI rechnet in Weltzeit)
+  - `node --test tests/*.test.mjs` (heute 189 bestanden; auch mit `TZ=UTC` laufen lassen, die CI rechnet in Weltzeit)
   - `npm run -s assets:check` (0 Fehler)
   - `npm run -s precache:check` (nach einer neuen Datei unter `src/` vorher `node tools/app/precache.cjs`)
   - Vor dem Push `git fetch`; wird er abgelehnt, `git merge`, kein Force-Push. Danach die CI ansehen (`gh run list`): Die Browser-Tests (`tests/e2e/`) laufen nur dort.
   - Im Commit-Text keine Modellnamen; die Zeilen am Ende gibt die Umgebung vor.
-  - Bei jeder sichtbaren Änderung der Welt „Stand N · Datum“ und `welt.js?v=N` in `welt.html` hochzählen (heute 58).
+  - Bei jeder sichtbaren Änderung der Welt „Stand N · Datum“ und `welt.js?v=N` in `welt.html` hochzählen (heute 59).
 - **Ehrlich berichten:** Was nicht geprüft werden konnte, so benennen.
 
 ## Wo was steht
@@ -109,7 +109,7 @@ Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 
 **Offen neben deinem Auftrag:**
 
-1. Nicht geprüft seit Stand 53: ein echter 8BitDo SN30 Pro in der Welt (`src/welt/steuerpult.js` ist nur mit einem nachgestellten Controller geprüft), vor allem der D-input-Modus.
+1. Der Besitzer hat den echten 8BitDo SN30 Pro per Bluetooth mit Stand 58 geprüft: „ALLES geht, auch die Steuerung.“ Die Schultertasten (Stand 59) sind nur mit einem nachgestellten Controller geprüft.
 1. Nicht geprüft seit Stand 46: die neue Fahrkamera und der Zwei-Finger-Zoom auf Handy und Tablet; Wolken im Bild; Google-3D-Kacheln mit der neuen Kamera.
 1. Nicht geprüft seit Stand 34: Handy und Tablet mit Autos, Passanten und Ton. Das Stehenbleiben der Passanten und Autos vor der Figur und das Auffliegen der Tauben sind nur im Code geprüft, nicht im Browser mit laufender Figur. In der Software-Grafik der Testumgebung dauert das Aufstellen der vielen umgefärbten Figuren über eine Minute.
 2. Roadmap 0.4: automatischer Boni-Test mit Standbildern an festen Kameras (Wetter und Zeit dafür fest setzen).

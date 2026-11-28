@@ -8,6 +8,8 @@
 //                        on into looking up at the houses and the sky; down farther, out to a view over the whole city
 //   A (the confirm button of the pad's lettering), START    go: skip the approach, choose on the title, start the match on the court
 //   SELECT               leave the court
+//   R                    sprint (as in the match)          L          the camera back behind the figure
+//   ZL held              an overview from high up          ZR held    the right stick looks round freely (SCHULTER in spieler.js)
 import { identify, LAYOUTS, hatValue } from '../input/pads.js';
 
 /** Dead zone of the sticks; degrees a second the camera turns at a full right stick; the slowest drive. (How fast it zooms and looks up: FAHRT in spieler.js.) */
@@ -69,6 +71,7 @@ export function lies(gp, ruhe = null) {
   return {
     fahren: kl ? [kreuz[0] / kl, kreuz[1] / kl] : links, kamera: rechts,
     ok: knopf(gp, nintendo ? L.east : L.south), zurueck: knopf(gp, nintendo ? L.south : L.east), start: knopf(gp, L.start), select: knopf(gp, L.select),
+    l: knopf(gp, L.l), r: knopf(gp, L.r), zl: knopf(gp, L.zl), zr: knopf(gp, L.zr),
     irgendein: (gp.buttons ?? []).some((b) => b?.pressed || (b?.value ?? 0) > 0.5),
     name: art.family === '8bitdo' ? '8BitDo' : art.family === 'nintendo' ? 'Switch-Controller' : art.family === 'xbox' ? 'Xbox-Controller' : art.family === 'playstation' ? 'PlayStation-Controller' : 'Controller',
     okName: nintendo ? 'A' : art.style === 'playstation' ? 'Kreuz' : 'A',
@@ -121,7 +124,7 @@ export function hoere(bei, { pads = () => navigator.getGamepads?.() ?? [], naech
         const ruhe = ruheVon(gp), s = lies(gp, ruhe), v = vorher ?? { fahren: [0, 0] };
         const flanke = (k) => s[k] && !v[k];
         vorher = s; // before the call: a fault in the listener must not make every button look newly pressed
-        bei(s, { ok: flanke('ok'), zurueck: flanke('zurueck'), start: flanke('start'), select: flanke('select'), irgendein: flanke('irgendein'),
+        bei(s, { ok: flanke('ok'), zurueck: flanke('zurueck'), start: flanke('start'), select: flanke('select'), irgendein: flanke('irgendein'), l: flanke('l'),
           links: s.fahren[0] < -0.6 && !(v.fahren[0] < -0.6), rechts: s.fahren[0] > 0.6 && !(v.fahren[0] > 0.6) }, { gp, ruhe });
       } else vorher = null;
     } catch (e) { fehler = e; }

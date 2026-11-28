@@ -311,6 +311,7 @@ async function main() {
     atm.show = !HIMMEL.dunstig;
     atm.saturationShift = -0.75 * HIMMEL.grau; atm.brightnessShift = -0.2 * HIMMEL.grau;
     if (scene.skyBox && !HIMMEL.dunstig) scene.skyBox.show = HIMMEL.tag < 0.3;
+    if (scene.moon) scene.moon.show = HIMMEL.tag < 0.3; // by day CesiumJS's moon is a dark dot in the blue sky: it comes out with the stars
     scene.requestRender();
   }
   viewer.creditDisplay.addStaticCredit(new Cesium.Credit('Wege, Bäume, Höhen © OpenStreetMap-Mitwirkende, ODbL', true));
@@ -1020,7 +1021,7 @@ async function main() {
       }
       const b = document.body.classList;
       // say once what the pad does, as soon as there is a status line to say it in (not over the approach or the title)
-      if (s.name !== gemeldet && !b.contains('anflug') && !b.contains('gelandet') && !imSpiel) { gemeldet = s.name; status(`${s.name} verbunden: linker Stick fährt, rechter dreht und zoomt, ${s.okName} startet auf dem Platz das Spiel, SELECT verlässt es`); }
+      if (s.name !== gemeldet && !b.contains('anflug') && !b.contains('gelandet') && !imSpiel) { gemeldet = s.name; status(`${s.name} verbunden: linker Stick fährt, rechter dreht und zoomt, R sprintet, L holt die Kamera hinter die Figur, ZL Überblick, ZR umsehen, ${s.okName} startet auf dem Platz das Spiel`); }
       if (b.contains('anflug')) { if (f.irgendein && flug && !flug.fertig) flug.ueberspringe(); return; }
       if (b.contains('gelandet')) { // the title: left and right choose between its two buttons, the confirm button presses the chosen one
         const knoepfe = [$('los'), $('losSpiel')];
@@ -1034,7 +1035,7 @@ async function main() {
       if (imSpiel) { spieler?.pult([0, 0], [0, 0]); if (f.select) verlasse(); return; }
       if (!spieler) return;
       if ((s.fahren[0] || s.fahren[1]) && current !== 'fahren') view('fahren'); // driving wants the view that follows
-      spieler.pult(s.fahren, s.kamera);
+      spieler.pult(s.fahren, s.kamera, { sprint: s.r, ueberblick: s.zl, umsehen: s.zr, mitte: f.l });
       if (f.ok && spieler.zustand.aufPlatz) betrete().catch((err) => { status('Spiel nicht geladen: ' + err.message); verlasse(); });
     });
     // what the browser itself reports, apart from what the world makes of it: a pad the browser does not show cannot be read

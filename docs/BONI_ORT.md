@@ -380,6 +380,7 @@ Sprites sind Bilder, die sich zur Kamera drehen, und warfen keinen Schatten. Fig
 - **Abend:** Eine tiefe Sonne wirft jetzt noch Schatten (vorher verschwanden sie unter etwa 10° Sonnenhöhe) und färbt das Bild deutlich warm. Unter geschlossener Wolkendecke bleibt das Abendrot aus.
 - **Nacht:** Unter den nächsten acht Laternen liegt ein Lichtkegel. Dort behält die Welt ihre eigenen Farben, gewärmt, in fünf Stufen mit Korn; alles andere bleibt im Blau der Nacht. Die Kegel sind Ellipsen auf dem Schirm, je Bild aus den Laternenorten berechnet (`umwelt.lichter()`), und werden in der Farbstimmung gezeichnet.
   - **Grenze:** Ein Kegel kennt keine Tiefe. Er hellt auch auf, was auf dem Schirm in ihm liegt, aber weiter hinten steht.
+- **Mond:** Der Mond von CesiumJS stand tagsüber als dunkler Punkt im blauen Himmel. Er erscheint jetzt wie die Sterne erst nachts (Stand 59).
 - **Wolken:** Pixelbilder, im Code gezeichnet (vier Formen), 1,7 bis 5,2 km weit draußen, 200 bis 640 m hoch. Anzahl nach Wetter (Sonne 5, wechselhaft 10, bedeckt 15, Nebel keine), Stellung nach dem Tag. Abschaltbar mit `?wolken=0`.
 
 ### Autos und Schnee
@@ -408,6 +409,7 @@ Die Welt lässt sich jederzeit mit einem Gamepad bedienen, gedacht für den 8Bit
 | Anflug | jeder Knopf überspringt |
 | Titel | links und rechts wählen zwischen „Losfahren“ und „Spiel starten“, A bestätigt |
 | Viertel | linker Stick oder Steuerkreuz fährt (der Stick auch langsam: je weiter gedrückt, desto schneller); rechter Stick links und rechts dreht die Kamera (115° je Sekunde); hoch holt sie heran und schaut am nahen Ende nach oben, runter schiebt sie weg bis über den Stadtteil |
+| Viertel, Schultertasten (Stand 59) | **R** sprintet (1,6-fach, wie R im Spiel; auf der Tastatur die Umschalttaste). **L** schwenkt die Kamera zurück hinter die Figur, in die Richtung, in die sie zuletzt fuhr. **ZL** gehalten zeigt den Überblick aus 320 m und kehrt beim Loslassen zurück, ohne den gewählten Abstand zu ändern. **ZR** gehalten lässt den rechten Stick frei hoch (bis 50°) und runter (bis 25°) schauen statt zu zoomen; beim Loslassen kehrt der Blick zurück. |
 | Auf dem Platz | A startet das Spiel |
 | Im Spiel | wie bisher das Spiel selbst; neu: SELECT verlässt den Platz |
 

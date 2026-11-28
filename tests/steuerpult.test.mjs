@@ -129,3 +129,29 @@ test('gamepad: the left stick is read from the first moment, also when it is alr
   for (let i = 0; i < RUHE.starr + 50; i++) { hand.axes = [0, 0, 0, 0.93 + 0.02 * Math.sin(i)]; w3.shift()(); }
   assert.ok(g3.at(-1)[1] < -0.6, 'still zooming after ten seconds');
 });
+
+test('gamepad: the shoulder buttons sprint, bring the camera back, show an overview and look round', async () => {
+  const { SCHULTER, FAHRT, TEMPO, schritt, schiene, mitUmsehen, kursEntlang, blickBei, neigungBei } = await import('../src/welt/spieler.js');
+  // where they are, in the pad's modes
+  const sw = 'Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)';
+  for (const [i, k] of [[4, 'l'], [5, 'r'], [6, 'zl'], [7, 'zr']]) { const s = lies(standard(sw, [0, 0, 0, 0], [i])); assert.deepEqual([s.l, s.r, s.zl, s.zr], ['l', 'r', 'zl', 'zr'].map((n) => n === k), `standard: button ${i} is ${k.toUpperCase()}`); }
+  for (const [i, k] of [[6, 'l'], [7, 'r'], [8, 'zl'], [9, 'zr']]) assert.ok(lies(roh8(ruhe, [i]))[k], `D-input: button ${i} is ${k.toUpperCase()}`);
+  // L counts once when it goes down
+  const pad = standard(sw, [0, 0, 0, 0], [4]), g = [], w = []; hoere((s, f) => g.push(f.l), { pads: () => [pad], naechstes: (f) => w.push(f) });
+  w.shift()(); w.shift()(); assert.deepEqual(g, [true, false]);
+  // R: faster by the factor, in the same direction
+  const gehe = (sprint) => { const z = { ab: [0, 0], tasten: [0, 1], ziel: null, rechts: true, faehrt: false, phase: 0, sprint }; schritt(z, 1, []); return z.ab[1]; };
+  assert.ok(Math.abs(gehe(false) - TEMPO) < 1e-9); assert.ok(Math.abs(gehe(true) - TEMPO * SCHULTER.sprint) < 1e-9); assert.ok(SCHULTER.sprint > 1.2 && SCHULTER.sprint <= 2);
+  // L: the bearing along the last drive is the one whose "into the picture" is that drive
+  for (const v of [[0, 1], [1, 0], [-0.6, 0.8], [0, -1]]) { const { vor } = blickBei(kursEntlang(v)); assert.ok(Math.abs(vor[0] - v[0]) < 1e-9 && Math.abs(vor[1] - v[1]) < 1e-9, `behind a drive along ${v}`); }
+  // ZL: high enough to see the quarter, and never lower than the distance chosen
+  assert.ok(SCHULTER.ueberblick >= 200 && SCHULTER.ueberblick <= 500 && SCHULTER.ueberblick < FAHRT.weit);
+  // ZR: the free look on top of the rail; looking up, the camera stays above the ground and looks at a point above the figure
+  const bahn = schiene(FAHRT.viertel, 0);
+  assert.equal(mitUmsehen(bahn, 0), bahn, 'no free look: the rail as it is');
+  const hoch = mitUmsehen(bahn, SCHULTER.hoch), tief = mitUmsehen(bahn, -SCHULTER.tief), auge = (o) => o.ziel + o.abstand * Math.sin((o.neigung * Math.PI) / 180);
+  assert.ok(hoch.neigung < -20, `it looks ${(-hoch.neigung).toFixed(0)}° above the horizon`); assert.ok(Math.abs(auge(hoch) - FAHRT.tief) < 1e-9 && hoch.ziel > 3);
+  assert.equal(tief.neigung, neigungBei(FAHRT.viertel) + SCHULTER.tief); assert.equal(tief.ziel, 1, 'looking down keeps looking at the figure'); assert.ok(auge(tief) > auge(bahn));
+  for (const u of [-25, -10, 5, 20, 35, 50]) assert.ok(auge(mitUmsehen(bahn, u)) >= FAHRT.tief - 1e-9, `above the ground at ${u}°`);
+  assert.ok(mitUmsehen(schiene(FAHRT.weit, 0), -60).neigung <= 88, 'never past straight down');
+});
