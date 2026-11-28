@@ -525,6 +525,239 @@
       "approved": {
         "date": "2026-11-28"
       }
+    },
+    {
+      "id": "character.zuschauer.kind",
+      "kind": "character",
+      "file": "characters/zuschauer/kind.png",
+      "frame": {
+        "w": 26,
+        "h": 34
+      },
+      "frames": 8,
+      "density": 2,
+      "anchor": {
+        "x": 13,
+        "y": 33
+      },
+      "worldHeight": 1.35,
+      "place": {
+        "court": [
+          [
+            -8,
+            10.1
+          ],
+          [
+            -6.6,
+            10.3
+          ],
+          [
+            -1.5,
+            10.1
+          ],
+          [
+            3.2,
+            10.2
+          ],
+          [
+            7.8,
+            10.1
+          ],
+          [
+            -13.8,
+            3
+          ],
+          [
+            -13.9,
+            -2.5
+          ],
+          [
+            13.8,
+            -1
+          ]
+        ]
+      },
+      "source": {
+        "asset_id": "10f30d3e-bd42-4729-9036-ee458c09df33",
+        "model": "pixel-engine-v1.5",
+        "prompt": "docs/art/prompts/figuren.md",
+        "still_asset_id": "b244e89d-1afa-4439-a798-18d5aaef6cc9"
+      },
+      "sha12": "42ce1f3e88aa",
+      "frameMs": 110,
+      "grounded": false
+    },
+    {
+      "id": "character.zuschauer.eltern",
+      "kind": "character",
+      "file": "characters/zuschauer/eltern.png",
+      "frame": {
+        "w": 26,
+        "h": 40
+      },
+      "frames": 8,
+      "density": 2,
+      "anchor": {
+        "x": 13,
+        "y": 39
+      },
+      "worldHeight": 1.75,
+      "place": {
+        "court": [
+          [
+            -5,
+            10.4
+          ],
+          [
+            0.6,
+            10.4
+          ],
+          [
+            5.4,
+            10.3
+          ],
+          [
+            -14.1,
+            0.4
+          ],
+          [
+            14.1,
+            3.5
+          ]
+        ]
+      },
+      "source": {
+        "asset_id": "ca63cf0a-59d3-4072-a167-39246d2d555d",
+        "model": "pixel-engine-v1.5",
+        "prompt": "docs/art/prompts/figuren.md",
+        "still_asset_id": "ca3b4c27-8504-4a5f-bd3e-314eaddc468b"
+      },
+      "sha12": "00ecffc031b2",
+      "frameMs": 260
+    },
+    {
+      "id": "character.zuschauer.oma",
+      "kind": "character",
+      "file": "characters/zuschauer/oma.png",
+      "frame": {
+        "w": 24,
+        "h": 30
+      },
+      "frames": 8,
+      "density": 2,
+      "anchor": {
+        "x": 12,
+        "y": 29
+      },
+      "worldHeight": 1.3,
+      "place": {
+        "layer": "ausstattung",
+        "match": {
+          "amenity": "bench"
+        },
+        "jede": 4,
+        "versatz": 1
+      },
+      "source": {
+        "asset_id": "8a74d71a-82b9-4101-be78-eeba900c7ecf",
+        "model": "pixel-engine-v1.5",
+        "prompt": "docs/art/prompts/figuren.md",
+        "still_asset_id": "6d39cf92-d16b-4cfc-b94d-3103b7ee3652"
+      },
+      "sha12": "f48e58fdbc26",
+      "frameMs": 220
+    },
+    {
+      "id": "character.tiere.taube",
+      "kind": "character",
+      "file": "characters/tiere/taube.png",
+      "frame": {
+        "w": 18,
+        "h": 16
+      },
+      "frames": 8,
+      "density": 2,
+      "anchor": {
+        "x": 9,
+        "y": 15
+      },
+      "worldHeight": 0.5,
+      "place": {
+        "court": [
+          [
+            -7,
+            13.5
+          ],
+          [
+            -5.8,
+            14.3
+          ],
+          [
+            -6.4,
+            15.2
+          ],
+          [
+            10,
+            14
+          ],
+          [
+            -18,
+            -5
+          ],
+          [
+            -17,
+            -6.2
+          ],
+          [
+            19,
+            6
+          ]
+        ]
+      },
+      "source": {
+        "asset_id": "8680a3a5-57e9-40f9-8467-2c0dadfa71ba",
+        "model": "pixel-engine-v1.5",
+        "prompt": "docs/art/prompts/figuren.md",
+        "still_asset_id": "953ea2dc-3703-41d7-8e2f-68885945ccc0"
+      },
+      "sha12": "a9e2aac6aad5",
+      "frameMs": 130
+    },
+    {
+      "id": "character.tiere.hund",
+      "kind": "character",
+      "file": "characters/tiere/hund.png",
+      "frame": {
+        "w": 24,
+        "h": 20
+      },
+      "frames": 8,
+      "density": 2,
+      "anchor": {
+        "x": 12,
+        "y": 19
+      },
+      "worldHeight": 0.75,
+      "place": {
+        "court": [
+          [
+            6.3,
+            10.5
+          ],
+          [
+            1.2,
+            43.2
+          ]
+        ]
+      },
+      "source": {
+        "asset_id": "218c8322-e500-4ec2-a369-5978dc3cd038",
+        "model": "pixel-engine-v1.5",
+        "prompt": "docs/art/prompts/figuren.md",
+        "still_asset_id": "34e38ee9-c80d-4c21-ac5d-9f805b4cb732"
+      },
+      "sha12": "d4d27c162db6",
+      "frameMs": 90
     }
   ]
 }

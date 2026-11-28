@@ -10,16 +10,26 @@ import { ladeBild, tafelmass } from './bild.js';
 
 export const usable = (manifest, preview) => manifest.assets.filter((a) => (a.approved || preview) && a.place && a.worldHeight);
 
-/** The grid positions an asset stands on. */
+/**
+ * The grid positions an asset stands on.
+ * - `place.court`: court metres, one position [a, b] or a list of them (spectators along the fence).
+ * - `place.layer` + `place.match`: every matching point of a geodata layer. With `jede: n` and `versatz: k` only
+ *   every n-th of them (the k-th of each n, in a fixed order: by northing, then easting); with
+ *   `ohne: { jede, versatz }` all but those. So one asset can take the place of another on some points: the
+ *   grandmother on her bench stands where every fourth plain bench would.
+ */
 export function spots(asset, geo, frame) {
   const p = asset.place;
   if (p.court) {
     const [e0, n0] = frame.ursprung_utm32, a = frame.achse_a, b = frame.achse_b;
-    return [[e0 + p.court[0] * a[0] + p.court[1] * b[0], n0 + p.court[0] * a[1] + p.court[1] * b[1]]];
+    return (Array.isArray(p.court[0]) ? p.court : [p.court]).map(([x, y]) => [e0 + x * a[0] + y * b[0], n0 + x * a[1] + y * b[1]]);
   }
-  return (geo[p.layer]?.features ?? [])
+  const alle = (geo[p.layer]?.features ?? [])
     .filter((f) => f.geometry.type === 'Point' && Object.entries(p.match ?? {}).every(([k, v]) => String(f.properties[k]) === String(v)))
     .map((f) => f.geometry.coordinates);
+  if (!p.jede && !p.ohne) return alle;
+  const reihe = [...alle].sort((x, y) => y[1] - x[1] || x[0] - y[0]), trifft = (r, i) => i % r.jede === (r.versatz ?? 0);
+  return reihe.filter((_, i) => (p.jede ? trifft(p, i) : true) && !(p.ohne && trifft(p.ohne, i)));
 }
 
 const imRing = ([x, y], ring) => { let d = false; for (let i = 0; i < ring.length; i++) { const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % ring.length]; if ((y1 > y) !== (y2 > y) && x < x1 + ((y - y1) * (x2 - x1)) / (y2 - y1)) d = !d; } return d; };
@@ -88,15 +98,24 @@ export const klickInfo = (text) => ({ properties: { text: { getValue: () => text
  */
 export async function placeLibrary({ Cesium, entities, billboards = null, manifest, geo, frame, pos, preview, skip = () => false, stelle = (en) => en }) {
   let count = 0;
+  // points of a layer that an asset takes for itself (`jede`): the plain asset of that layer leaves them free, as long as
+  // the one that takes them is in use (approved, or shown as a preview)
+  const vergeben = new Set(usable(manifest, preview).filter((a) => a.place.layer && a.place.jede && !skip(a)).flatMap((a) => spots(a, geo, frame).map(String)));
   for (const asset of usable(manifest, preview)) {
     if (skip(asset)) continue; // trees and the player have systems of their own
     const frames = await frameImages(asset);
     const h = asset.worldHeight, w = (h * asset.frame.w) / asset.frame.h;
-    const image = frames.length > 1 ? new Cesium.CallbackProperty(() => frames[Math.floor(performance.now() / 110) % frames.length], false) : frames[0];
+    // an animated sprite plays on its own beat (frameMs), and every one of its kind a few frames apart, so a row of
+    // spectators does not cheer as one; every other one is mirrored (unless the asset says `fest`: it faces one way)
+    const takt = asset.frameMs ?? 110, spiegel = frames.length > 1 && !asset.place.fest ? await frameImages(asset, true) : null;
     const text = `${asset.id}\n${asset.approved ? 'freigegeben am ' + asset.approved.date : 'wartet auf Freigabe (nur mit ?preview=art sichtbar)'}\n${w.toFixed(2)} × ${h} m in der Welt`;
+    let nr = 0;
     for (const mapped of spots(asset, geo, frame)) {
+      if (asset.place.layer && !asset.place.jede && vergeben.has(String(mapped))) continue; // another asset stands here instead
       const en = asset.place.court ? mapped : stelle(mapped); // a mapped thing may be moved off the carriageway, or left out (welt.js)
       if (!en) continue;
+      const k = nr++, bilder = spiegel && k % 2 ? spiegel : frames;
+      const image = frames.length > 1 ? new Cesium.CallbackProperty(() => bilder[(Math.floor(performance.now() / takt) + k * 3) % bilder.length], false) : frames[0];
       if (billboards && frames.length === 1) billboards.add({ position: pos(en, 0), image, ...tafelmass(w, h), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, id: klickInfo(text) });
       else entities.add({ position: pos(en, 0), billboard: { image, ...tafelmass(w, h), verticalOrigin: Cesium.VerticalOrigin.BOTTOM }, properties: { text } });
       count++;

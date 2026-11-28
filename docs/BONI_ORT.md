@@ -319,3 +319,7 @@ Dieselben Regeln gelten überall. Im Spiel wird mehr dafür ausgegeben, weil die
 CesiumJS führt die Höhe einer Bildtafel als ganze Zahl, auch wenn sie in Metern zählt. Eine Bank von 0,9 m Höhe bekam die Höhe 0 und wurde gar nicht gezeichnet, ebenso Fahrradbügel (0,85 m) und Picknicktisch (0,8 m); die Spielerfigur (1,44 m) stand 1 m hoch, die Laterne (4,5 m) 4 m. Die Breite war nicht betroffen, die Sprites waren also zusätzlich verzerrt. Jetzt gibt `tafelmass()` in `src/welt/bild.js` die Größe in ganzen Zentimetern an, und der Maßstab der Tafel macht daraus Meter. Gilt für die Art-Bibliothek, die Bäume, die Spielerfigur und das Laub.
 
 Dabei wurden Schläger und Puck sichtbar, die seit der Art-Fabrik (Phase 3) als Probe auf der Platzmitte lagen. Ihre Platzierung ist aus dem Manifest genommen; die Assets bleiben.
+
+## Zuschauer und Tiere (2026-11-28, warten auf Freigabe)
+
+Fünf animierte Figuren stehen bereit: jubelndes Kind, Elternteil mit Kaffeebecher, Oma auf der Bank, Taube, Hund. Aufstellung, Aufträge und Auswahl: `docs/art/prompts/figuren.md`. Bis zur Freigabe des Besitzers zeigt sie nur `welt.html?preview=art`. Die Art-Bibliothek kann dafür jetzt Listen von Platzpunkten, jede n-te Stelle einer Ebene, einen eigenen Takt je Figur und versetztes, gespiegeltes Abspielen (`src/welt/bibliothek.js`).

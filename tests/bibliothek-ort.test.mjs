@@ -46,3 +46,20 @@ test('sprites: in the real quarter nothing of the library stands on a carriagewa
   }
   assert.ok(bewegt > 40 && weg <= 3, `${bewegt} sprites moved off the carriageway, ${weg} left out, ${stehen} stand`);
 });
+
+test('sprites: a list of court positions, and one asset taking every n-th point of another', () => {
+  const frame = json('locations/boni/geo/rahmen.json'), geo = { ausstattung: json('locations/boni/geo/ausstattung.geojson') };
+  // court metres, one or many
+  const eins = spots({ place: { court: [1, 2] } }, geo, frame), viele = spots({ place: { court: [[1, 2], [-3, 10.2], [0, 0]] } }, geo, frame);
+  assert.equal(eins.length, 1); assert.equal(viele.length, 3); assert.deepEqual(viele[0], eins[0]);
+  assert.deepEqual(viele[2], frame.ursprung_utm32, 'the court\'s centre is the frame\'s origin');
+  // benches: every fourth is the grandmother's, the plain bench stands on all the others, and together they are all benches
+  const bank = { layer: 'ausstattung', match: { amenity: 'bench' } };
+  const alle = spots({ place: bank }, geo, frame), oma = spots({ place: { ...bank, jede: 4, versatz: 1 } }, geo, frame), rest = spots({ place: { ...bank, ohne: { jede: 4, versatz: 1 } } }, geo, frame);
+  assert.ok(alle.length >= 20, `${alle.length} benches mapped`);
+  assert.equal(oma.length, Math.floor((alle.length + 2) / 4)); assert.equal(oma.length + rest.length, alle.length);
+  const schluessel = (p) => p.join(','), menge = new Set(alle.map(schluessel));
+  for (const p of [...oma, ...rest]) assert.ok(menge.delete(schluessel(p)), 'each bench exactly once');
+  assert.equal(menge.size, 0);
+  assert.deepEqual(spots({ place: { ...bank, jede: 4, versatz: 1 } }, { ausstattung: { features: [...geo.ausstattung.features].reverse() } }, frame), oma, 'the same benches whatever the order of the data');
+});
