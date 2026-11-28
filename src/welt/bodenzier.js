@@ -275,12 +275,15 @@ export function bodenZier({ teile, baeume = [], zuBild, pxJeM, fahrbahnPfad }) {
       px(g, farbe, x, y, Math.ceil(dicke), Math.ceil(dicke));
     }
   };
-  const muster = new Map(); // dithered snow, one 4 × 4 pattern per cover
+  const muster = new Map(); // snow lies as a blanket with loose flecks: one 48 × 48 tile per cover, flecks of 2 or 3 pixels at no fixed spacing
+  // (a regular 4 × 4 dither read as a grid of dots over the whole street)
   const schneeMuster = (g, deckung, farbe) => {
     const k = `${deckung}|${farbe}`;
     if (!muster.has(k)) {
-      const c = Object.assign(document.createElement('canvas'), { width: 4, height: 4 }), cg = c.getContext('2d'), BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if ((BAYER[y * 4 + x] + 0.5) / 16 < deckung) { cg.fillStyle = farbe; cg.fillRect(x, y, 1, 1); }
+      const N = 48, c = Object.assign(document.createElement('canvas'), { width: N, height: N }), cg = c.getContext('2d');
+      let z = 12345 + Math.round(deckung * 1000); const zufall = () => { z = (Math.imul(z, 1103515245) + 12345) & 0x7fffffff; return z / 0x7fffffff; };
+      cg.fillStyle = farbe;
+      for (let flaeche = 0; flaeche < N * N * deckung;) { const w = zufall() < 0.5 ? 2 : 3, h = zufall() < 0.6 ? 1 : 2; cg.fillRect(Math.floor(zufall() * N), Math.floor(zufall() * N), w, h); flaeche += w * h; }
       muster.set(k, g.createPattern(c, 'repeat'));
     }
     return muster.get(k);
@@ -352,10 +355,10 @@ export function bodenZier({ teile, baeume = [], zuBild, pxJeM, fahrbahnPfad }) {
     if (schnee) { // snow: everything white with a little blue stipple, the street cleared to grey slush with white flecks
       const rest = new Path2D(); rest.rect(x0, y0, x1 - x0, y1 - y0); if (fahrbahnPfad) rest.addPath(fahrbahnPfad);
       g.fillStyle = `rgba(244, 246, 248, ${(0.92 * schnee).toFixed(3)})`; g.fill(rest, 'evenodd');
-      if (nah) { g.fillStyle = schneeMuster(g, 0.12, FARBE.schneeSchatten); g.fill(rest, 'evenodd'); }
+      if (nah) { g.fillStyle = schneeMuster(g, 0.05, FARBE.schneeSchatten); g.fill(rest, 'evenodd'); }
       if (fahrbahnPfad) {
         g.fillStyle = `rgba(201, 204, 208, ${(0.55 * schnee).toFixed(3)})`; g.fill(fahrbahnPfad, 'evenodd');
-        if (nah) { g.fillStyle = schneeMuster(g, 0.2, FARBE.schnee); g.fill(fahrbahnPfad, 'evenodd'); }
+        if (nah) { g.fillStyle = schneeMuster(g, 0.12, FARBE.schnee); g.fill(fahrbahnPfad, 'evenodd'); }
       }
     }
     if (nacht) for (const l of T.lampen) if (trifft(l.box, x0, y0, x1, y1)) { // a pool of warm light under each lamp, dithered to its edge

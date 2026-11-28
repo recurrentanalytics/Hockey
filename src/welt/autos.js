@@ -351,10 +351,21 @@ export function zeichneAtlas(alle, stil, bilder = {}) {
     });
     fb(L.vorn, true); fb(L.hinten, false);
     // top: bonnet and boot in paint, the roof a shade lighter, windscreen and rear window where the cabin slopes
+    // (seen from the follow camera a car is mostly its top: the roof is a panel with a darker seam, a sunroof on the
+    // small car, rails on the estate, ribs on the van; the bonnet has a crease, the glass its streaks)
     raster(L.oben, () => true, (x, y) => {
-      const X = mx(x + 0.5), kab = Math.abs(t.breite / 2 - (y - 2 + 0.5) / PX) <= t.kabineBreite / 2 && X >= kh && X <= kv;
-      if (!kab) return LACK(140);
-      if (X > dachV || X < dachH) return Math.abs(t.breite / 2 - (y - 2 + 0.5) / PX) < t.kabineBreite / 2 - 0.1 ? GLAS : LACK(95);
+      const X = mx(x + 0.5), Y = t.breite / 2 - (y - 2 + 0.5) / PX, kab = Math.abs(Y) <= t.kabineBreite / 2 && X >= kh && X <= kv;
+      if (!kab) {
+        if (X > kv && Math.abs(Y) < 0.05 && X < t.laenge / 2 - 0.15) return LACK(165); // the crease along the bonnet
+        if (Math.abs(Math.abs(Y) - t.kabineBreite / 2) < 0.05 && X >= kh && X <= kv) return LACK(105); // the shoulder beside the cabin
+        return LACK(140);
+      }
+      if (X > dachV || X < dachH) return Math.abs(Y) < t.kabineBreite / 2 - 0.1 ? ((x + y) % 9 < 2 ? GLAS_HELL : GLAS) : LACK(95);
+      const rand = Math.min(X - dachH, dachV - X, t.kabineBreite / 2 - Math.abs(Y)), lang = dachV - dachH;
+      if (rand < 0.09) return LACK(125); // the seam round the roof panel
+      if (name === 'liefer') return Math.abs(((X - dachH) % 0.55) - 0.275) < 0.045 ? LACK(140) : LACK(165); // ribs across a van's roof
+      if (name === 'kombi' && Math.abs(Math.abs(Y) - (t.kabineBreite / 2 - 0.22)) < 0.045 && rand > 0.16) return KONTUR; // roof rails
+      if (name === 'klein' && Math.abs(Y) < 0.3 && X > dachH + lang * 0.42 && X < dachH + lang * 0.78) return Math.abs(Y) > 0.24 || X < dachH + lang * 0.42 + 0.07 || X > dachH + lang * 0.78 - 0.07 ? KONTUR : (x + y) % 9 < 2 ? GLAS_HELL : GLAS; // a sunroof
       return LACK(165);
     });
     // a wheel: tyre round a light rim with a dark hub
@@ -408,7 +419,9 @@ void main() {
   if (u_nass > 0.0) col *= 1.0 - 0.14 * u_nass;
   vec2 pix = floor(v_st * u_mass);
   float h = fract(sin(dot(pix, vec2(12.9898, 78.233))) * 43758.5453);
-  if (u_schnee > 0.0 && v_oben > 0.75 && h > 0.18) col = mix(col, vec3(0.95, 0.96, 0.98), u_schnee);
+  // snow lies on what faces up as a blanket, with a few bluish dents (clusters of 2 x 2 pixels), not as a noise of dots
+  float delle = fract(sin(dot(floor(pix / 2.0), vec2(12.9898, 78.233))) * 43758.5453);
+  if (u_schnee > 0.0 && v_oben > 0.75) col = mix(col, delle > 0.1 ? vec3(0.95, 0.96, 0.98) : vec3(0.84, 0.88, 0.94), u_schnee);
   out_FragColor = vec4(col, 1.0);
 }`;
 
