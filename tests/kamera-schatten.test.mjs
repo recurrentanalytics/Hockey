@@ -5,11 +5,12 @@ import { FAHRT, neigungBei } from '../src/welt/spieler.js';
 import { vorDerFigur } from '../src/welt/baeume.js';
 import { FLECK, fleckRadius, querZumLicht } from '../src/welt/figurenschatten.js';
 
-test('follow camera: near and flat between the houses, far and steep above the court', () => {
+test('follow camera: near and flat between the houses, a little farther and steeper on the court', () => {
   assert.ok(FAHRT.nah < FAHRT.viertel && FAHRT.viertel < FAHRT.platz && FAHRT.platz < FAHRT.weit);
   assert.equal(neigungBei(FAHRT.nah), FAHRT.flachste);
   assert.ok(neigungBei(FAHRT.viertel) > 15 && neigungBei(FAHRT.viertel) < 22, `the quarter is seen ${neigungBei(FAHRT.viertel).toFixed(1)}° below the horizon`);
-  assert.ok(Math.abs(neigungBei(FAHRT.platz) - 30) < 3, 'on the court about the game camera\'s tilt, so entering a match is no jump');
+  assert.ok(FAHRT.platz - FAHRT.viertel >= 3 && FAHRT.platz <= 18, 'on the court clearly nearer than the old camera (22 m), so the world opens in the new view');
+  assert.ok(neigungBei(FAHRT.platz) > neigungBei(FAHRT.viertel) && neigungBei(FAHRT.platz) < 26);
   assert.equal(neigungBei(2), neigungBei(FAHRT.nah)); assert.equal(neigungBei(999), neigungBei(FAHRT.weit));
   for (let d = FAHRT.nah; d < FAHRT.weit; d += 1) assert.ok(neigungBei(d + 1) > neigungBei(d), 'the farther, the steeper');
   // the camera stays above head height, also at its nearest

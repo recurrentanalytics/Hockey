@@ -173,7 +173,7 @@ test('follow view: the camera comes close and glides out on the court; sprites h
   const nah = await page.evaluate(() => ({ d: window.welt.spieler.zustand.gesetzt, pitch: (window.welt.viewer.camera.pitch * 180) / Math.PI }));
   expect(nah.d).toBeLessThan(15); expect(nah.pitch).toBeLessThan(-12); expect(nah.pitch).toBeGreaterThan(-24);
   await page.evaluate(() => { window.welt.spieler.zustand.ab = [0, 0]; });
-  await wait(() => page.evaluate(() => { const z = window.welt.spieler.zustand; return z.aufPlatz && z.abstand === z.wunsch.platz ? z.gesetzt : 0; }), 'on the court it glides out').toBeGreaterThan(18);
+  await wait(() => page.evaluate(() => { const z = window.welt.spieler.zustand; return z.aufPlatz && z.abstand === z.wunsch.platz ? z.gesetzt : 0; }), 'on the court it glides out a little').toBeGreaterThan(13);
   // every sprite that stands has a cast face, figures a patch under their feet; the roaming figure its own two
   await wait(() => page.evaluate(() => window.welt.schatten.anzahl), 'shadow faces of the sprites').toBeGreaterThan(4);
   expect(await page.evaluate(() => window.welt.wolken.anzahl), 'clouds are a number, also when the sky is clear of them').toBeGreaterThanOrEqual(0);

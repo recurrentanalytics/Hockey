@@ -8,10 +8,11 @@ export const TEMPO = 5.5; // metres per second
 
 /**
  * The follow camera in the quarter. It stands behind the figure on the game camera's bearing, `abstand` metres away,
- * and looks down the flatter the nearer it is: close to the ground between the houses, high above the court.
+ * and looks down the flatter the nearer it is: close to the ground between the houses, a little higher on the court
+ * (not as far as the match camera: the world opens on the court, and from far away the new view looked like the old one).
  * The wheel or two fingers choose the distance, once for the quarter and once for the court; both are remembered.
  */
-export const FAHRT = { nah: 6.5, weit: 30, viertel: 11, platz: 22, flachste: 14, jeMeter: 0.94, fenster: 1.9 };
+export const FAHRT = { nah: 6.5, weit: 30, viertel: 11, platz: 15, flachste: 14, jeMeter: 0.94, fenster: 1.9 };
 /** Degrees the follow camera looks below the horizon at a distance of `abstand` metres. */
 export const neigungBei = (abstand) => FAHRT.flachste + (Math.min(FAHRT.weit, Math.max(FAHRT.nah, abstand)) - FAHRT.nah) * FAHRT.jeMeter;
 const inGrenzen = (d) => Math.min(FAHRT.weit, Math.max(FAHRT.nah, d));
@@ -91,7 +92,11 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
     zustand: z, takt,
     /** The match begins or ends: hide the roaming figure and ignore its keys meanwhile. */
     spielt(an) { z.spielt = an; figur.show = !an; if (an) hain().fenster?.(null); z.tasten = [0, 0]; z.ziel = null; gedrueckt.clear(); },
-    folge(an) { z.folgt = an; z.kamera = null; z.gesetzt = 0; if (!an) { hain().fenster?.(null); viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); zeigeHaeuser(new Set()); z.aufPlatz = false; aufPlatz(false); } },
+    folge(an) {
+      z.folgt = an; z.kamera = null; z.gesetzt = 0;
+      if (an) z.abstand = z.wunsch[aufDemPlatz(z.ab) ? 'platz' : 'viertel']; // straight to the distance of the place: no gliding in and out when the view begins
+      if (!an) { hain().fenster?.(null); viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); zeigeHaeuser(new Set()); z.aufPlatz = false; aufPlatz(false); }
+    },
     tippe(bildpunkt) { if (!z.folgt) return false; const en = bodenpunkt(bildpunkt); if (!en) return false; const de = en[0] - frame.ursprung_utm32[0], dn = en[1] - frame.ursprung_utm32[1]; z.ziel = [de * frame.achse_a[0] + dn * frame.achse_a[1], de * frame.achse_b[0] + dn * frame.achse_b[1]]; return true; },
   };
 }

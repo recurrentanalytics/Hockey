@@ -332,14 +332,15 @@ Sechs weitere animierte Figuren: Kind mit Zöpfen, Kind mit Helm, Elternteil mit
 
 Wer im Viertel steht und wie die Menge auf das Spiel antwortet, steht nicht mehr im Code und nicht mehr im Manifest, sondern in Szenen: kleinen Datendateien unter `locations/boni/szenen/`. Drei gibt es: leerer Platz, Alltag, Volksfest (Standard). Umschalten in der Tafel, mit `?szene=name` oder aus Code mit `window.welt.szene.setze(name)`; dabei werden nur die Figuren neu aufgestellt. Bei einem Tor der Borstentiere jubelt die Menge: schnellere Bewegung, Hüpfen. Alles Weitere, auch wie man eine neue Szene schreibt: `docs/SZENEN.md`.
 
-## Inszenierung: Kamera, Schatten, Licht (2026-11-28, Stand 49)
+## Inszenierung: Kamera, Schatten, Licht (2026-11-28, Stand 50)
 
 Das Viertel war voll, aber die Kamera zeigte das Beste davon nicht: Beim Fahren sah man aus 12 m Höhe vor allem Autodächer. Dieser Abschnitt ändert, wie man die Welt sieht, nicht was in ihr steht.
 
 ### Fahrkamera (`src/welt/spieler.js`, `FAHRT`)
 
 - **Im Viertel** steht die Kamera 11 m hinter der Figur und schaut 18° unter den Horizont (rund 4,4 m hoch). Vorher: 22 m, 30°.
-- **Auf dem Platz** gleitet sie auf 22 m und knapp 29° hinaus, damit man das Feld sieht und der Wechsel ins Spiel kein Sprung ist.
+- **Auf dem Platz** steht sie 15 m entfernt und schaut 22° hinab (rund 6,6 m hoch). Zuerst waren es 22 m; das sah fast aus wie die alte Kamera, und weil die Welt auf dem Platz beginnt, wirkte es, als hätte sich nichts geändert (Rückmeldung des Besitzers, Stand 50).
+- **Beim Start der Fahrsicht** steht die Kamera sofort im Abstand des Ortes, ohne erst heran- und wieder hinauszugleiten.
 - **Zoom:** Mausrad oder zwei Finger, von 6,5 m bis 30 m; je näher, desto flacher. Der Abstand wird getrennt für Viertel und Platz gemerkt (`localStorage`, `boni.zoom`).
 - Die Richtung bleibt die der Spielkamera (118,2°), deshalb gelten die Tasten wie bisher.
 
