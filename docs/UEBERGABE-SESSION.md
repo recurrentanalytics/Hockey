@@ -1,4 +1,4 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-28 nachts, „Stand 57“)
+# Übergabe an eine neue Sitzung (Stand 2026-11-28 nachts, „Stand 58“)
 
 Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
 
@@ -51,12 +51,12 @@ Frag den Besitzer, was als Nächstes kommt. Naheliegend:
   - Ein Hockeyschläger hat einen geraden Schaft und nur unten eine Kelle, nie eine Biegung an beiden Enden.
 - **Quellenangaben:** „© GeoBasis-DE / LGLN, CC BY 4.0“ (Luftbild, ALKIS), „© GeoBasis-DE / LGLN, dl-de/by-2-0“ (LoD2-Dächer), „© OpenStreetMap-Mitwirkende, ODbL“.
 - **Commits:** Erst committen und pushen, wenn alles geprüft ist. Geprüftes ohne Rückfrage pushen.
-  - `node --test tests/*.test.mjs` (heute 187 bestanden; auch mit `TZ=UTC` laufen lassen, die CI rechnet in Weltzeit)
+  - `node --test tests/*.test.mjs` (heute 188 bestanden; auch mit `TZ=UTC` laufen lassen, die CI rechnet in Weltzeit)
   - `npm run -s assets:check` (0 Fehler)
   - `npm run -s precache:check` (nach einer neuen Datei unter `src/` vorher `node tools/app/precache.cjs`)
   - Vor dem Push `git fetch`; wird er abgelehnt, `git merge`, kein Force-Push. Danach die CI ansehen (`gh run list`): Die Browser-Tests (`tests/e2e/`) laufen nur dort.
   - Im Commit-Text keine Modellnamen; die Zeilen am Ende gibt die Umgebung vor.
-  - Bei jeder sichtbaren Änderung der Welt „Stand N · Datum“ und `welt.js?v=N` in `welt.html` hochzählen (heute 57).
+  - Bei jeder sichtbaren Änderung der Welt „Stand N · Datum“ und `welt.js?v=N` in `welt.html` hochzählen (heute 58).
 - **Ehrlich berichten:** Was nicht geprüft werden konnte, so benennen.
 
 ## Wo was steht

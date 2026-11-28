@@ -28,9 +28,14 @@ export function stick(x = 0, y = 0, tot = PULT.tot) {
  * without end, also standing still, right from the start"). So the axes are measured when the pad is first seen:
  * `grenze`: an axis resting farther from 0 than this is no stick; `versatz`: a stick resting off the middle by less
  * than this has that much taken off; `zurueck`: frames near 0 after which an axis is a stick after all (it was held
- * when the pad was first seen).
+ * when the pad was first seen); `starr`: frames an axis may sit perfectly still far from the middle before it is
+ * taken for resting there (a pad may report 0 on a trigger until its first real report arrives).
+ *
+ * This holds for the RIGHT stick only. The left stick is axes 0 and 1 on every pad and is always read as it is: a
+ * player who is already pushing it when the pad is first seen must not find it dead (that was the fault of the
+ * first version of this, and it left the pad seeming not to be there at all).
  */
-export const RUHE = { grenze: 0.5, versatz: 0.2, zurueck: 40, nahNull: 0.15, totRechts: 0.3 };
+export const RUHE = { grenze: 0.5, versatz: 0.2, zurueck: 40, nahNull: 0.15, totRechts: 0.3, starr: 600, starrUm: 0.002 };
 
 /**
  * Which axes are the sticks, for a pad that rested at `ruhe` (its axes when first seen; null: assume a clean pad).
@@ -55,9 +60,10 @@ export function lies(gp, ruhe = null) {
   // the d-pad: buttons on a standard pad, one hat axis (or two axes) on a raw one; the stick's own axes are read below
   const richtung = (liste) => liste.some((b) => (b.startsWith('b:') ? knopf(gp, b) : b.startsWith('h:') ? hatValue(a, b) === 1 : false));
   const kreuz = [(richtung(L.right) ? 1 : 0) - (richtung(L.left) ? 1 : 0), (richtung(L.up) ? 1 : 0) - (richtung(L.down) ? 1 : 0)], kl = Math.hypot(kreuz[0], kreuz[1]);
-  // an axis as a stick reads it: nothing from an axis that rests far from the middle, a small rest offset taken off
-  const wert = (i) => { const r = ruhe?.[i] ?? 0; return Math.abs(r) > RUHE.grenze ? 0 : Math.max(-1, Math.min(1, (a[i] ?? 0) - (Math.abs(r) < RUHE.versatz ? r : 0))); };
-  const achsen = stickAchsen(gp, ruhe), links = stick(wert(achsen.links[0]), wert(achsen.links[1]));
+  // an axis as a stick reads it: a small rest offset taken off; for the right stick, nothing from an axis that rests far from the middle
+  const roh = (i) => { const r = ruhe?.[i] ?? 0; return Math.max(-1, Math.min(1, (a[i] ?? 0) - (Math.abs(r) < RUHE.versatz ? r : 0))); };
+  const wert = (i) => (Math.abs(ruhe?.[i] ?? 0) > RUHE.grenze ? 0 : roh(i));
+  const achsen = stickAchsen(gp, ruhe), links = stick(roh(achsen.links[0]), roh(achsen.links[1]));
   const rechts = achsen.rechts ? stick(wert(achsen.rechts[0]), wert(achsen.rechts[1]), RUHE.totRechts) : [0, 0];
   const nintendo = art.style === 'nintendo';
   return {
@@ -88,10 +94,20 @@ export function hoere(bei, { pads = () => navigator.getGamepads?.() ?? [], naech
   const ruhen = new Map(); // pad → { ruhe: its axes when first seen, nah: frames each far-off axis has now spent near 0 }
   const ruheVon = (p) => {
     const k = `${p.index ?? 0}|${p.id ?? ''}|${(p.axes ?? []).length}`;
-    if (!ruhen.has(k)) ruhen.set(k, { ruhe: [...(p.axes ?? [])], nah: [] });
+    if (!ruhen.has(k)) ruhen.set(k, { ruhe: [...(p.axes ?? [])], nah: [], starr: [], zuletzt: [] });
     const m = ruhen.get(k);
-    // an axis taken for a trigger that then sits near the middle is a stick that was held at first: read it from now on
-    (p.axes ?? []).forEach((v, i) => { if (Math.abs(m.ruhe[i] ?? 0) > RUHE.grenze) { m.nah[i] = Math.abs(v) < RUHE.nahNull ? (m.nah[i] ?? 0) + 1 : 0; if (m.nah[i] >= RUHE.zurueck) m.ruhe[i] = 0; } });
+    (p.axes ?? []).forEach((v, i) => {
+      if (Math.abs(m.ruhe[i] ?? 0) > RUHE.grenze) {
+        // taken for a trigger, but now it sits near the middle: a stick that was held at first; read it from now on
+        m.nah[i] = Math.abs(v) < RUHE.nahNull ? (m.nah[i] ?? 0) + 1 : 0;
+        if (m.nah[i] >= RUHE.zurueck) { m.ruhe[i] = 0; m.starr[i] = 0; }
+      } else {
+        // taken for a stick, but it sits perfectly still far from the middle for ten seconds: it rests there
+        m.starr[i] = Math.abs(v) > RUHE.grenze && Math.abs(v - (m.zuletzt[i] ?? 9)) < RUHE.starrUm ? (m.starr[i] ?? 0) + 1 : 0;
+        if (m.starr[i] >= RUHE.starr) { m.ruhe[i] = v; m.nah[i] = 0; }
+      }
+      m.zuletzt[i] = v;
+    });
     return m.ruhe;
   };
   let fehler = null;

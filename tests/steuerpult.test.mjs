@@ -104,3 +104,28 @@ test('gamepad: one stumble never ends the listening', () => {
   const w3 = [], g3 = []; hoere((s) => g3.push(s.fahren), { pads: () => [null, { id: 'Nackt', mapping: '', connected: true, index: 1 }, undefined], naechstes: (f) => w3.push(f) });
   w3.shift()(); assert.deepEqual(g3, [[0, 0]]);
 });
+
+test('gamepad: the left stick is read from the first moment, also when it is already pushed as the pad appears', () => {
+  // the fault of the first rest measurement: a stick held when the pad was first seen counted as "no stick", and the pad
+  // seemed not to be there at all (reported by the owner; it also failed the browser test, which pushes the stick at once)
+  const pad = { id: 'Pro Controller 057e', mapping: 'standard', connected: true, index: 0, axes: [0, -1, 0, 0], buttons: knoepfe(17) }, g = [], w = [];
+  hoere((s) => g.push({ fahren: [...s.fahren], kamera: [...s.kamera] }), { pads: () => [pad], naechstes: (f) => w.push(f) });
+  w.shift()(); assert.ok(g.at(-1).fahren[1] > 0.99, 'pushed up from the first frame: it drives');
+  pad.axes = [0.9, 0, 0, 0]; w.shift()(); assert.ok(g.at(-1).fahren[0] > 0.8);
+  // the same on a raw 8BitDo, and with nothing known about its rest
+  assert.ok(lies(roh8([0, -1, 0, -1, -1, 0, 0, 0, 0, 1.2857]), [0, -1, 0, -1, -1, 0, 0, 0, 0, 1.2857]).fahren[1] > 0.99);
+  // a pad that reports 0 on a trigger until its first real report, and −1 from then on: taken for resting there after a while
+  const spaet = { id: 'Generic (Vendor: 0079)', mapping: '', connected: true, index: 2, axes: [0, 0, 0, 0, 0, 0], buttons: knoepfe(12, [0]) }, g2 = [], w2 = [];
+  hoere((s) => g2.push([...s.kamera]), { pads: () => [spaet], naechstes: (f) => w2.push(f) });
+  w2.shift()(); spaet.axes = [0, 0, -1, 0, 0, -1];
+  w2.shift()(); assert.ok(g2.at(-1)[0] < -0.9, 'at first it reads as a held stick …');
+  for (let i = 0; i < RUHE.starr + 2; i++) w2.shift()();
+  assert.deepEqual(g2.at(-1), [0, 0], '… but an axis that never moves from the rim is at rest there: the turning ends');
+  spaet.axes = [0, 0, -1, 0.9, 0, -1]; w2.shift()(); assert.ok(g2.at(-1)[0] > 0.6, 'and the real right stick is found on the axes that rest in the middle');
+  // a right stick really held does not count as resting: a hand never holds it perfectly still for ten seconds
+  const hand = { id: 'Pro Controller 057e', mapping: 'standard', connected: true, index: 3, axes: [0, 0, 0, 0], buttons: knoepfe(17, [1]) }, g3 = [], w3 = [];
+  hoere((s) => g3.push([...s.kamera]), { pads: () => [hand], naechstes: (f) => w3.push(f) });
+  w3.shift()();
+  for (let i = 0; i < RUHE.starr + 50; i++) { hand.axes = [0, 0, 0, 0.93 + 0.02 * Math.sin(i)]; w3.shift()(); }
+  assert.ok(g3.at(-1)[1] < -0.6, 'still zooming after ten seconds');
+});
