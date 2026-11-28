@@ -7,6 +7,7 @@ const ASSETS = new URL('../../assets/', import.meta.url);
 // The Borstentiere kit (docs/art/README.md) for sprites that carry team colours
 export const KIT = { main: '#1b4a2e', shade: '#0d2c1b', trim: '#ecd9a4', trimShade: '#b8460f', helmet: '#245a38', helmetShade: '#12331f', pants: '#2e2118', pantsShade: '#1a120c' };
 import { ladeBild, tafelmass } from './bild.js';
+import { streuung } from '../bau/streuung.js';
 
 export const usable = (manifest, preview) => manifest.assets.filter((a) => (a.approved || preview) && a.place && a.worldHeight);
 
@@ -65,10 +66,70 @@ export function vomFahrdamm(en, fahrbahn, haeuser = [], abstand = 0.7, weit = 12
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
+// ---- no figure twice: every one of a kind gets colours of its own
+
+/**
+ * The colours a part of a figure may take: for each palette a few base colours, each standing for the part's main
+ * shade. An asset names its parts in the manifest (`varianten`): the palette, and the part's own colours in the
+ * picture, main shade first.
+ */
+export const PALETTEN = {
+  kleid: ['#d87536', '#3f7a4d', '#3a5a8c', '#c2453c', '#d6a436', '#3c8c8c', '#8a4f8f', '#6fa8d6', '#d9799a', '#8c8f7a'],
+  gedeckt: ['#735349', '#4a5568', '#5d6b4a', '#6b4a5d', '#3f3a36'],
+  haar: ['#733b26', '#2c1b12', '#b8862f', '#a34a1f', '#4a3528', '#8a8078'],
+  grauhaar: ['#bfb2a6', '#e6e2da', '#8a8078', '#c9a57a'],
+  haut: ['#f6c3a3', '#e9b08a', '#c98d62', '#9a6642'],
+  fell: ['#da8f44', '#5a4636', '#34302d', '#c9c2b6', '#b06a3a'],
+  gefieder: ['#8f97a7', '#7b736c', '#c9cbd2', '#565d6b'],
+  taubenhals: ['#3f8e63', '#7a5aa6', '#3c8c9c'],
+};
+const hsl = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)), h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, s, l]; };
+const rgbAus = ([h, s, l]) => { const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2, [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]; return [r, g, b].map((v) => Math.round((v + m) * 255)); };
+
+/**
+ * A choice of colours for each of the first `anzahl` figures of an asset: per part an index into its palette, by the
+ * figure's number and the asset's id, and no two figures with the same choice (the rule: no figure twice in the game).
+ * Returns null per figure for an asset without `varianten`; throws when there are more figures than combinations.
+ */
+export function varianten(asset, anzahl) {
+  const teile = Object.entries(asset.varianten ?? {});
+  if (!teile.length) return Array(anzahl).fill(null);
+  const moeglich = teile.reduce((n, [, t]) => n * PALETTEN[t.palette].length, 1);
+  if (anzahl > moeglich) throw new Error(`${asset.id}: ${anzahl} figures but only ${moeglich} colour combinations`);
+  const vergeben = new Set(), aus = [];
+  for (let k = 0; k < anzahl; k++) {
+    for (let versuch = 0; ; versuch++) {
+      const wahl = Object.fromEntries(teile.map(([name, t]) => [name, Math.floor(streuung(`${asset.id}|${k}|${name}|${versuch}`) * PALETTEN[t.palette].length)]));
+      // after many tries by chance, count through what is left: there is always a free one
+      if (versuch > 40) { let nr = versuch - 41; for (const [name, t] of teile) { wahl[name] = nr % PALETTEN[t.palette].length; nr = Math.floor(nr / PALETTEN[t.palette].length); } }
+      const kennung = teile.map(([name]) => wahl[name]).join('.');
+      if (!vergeben.has(kennung)) { vergeben.add(kennung); aus.push(wahl); break; }
+    }
+  }
+  return aus;
+}
+
+/**
+ * The colours of a figure's picture that change for one choice: 'r,g,b' of the picture → [r, g, b]. Each part's main
+ * shade becomes the chosen base colour; its other shades keep their distance to the main one in lightness and
+ * saturation, so shading and outline stay as drawn.
+ */
+export function ersatzfarben(asset, wahl) {
+  const karte = new Map();
+  for (const [name, t] of Object.entries(asset.varianten ?? {})) {
+    const ziel = hsl(hex(PALETTEN[t.palette][wahl[name]])), haupt = hsl(hex(t.farben[0]));
+    for (const f of t.farben) {
+      const q = hsl(hex(f)), l = Math.min(0.95, Math.max(0.05, ziel[2] * (q[2] / Math.max(0.05, haupt[2])))), s = Math.min(1, ziel[1] * Math.min(1.4, q[1] / Math.max(0.05, haupt[1])));
+      karte.set(hex(f).join(), rgbAus([ziel[0], s, l]));
+    }
+  }
+  return karte;
+}
+
 /** Frames of an asset as image URLs: recoloured to the kit, enlarged with hard pixels. */
-export async function frameImages(asset, mirror = false) {
+export async function frameImages(asset, mirror = false, { ersatz = null, ziel = 256 } = {}) {
   const img = await ladeBild(new URL(asset.file, ASSETS).href);
-  const { w, h } = asset.frame, n = asset.frames ?? 1, scale = Math.max(1, Math.round(256 / h));
+  const { w, h } = asset.frame, n = asset.frames ?? 1, scale = Math.max(1, Math.round(ziel / h));
   const sheet = Object.assign(document.createElement('canvas'), { width: w * n, height: h });
   const g = sheet.getContext('2d', { willReadFrequently: true });
   g.drawImage(img, 0, 0);
@@ -76,6 +137,21 @@ export async function frameImages(asset, mirror = false) {
     const swap = new Map(Object.entries(asset.teamColors).map(([from, to]) => [hex(from).join(), hex(KIT[to] ?? KIT[to.replace(/Shade$/, '')])]));
     const data = g.getImageData(0, 0, sheet.width, sheet.height), d = data.data;
     for (let i = 0; i < d.length; i += 4) { const to = d[i + 3] && swap.get(`${d[i]},${d[i + 1]},${d[i + 2]}`); if (to) [d[i], d[i + 1], d[i + 2]] = to; }
+    g.putImageData(data, 0, 0);
+  }
+  if (ersatz?.size) { // this figure's own colours (ersatzfarben); a shade the manifest does not list takes the change of the listed colour nearest to it
+    const data = g.getImageData(0, 0, sheet.width, sheet.height), d = data.data, bekannt = [...ersatz.keys()].map((k) => k.split(',').map(Number)), merke = new Map();
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      const k = `${d[i]},${d[i + 1]},${d[i + 2]}`;
+      if (!merke.has(k)) {
+        let to = ersatz.get(k) ?? null;
+        if (!to) { let best = 30, von = null; for (const c of bekannt) { const weg = Math.abs(c[0] - d[i]) + Math.abs(c[1] - d[i + 1]) + Math.abs(c[2] - d[i + 2]); if (weg < best) { best = weg; von = c; } } if (von) { const neu = ersatz.get(von.join()); to = [0, 1, 2].map((j) => Math.max(0, Math.min(255, neu[j] + d[i + j] - von[j]))); } }
+        merke.set(k, to);
+      }
+      const to = merke.get(k);
+      if (to) [d[i], d[i + 1], d[i + 2]] = to;
+    }
     g.putImageData(data, 0, 0);
   }
   return Array.from({ length: n }, (_, f) => {
@@ -109,13 +185,18 @@ export async function placeLibrary({ Cesium, entities, billboards = null, manife
     // spectators does not cheer as one; every other one is mirrored (unless the asset says `fest`: it faces one way)
     const takt = asset.frameMs ?? 110, spiegel = frames.length > 1 && !asset.place.fest ? await frameImages(asset, true) : null;
     const text = `${asset.id}\n${asset.approved ? 'freigegeben am ' + asset.approved.date : 'wartet auf Freigabe (nur mit ?preview=art sichtbar)'}\n${w.toFixed(2)} × ${h} m in der Welt`;
-    let nr = 0;
+    const orte = [];
     for (const mapped of spots(asset, geo, frame)) {
       if (asset.place.layer && !asset.place.jede && vergeben.has(String(mapped))) continue; // another asset stands here instead
       const en = asset.place.court ? mapped : stelle(mapped); // a mapped thing may be moved off the carriageway, or left out (welt.js)
-      if (!en) continue;
-      const k = nr++, bilder = spiegel && k % 2 ? spiegel : frames;
-      const image = frames.length > 1 ? new Cesium.CallbackProperty(() => bilder[(Math.floor(performance.now() / takt) + k * 3) % bilder.length], false) : frames[0];
+      if (en) orte.push(en);
+    }
+    // no figure twice: each one of an asset with `varianten` wears colours of its own (pictures at half the size, there are many)
+    const kleider = varianten(asset, orte.length);
+    for (let k = 0; k < orte.length; k++) {
+      const en = orte[k], eigen = kleider[k] ? await frameImages(asset, k % 2 === 1 && !asset.place.fest, { ersatz: ersatzfarben(asset, kleider[k]), ziel: 128 }) : null;
+      const bilder = eigen ?? (spiegel && k % 2 ? spiegel : frames);
+      const image = bilder.length > 1 ? new Cesium.CallbackProperty(() => bilder[(Math.floor(performance.now() / takt) + k * 3) % bilder.length], false) : bilder[0];
       if (billboards && frames.length === 1) billboards.add({ position: pos(en, 0), image, ...tafelmass(w, h), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, id: klickInfo(text) });
       else entities.add({ position: pos(en, 0), billboard: { image, ...tafelmass(w, h), verticalOrigin: Cesium.VerticalOrigin.BOTTOM }, properties: { text } });
       count++;

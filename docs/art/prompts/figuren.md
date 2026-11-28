@@ -1,6 +1,6 @@
 # Leben im Viertel: Zuschauer und Tiere (2026-11-28)
 
-Fünf animierte Figuren im Maß der Spielerfigur (23 Pixel je Meter). **Sie warten auf die Freigabe des Besitzers** und sind bis dahin nur mit `welt.html?preview=art` zu sehen.
+Fünf animierte Figuren im Maß der Spielerfigur (23 Pixel je Meter). Der Besitzer hat sie am 2026-11-28 freigegeben, mit einer Regel: **Jede Figur darf im Spiel nur einmal vorkommen.** Wo eine Figur mehrfach steht, müssen mindestens die Farben wechseln oder Assets gemischt werden.
 
 ## Standbilder
 
@@ -40,3 +40,23 @@ Im Manifest (`place`), nichts von Hand im Code:
 - Jede Figur spielt in ihrem eigenen Takt (`frameMs`), gleiche Figuren ein paar Bilder versetzt, jede zweite gespiegelt.
 
 Die Figuren bewegen sich, solange die Welt gezeichnet wird: im Spiel 20-mal je Sekunde, beim Fahren 10-mal. Man kann durch sie hindurchfahren; sie sind keine Hindernisse.
+
+## Keine Figur zweimal
+
+So wird die Regel des Besitzers eingehalten:
+
+- Ein Asset nennt im Manifest unter `varianten` seine **Farbteile**: je Teil eine Palette und die Farben des Teils im Bild, Hauptton zuerst. Beispiel Kind: Mütze, Jacke, Haar, Haut.
+- Die **Paletten** stehen in `src/welt/bibliothek.js` (`PALETTEN`): Kleidung (10 Farben), gedeckte Töne, Haar, graues Haar, Haut, Fell, Gefieder, Taubenhals.
+- `varianten()` wählt je Figur für jedes Teil eine Farbe, nach Nummer und Kennung, und vergibt **keine Kombination zweimal**. Gibt es mehr Figuren als Kombinationen, bricht es mit einem Fehler ab.
+- `ersatzfarben()` färbt um: Der Hauptton eines Teils wird zur gewählten Farbe, die anderen Töne behalten ihren Abstand in Helligkeit und Sättigung. Schattierung und Umriss bleiben, wie gezeichnet.
+- `npm run assets:check` prüft, dass jede genannte Farbe im Bild vorkommt und zu genau einem Teil gehört.
+
+| Figur | Farbteile | Kombinationen | Im Viertel |
+|---|---|---|---|
+| Kind | Mütze, Jacke, Haar, Haut | 2400 | 8 |
+| Eltern | Mantel, Schal, Haar, Haut | 2400 | 5 |
+| Oma | Jacke, Haar, Haut, Rock | 800 | jede vierte Bank |
+| Taube | Gefieder, Hals | 12 | 7 |
+| Hund | Fell, Halsband | 50 | 2 |
+
+**Grenzen:** Alle Kinder haben dieselbe Gestalt und dieselbe Bewegung, sie unterscheiden sich in den Farben. Wer mehr Abwechslung will, braucht weitere gezeichnete Figuren (Assets mischen). Bei den Tauben sind von 12 Kombinationen 7 vergeben: Mehr als 12 Tauben gehen nicht ohne neue Farben.

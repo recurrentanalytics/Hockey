@@ -63,3 +63,30 @@ test('sprites: a list of court positions, and one asset taking every n-th point 
   assert.equal(menge.size, 0);
   assert.deepEqual(spots({ place: { ...bank, jede: 4, versatz: 1 } }, { ausstattung: { features: [...geo.ausstattung.features].reverse() } }, frame), oma, 'the same benches whatever the order of the data');
 });
+
+test('figures: no figure twice: every one of a kind wears its own colours, the same ones on every visit', async () => {
+  const { varianten, ersatzfarben, PALETTEN } = await import('../src/welt/bibliothek.js');
+  const manifest = json('assets/manifest.json'), geo = { ausstattung: json('locations/boni/geo/ausstattung.geojson') }, frame = json('locations/boni/geo/rahmen.json');
+  const mitFarben = manifest.assets.filter((a) => a.varianten);
+  assert.ok(mitFarben.length >= 5, 'the spectators and animals have parts to recolour');
+  for (const a of mitFarben) {
+    const n = spots(a, geo, frame).length, wahl = varianten(a, n);
+    assert.ok(n >= 2, `${a.id}: stands ${n} times`);
+    assert.equal(new Set(wahl.map((w) => JSON.stringify(w))).size, n, `${a.id}: ${n} figures, ${n} different dresses`);
+    assert.deepEqual(varianten(a, n), wahl, 'the same dresses every time');
+    for (const w of wahl) for (const [teil, i] of Object.entries(w)) assert.ok(Number.isInteger(i) && i >= 0 && i < PALETTEN[a.varianten[teil].palette].length);
+    // a dress changes exactly the listed colours, and keeps light shades lighter than dark ones
+    const karte = ersatzfarben(a, wahl[0]), hell = (c) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11, hex = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+    assert.equal(karte.size, Object.values(a.varianten).reduce((s, t) => s + t.farben.length, 0));
+    for (const t of Object.values(a.varianten)) for (let i = 0; i + 1 < t.farben.length; i++) {
+      const vorher = hell(hex(t.farben[i])) - hell(hex(t.farben[i + 1])), nachher = hell(karte.get(hex(t.farben[i]).join())) - hell(karte.get(hex(t.farben[i + 1]).join()));
+      if (Math.abs(vorher) > 25) assert.ok(vorher * nachher > 0, `${a.id}: the shading keeps its order (${t.farben[i]} / ${t.farben[i + 1]})`);
+    }
+  }
+  // as many figures as there are combinations, each once; one more cannot be dressed
+  const klein = { id: 'x', varianten: { a: { palette: 'taubenhals', farben: ['#000000'] }, b: { palette: 'gefieder', farben: ['#111111'] } } };
+  const alle = PALETTEN.taubenhals.length * PALETTEN.gefieder.length;
+  assert.equal(new Set(varianten(klein, alle).map((w) => JSON.stringify(w))).size, alle);
+  assert.throws(() => varianten(klein, alle + 1), /only \d+ colour combinations/);
+  assert.deepEqual(varianten({ id: 'y' }, 3), [null, null, null], 'an asset without parts stays as drawn');
+});

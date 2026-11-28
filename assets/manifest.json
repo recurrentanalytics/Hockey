@@ -585,7 +585,44 @@
       },
       "sha12": "42ce1f3e88aa",
       "frameMs": 110,
-      "grounded": false
+      "grounded": false,
+      "approved": {
+        "date": "2026-11-28"
+      },
+      "varianten": {
+        "muetze": {
+          "palette": "kleid",
+          "farben": [
+            "#4d5f40",
+            "#394532",
+            "#32311f"
+          ]
+        },
+        "jacke": {
+          "palette": "kleid",
+          "farben": [
+            "#d87536",
+            "#a8562e",
+            "#914d2d",
+            "#642106"
+          ]
+        },
+        "haar": {
+          "palette": "haar",
+          "farben": [
+            "#733b26",
+            "#2c1b0e"
+          ]
+        },
+        "haut": {
+          "palette": "haut",
+          "farben": [
+            "#f6c3a3",
+            "#ed987d",
+            "#e07664"
+          ]
+        }
+      }
     },
     {
       "id": "character.zuschauer.eltern",
@@ -633,7 +670,44 @@
         "still_asset_id": "ca3b4c27-8504-4a5f-bd3e-314eaddc468b"
       },
       "sha12": "00ecffc031b2",
-      "frameMs": 260
+      "frameMs": 260,
+      "approved": {
+        "date": "2026-11-28"
+      },
+      "varianten": {
+        "mantel": {
+          "palette": "kleid",
+          "farben": [
+            "#cf7e3d",
+            "#a8572b",
+            "#a86a43",
+            "#782f11",
+            "#5e2209"
+          ]
+        },
+        "schal": {
+          "palette": "kleid",
+          "farben": [
+            "#d66737",
+            "#a24626"
+          ]
+        },
+        "haar": {
+          "palette": "haar",
+          "farben": [
+            "#7a472c",
+            "#5e3322",
+            "#925a35"
+          ]
+        },
+        "haut": {
+          "palette": "haut",
+          "farben": [
+            "#f6c09b",
+            "#e5997f"
+          ]
+        }
+      }
     },
     {
       "id": "character.zuschauer.oma",
@@ -665,7 +739,42 @@
         "still_asset_id": "6d39cf92-d16b-4cfc-b94d-3103b7ee3652"
       },
       "sha12": "f48e58fdbc26",
-      "frameMs": 220
+      "frameMs": 220,
+      "approved": {
+        "date": "2026-11-28"
+      },
+      "varianten": {
+        "jacke": {
+          "palette": "kleid",
+          "farben": [
+            "#c25e3f",
+            "#9e4631",
+            "#772e1c"
+          ]
+        },
+        "haar": {
+          "palette": "grauhaar",
+          "farben": [
+            "#bfb2a6",
+            "#97887c"
+          ]
+        },
+        "haut": {
+          "palette": "haut",
+          "farben": [
+            "#f5bf9b",
+            "#fae0c5",
+            "#e9a98a"
+          ]
+        },
+        "rock": {
+          "palette": "gedeckt",
+          "farben": [
+            "#735349",
+            "#553831"
+          ]
+        }
+      }
     },
     {
       "id": "character.tiere.taube",
@@ -721,7 +830,29 @@
         "still_asset_id": "953ea2dc-3703-41d7-8e2f-68885945ccc0"
       },
       "sha12": "a9e2aac6aad5",
-      "frameMs": 130
+      "frameMs": 130,
+      "approved": {
+        "date": "2026-11-28"
+      },
+      "varianten": {
+        "gefieder": {
+          "palette": "gefieder",
+          "farben": [
+            "#8f97a7",
+            "#767984",
+            "#686d76",
+            "#4d5660"
+          ]
+        },
+        "hals": {
+          "palette": "taubenhals",
+          "farben": [
+            "#3f8e63",
+            "#64ae82",
+            "#203a23"
+          ]
+        }
+      }
     },
     {
       "id": "character.tiere.hund",
@@ -757,7 +888,28 @@
         "still_asset_id": "34e38ee9-c80d-4c21-ac5d-9f805b4cb732"
       },
       "sha12": "d4d27c162db6",
-      "frameMs": 90
+      "frameMs": 90,
+      "approved": {
+        "date": "2026-11-28"
+      },
+      "varianten": {
+        "fell": {
+          "palette": "fell",
+          "farben": [
+            "#da8f44",
+            "#a65422",
+            "#bb6b36",
+            "#883f13",
+            "#d59e69"
+          ]
+        },
+        "halsband": {
+          "palette": "kleid",
+          "farben": [
+            "#8d2524"
+          ]
+        }
+      }
     }
   ]
 }

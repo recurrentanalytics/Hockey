@@ -320,6 +320,6 @@ CesiumJS führt die Höhe einer Bildtafel als ganze Zahl, auch wenn sie in Meter
 
 Dabei wurden Schläger und Puck sichtbar, die seit der Art-Fabrik (Phase 3) als Probe auf der Platzmitte lagen. Ihre Platzierung ist aus dem Manifest genommen; die Assets bleiben.
 
-## Zuschauer und Tiere (2026-11-28, warten auf Freigabe)
+## Zuschauer und Tiere (2026-11-28, freigegeben)
 
-Fünf animierte Figuren stehen bereit: jubelndes Kind, Elternteil mit Kaffeebecher, Oma auf der Bank, Taube, Hund. Aufstellung, Aufträge und Auswahl: `docs/art/prompts/figuren.md`. Bis zur Freigabe des Besitzers zeigt sie nur `welt.html?preview=art`. Die Art-Bibliothek kann dafür jetzt Listen von Platzpunkten, jede n-te Stelle einer Ebene, einen eigenen Takt je Figur und versetztes, gespiegeltes Abspielen (`src/welt/bibliothek.js`).
+Fünf animierte Figuren: jubelndes Kind, Elternteil mit Kaffeebecher, Oma auf der Bank, Taube, Hund. Aufstellung, Aufträge und Auswahl: `docs/art/prompts/figuren.md`. Regel des Besitzers: Keine Figur kommt zweimal vor; jede trägt eigene Farben (dort beschrieben). Die Art-Bibliothek kann dafür jetzt Listen von Platzpunkten, jede n-te Stelle einer Ebene, einen eigenen Takt je Figur und versetztes, gespiegeltes Abspielen (`src/welt/bibliothek.js`).

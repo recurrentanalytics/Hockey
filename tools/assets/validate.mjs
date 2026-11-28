@@ -7,6 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { decodePng } from './png.mjs';
+import { PALETTEN } from '../../src/welt/bibliothek.js';
 import { ladeSchema, pruefeSchema } from './schema.mjs';
 
 export const KINDS = { character: 'characters', equipment: 'equipment', prop: 'props', world: 'world', ui: 'ui', tile: 'tiles' };
@@ -112,6 +113,18 @@ export function validate(root) {
     }
     if (a.anchor && stats[0].count > 0 && Math.abs(stats[0].bottom - a.anchor.y) > 2) warn(`anchor row ${a.anchor.y} is not at the sprite's lowest row ${stats[0].bottom}`);
     if (a.density !== undefined && a.density !== 1 && a.density !== 2) err('density must be 1 or 2');
+    // ---- colours of its own for every figure of a kind: each part names a known palette and colours the picture really has
+    if (a.varianten) {
+      const imBild = new Set();
+      for (let i = 0; i < img.data.length; i += 4) if (img.data[i + 3] > 0) imBild.add('#' + [0, 1, 2].map((j) => img.data[i + j].toString(16).padStart(2, '0')).join(''));
+      for (const [teil, t] of Object.entries(a.varianten)) {
+        if (!PALETTEN[t?.palette]) { err(`varianten.${teil}: unknown palette "${t?.palette}" (${Object.keys(PALETTEN).join(', ')})`); continue; }
+        if (!Array.isArray(t.farben) || !t.farben.length) { err(`varianten.${teil}: needs its colours in the picture, main shade first`); continue; }
+        for (const f of t.farben) if (!/^#[0-9a-f]{6}$/.test(f)) err(`varianten.${teil}: "${f}" is not a colour like #a1b2c3`); else if (!imBild.has(f)) err(`varianten.${teil}: the picture has no pixel of ${f}`);
+      }
+      const alle = Object.values(a.varianten).flatMap((t) => t.farben ?? []);
+      if (new Set(alle).size !== alle.length) err('varianten: a colour belongs to two parts');
+    }
     // ---- a tree's pictures of the other seasons: the same frame, the same foot, each with its hash
     for (const [zeit, j] of Object.entries(a.jahreszeiten ?? {})) {
       if (!['fruehling', 'herbst', 'winter'].includes(zeit)) { err(`jahreszeiten: unknown season "${zeit}" (fruehling, herbst, winter; the asset's own file is the summer)`); continue; }
