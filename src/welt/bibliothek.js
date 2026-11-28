@@ -3,6 +3,7 @@
 // positioned by hand. `place.layer` + `place.match` puts it on every matching point of a geodata
 // layer (a tree on every mapped tree), `place.court` at court metres. Only assets the owner has
 // approved are used, unless the page runs with ?preview=art.
+// Figures (spectators, animals) have no `place`: the scene says who stands where (szene.js).
 const ASSETS = new URL('../../assets/', import.meta.url);
 // The Borstentiere kit (docs/art/README.md) for sprites that carry team colours
 export const KIT = { main: '#1b4a2e', shade: '#0d2c1b', trim: '#ecd9a4', trimShade: '#b8460f', helmet: '#245a38', helmetShade: '#12331f', pants: '#2e2118', pantsShade: '#1a120c' };
@@ -14,7 +15,6 @@ export const usable = (manifest, preview) => manifest.assets.filter((a) => (a.ap
 /**
  * The grid positions an asset stands on.
  * - `place.court`: court metres, one position [a, b] or a list of them (spectators along the fence).
- * - `place.mit`: no spots of its own; it shares those of the asset with that id (see `anteil`).
  * - `place.layer` + `place.match`: every matching point of a geodata layer. With `jede: n` and `versatz: k` only
  *   every n-th of them (the k-th of each n, in a fixed order: by northing, then easting); with
  *   `ohne: { jede, versatz }` all but those. So one asset can take the place of another on some points: the
@@ -22,7 +22,6 @@ export const usable = (manifest, preview) => manifest.assets.filter((a) => (a.ap
  */
 export function spots(asset, geo, frame) {
   const p = asset.place;
-  if (p.mit) return [];
   if (p.court) {
     const [e0, n0] = frame.ursprung_utm32, a = frame.achse_a, b = frame.achse_b;
     return (Array.isArray(p.court[0]) ? p.court : [p.court]).map(([x, y]) => [e0 + x * a[0] + y * b[0], n0 + x * a[1] + y * b[1]]);
@@ -34,21 +33,6 @@ export function spots(asset, geo, frame) {
   const reihe = [...alle].sort((x, y) => y[1] - x[1] || x[0] - y[0]), trifft = (r, i) => i % r.jede === (r.versatz ?? 0);
   return reihe.filter((_, i) => (p.jede ? trifft(p, i) : true) && !(p.ohne && trifft(p.ohne, i)));
 }
-
-/**
- * The spots an asset stands on when several assets share one list (`place.mit`: the id of the asset whose spots it
- * shares). The host's spots are dealt out in turn among the host and its guests that are in use, in the order of the
- * manifest: so the figures along the fence are a mix of drawings, not one drawing many times. A guest that waits for
- * approval takes no spot; one whose host is not in use stands nowhere. `assets`: the assets in use (see `usable`).
- */
-export function anteil(asset, assets, geo, frame) {
-  const wirt = wirtVon(asset, assets);
-  if (!wirt) return [];
-  const runde = [wirt, ...assets.filter((a) => a.place?.mit === wirt.id)], k = runde.indexOf(asset);
-  return spots(wirt, geo, frame).filter((_, i) => i % runde.length === k);
-}
-/** The asset whose `place` names the spots `asset` stands on: itself, or the one it shares with (`place.mit`). */
-export const wirtVon = (asset, assets) => (asset.place.mit ? assets.find((a) => a.id === asset.place.mit && !a.place.mit) : asset);
 
 const imRing = ([x, y], ring) => { let d = false; for (let i = 0; i < ring.length; i++) { const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % ring.length]; if ((y1 > y) !== (y2 > y) && x < x1 + ((y - y1) * (x2 - x1)) / (y2 - y1)) d = !d; } return d; };
 const imVieleck = (p, [aussen, ...loecher]) => imRing(p, aussen) && !loecher.some((l) => imRing(p, l));
@@ -107,8 +91,10 @@ const rgbAus = ([h, s, l]) => { const c = (1 - Math.abs(2 * l - 1)) * s, x = c *
  * A choice of colours for each of the first `anzahl` figures of an asset: per part an index into its palette, by the
  * figure's number and the asset's id, and no two figures with the same choice (the rule: no figure twice in the game).
  * Returns null per figure for an asset without `varianten`; throws when there are more figures than combinations.
+ * `kennungen`: a lasting name per figure (its spot) instead of its number, so the same spot wears the same colours
+ * however many others stand around it.
  */
-export function varianten(asset, anzahl) {
+export function varianten(asset, anzahl, kennungen = null) {
   const teile = Object.entries(asset.varianten ?? {});
   if (!teile.length) return Array(anzahl).fill(null);
   const moeglich = teile.reduce((n, [, t]) => n * PALETTEN[t.palette].length, 1);
@@ -116,7 +102,7 @@ export function varianten(asset, anzahl) {
   const vergeben = new Set(), aus = [];
   for (let k = 0; k < anzahl; k++) {
     for (let versuch = 0; ; versuch++) {
-      const wahl = Object.fromEntries(teile.map(([name, t]) => [name, Math.floor(streuung(`${asset.id}|${k}|${name}|${versuch}`) * PALETTEN[t.palette].length)]));
+      const wahl = Object.fromEntries(teile.map(([name, t]) => [name, Math.floor(streuung(`${asset.id}|${kennungen?.[k] ?? k}|${name}|${versuch}`) * PALETTEN[t.palette].length)]));
       // after many tries by chance, count through what is left: there is always a free one
       if (versuch > 40) { let nr = versuch - 41; for (const [name, t] of teile) { wahl[name] = nr % PALETTEN[t.palette].length; nr = Math.floor(nr / PALETTEN[t.palette].length); } }
       const kennung = teile.map(([name]) => wahl[name]).join('.');
@@ -188,37 +174,48 @@ export const klickInfo = (text) => ({ properties: { text: { getValue: () => text
 /**
  * Add every usable asset to the world; returns how many sprites stand in it. Still sprites go into `billboards`
  * (one BillboardCollection: drawn together, nothing evaluated per frame); animated ones stay `entities`.
- * `stelle(en)` may move a mapped point or drop it (null): see vomFahrdamm.
+ * `stelle(en)` may move a mapped point or drop it (null): see vomFahrdamm. `auftritt`: the scene's figures ([{ id, en, kennung, kartiert, ersetzt }], szene.js);
+ * `stimmung`: { jubelBis } in performance.now() milliseconds, set by the world when the crowd cheers: until then the
+ * figures play twice as fast, and those that can (`huepft`, metres, in the manifest) hop.
  */
-export async function placeLibrary({ Cesium, entities, billboards = null, manifest, geo, frame, pos, preview, skip = () => false, stelle = (en) => en }) {
+export async function placeLibrary({ Cesium, entities, billboards = null, manifest, geo, frame, pos, preview, skip = () => false, stelle = (en) => en, auftritt = [], stimmung = { jubelBis: 0 } }) {
   let count = 0;
-  // points of a layer that an asset takes for itself (`jede`): the plain asset of that layer leaves them free, as long as
-  // the one that takes them is in use (approved, or shown as a preview)
-  const gebraucht = usable(manifest, preview).filter((a) => !skip(a)); // trees and the player have systems of their own
-  const vergeben = new Set(gebraucht.filter((a) => a.place.layer && a.place.jede).flatMap((a) => spots(a, geo, frame).map(String)));
+  const jeFigur = new Map();
+  for (const a of auftritt) jeFigur.set(a.id, [...(jeFigur.get(a.id) ?? []), a]);
+  // trees and the player have systems of their own (skip); a figure is in use when the scene casts it
+  const gebraucht = manifest.assets.filter((a) => (a.approved || preview) && a.worldHeight && (a.place || jeFigur.has(a.id)) && !skip(a));
+  // mapped points a scene figure takes for itself (`ersetzt`): the plain asset of that layer leaves them free
+  const vergeben = new Set(auftritt.filter((a) => a.ersetzt).map((a) => String(a.en)));
+  for (const a of gebraucht) if (a.place?.layer && a.place.jede) for (const en of spots(a, geo, frame)) vergeben.add(String(en));
+  const jubel = () => Math.max(0, Math.min(1, (stimmung.jubelBis - performance.now()) / 400)); // fades over the last 0.4 s
   for (const asset of gebraucht) {
-    const ort = wirtVon(asset, gebraucht)?.place; // where it stands: its own place, or the one it shares
-    if (!ort) continue;
     const frames = await frameImages(asset);
-    const h = asset.worldHeight, w = (h * asset.frame.w) / asset.frame.h;
+    const h = asset.worldHeight, w = (h * asset.frame.w) / asset.frame.h, ort = asset.place ?? {};
     // an animated sprite plays on its own beat (frameMs), and every one of its kind a few frames apart, so a row of
     // spectators does not cheer as one; every other one is mirrored (unless the asset says `fest`: it faces one way)
     const takt = asset.frameMs ?? 110, spiegel = frames.length > 1 && !ort.fest ? await frameImages(asset, true) : null;
     const text = `${asset.id}\n${asset.approved ? 'freigegeben am ' + asset.approved.date : 'wartet auf Freigabe (nur mit ?preview=art sichtbar)'}\n${w.toFixed(2)} × ${h} m in der Welt`;
     const orte = [];
-    for (const mapped of anteil(asset, gebraucht, geo, frame)) {
+    if (asset.place) for (const mapped of spots(asset, geo, frame)) {
       if (ort.layer && !ort.jede && vergeben.has(String(mapped))) continue; // another asset stands here instead
       const en = ort.court ? mapped : stelle(mapped); // a mapped thing may be moved off the carriageway, or left out (welt.js)
-      if (en) orte.push(en);
+      if (en) orte.push({ en, kennung: String(orte.length) });
     }
+    for (const a of jeFigur.get(asset.id) ?? []) { const en = a.kartiert ? stelle(a.en) : a.en; if (en) orte.push({ en, kennung: a.kennung, figur: true }); }
     // no figure twice: each one of an asset with `varianten` wears colours of its own (pictures at half the size, there are many)
-    const kleider = varianten(asset, orte.length);
+    const kleider = varianten(asset, orte.length, orte.map((o) => o.kennung));
     for (let k = 0; k < orte.length; k++) {
-      const en = orte[k], eigen = kleider[k] ? await frameImages(asset, k % 2 === 1 && !ort.fest, { ersatz: ersatzfarben(asset, kleider[k]), ziel: 128 }) : null;
+      const { en, figur } = orte[k], eigen = kleider[k] ? await frameImages(asset, k % 2 === 1 && !ort.fest, { ersatz: ersatzfarben(asset, kleider[k]), ziel: 128 }) : null;
       const bilder = eigen ?? (spiegel && k % 2 ? spiegel : frames);
-      const image = bilder.length > 1 ? new Cesium.CallbackProperty(() => bilder[(Math.floor(performance.now() / takt) + k * 3) % bilder.length], false) : bilder[0];
-      if (billboards && frames.length === 1) billboards.add({ position: pos(en, 0), image, ...tafelmass(w, h), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, id: klickInfo(text) });
-      else entities.add({ position: pos(en, 0), billboard: { image, ...tafelmass(w, h), verticalOrigin: Cesium.VerticalOrigin.BOTTOM }, properties: { text } });
+      const image = bilder.length > 1 ? new Cesium.CallbackProperty(() => { const t = performance.now(); return bilder[(Math.floor((t < stimmung.jubelBis ? t * 2 : t) / takt) + k * 3) % bilder.length]; }, false) : bilder[0];
+      // a figure that can hop does so while the crowd cheers, each on its own beat; all others stand where they are
+      let position = pos(en, 0);
+      if (figur && asset.huepft > 0) {
+        const fuss = position, hoch = Cesium.Cartesian3.subtract(pos(en, 1), fuss, new Cesium.Cartesian3()), aus = new Cesium.Cartesian3(), versatz = k * 137;
+        position = new Cesium.CallbackProperty(() => { const j = jubel(); return j ? Cesium.Cartesian3.add(fuss, Cesium.Cartesian3.multiplyByScalar(hoch, asset.huepft * j * Math.abs(Math.sin((performance.now() + versatz) / 140)), aus), aus) : fuss; }, false);
+      }
+      if (billboards && frames.length === 1) billboards.add({ position, image, ...tafelmass(w, h), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, id: klickInfo(text) });
+      else entities.add({ position, billboard: { image, ...tafelmass(w, h), verticalOrigin: Cesium.VerticalOrigin.BOTTOM }, properties: { text } });
       count++;
     }
   }

@@ -113,13 +113,7 @@ export function validate(root) {
     }
     if (a.anchor && stats[0].count > 0 && Math.abs(stats[0].bottom - a.anchor.y) > 2) warn(`anchor row ${a.anchor.y} is not at the sprite's lowest row ${stats[0].bottom}`);
     if (a.density !== undefined && a.density !== 1 && a.density !== 2) err('density must be 1 or 2');
-    // ---- sharing the spots of another asset (figures of a kind are mixed): the host exists and has spots of its own
-    if (a.place?.mit !== undefined) {
-      const wirt = assets.find((x) => x.id === a.place.mit);
-      if (!wirt || wirt === a) err(`place.mit: no other asset "${a.place.mit}" to share spots with`);
-      else if (!wirt.place || wirt.place.mit) err(`place.mit: "${a.place.mit}" has no spots of its own`);
-      else if (!wirt.approved && a.approved) err(`place.mit: "${a.place.mit}" is not approved, so this asset would stand nowhere`);
-    }
+    if (a.huepft !== undefined && !(typeof a.huepft === 'number' && a.huepft > 0 && a.huepft <= 0.5)) err('huepft: metres a figure hops when the crowd cheers, above 0 and at most 0.5');
     // ---- colours of its own for every figure of a kind: each part names a known palette and colours the picture really has
     if (a.varianten) {
       const imBild = new Set();

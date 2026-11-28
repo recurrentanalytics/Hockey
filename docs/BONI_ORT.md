@@ -324,7 +324,10 @@ Dabei wurden Schläger und Puck sichtbar, die seit der Art-Fabrik (Phase 3) als 
 
 Fünf animierte Figuren: jubelndes Kind, Elternteil mit Kaffeebecher, Oma auf der Bank, Taube, Hund. Aufstellung, Aufträge und Auswahl: `docs/art/prompts/figuren.md`. Regel des Besitzers: Keine Figur kommt zweimal vor; jede trägt eigene Farben (dort beschrieben). Die Art-Bibliothek kann dafür jetzt Listen von Platzpunkten, jede n-te Stelle einer Ebene, einen eigenen Takt je Figur und versetztes, gespiegeltes Abspielen (`src/welt/bibliothek.js`).
 
-## Mehr Gestalten am Zaun (2026-11-28, warten auf Freigabe)
+## Mehr Gestalten am Zaun (2026-11-28, freigegeben)
 
-Sechs weitere animierte Figuren: Kind mit Zöpfen, Kind mit Helm, Elternteil mit Kinderwagen, Opa, Jugendliche mit Kopfhörern, Dackel. Sie teilen sich die Standorte der ersten Runde (`place.mit`, reihum verteilt), sodass am Zaun verschiedene Zeichnungen stehen und nicht eine Zeichnung in vielen Farben. Bis zur Freigabe sind sie nur mit `?preview=art` zu sehen; so lange stehen auf den neuen Standorten Figuren der ersten Runde. Aufträge, Auswahl und Farbteile: `docs/art/prompts/figuren.md`.
+Sechs weitere animierte Figuren: Kind mit Zöpfen, Kind mit Helm, Elternteil mit Kinderwagen, Opa, Jugendliche mit Kopfhörern, Dackel. Aufträge, Auswahl und Farbteile: `docs/art/prompts/figuren.md`.
 
+## Szenen (2026-11-28)
+
+Wer im Viertel steht und wie die Menge auf das Spiel antwortet, steht nicht mehr im Code und nicht mehr im Manifest, sondern in Szenen: kleinen Datendateien unter `locations/boni/szenen/`. Drei gibt es: leerer Platz, Alltag, Volksfest (Standard). Umschalten in der Tafel, mit `?szene=name` oder aus Code mit `window.welt.szene.setze(name)`; dabei werden nur die Figuren neu aufgestellt. Bei einem Tor der Borstentiere jubelt die Menge: schnellere Bewegung, Hüpfen. Alles Weitere, auch wie man eine neue Szene schreibt: `docs/SZENEN.md`.

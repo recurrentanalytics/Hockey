@@ -1,0 +1,7 @@
+{
+  "titel": "Leerer Platz",
+  "beschreibung": "Der Boni, bevor ihn jemand kennt: niemand am Zaun, nur Tauben im Sand.",
+  "besetzung": {
+    "sand": { "fuelle": 1, "figuren": ["character.tiere.taube"] }
+  }
+}

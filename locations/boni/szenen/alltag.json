@@ -1,0 +1,14 @@
+{
+  "titel": "Alltag",
+  "beschreibung": "Ein gewöhnlicher Nachmittag: ein paar Kinder und Eltern schauen zu, auf mancher Bank sitzt jemand.",
+  "erbt": "leer",
+  "besetzung": {
+    "zaun.nord.vorn": { "fuelle": 0.3, "figuren": ["character.zuschauer.kind", "character.zuschauer.kind-zopf", "character.zuschauer.kind-helm"] },
+    "zaun.nord.hinten": { "fuelle": 0.35, "figuren": ["character.zuschauer.eltern", "character.zuschauer.opa", "character.zuschauer.kinderwagen", "character.zuschauer.jugend"] },
+    "zaun.west": { "fuelle": 0.15, "figuren": ["character.zuschauer.jugend", "character.zuschauer.kind-helm", "character.zuschauer.eltern", "character.zuschauer.kind", "character.zuschauer.opa", "character.zuschauer.kind-zopf", "character.zuschauer.kinderwagen"] },
+    "zaun.ost": { "fuelle": 0.15, "figuren": ["character.zuschauer.kind-zopf", "character.zuschauer.eltern", "character.zuschauer.kind", "character.zuschauer.jugend", "character.zuschauer.kind-helm", "character.zuschauer.kinderwagen", "character.zuschauer.opa"] },
+    "hunde": { "fuelle": 0.4, "figuren": ["character.tiere.hund", "character.tiere.dackel"] },
+    "baenke": { "fuelle": 0.5, "figuren": ["character.zuschauer.oma"] }
+  },
+  "reaktionen": { "tor": "jubel" }
+}

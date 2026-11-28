@@ -1,0 +1,14 @@
+{
+  "titel": "Volksfest",
+  "beschreibung": "Der Boni ist voll: zwei Reihen am Zaun, beide Schmalseiten besetzt, jedes Tor der Borstentiere wird bejubelt.",
+  "erbt": "alltag",
+  "besetzung": {
+    "zaun.nord.vorn": { "fuelle": 1, "figuren": ["character.zuschauer.kind", "character.zuschauer.kind-zopf", "character.zuschauer.kind-helm"] },
+    "zaun.nord.hinten": { "fuelle": 1, "figuren": ["character.zuschauer.eltern", "character.zuschauer.opa", "character.zuschauer.kinderwagen", "character.zuschauer.jugend"] },
+    "zaun.west": { "fuelle": 1, "figuren": ["character.zuschauer.jugend", "character.zuschauer.kind-helm", "character.zuschauer.eltern", "character.zuschauer.kind", "character.zuschauer.opa", "character.zuschauer.kind-zopf", "character.zuschauer.kinderwagen"] },
+    "zaun.ost": { "fuelle": 1, "figuren": ["character.zuschauer.kind-zopf", "character.zuschauer.eltern", "character.zuschauer.kind", "character.zuschauer.jugend", "character.zuschauer.kind-helm", "character.zuschauer.kinderwagen", "character.zuschauer.opa"] },
+    "hunde": { "fuelle": 1, "figuren": ["character.tiere.hund", "character.tiere.dackel"] },
+    "baenke": { "fuelle": 1, "figuren": ["character.zuschauer.oma"] }
+  },
+  "reaktionen": { "tor": "jubel", "gehalten": "kurzerJubel", "schlusspfiff": "jubel" }
+}

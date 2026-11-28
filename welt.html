@@ -24,6 +24,7 @@
     /* the panel folds to its button (body.tafelzu); the layer list folds on its own (details) */
     #tafelKnopf { float: right; margin: -2px -4px 4px 8px; padding: 2px 8px; font-size: 15px; line-height: 1.3; }
     body.tafelzu #tafel { width: auto; padding: 4px; overflow: visible; background: none; border-color: transparent; }
+    #szeneWahl { display: block; margin-top: 8px; font-weight: 600; } #szeneWahl select { margin-left: 4px; font: inherit; }
     body.tafelzu #tafelKnopf { float: none; margin: 0; padding: 6px 10px; font-size: 18px; border: 2px solid #14151f; }
     body.tafelzu #tafel h1, body.tafelzu #tafelInhalt { display: none; }
     #ebenenKlappe > summary { font-size: 11px; margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .06em; color: #a9a7b8; cursor: pointer; }
@@ -83,11 +84,13 @@
     <button id="tafelKnopf" type="button" aria-expanded="true" aria-controls="tafelInhalt" title="Bedienfeld ein- und ausklappen">☰</button>
     <h1>Der Boni als Welt</h1>
     <div id="tafelInhalt">
-    <small>Stand 32 · 28.11.</small>
+    <small>Stand 33 · 28.11.</small>
     <div id="status">…</div>
     <h2>Ansicht</h2>
     <button data-sicht="schraeg">Schrägblick</button><button data-sicht="oben">Von oben</button><button data-sicht="spiel">Spielkamera</button><button data-sicht="platz">Platz</button><button data-sicht="fahren">Losfahren</button>
     <small>Ziehen dreht und verschiebt, Mausrad zoomt, Strg + Ziehen kippt (Touch: zwei Finger).</small>
+    <label id="szeneWahl">Szene <select id="szene" aria-label="Szene"></select></label>
+    <small id="szeneText"></small>
     <details id="ebenenKlappe">
       <summary>Ebenen</summary>
       <div id="ebenen"></div>
@@ -124,7 +127,7 @@
   <a id="spielstart" href="test.html">Spiel starten ▶<br><small>Borstentiere gegen <select id="gegner" aria-label="Gegner"></select></small></a>
   <button id="verlassen" type="button">◀ Platz verlassen</button>
   <script src="src/native/pads.js"></script>
-  <script type="module" src="src/welt/welt.js?v=32"></script>
+  <script type="module" src="src/welt/welt.js?v=33"></script>
   <!-- Leistungsanzeige nur mit ?fps in der Adresse (docs/PERFORMANCE_TEST.md) -->
   <script type="module">if (new URLSearchParams(location.search).has('fps')) import('./src/diag/fps.js');</script>
 </body>

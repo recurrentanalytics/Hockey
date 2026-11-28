@@ -162,6 +162,7 @@ export class RinkScene {
     const name = (side) => TEAMS[m.sides[side].team].name;
     const sfx = this.app.audio;
     for (const e of m.events) {
+      globalThis.BONI_3D?.ereignis?.(e); // the world around the court answers (the crowd of the scene, src/welt/szene.js)
       switch (e.type) {
         case 'shot': sfx.play('shot', 0.5 + (m.puck.shot?.charge ?? 0.5) * 0.5); break;
         case 'pass': case 'steal': sfx.play('stick', 0.8); break;

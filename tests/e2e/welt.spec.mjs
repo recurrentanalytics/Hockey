@@ -88,6 +88,26 @@ test('loads the essential geodata and art', async () => {
   expect(watched.blocked.some((u) => /lgln\.niedersachsen|open-meteo/.test(u)), 'external services were asked for and blocked, nothing else').toBe(true);
 });
 
+test('scenes: the standard scene fills the fence, another one swaps only the people, the crowd answers a goal', async () => {
+  await wait(() => page.evaluate(() => window.welt.szene.figuren), 'the standard scene casts its crowd').toBeGreaterThan(30);
+  expect(await page.evaluate(() => window.welt.szene.name)).toBe('volksfest');
+  await expect(page.locator('#szene')).toHaveValue('volksfest');
+  await expect(page.locator('#bibliothek')).toHaveText(/Szene „Volksfest“/, { timeout: 120_000 });
+  const haeuser = await page.evaluate(() => window.welt.sources.gebaeude.entities.values.length);
+  // the choice in the panel, as a tap on it would set it (the panel may be folded on this small window)
+  const waehle = (name) => page.evaluate((n) => { const w = document.getElementById('szene'); w.value = n; w.dispatchEvent(new Event('change')); }, name);
+  await waehle('leer');
+  await expect(page.locator('#bibliothek')).toHaveText(/Szene „Leerer Platz“/, { timeout: 60_000 });
+  expect(await page.evaluate(() => window.welt.szene.figuren), 'only the pigeons').toBeLessThan(10);
+  expect(await page.evaluate(() => { globalThis.BONI_3D.ereignis({ type: 'goal', side: 'home' }); return window.welt.szene.stimmung.jubelBis > performance.now(); }), 'an empty square is silent').toBe(false);
+  expect(await page.evaluate(() => window.welt.szene.setze('gibt-es-nicht'))).toBe(false);
+  await waehle('volksfest');
+  await expect(page.locator('#bibliothek')).toHaveText(/Szene „Volksfest“/, { timeout: 60_000 });
+  expect(await page.evaluate(() => window.welt.sources.gebaeude.entities.values.length), 'the quarter itself stayed').toBe(haeuser);
+  expect(await page.evaluate(() => { globalThis.BONI_3D.ereignis({ type: 'goal', side: 'away' }); return window.welt.szene.stimmung.jubelBis > performance.now(); }), 'no cheer for the other side').toBe(false);
+  expect(await page.evaluate(() => { globalThis.BONI_3D.ereignis({ type: 'goal', side: 'home' }); return window.welt.szene.stimmung.jubelBis > performance.now(); }), 'the crowd cheers a home goal').toBe(true);
+});
+
 test('the aerial service being unreachable is handled: the live layer switches itself off, the own copy stays', async () => {
   await wait(() => page.evaluate(() => window.welt.LAYERS.find((l) => l.id === 'luftbildlive').on), 'live layer off after repeated failures').toBe(false);
   await expect(page.locator('#ebenen input[type=checkbox]').nth(1)).not.toBeChecked();

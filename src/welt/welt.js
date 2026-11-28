@@ -7,6 +7,7 @@ import ORT from '../../locations/boni/ort.js';
 import { RELIEF } from '../bau/haus.js';
 import { fromUtm32, toUtm32 } from './utm.js';
 import { placeLibrary, usable, frameImages, fahrbahnen, vomFahrdamm } from './bibliothek.js';
+import { ladeSzenen, aufgeloest, besetzung, reaktion } from './szene.js';
 import { hain, haltAbstand, kronenkarte, baumbilder, pflanze, schattenwerfer, wiegeMass, baumstand, standName, laubfall, laubtreiben, LICHT } from './baeume.js';
 import { createEnvironment, weatherPanel } from '../intro/environment.js';
 import { surfaceFor, setSurface } from '../game/surface.js';
@@ -96,6 +97,11 @@ async function main() {
   // The art library: sprites stand where their manifest entry binds them (see bibliothek.js)
   const manifest = await fetch(new URL('../../assets/manifest.json', import.meta.url)).then((r) => (r.ok ? r.json() : { assets: [] })).catch(() => ({ assets: [] }));
   const preview = Q.get('preview') === 'art';
+  // Scenes: who is in the quarter and how the crowd answers the match (szene.js, locations/<ort>/szenen/, docs/SZENEN.md).
+  // ?szene=name picks one; otherwise the one chosen on this device, otherwise the place's standard.
+  const szenenDaten = await ladeSzenen(new URL(`../../locations/${ort}/szenen/`, import.meta.url)).catch((e) => { console.error(e); return { standard: null, orte: {}, szenen: {} }; });
+  const stimmung = { jubelBis: 0 }; // until when the crowd cheers (performance.now()), read by the figures' animation
+  let szeneAkt = null;
   const geo = { baeume, ausstattung, einfriedungen, wege, platz };
   // The grove: size from the canopy survey where it reaches, species and mirroring by the tree's id (baeume.js)
   const ASSETS = new URL('../../assets/', import.meta.url);
@@ -307,13 +313,47 @@ async function main() {
   const buendel = {}; // BillboardCollections by layer id (see build)
   const describe = (name, p) => `${name}\n` + Object.entries(p).map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join('\n');
 
+  const layer = (id) => { const s = new Cesium.CustomDataSource(id); s.show = LAYERS.find((l) => l.id === id).on; sources[id] = s; viewer.dataSources.add(s); return s.entities; };
+  // still sprites of a layer in one collection (drawn together, nothing evaluated per frame); it follows the layer's switch
+  const gebuendelt = (id) => { const c = scene.primitives.add(new Cesium.BillboardCollection({ scene })); c.show = sources[id]?.show ?? true; buendel[id] = c; return c; };
+  // The art library and the scene's figures. On their own, so another scene only swaps the people, not the quarter.
+  let aufstellung = 0, figurenZahl = 0;
+  function bevoelkere() {
+    const nr = ++aufstellung;
+    if (sources.bibliothek) viewer.dataSources.remove(sources.bibliothek, true);
+    if (buendel.bibliothek) scene.primitives.remove(buendel.bibliothek);
+    const library = layer('bibliothek'), tafeln = gebuendelt('bibliothek');
+    let auftritt = [];
+    try { if (szeneAkt) auftritt = besetzung(szeneAkt, szenenDaten.orte, new Set(manifest.assets.filter((a) => a.approved || preview).map((a) => a.id)), geo, frame); }
+    catch (e) { console.error(e); status('Szene: ' + e.message); }
+    figurenZahl = auftritt.length;
+    placeLibrary({ Cesium, entities: library, billboards: tafeln, manifest, geo, frame, pos, preview, auftritt, stimmung, skip: (a) => a.place?.layer === 'baeume' || a.id === figur?.id, stelle: (en) => vomFahrdamm(en, fahrdamm, hausRinge) })
+      .then((n) => { if (nr === aufstellung) $('bibliothek').textContent = `${n} Sprites aus der Art-Bibliothek` + (preview ? ' (mit wartenden)' : '') + (szeneAkt ? `, Szene „${szeneAkt.titel}“` : ''); anstossen(1500); });
+    scene.requestRender();
+  }
+  /** Another scene: by name (a file of locations/<ort>/szenen/). Returns false when there is none of that name. */
+  function setzeSzene(name, merken = false) {
+    if (!szenenDaten.szenen[name]) return false;
+    try { szeneAkt = aufgeloest(name, szenenDaten.szenen); } catch (e) { console.error(e); status('Szene: ' + e.message); return false; }
+    stimmung.jubelBis = 0;
+    if (merken) { try { localStorage.setItem('boni.szene', name); } catch { /* private window */ } }
+    const wahl = $('szene'); if (wahl) { wahl.value = name; $('szeneText').textContent = szeneAkt.beschreibung; }
+    if (sources.bibliothek) bevoelkere(); // once the world stands; before that build() does it
+    return true;
+  }
+  {
+    const wahl = $('szene'), namen = Object.keys(szenenDaten.szenen);
+    for (const n of namen) wahl.append(Object.assign(document.createElement('option'), { value: n, textContent: szenenDaten.szenen[n].titel ?? n }));
+    wahl.onchange = () => setzeSzene(wahl.value, true);
+    if (!namen.length) $('szeneWahl').hidden = true;
+    let gemerkt = null; try { gemerkt = localStorage.getItem('boni.szene'); } catch { /* private window */ }
+    setzeSzene(Q.get('szene')) || setzeSzene(gemerkt) || setzeSzene(szenenDaten.standard) || setzeSzene(namen[0]);
+  }
+
   function build() {
     anstossen(4000);
     for (const s of Object.values(sources)) viewer.dataSources.remove(s, true);
     for (const c of Object.values(buendel)) scene.primitives.remove(c);
-    const layer = (id) => { const s = new Cesium.CustomDataSource(id); s.show = LAYERS.find((l) => l.id === id).on; sources[id] = s; viewer.dataSources.add(s); return s.entities; };
-    // still sprites of a layer in one collection (drawn together, nothing evaluated per frame); it follows the layer's switch
-    const gebuendelt = (id) => { const c = scene.primitives.add(new Cesium.BillboardCollection({ scene })); c.show = sources[id]?.show ?? true; buendel[id] = c; return c; };
 
     const use = layer('nutzung');
     for (const f of nutzung.features) for (const poly of polygons(f.geometry)) {
@@ -369,8 +409,7 @@ async function main() {
         label: { text: p.name, font: 'bold 14px sans-serif', fillColor: css('#ffffff'), outlineColor: css('#000000'), outlineWidth: 3, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(10, -10), disableDepthTestDistance: Infinity } });
       if (p.art === 'achse') court.add({ polyline: { positions: f.geometry.coordinates.map((q) => pos(q, 0.4)), width: 3, material: new Cesium.PolylineArrowMaterialProperty(css(p.name === 'a' ? '#ffd23f' : '#3fd2ff')) } });
     }
-    const library = layer('bibliothek');
-    placeLibrary({ Cesium, entities: library, billboards: gebuendelt('bibliothek'), manifest, geo, frame, pos, preview, skip: (a) => a.place.layer === 'baeume' || a.id === figur?.id, stelle: (en) => vomFahrdamm(en, fahrdamm, hausRinge) }).then((n) => { $('bibliothek').textContent = `${n} Sprites aus der Art-Bibliothek` + (preview ? ' (mit wartenden)' : ''); });
+    bevoelkere();
     scene.requestRender();
   }
 
@@ -683,7 +722,9 @@ async function main() {
   // ---- sun, weather and season: the intro's own module with the intro's own rules (src/intro/environment.js).
   // Colour grade, rain and snow, live weather, the weather panel; and passed on from here: the figures' sun
   // shadow and tree shade, the court's grip and wind for the physics, the direction and depth of the tree shadows.
-  Object.assign(globalThis.BONI_3D, { toCss });
+  Object.assign(globalThis.BONI_3D, { toCss,
+    /** The match reports what happens on the court (rink.js); the scene decides whether the crowd answers. */
+    ereignis(e) { const r = szeneAkt && figurenZahl ? reaktion(szeneAkt, e) : null; if (r) { stimmung.jubelBis = performance.now() + r.dauer; anstossen(r.dauer + 600); } } });
   let umwelt = null, neuZeichnen = null;
   const beiUmwelt = (st) => {
     const v = st.visuals, az = (v.sun.az * Math.PI) / 180;
@@ -802,7 +843,9 @@ async function main() {
   }
   status('bereit');
   window.welt = { get flug() { return flug; }, get baumtafeln() { return buendel.baeume?.length ?? 0; }, // sprites of the grove in the scene: trunk and crown per tree
-    get umwelt() { return umwelt; }, viewer, Cesium, frame, view, LAYERS, sources, pos, fromUtm32, toUtm32, betrete, verlasse, toCss, get imSpiel() { return imSpiel; }, get spieler() { return spieler; }, get hain() { return grove; }, get haeuser() { return viertelHaeuser; }, get boden() { return bodenLayer; } }; // for the console and tests
+    get umwelt() { return umwelt; }, viewer, Cesium, frame, view, LAYERS, sources, pos, fromUtm32, toUtm32, betrete, verlasse, toCss, get imSpiel() { return imSpiel; }, get spieler() { return spieler; }, get hain() { return grove; }, get haeuser() { return viertelHaeuser; }, get boden() { return bodenLayer; },
+    /** The scene: welt.szene.setze('alltag') swaps the people of the quarter; .name, .liste, .figuren, .stimmung for stories and tests. */
+    szene: { get name() { return szeneAkt?.name ?? null; }, get liste() { return Object.keys(szenenDaten.szenen); }, get figuren() { return figurenZahl; }, stimmung, setze: (name) => setzeSzene(name) } }; // for the console and tests
 }
 
 main().catch((e) => {

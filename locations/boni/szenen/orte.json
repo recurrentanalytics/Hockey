@@ -1,0 +1,30 @@
+{
+  "zaun.nord.vorn": {
+    "wozu": "Erste Reihe am Zaun, Längsseite gegenüber der Spielkamera, zwischen den beiden Türen. Für Kinder: Sie stehen vorn.",
+    "reihe": { "von": [-9.0, 10.2], "bis": [9.0, 10.2], "abstand": 1.5 }
+  },
+  "zaun.nord.hinten": {
+    "wozu": "Zweite Reihe dahinter. Für Erwachsene: Sie schauen über die Kinder hinweg.",
+    "reihe": { "von": [-8.4, 11.4], "bis": [8.4, 11.4], "abstand": 2.1 }
+  },
+  "zaun.west": {
+    "wozu": "Schmalseite hinter dem linken Tor (aus der Spielkamera gesehen).",
+    "reihe": { "von": [-13.9, -6.0], "bis": [-13.9, 6.0], "abstand": 2.0 }
+  },
+  "zaun.ost": {
+    "wozu": "Schmalseite hinter dem rechten Tor.",
+    "reihe": { "von": [13.9, -6.0], "bis": [13.9, 6.0], "abstand": 2.0 }
+  },
+  "hunde": {
+    "wozu": "Plätze für Hunde: hinter der zweiten Reihe und an den Schmalseiten.",
+    "court": [[-4.3, 12.6], [2.9, 12.7], [7.6, 12.5], [-15.2, 2.1], [15.2, -3.0]]
+  },
+  "sand": {
+    "wozu": "Sandflächen neben dem Platz. Für Tauben.",
+    "court": [[-7, 14.4], [-5.8, 15.1], [-6.4, 16.0], [10, 14.6], [-18, -5], [-17, -6.2], [19, 6]]
+  },
+  "baenke": {
+    "wozu": "Jede vierte kartierte Bank. Wer hier sitzt, bringt seine Bank mit: Die leere Bank weicht.",
+    "layer": "ausstattung", "match": { "amenity": "bench" }, "jede": 4, "versatz": 1, "ersetzt": true
+  }
+}

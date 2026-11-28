@@ -32,12 +32,13 @@ Nachbearbeitung: Beim Kind lag in jedem Bild ein loser Gegenstand (ein Puck) neb
 
 ## Aufstellung
 
-Im Manifest (`place`), nichts von Hand im Code:
+Wer wo steht, sagt seit dem 2026-11-28 die **Szene**, nicht mehr das Manifest: `locations/boni/szenen/`, beschrieben in `docs/SZENEN.md`. Das Manifest sagt nur noch, was eine Figur ist.
 
-- **Kinder und Eltern** stehen außen am Zaun: an der Längsseite gegenüber der Spielkamera und an beiden Schmalseiten, nicht vor den Türen (`court`, Liste von Platzmetern).
-- **Oma** sitzt auf jeder vierten kartierten Bank (`jede: 4, versatz: 1`); die schlichte Bank weicht dort von selbst.
-- **Tauben** picken auf dem Sand neben dem Platz, ein **Hund** sitzt bei einem Elternteil, einer an einer Bank.
+- **Kinder** stehen in der ersten Reihe am Zaun, **Erwachsene** in der zweiten: an der Längsseite gegenüber der Spielkamera, zwischen den Türen. An beiden Schmalseiten stehen alle gemischt.
+- **Oma** sitzt auf jeder vierten kartierten Bank; die schlichte Bank weicht dort von selbst.
+- **Tauben** picken auf dem Sand neben dem Platz, **Hunde** sitzen hinter der zweiten Reihe und an den Schmalseiten.
 - Jede Figur spielt in ihrem eigenen Takt (`frameMs`), gleiche Figuren ein paar Bilder versetzt, jede zweite gespiegelt.
+- Bei Jubel (die Szene bestimmt, wann) bewegen sich alle doppelt so schnell, und wer kann, hüpft (`huepft` im Manifest: Kinder 25 bis 30 cm, Eltern 12 cm, Opa 6 cm; Oma, Kinderwagen und Tauben bleiben am Boden).
 
 Die Figuren bewegen sich, solange die Welt gezeichnet wird: im Spiel 20-mal je Sekunde, beim Fahren 10-mal. Man kann durch sie hindurchfahren; sie sind keine Hindernisse.
 
@@ -51,17 +52,17 @@ So wird die Regel des Besitzers eingehalten:
 - `ersatzfarben()` färbt um: Der Hauptton eines Teils wird zur gewählten Farbe, die anderen Töne behalten ihren Abstand in Helligkeit und Sättigung. Schattierung und Umriss bleiben, wie gezeichnet.
 - `npm run assets:check` prüft, dass jede genannte Farbe im Bild vorkommt und zu genau einem Teil gehört.
 
-| Figur | Farbteile | Kombinationen | Im Viertel |
+| Figur | Farbteile | Kombinationen | Beim Volksfest |
 |---|---|---|---|
-| Kind | Mütze, Jacke, Haar, Haut | 2400 | 8 |
+| Kind | Mütze, Jacke, Haar, Haut | 2400 | 7 |
 | Eltern | Mantel, Schal, Haar, Haut | 2400 | 5 |
-| Oma | Jacke, Haar, Haut, Rock | 800 | jede vierte Bank |
+| Oma | Jacke, Haar, Haut, Rock | 800 | 6 |
 | Taube | Gefieder, Hals | 12 | 7 |
-| Hund | Fell, Halsband | 50 | 2 |
+| Hund | Fell, Halsband | 50 | 3 |
 
 **Grenzen:** Figuren derselben Zeichnung haben dieselbe Gestalt und dieselbe Bewegung, sie unterscheiden sich in den Farben. Für verschiedene Gestalten gibt es die zweite Runde (unten). Bei den Tauben sind von 12 Kombinationen 7 vergeben: Mehr als 12 Tauben gehen nicht ohne neue Farben.
 
-## Zweite Runde: sechs weitere Gestalten (2026-11-28, warten auf Freigabe)
+## Zweite Runde: sechs weitere Gestalten (2026-11-28, freigegeben)
 
 Der Besitzer wollte nach der ersten Runde mehr gezeichnete Figuren, damit sich auch die Gestalten unterscheiden („Assets mischen“). Bestellt wie oben: Standbilder mit `pixel-engine-image-v1` (4 Varianten, 24 Credits je Motiv), die gewählte Variante animiert mit `pixel-engine-v1.5` (8 Bilder, 26 Credits). Zusammen 300 Credits. Vergleichsbogen: `art/candidates/2026-11-28-figuren2/sheet.png` (lokal, nicht im Repository).
 
@@ -74,15 +75,13 @@ Der Besitzer wollte nach der ersten Runde mehr gezeichnete Figuren, damit sich a
 | Jugendliche | `character.zuschauer.jugend` | 26 × 38 | big yellow headphones, loose purple hoodie, skateboard under one arm | Variante 2 | nods the head to the music, sways slightly |
 | Dackel | `character.tiere.dackel` | 30 × 18 | dachshund standing on four very short legs, long body, blue collar | Variante 4 | wags its tail quickly, one small happy bark |
 
+Freigabe des Besitzers am 2026-11-28 mit einer Auflage: Ein Hockeyschläger darf nicht unten **und** oben gebogen sein. Beim Kind mit Helm war er das (wie ein Bogen); das obere Ende ist in allen acht Bildern gerade gezeichnet, von Hand im Code, ohne neue Bestellung. Künftige Aufträge mit Schläger sagen deshalb: „straight shaft, blade only at the bottom“.
+
 Das Kind mit Zöpfen kam in allen vier Varianten mit Hockeyschläger, obwohl der Auftrag „no hockey stick“ sagte; es jubelt jetzt mit dem Schläger. Nachbearbeitung: In zwei Bildern seiner Animation blieb beim Hüpfen ein loses Stück am Boden liegen; es ist entfernt.
 
-### Gemischt aufgestellt (`place.mit`)
+### Gemischt aufgestellt
 
-Die neuen Figuren haben keine eigenen Standorte. Im Manifest steht bei ihnen `place: { mit: <Kennung> }`: Sie teilen sich die Liste einer Figur der ersten Runde (Kinder die des Kindes, Erwachsene die der Eltern, der Dackel die des Hundes). `anteil()` in `src/welt/bibliothek.js` verteilt die Standorte reihum auf alle, die im Spiel sind:
-
-- **Vor der Freigabe** stehen auf allen Standorten die Figuren der ersten Runde (9 Kinder, 8 Eltern, 3 Hunde, jede in eigenen Farben). Mit `?preview=art` sieht man die Mischung.
-- **Nach der Freigabe** stehen am Zaun: 3 jubelnde Kinder, 3 mit Zöpfen, 3 mit Helm; 2 Eltern, 2 Kinderwagen, 2 Opas, 2 Jugendliche; 2 Hunde und 1 Dackel.
-- Wer nebeneinander steht, bestimmt die Reihenfolge der Liste. Die Regel „keine Figur zweimal“ gilt weiter: Auch die neuen haben Farbteile.
+Die Figuren beider Runden stehen gemischt: Die Szene nennt je Gruppe von Stellen eine Liste von Figuren und verteilt sie reihum (`docs/SZENEN.md`). Beim Volksfest stehen 7 jubelnde Kinder, 6 mit Zöpfen, 6 mit Helm, 5 Eltern, 4 Kinderwagen, 4 Opas, 4 Jugendliche, 3 Hunde, 2 Dackel, 7 Tauben und 6 Omas. Die Regel „keine Figur zweimal“ gilt weiter: Auch die neuen haben Farbteile.
 
 | Figur | Farbteile | Kombinationen |
 |---|---|---|
