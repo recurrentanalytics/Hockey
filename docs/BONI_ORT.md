@@ -430,3 +430,15 @@ Die Welt lässt sich jederzeit mit einem Gamepad bedienen, gedacht für den 8Bit
 - **Robustheit (Stand 57):** Ein Fehler in einer einzelnen Runde des Lesens beendet das Zuhören nicht mehr; er wird festgehalten und in `?pult` gezeigt. Ein Knopf gilt als gedrückt, wenn der Browser ihn so meldet, auch mit Wert 0 (vorher zählte nur der Wert).
 - **`welt.html?pult`** zeigt zuerst, was der Browser selbst meldet (kein Controller, wie viele, oder dass er keine kennt), und dann unten links, was der Controller wirklich meldet: Name, Belegung, jede Achse jetzt und in Ruhe, welche Achsen als Sticks gelesen werden, gedrückte Knöpfe. Ein Foto davon reicht, um eine falsche Belegung zu finden.
 
+## Spuren und kleine Bewegung (2026-11-29, Stand 60)
+
+Die Welt antwortet auf die Figur und steht nie ganz still (`src/welt/spuren.js`). Alles sind wenige kleine Sprites, im Code gezeichnet wie das fallende Laub, bewegt im Takt der belebten Welt (Fahrsicht und Spiel).
+
+- **Aufwirbeln:** Die Figur wirbelt auf, was am Boden liegt: im Winter Schnee, auf nasser Straße Tropfen, im Herbst Laub (so viel, wie dort liegt). Gerechnet wird je gefahrenem Meter, beim Sprint anderthalbmal so viel.
+- **Spur im Schnee:** Hinter der Figur bleiben zwei Linien, 26 cm auseinander, rund 20 m lang.
+- **Atem:** Unter 4 °C steigt alle paar Sekunden eine Atemwolke von jedem auf, der im Umkreis von 45 m steht (höchstens 30).
+- **Rauch:** Unter 9 °C raucht jedes dritte Haus im Umkreis von 140 m (höchstens 14). Der Rauch steigt über der Mitte des Hauses auf, nicht aus einem vermessenen Schornstein.
+- **Vögel:** Tagsüber kreisen einige Vögel über dem Platz, je nach Wetter null bis sieben, jeden Tag andere Bahnen.
+- Höchstens 150 Teilchen. Abschaltbar mit `?spuren=0`.
+- **Nicht gebaut:** größere Spritzer genau an den Pfützen, flatternde Wimpel.
+

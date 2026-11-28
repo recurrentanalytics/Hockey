@@ -11,6 +11,7 @@ import { figurenschatten } from './figurenschatten.js';
 import { wolken } from './wolken.js';
 import '../native/pads.js'; // inside the Android app the pads come from the app itself (no effect anywhere else)
 import { hoere } from './steuerpult.js';
+import { spuren } from './spuren.js';
 import { ladeSzenen, aufgeloest, besetzung, reaktion } from './szene.js';
 import { zeichneSchmuck, schmuckAssets } from './schmuck.js';
 import { hain, haltAbstand, kronenkarte, baumbilder, pflanze, schattenwerfer, wiegeMass, baumstand, standName, laubfall, laubtreiben, LICHT } from './baeume.js';
@@ -131,6 +132,7 @@ async function main() {
   const baumSaetze = new Map(baumArten.map((a) => [`${a.id}|sommer`, Promise.resolve(baumBilder[a.id])])), baumKleid = new Map(); // "species|dress" → pictures (a promise); tree id → its pictures
   const baumSatz = (art, stand) => { const k = `${art}|${standName(stand)}`; if (!baumSaetze.has(k)) baumSaetze.set(k, baumbilder(baumArten.find((a) => a.id === art), ASSETS, stand).catch(() => baumBilder[art])); return [k, baumSaetze.get(k)]; };
   const bildVon = (t) => (t.art ? baumKleid.get(t.id) ?? baumBilder[t.art] : null);
+  let kleines = null, atmerListe = []; // kleines: traces and small movement (spuren.js), made with the first picture; atmerListe: who breathes in the cold
   let baumTag = null, laub = null; // laub: the falling leaves (baeume.js, laubtreiben), made with the first picture drawn
   const laubSpender = (tag) => baumListe.map((t) => ({ en: t.en, hoehe: t.hoehe, krone: t.krone, faellt: laubfall(baumstand(t.id, tag)) }));
   async function kleideBaeume(tag) { // dress the grove for this day; redraw it only if a tree changed
@@ -275,6 +277,16 @@ async function main() {
       const lebt = imSpiel || current === 'fahren';
       laub.zeige(lebt);
       if (lebt) { const hin = ((BEWEGT.windVon + 180) * Math.PI) / 180, ab = imSpiel ? [0, 0] : spieler?.zustand?.ab ?? [0, 0]; laub.takt(zeit - BEWEGT.zuletzt, wind(), [Math.sin(hin), Math.cos(hin)], platzmeterZuGitter(ab)); }
+      // traces and small movement (spuren.js): what the figure stirs up, its track in the snow, breath, smoke, birds
+      if (Q.get('spuren') !== '0') {
+        if (!kleines) { kleines = spuren({ Cesium, scene, pos }); kleines.daecher(hindernisse.haeuser.map((h) => ({ id: h.id, en: platzmeterZuGitter([(h.box[0] + h.box[2]) / 2, (h.box[1] + h.box[3]) / 2]), hoehe: h.hoehe }))); kleines.atmer(atmerListe); }
+        kleines.zeige(lebt);
+        if (lebt) {
+          const hin = ((BEWEGT.windVon + 180) * Math.PI) / 180, w = wind(), z = spieler?.zustand, hier = platzmeterZuGitter(imSpiel ? [0, 0] : z?.ab ?? [0, 0]);
+          kleines.takt(zeit - BEWEGT.zuletzt, { figur: z && !imSpiel ? { en: hier, faehrt: z.faehrt, sprint: z.sprint } : null, boden: bodenZustand(umweltJetzt.v), wind: [Math.sin(hin) * w, Math.cos(hin) * w],
+            temp: umweltJetzt.temp ?? 15, tag: umweltJetzt.v?.day ?? 1, look: umweltJetzt.look, jahrestag: umweltJetzt.v?.season?.tag ?? 0, mitte: hier, platz: [E0, N0] });
+        }
+      }
     }
     BEWEGT.zuletzt = zeit;
     for (const p of baumwerfer) { const u = p.appearance.uniforms; u.u_zeit = zeit; u.u_mass = wiegeMass(wind()); u.u_luecken = imSpiel ? BEWEGT.luecken : 0; }
@@ -390,7 +402,7 @@ async function main() {
     for (const b of schmuckAssets(szeneAkt?.schmuck)) auftritt.push({ id: b.id, en: vomPlatz(b.court), gruppe: 'schmuck', kennung: b.kennung, kartiert: false, ersetzt: false });
     try { if (szeneAkt?.schmuck) zeichneSchmuck({ Cesium, entities: library, billboards: tafeln, schmuck: szeneAkt.schmuck, court: vomPlatz, pos }); }
     catch (e) { console.error(e); status('Schmuck: ' + e.message); }
-    placeLibrary({ Cesium, entities: library, billboards: tafeln, manifest, geo, frame, pos, preview, auftritt, stimmung, schatten: (liste) => { if (nr === aufstellung) figSchatten?.feste(liste).catch((e) => console.error(e)); }, wo: () => (spieler?.zustand?.folgt ? platzmeterZuGitter(spieler.zustand.ab) : null), bewegt: () => anstossen(300), aufgeflogen: () => ton?.flatter(), skip: (a) => a.place?.layer === 'baeume' || a.id === figur?.id, stelle: (en) => vomFahrdamm(en, fahrdamm, hausRinge) })
+    placeLibrary({ Cesium, entities: library, billboards: tafeln, manifest, geo, frame, pos, preview, auftritt, stimmung, schatten: (liste) => { if (nr !== aufstellung) return; figSchatten?.feste(liste).catch((e) => console.error(e)); atmerListe = liste.filter((f) => f.asset.kind === 'character' && f.hoehe > 0.6); kleines?.atmer(atmerListe); }, wo: () => (spieler?.zustand?.folgt ? platzmeterZuGitter(spieler.zustand.ab) : null), bewegt: () => anstossen(300), aufgeflogen: () => ton?.flatter(), skip: (a) => a.place?.layer === 'baeume' || a.id === figur?.id, stelle: (en) => vomFahrdamm(en, fahrdamm, hausRinge) })
       .then((n) => { if (nr === aufstellung) $('bibliothek').textContent = `${n} Sprites aus der Art-Bibliothek` + (preview ? ' (mit wartenden)' : '') + (szeneAkt ? `, Szene „${szeneAkt.titel}“` : ''); anstossen(1500); });
     scene.requestRender();
   }
@@ -811,7 +823,7 @@ async function main() {
     const hin = ((st.air.windDir + 180) * Math.PI) / 180, wE = Math.sin(hin), wN = Math.cos(hin);
     const belag = surfaceFor({ look: st.look, temp: st.air.temp, wind: st.air.wind, windTo: { x: wE * A[0] + wN * A[1], y: -(wE * B[0] + wN * B[1]) }, leaves: st.air.leaves, amount: st.air.amount });
     setSurface(belag);
-    umweltJetzt = { v, look: st.look };
+    umweltJetzt = { v, look: st.look, temp: st.air?.temp };
     if (Q.get('bodenwetter') !== '0') bodenWetter(bodenZustand(v)); // wet asphalt and puddles, leaves, snow (bodenzier.js)
     if (Number.isFinite(v.season?.tag) && Math.floor(v.season.tag) !== passantenTag) { passantenTag = Math.floor(v.season.tag); passantenNeu?.(); verkehrNeu?.(); } // a new day, new plans
     { const d = draussen(v, st.look); if (d !== draussenJetzt) { draussenJetzt = d; passantenNeu?.(); verkehrNeu?.(); } } // night, rain, snow: fewer out
@@ -1087,7 +1099,7 @@ async function main() {
   window.welt = { get flug() { return flug; }, get baumtafeln() { return buendel.baeume?.length ?? 0; }, // sprites of the grove in the scene: trunk and crown per tree
     get umwelt() { return umwelt; }, viewer, Cesium, frame, view, LAYERS, sources, pos, fromUtm32, toUtm32, betrete, verlasse, toCss, get imSpiel() { return imSpiel; }, get spieler() { return spieler; }, get hain() { return grove; }, get haeuser() { return viertelHaeuser; }, get boden() { return bodenLayer; },
     /** The scene: welt.szene.setze('alltag') swaps the people of the quarter; .name, .liste, .figuren, .stimmung for stories and tests. */
-    get schatten() { return figSchatten; }, get wolken() { return himmelWolken; }, // shadows of the sprites, clouds over the horizon
+    get schatten() { return figSchatten; }, get wolken() { return himmelWolken; }, get spuren() { return kleines; }, // shadows of the sprites, clouds over the horizon
     szene: { get name() { return szeneAkt?.name ?? null; }, get liste() { return Object.keys(szenenDaten.szenen); }, get figuren() { return figurenZahl; }, stimmung, setze: (name) => setzeSzene(name) } }; // for the console and tests
 }
 
