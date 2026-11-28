@@ -8,6 +8,7 @@ import { RELIEF } from '../bau/haus.js';
 import { fromUtm32, toUtm32 } from './utm.js';
 import { placeLibrary, usable, frameImages, fahrbahnen, vomFahrdamm, spots, varianten, ersatzfarben } from './bibliothek.js';
 import { figurenschatten } from './figurenschatten.js';
+import { wolken } from './wolken.js';
 import { ladeSzenen, aufgeloest, besetzung, reaktion } from './szene.js';
 import { zeichneSchmuck, schmuckAssets } from './schmuck.js';
 import { hain, haltAbstand, kronenkarte, baumbilder, pflanze, schattenwerfer, wiegeMass, baumstand, standName, laubfall, laubtreiben, LICHT } from './baeume.js';
@@ -334,6 +335,26 @@ async function main() {
   const pos = ([e, n], h = 0) => { const [lon, lat] = fromUtm32(e, n); return Cesium.Cartesian3.fromDegrees(lon, lat, ground + h); };
   // shadows for everything that is a sprite: a cast shadow in the sprite's shape and a patch under its feet (figurenschatten.js)
   const figSchatten = Q.get('figurenschatten') === '0' ? null : figurenschatten({ Cesium, scene, pos, frame, basis: ASSETS });
+  const himmelWolken = Q.get('wolken') === '0' ? null : wolken({ Cesium, scene, pos, mitte: frame.ursprung_utm32 }); // clouds over the horizon, by weather and day (wolken.js)
+  // At night the street lamps throw pools of light: the nearest eight, as places on the screen for the colour grade
+  // (environment.js). In the pools the world keeps its own colours, warmed; everything else lies in the blue of the night.
+  const lampenFuesse = [], LAMPENLICHT = { weite: 7, sicht: 170 }, lichtPunkt = new Cesium.Cartesian2();
+  let lichterAn = false;
+  scene.preRender.addEventListener(() => {
+    const nacht = LICHT.nacht ?? 0;
+    if (!umwelt?.lichter) return;
+    if (nacht <= 0.3 || !lampenFuesse.length || document.body.classList.contains('anflug')) { if (lichterAn) { umwelt.lichter([]); lichterAn = false; } return; }
+    const w = scene.canvas.clientWidth, h = scene.canvas.clientHeight, brenn = h / 2 / Math.tan((camera.frustum.fovy ?? 0.7) / 2), auge = camera.positionWC;
+    const nah = lampenFuesse.map((p) => [Cesium.Cartesian3.distance(p, auge), p]).filter(([d]) => d < LAMPENLICHT.sicht).sort((a, b) => a[0] - b[0]), liste = [];
+    for (const [d, p] of nah) {
+      if (liste.length === 8) break;
+      const q = scene.cartesianToCanvasCoordinates(p, lichtPunkt);
+      if (!q || q.x < -w * 0.3 || q.x > w * 1.3 || q.y < -h * 0.3 || q.y > h * 1.5) continue;
+      liste.push([q.x / w, 1 - q.y / h, (LAMPENLICHT.weite * brenn) / d / h, Math.min(1, (nacht - 0.3) / 0.4) * Math.min(1, (LAMPENLICHT.sicht - d) / 60)]);
+    }
+    umwelt.lichter(liste, w / h, Math.sin(Math.max(0.2, -camera.pitch)));
+    lichterAn = true;
+  });
   const ring = (r, h) => r.slice(0, -1).map((p) => pos(p, h));
   const hierarchy = (poly, h) => new Cesium.PolygonHierarchy(ring(poly[0], h), poly.slice(1).map((r) => new Cesium.PolygonHierarchy(ring(r, h))));
   const polygons = (g) => (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []);
@@ -794,6 +815,7 @@ async function main() {
     if (lampenSchein) lampenSchein.show = LICHT.nacht > 0.3; // and the street lamps
     viertelHaeuser?.licht(LICHT); // the houses take the light at once: three numbers, nothing is rebuilt
     figSchatten?.licht(LICHT);    // and so do the shadows of the figures
+    himmelWolken?.setze(st.look, v.season?.tag); // the clouds of this weather and day
     HIMMEL.grau = { clouds: 1, rain: 1, fog: 1, snow: 0.9, partly: 0.3 }[st.look] ?? 0; HIMMEL.tag = v.day; himmel();
     BEWEGT.luecken = Math.min(0.5, 0.08 + 0.5 * (1 - (v.leaf ?? 0.85))); // fewer leaves, more light through the crown
     BEWEGT.windVon = st.air?.windDir ?? 240;
@@ -889,8 +911,10 @@ async function main() {
         return gross.toDataURL();
       })();
       lampenSchein = scene.primitives.add(new Cesium.BillboardCollection({ scene }));
+      lampenFuesse.length = 0;
       for (const f of ausstattung.features) if (f.properties.highway === 'street_lamp' && f.geometry.type === 'Point') {
         const en = vomFahrdamm(f.geometry.coordinates, fahrdamm, hausRinge); // where the lamp's sprite stands
+        if (en) lampenFuesse.push(pos(en, 0));
         if (en) lampenSchein.add({ position: pos(en, kopf), image: schein, ...tafelmass(1.5, 1.5), disableDepthTestDistance: 0 });
       }
       lampenSchein.show = (LICHT.nacht ?? 0) > 0.3;

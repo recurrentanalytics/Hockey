@@ -39,3 +39,21 @@ test('figure shadows: the cast face stands across the light, the patch fits unde
   assert.ok(fleckRadius(1.1) > 0.3 && fleckRadius(1.1) < 0.6, 'a child\'s patch is about as wide as its feet');
   assert.ok(FLECK.nachts < FLECK.tags && FLECK.tags <= 0.5);
 });
+
+test('light: a low evening sun still throws shadows and warms the picture; clouds follow weather and day', async () => {
+  const { visuals } = await import('../src/intro/environment.js'), { wolkenfeld, wolkenform, WOLKEN } = await import('../src/welt/wolken.js');
+  const jahr = new Date().getFullYear(), um = (h, m = 0) => visuals('sun', new Date(jahr, 5, 21, h, m));
+  const mittag = um(13), abend = um(20, 30), nacht = um(1);
+  assert.ok(abend.sun.alt > 2 && abend.sun.alt < 12, `the evening sun stands ${abend.sun.alt.toFixed(1)}° high`);
+  assert.ok(abend.sunlit > 0.3, `shadows in the evening (${abend.sunlit.toFixed(2)})`);
+  assert.ok(abend.tint[0] / abend.tint[2] > 1.4, 'the evening is warm'); assert.ok(Math.abs(mittag.tint[0] / mittag.tint[2] - 1) < 0.12, 'noon is neutral');
+  assert.ok(nacht.tint[2] > nacht.tint[0] && nacht.sunlit === 0, 'the night is blue and without sun');
+  assert.ok(visuals('clouds', new Date(jahr, 5, 21, 20, 30)).tint[0] / visuals('clouds', new Date(jahr, 5, 21, 20, 30)).tint[2] < abend.tint[0] / abend.tint[2], 'no evening glow through a closed sky');
+  // clouds: more of them the greyer the weather, none in fog, the same sky all day and another one tomorrow
+  assert.ok(wolkenfeld('sun', 10).length < wolkenfeld('partly', 10).length && wolkenfeld('partly', 10).length < wolkenfeld('clouds', 10).length);
+  assert.equal(wolkenfeld('fog', 10).length, 0); assert.deepEqual(wolkenfeld('partly', 10), wolkenfeld('partly', 10.7)); assert.notDeepEqual(wolkenfeld('partly', 10), wolkenfeld('partly', 11));
+  for (const w of wolkenfeld('clouds', 3)) { assert.ok(w.weit >= WOLKEN.ring[0] && w.weit <= WOLKEN.ring[1]); assert.ok(w.hoch >= WOLKEN.hoch[0] && w.hoch <= WOLKEN.hoch[1]); assert.ok(w.form >= 0 && w.form < WOLKEN.formen); }
+  const formen = Array.from({ length: WOLKEN.formen }, (_, f) => wolkenform(f).join('\n'));
+  assert.equal(new Set(formen).size, WOLKEN.formen, 'every cloud shape is its own');
+  for (const f of formen) { const zeilen = f.split('\n'); assert.equal(zeilen.length, WOLKEN.raster[1]); assert.ok(zeilen.at(-1).includes('s') && !zeilen[0].includes('w'), 'a flat shaded base, air above'); }
+});

@@ -70,12 +70,13 @@ export function visuals(look, date, amount = 1) {
   const day = smooth(-9, 5, s.alt);                         // 0 night … 1 day
   const golden = day * (1 - smooth(3, 20, s.alt));          // low sun: warm light
   const through = { sun: 1, partly: 0.6, clouds: 0.1, rain: 0.03, snow: 0.08, fog: 0.08 }[look];
-  const sunlit = through * smooth(1, 22, s.alt);            // strength of the dappled light
+  const sunlit = through * smooth(0, 13, s.alt);            // strength of the direct light: a low evening sun still throws long shadows
   const dim = { sun: 1, partly: 0.97, clouds: 0.9, rain: 0.8, snow: 1.03, fog: 0.93 }[look];
   const exposure = mix(0.5, 1, day) * dim;
-  const night = [0.62, 0.72, 1.0], warm = [1.14, 0.96, 0.76], cool = { rain: [0.92, 0.97, 1.05], snow: [0.96, 0.99, 1.05], fog: [0.97, 0.98, 1.0] }[look] ?? [1, 1, 1];
-  const tint = [0, 1, 2].map((i) => mix(night[i], mix(cool[i], warm[i], golden * 0.75), day));
-  const sat = mix(0.7, 1, day) * ({ clouds: 0.78, rain: 0.72, snow: 0.72, fog: 0.62 }[look] ?? 1);
+  const night = [0.62, 0.72, 1.0], warm = [1.2, 0.94, 0.68], cool = { rain: [0.92, 0.97, 1.05], snow: [0.96, 0.99, 1.05], fog: [0.97, 0.98, 1.0] }[look] ?? [1, 1, 1];
+  const abend = golden * through;                           // the evening glow needs a sun that comes through
+  const tint = [0, 1, 2].map((i) => mix(night[i], mix(cool[i], warm[i], Math.max(golden * 0.45, abend * 0.95)), day));
+  const sat = mix(0.7, 1, day) * ({ clouds: 0.78, rain: 0.72, snow: 0.72, fog: 0.62 }[look] ?? 1) * (1 + 0.18 * abend);
   const fog = { fog: 0.42, rain: 0.12, snow: 0.18 }[look] ?? 0;
   const fogColor = [0, 1, 2].map((i) => mix([0.2, 0.24, 0.32][i], [0.78, 0.8, 0.83][i], day));
   return {
@@ -159,6 +160,10 @@ export function createEnvironment({ Cesium, viewer, ground, onChange }) {
     fragmentShader: `
       uniform sampler2D colorTexture; in vec2 v_textureCoordinates;
       uniform float u_exposure; uniform vec3 u_tint; uniform float u_sat; uniform float u_fog; uniform vec3 u_fogColor; uniform float u_vignette; uniform float u_leucht;
+      // pools of light at night (street lamps): where on the screen (0 … 1, from the bottom left), how far they reach
+      // (in screen heights) and how strong; u_lichtform: the picture's width by height, and how flat a circle on the ground looks from this camera
+      uniform vec4 u_licht0; uniform vec4 u_licht1; uniform vec4 u_licht2; uniform vec4 u_licht3; uniform vec4 u_licht4; uniform vec4 u_licht5; uniform vec4 u_licht6; uniform vec4 u_licht7; uniform vec2 u_lichtform;
+      float pfuetze(vec4 l) { if (l.w <= 0.0) return 0.0; vec2 q = (v_textureCoordinates - l.xy) * vec2(u_lichtform.x, 1.0 / u_lichtform.y); return l.w * (1.0 - smoothstep(0.2, 1.0, length(q) / l.z)); }
       void main() {
         vec4 c = texture(colorTexture, v_textureCoordinates);
         vec3 col = c.rgb * u_exposure * u_tint;
@@ -170,9 +175,17 @@ export function createEnvironment({ Cesium, viewer, ground, onChange }) {
         vec2 d = v_textureCoordinates - 0.5;
         col *= 1.0 - u_vignette * dot(d, d) * 2.2;
         col = mix(col, c.rgb, leucht);
+        // under a lamp the world keeps its own colours, warmed: in steps with a grain, as a pixel picture would shade it
+        float schein = max(max(max(pfuetze(u_licht0), pfuetze(u_licht1)), max(pfuetze(u_licht2), pfuetze(u_licht3))), max(max(pfuetze(u_licht4), pfuetze(u_licht5)), max(pfuetze(u_licht6), pfuetze(u_licht7))));
+        if (schein > 0.0) {
+          float korn = fract(sin(dot(floor(gl_FragCoord.xy / 3.0), vec2(12.9898, 78.233))) * 43758.5453);
+          schein = min(1.0, floor(schein * 5.0 + korn) / 5.0);
+          col = mix(col, max(col, c.rgb * vec3(1.1, 0.95, 0.72)), schein * (1.0 - leucht));
+        }
         out_FragColor = vec4(col, c.a);
       }`,
-    uniforms: { u_exposure: 1, u_tint: new Cesium.Cartesian3(1, 1, 1), u_sat: 1, u_fog: 0, u_fogColor: new Cesium.Cartesian3(0.8, 0.8, 0.8), u_vignette: 0.12, u_leucht: 0 },
+    uniforms: { u_exposure: 1, u_tint: new Cesium.Cartesian3(1, 1, 1), u_sat: 1, u_fog: 0, u_fogColor: new Cesium.Cartesian3(0.8, 0.8, 0.8), u_vignette: 0.12, u_leucht: 0,
+      u_licht0: new Cesium.Cartesian4(), u_licht1: new Cesium.Cartesian4(), u_licht2: new Cesium.Cartesian4(), u_licht3: new Cesium.Cartesian4(), u_licht4: new Cesium.Cartesian4(), u_licht5: new Cesium.Cartesian4(), u_licht6: new Cesium.Cartesian4(), u_licht7: new Cesium.Cartesian4(), u_lichtform: new Cesium.Cartesian2(1.6, 0.5) },
   }));
   // the court floor: dappled light by sun and clouds, wet or snowy
   const floor = new Cesium.CustomShader({
@@ -302,7 +315,16 @@ export function createEnvironment({ Cesium, viewer, ground, onChange }) {
   }
   setInterval(() => { if (state.mode === 'live') refresh(); }, 10 * 60 * 1000);
   refresh();
-  return { floor, surfaceLabel: '', get air() { return lastAir; }, get state() { return state; }, set(p) { Object.assign(state, p); return refresh(); } };
+  return { floor, surfaceLabel: '', get air() { return lastAir; }, get state() { return state; }, set(p) { Object.assign(state, p); return refresh(); },
+    /**
+     * Pools of light on the screen for this picture (street lamps at night): up to eight [x, y, reach, strength], x and y
+     * 0 … 1 from the bottom left, reach in screen heights. `seiten`: the picture's width by height; `flach`: how flat a
+     * circle on the ground looks from the camera (1 from straight above). The world view sets them before each picture.
+     */
+    lichter(liste, seiten = 1.6, flach = 0.5) {
+      const u = grade.uniforms; u.u_lichtform.x = seiten; u.u_lichtform.y = Math.max(0.2, flach);
+      for (let i = 0; i < 8; i++) { const l = liste[i], z = u[`u_licht${i}`]; z.x = l?.[0] ?? 0; z.y = l?.[1] ?? 0; z.z = l?.[2] ?? 1; z.w = l?.[3] ?? 0; }
+    } };
 }
 
 /** The little weather panel (button ⛅ top left). */
