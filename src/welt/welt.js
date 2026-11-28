@@ -23,7 +23,7 @@ import { bodenplan, bodenKacheln } from './boden.js';
 import { kleinteile, bodenZier, bodenZustand } from './bodenzier.js';
 import { stellplaetze, besetze, stelleAutos, grundrisse, fahrraeder } from './autos.js';
 import { gehwege, passanten, zeigePassanten } from './passanten.js';
-import { strassen, fahrten, fahre, draussen } from './verkehr.js';
+import { strassen, fahrten, fahre, draussen, eiswagenDa, eiswagenFahrt } from './verkehr.js';
 import { starteGeraeusche } from './geraeusche.js';
 import { PLATZ_EINGAENGE } from './hindernisse.js';
 import { ladeBild, tafelmass } from './bild.js';
@@ -162,8 +162,9 @@ async function main() {
   // the drawn ground belongs to the same review: streets, pavements and yards in SpriteCook textures (boden.js)
   const bodenRegeln = hausArt === 'alt' ? null : await fetch(new URL('welt/boden/boden.json', ASSETS)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (bodenRegeln) LAYERS.splice(LAYERS.findIndex((l) => l.id === 'pixelboden') + 1, 0, { id: 'boden', name: 'Gezeichneter Boden im Viertel (SpriteCook)', on: true });
+  let verkehrRegelnJetzt = null; // the traffic rules, once loaded
   let ton = null, hoerer = () => null, umweltJetzt = { v: {}, look: 'sun' }; // the sound of the quarter (geraeusche.js), where one listens from, the light and weather now
-  let verkehrNeu = null, draussenJetzt = 1; // the moving cars (verkehr.js); how many are out by light and weather
+  let verkehrNeu = null, draussenJetzt = 1, eisJetzt = false; // eisJetzt: the ice-cream van is out (verkehr.js) // the moving cars (verkehr.js); how many are out by light and weather
   let passantenNeu = null, passantenTag = null; // the passers-by (passanten.js): put up again for a scene or a day
   let autos = null, autosNeu = null, lampenSchein = null; // lampenSchein: the glow of the street lamps at night // the parked cars (autos.js); autosNeu() puts them up again for the scene
   let bodenLayer = null, bodenStand = { nass: 0, schnee: 0, laub: 0, nacht: 0 };
@@ -781,6 +782,7 @@ async function main() {
     if (Q.get('bodenwetter') !== '0') bodenWetter(bodenZustand(v)); // wet asphalt and puddles, leaves, snow (bodenzier.js)
     if (Number.isFinite(v.season?.tag) && Math.floor(v.season.tag) !== passantenTag) { passantenTag = Math.floor(v.season.tag); passantenNeu?.(); verkehrNeu?.(); } // a new day, new plans
     { const d = draussen(v, st.look); if (d !== draussenJetzt) { draussenJetzt = d; passantenNeu?.(); verkehrNeu?.(); } } // night, rain, snow: fewer out
+    if (verkehrRegelnJetzt && st.date) { const da = Q.get('eiswagen') === '1' || eiswagenDa({ stunde: st.date.getHours() + st.date.getMinutes() / 60, monat: st.date.getMonth(), look: st.look, temp: st.air?.temp ?? 15 }, verkehrRegelnJetzt); if (da !== eisJetzt) { eisJetzt = da; verkehrNeu?.(); } } // a warm summer afternoon: the ice-cream van
     if (umwelt) umwelt.surfaceLabel = belag.label;
     $('surface').textContent = belag.label;
     LICHT.azimut = v.sun.az; LICHT.hoehe = Math.max(v.sun.alt, 8); LICHT.staerke = Math.min(1, v.sunlit * 1.2);
@@ -923,6 +925,8 @@ async function main() {
       window.weltPassanten = { netz, get laeuft() { return laeuft; }, neu: () => passantenNeu() };
       // a few cars driving slowly: in the bubble of the passers-by, as many as the scene says, fewer at night and in rain
       const verkehrRegeln = await fetch(new URL('welt/verkehr.json', ASSETS), { cache: 'reload' }).then((r) => r.json()).catch(() => null);
+      verkehrRegelnJetzt = verkehrRegeln;
+      if (Q.get('eiswagen') === '1') eisJetzt = true; // to look at it any time
       if (verkehrRegeln && Q.get('verkehr') !== '0') {
         const strassenNetz = strassen(wege, verkehrRegeln);
         let verkehr = null;
@@ -930,7 +934,9 @@ async function main() {
           verkehr?.weg(); verkehr = null;
           if (!autos) return;
           const anzahl = Math.round((szeneAkt?.fahrzeuge?.fahrend ?? verkehrRegeln.anzahl) * draussenJetzt);
-          verkehr = fahre({ werkstatt: () => autos, plaene: fahrten(anzahl, passantenTag ?? 172, strassenNetz, verkehrRegeln, [E0, N0]), netz: strassenNetz, regeln: verkehrRegeln, mitte, figur: figurOrt });
+          const plaene = fahrten(anzahl, passantenTag ?? 172, strassenNetz, verkehrRegeln, [E0, N0]);
+          if (eisJetzt && verkehrRegeln.eiswagen) { const eis = eiswagenFahrt(strassenNetz, [E0, N0], verkehrRegeln); if (eis) plaene.push(eis); }
+          verkehr = fahre({ werkstatt: () => autos, plaene, netz: strassenNetz, regeln: verkehrRegeln, mitte, figur: figurOrt });
         };
         verkehrNeu();
         // the cars move on their own clock, not on the frames: the scene draws on demand, and a car is a reason to draw
@@ -945,7 +951,8 @@ async function main() {
     lautstaerke: () => (imSpiel ? 0 : einstellungen.settings.sound ?? 0.75),
     zustand: () => {
       const h = hoerer(), autos = (window.weltVerkehr?.verkehr?.sichtbar ?? []).map((a) => (h ? Math.hypot(a.p[0] - h[0], a.p[1] - h[1]) : 999)).sort((a, b) => a - b);
-      return { ...umweltJetzt, menge: figurenZahl, platz: h ? Math.hypot(h[0] - E0, h[1] - N0) : 999, autos, jubel: performance.now() < stimmung.jubelBis };
+      const eis = (window.weltVerkehr?.verkehr?.sichtbar ?? []).find((a) => a.eiswagen);
+      return { ...umweltJetzt, menge: figurenZahl, platz: h ? Math.hypot(h[0] - E0, h[1] - N0) : 999, autos, jubel: performance.now() < stimmung.jubelBis, eiswagen: eis && h ? Math.hypot(eis.p[0] - h[0], eis.p[1] - h[1]) : null };
     },
   });
   window.weltTon = ton;

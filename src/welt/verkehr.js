@@ -57,6 +57,23 @@ export function wo(fahrt, netz, t, regeln) {
   return { p: [p[0] + rechts[0] * regeln.spur, p[1] + rechts[1] * regeln.spur], achse, faehrt: true };
 }
 
+/**
+ * The ice-cream van comes on warm summer afternoons: May to September, from half past two to half past five, in
+ * sunshine at 16 °C and more. `monat` 0 … 11 as JavaScript counts.
+ */
+export function eiswagenDa({ stunde, monat, look, temp }, regeln) {
+  const e = regeln.eiswagen;
+  return monat >= e.monate[0] && monat <= e.monate[1] && stunde >= e.stunden[0] && stunde < e.stunden[1] && e.wetter.includes(look) && temp >= e.waerme;
+}
+
+/** The van's round: the street nearest the square, slowly, a short wait at its ends; pastel pink. */
+export function eiswagenFahrt(netz, mitte, regeln) {
+  if (!netz.length) return null;
+  const d = (w) => { const m = auf(w.punkte, w.laenge / 2).p; return Math.hypot(m[0] - mitte[0], m[1] - mitte[1]); };
+  const strasse = netz.reduce((best, w, i) => (d(w) < d(netz[best]) ? i : best), 0), e = regeln.eiswagen;
+  return { name: 'eiswagen', strasse, tempo: e.tempo, pause: e.pause, versatz: 0, typ: 'liefer', farbe: e.farbe, eiswagen: true };
+}
+
 // ------------------------------------------------------------------ moving the models (browser)
 
 /**
@@ -81,8 +98,8 @@ export function fahre({ werkstatt, plaene, netz, regeln, mitte, figur, uhr = () 
         a.zuletzt = t;
         const sichtbar = lage && m && Math.hypot(lage.p[0] - m[0], lage.p[1] - m[1]) < regeln.blase;
         if (sichtbar) {
-          a.modell ??= werkstatt().fahrzeug(a.f.typ, a.f.farbe);
-          a.modell.setze(lage.p, lage.achse); a.modell.zeige(true); aktiv++; imBild.push({ name: a.f.name, ...lage });
+          a.modell ??= werkstatt().fahrzeug(a.f.typ, a.f.farbe, a.f.eiswagen ? 'Eiswagen' : 'unterwegs');
+          a.modell.setze(lage.p, lage.achse); a.modell.zeige(true); aktiv++; imBild.push({ name: a.f.name, eiswagen: !!a.f.eiswagen, ...lage });
         } else a.modell?.zeige(false);
       }
       return aktiv;

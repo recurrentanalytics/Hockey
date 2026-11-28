@@ -33,5 +33,24 @@
   "#a8763f",
   "#e07ab0"
  ],
- "naehe": 150
+ "naehe": 150,
+ "eiswagen": {
+  "monate": [
+   4,
+   8
+  ],
+  "stunden": [
+   14.5,
+   17.5
+  ],
+  "wetter": [
+   "sun",
+   "partly"
+  ],
+  "waerme": 16,
+  "tempo": 2.2,
+  "pause": 25,
+  "farbe": "#f2a7c3",
+  "hoerweite": 90
+ }
 }

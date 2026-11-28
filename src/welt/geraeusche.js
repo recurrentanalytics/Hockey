@@ -5,6 +5,7 @@
 //   the cars     each driving car hums, louder the nearer it is
 //   the crowd    a murmur by the size of the scene's crowd and how near the court is; a cheer when it cheers
 //   the pigeons  wings when they fly up
+//   the van      the ice-cream van's little tune, louder as it comes near
 // The mix is pure (tests/geraeusche.test.mjs); the lower part plays it. Browsers start sound only after a tap or a key.
 
 const klemme = (x) => Math.min(1, Math.max(0, x));
@@ -29,6 +30,10 @@ export function mischung({ v = {}, look = 'sun', menge = 0, platz = 0 } = {}) {
 
 /** How loud a car is heard at `abstand` metres (0 … 1): full within 8 m, gone at 120. */
 export const motorLaut = (abstand) => klemme(1 - (abstand - 8) / 112) ** 2;
+
+/** The ice-cream van's little tune (our own, eight notes, Hz and beats) and how loud it is heard at `abstand` metres. */
+export const EIS_MELODIE = [[784, 1], [988, 1], [1175, 1], [988, 1], [880, 1], [1047, 1], [988, 2], [784, 2]];
+export const eisLaut = (abstand, weit = 90) => (abstand === null || abstand === undefined ? 0 : klemme(1 - abstand / weit));
 
 // ------------------------------------------------------------------ playing (browser, Web Audio)
 
@@ -58,7 +63,7 @@ export function starteGeraeusche({ zustand, lautstaerke = () => 0.75 }) {
     timer = setInterval(stellen, 250);
   };
   for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, an, { passive: true });
-  let mix = mischung(), jubelVor = false;
+  let mix = mischung(), jubelVor = false, eisBis = 0;
   const gleite = (g, ziel, s = 0.8) => { const t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(ziel, t + s); };
   function stellen() {
     const z = zustand(); mix = mischung(z);
@@ -67,6 +72,9 @@ export function starteGeraeusche({ zustand, lautstaerke = () => 0.75 }) {
     gleite(schichten.menge, 0.07 * mix.menge * (z.jubel ? 2.4 : 1), z.jubel ? 0.2 : 0.8);
     if (z.jubel && !jubelVor && mix.menge > 0.05) for (let i = 0; i < 6; i++) ton(c.currentTime + i * 0.07, 0.25, 500 + 400 * Math.random(), 0.02 * mix.menge, 'triangle'); // a cheer
     jubelVor = !!z.jubel;
+    // the ice-cream van plays its tune every few seconds while it is in earshot
+    const eis = eisLaut(z.eiswagen);
+    if (eis > 0 && c.currentTime > eisBis) { let t = c.currentTime + 0.05; for (const [f, schlag] of EIS_MELODIE) { ton(t, 0.16 * schlag, f, 0.03 * eis, 'square'); ton(t, 0.16 * schlag, f * 2, 0.008 * eis, 'triangle'); t += 0.17 * schlag; } eisBis = t + 4; }
     // one humming engine per driving car in earshot
     const autos = (z.autos ?? []).slice(0, 4);
     while (motoren.length < autos.length) motoren.push(motor());

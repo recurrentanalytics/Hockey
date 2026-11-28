@@ -11,6 +11,15 @@ Ein paar Autos fahren langsam durchs Viertel. Code: `src/welt/verkehr.js`, Regel
 | Blase | Gezeichnet wird nur, was höchstens `blase` m (160) von der Figur oder der Kamera entfernt ist. Fährt ein Auto im Bild, zeichnet die Welt etwa zwanzig Bilder je Sekunde. |
 | Szene | `fahrzeuge.fahrend`: leer 2, Alltag 5, Volksfest 3 |
 
+## Eiswagen
+
+An warmen Sommernachmittagen kommt der Eiswagen (`eiswagenDa`, `eiswagenFahrt`, Regeln unter `eiswagen` in `verkehr.json`):
+
+- **Wann:** Mai bis September, 14:30 bis 17:30 Uhr, bei Sonne oder heiter und ab 16 °C.
+- **Wie:** Ein rosa Lieferwagen fährt langsam (2,2 m/s) die Straße, die dem Platz am nächsten liegt, hin und her.
+- **Ton:** Er spielt alle paar Sekunden eine eigene kleine Melodie aus acht Tönen (`EIS_MELODIE` in `geraeusche.js`), lauter, je näher er ist (Hörweite 90 m).
+- **Zum Ansehen:** `welt.html?eiswagen=1` holt ihn zu jeder Zeit.
+
 ## Tageszeit und Wetter
 
 `draussen(v, look)` verringert die Zahl der Passanten und der fahrenden Autos. Gestuft wird in Vierteln, mindestens ein Viertel bleibt draußen.
@@ -27,6 +36,6 @@ Ein paar Autos fahren langsam durchs Viertel. Code: `src/welt/verkehr.js`, Regel
 
 ## Noch offen
 
-- Müllabfuhr und Eiswagen als Ereignis (eigene Sprites).
+- Müllabfuhr als Ereignis; der Eiswagen als eigenes Sprite statt rosa Lieferwagen.
 - Abbiegen an Kreuzungen. Heute fährt ein Auto nur seine eine Straße hin und zurück und taucht an ihren Enden auf und ab.
 - Autos weichen einander nicht aus.

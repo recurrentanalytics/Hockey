@@ -1,4 +1,4 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-28 nachts, „Stand 44“)
+# Übergabe an eine neue Sitzung (Stand 2026-11-28 nachts, „Stand 45“)
 
 Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
 
@@ -23,7 +23,7 @@ Der Plan „Belebtes Viertel“ (`docs/ROADMAP.md`) ist mit Stand 44 in allen si
 
 Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 
-- Müllabfuhr und Eiswagen als Ereignis.
+- Müllabfuhr als Ereignis. Der Eiswagen (Stand 45) ist noch der rosa Lieferwagen; er ist nicht im Bild geprüft und seine Melodie nicht angehört.
 - Autos biegen ab, statt an Straßenenden auf- und abzutauchen.
 - Passanten weichen einander und den Rädern aus.
 - Front, Heck und Dach der Autos als Sprites.

@@ -49,3 +49,17 @@ test('traffic and passers-by: the scene says how many, fewer at night and in bad
   assert.ok(draussen({ day: 1 }, 'rain') < draussen({ day: 1 }, 'clouds'), 'rain keeps people in');
   assert.ok(draussen({ day: 0 }, 'rain') >= 0.25, 'never nobody');
 });
+
+test('traffic: the ice-cream van comes on warm summer afternoons and drives the street by the square', async () => {
+  const { eiswagenDa, eiswagenFahrt } = await import('../src/welt/verkehr.js');
+  const warm = { stunde: 15.5, monat: 6, look: 'sun', temp: 24 };
+  assert.ok(eiswagenDa(warm, regeln));
+  assert.ok(!eiswagenDa({ ...warm, monat: 11 }, regeln), 'not in December');
+  assert.ok(!eiswagenDa({ ...warm, stunde: 10 }, regeln), 'not in the morning');
+  assert.ok(!eiswagenDa({ ...warm, look: 'rain' }, regeln), 'not in the rain');
+  assert.ok(!eiswagenDa({ ...warm, temp: 12 }, regeln), 'not when it is cool');
+  const e = eiswagenFahrt(netz, mitte, regeln), d = (s) => { const m = auf(s.punkte, s.laenge / 2).p; return Math.hypot(m[0] - mitte[0], m[1] - mitte[1]); };
+  assert.ok(e.eiswagen && e.typ === 'liefer' && e.tempo < regeln.tempo, 'a slow van');
+  assert.ok(netz.every((s) => d(netz[e.strasse]) <= d(s)), 'on the street nearest the square');
+  assert.ok([...Array(400).keys()].some((t) => wo(e, netz, t, regeln)), 'it drives');
+});

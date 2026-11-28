@@ -25,3 +25,9 @@ test('sound: the crowd by its size and how near the court is; a car by its dista
   assert.equal(mischung({ menge: 50, platz: 500 }).menge, 0, 'out of earshot');
   assert.equal(motorLaut(5), 1); assert.equal(motorLaut(200), 0); assert.ok(motorLaut(30) > motorLaut(60));
 });
+
+test('sound: the ice-cream van plays its own little tune, louder as it comes near', async () => {
+  const { EIS_MELODIE, eisLaut } = await import('../src/welt/geraeusche.js');
+  assert.equal(EIS_MELODIE.length, 8); assert.ok(EIS_MELODIE.every(([f, s]) => f > 200 && f < 2000 && s > 0));
+  assert.equal(eisLaut(null), 0); assert.equal(eisLaut(0), 1); assert.ok(eisLaut(20) > eisLaut(60)); assert.equal(eisLaut(200), 0);
+});
