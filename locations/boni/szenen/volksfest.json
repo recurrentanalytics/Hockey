@@ -1,14 +1,121 @@
 {
   "titel": "Volksfest",
-  "beschreibung": "Der Boni ist voll: zwei Reihen am Zaun, beide Schmalseiten besetzt, jedes Tor der Borstentiere wird bejubelt.",
+  "beschreibung": "Der Boni ist voll: zwei Reihen am Zaun, beide Schmalseiten besetzt, Wimpel am Zaun und Ballons an den Ecken; jedes Tor der Borstentiere wird bejubelt.",
   "erbt": "alltag",
   "besetzung": {
-    "zaun.nord.vorn": { "fuelle": 1, "figuren": ["character.zuschauer.kind", "character.zuschauer.kind-zopf", "character.zuschauer.kind-helm"] },
-    "zaun.nord.hinten": { "fuelle": 1, "figuren": ["character.zuschauer.eltern", "character.zuschauer.opa", "character.zuschauer.kinderwagen", "character.zuschauer.jugend"] },
-    "zaun.west": { "fuelle": 1, "figuren": ["character.zuschauer.jugend", "character.zuschauer.kind-helm", "character.zuschauer.eltern", "character.zuschauer.kind", "character.zuschauer.opa", "character.zuschauer.kind-zopf", "character.zuschauer.kinderwagen"] },
-    "zaun.ost": { "fuelle": 1, "figuren": ["character.zuschauer.kind-zopf", "character.zuschauer.eltern", "character.zuschauer.kind", "character.zuschauer.jugend", "character.zuschauer.kind-helm", "character.zuschauer.kinderwagen", "character.zuschauer.opa"] },
-    "hunde": { "fuelle": 1, "figuren": ["character.tiere.hund", "character.tiere.dackel"] },
-    "baenke": { "fuelle": 1, "figuren": ["character.zuschauer.oma"] }
+    "zaun.nord.vorn": {
+      "fuelle": 1,
+      "figuren": [
+        "character.zuschauer.kind",
+        "character.zuschauer.kind-zopf",
+        "character.zuschauer.kind-helm"
+      ]
+    },
+    "zaun.nord.hinten": {
+      "fuelle": 1,
+      "figuren": [
+        "character.zuschauer.eltern",
+        "character.zuschauer.opa",
+        "character.zuschauer.kinderwagen",
+        "character.zuschauer.jugend"
+      ]
+    },
+    "zaun.west": {
+      "fuelle": 1,
+      "figuren": [
+        "character.zuschauer.jugend",
+        "character.zuschauer.kind-helm",
+        "character.zuschauer.eltern",
+        "character.zuschauer.kind",
+        "character.zuschauer.opa",
+        "character.zuschauer.kind-zopf",
+        "character.zuschauer.kinderwagen"
+      ]
+    },
+    "zaun.ost": {
+      "fuelle": 1,
+      "figuren": [
+        "character.zuschauer.kind-zopf",
+        "character.zuschauer.eltern",
+        "character.zuschauer.kind",
+        "character.zuschauer.jugend",
+        "character.zuschauer.kind-helm",
+        "character.zuschauer.kinderwagen",
+        "character.zuschauer.opa"
+      ]
+    },
+    "hunde": {
+      "fuelle": 1,
+      "figuren": [
+        "character.tiere.hund",
+        "character.tiere.dackel"
+      ]
+    },
+    "baenke": {
+      "fuelle": 1,
+      "figuren": [
+        "character.zuschauer.oma"
+      ]
+    }
   },
-  "reaktionen": { "tor": "jubel", "gehalten": "kurzerJubel", "schlusspfiff": "jubel" }
+  "reaktionen": {
+    "tor": "jubel",
+    "gehalten": "kurzerJubel",
+    "schlusspfiff": "jubel"
+  },
+  "schmuck": {
+    "wimpel.nord": {
+      "art": "wimpelkette",
+      "wozu": "Wimpel am Zaun gegenüber der Spielkamera",
+      "von": [
+        -12.4,
+        9.0
+      ],
+      "bis": [
+        12.4,
+        9.0
+      ]
+    },
+    "wimpel.west": {
+      "art": "wimpelkette",
+      "wozu": "Wimpel am Zaun hinter dem linken Tor",
+      "von": [
+        -12.6,
+        -8.6
+      ],
+      "bis": [
+        -12.6,
+        8.6
+      ]
+    },
+    "wimpel.ost": {
+      "art": "wimpelkette",
+      "wozu": "Wimpel am Zaun hinter dem rechten Tor",
+      "von": [
+        12.6,
+        -8.6
+      ],
+      "bis": [
+        12.6,
+        8.6
+      ]
+    },
+    "ballons.nordwest": {
+      "art": "ballons",
+      "wozu": "Ballons an der hinteren linken Ecke",
+      "court": [
+        -12.9,
+        9.3
+      ]
+    },
+    "ballons.nordost": {
+      "art": "ballons",
+      "wozu": "Ballons an der hinteren rechten Ecke",
+      "court": [
+        12.9,
+        9.3
+      ],
+      "anzahl": 4
+    }
+  }
 }

@@ -56,6 +56,7 @@ Die Trennung ist Absicht:
 | `erbt` | Name einer Szene, von der diese ausgeht. Eine Gruppe, die hier steht, ersetzt die geerbte; `null` leert sie. |
 | `besetzung` | je Gruppe aus `orte.json`: `fuelle` (0 bis 1, Anteil der besetzten Stellen) und `figuren` (Kennungen aus dem Manifest) |
 | `reaktionen` | je Spielereignis eine Antwort der Menge; `null` nimmt eine geerbte weg |
+| `schmuck` | Wimpel, Ballons, Buden; je Stück ein Name. Ein Name hier ersetzt den geerbten, `null` nimmt ihn weg (siehe unten). |
 
 Andere Schlüssel lehnt der Test ab, damit ein Tippfehler auffällt.
 
@@ -82,6 +83,31 @@ Andere Schlüssel lehnt der Test ab, damit ein Tippfehler auffällt.
 | `kurzerJubel` | dasselbe für 1,2 Sekunden |
 
 Das Spiel meldet jedes Ereignis an die Welt (`globalThis.BONI_3D.ereignis` in `src/scenes/rink.js`). Ob die Menge antwortet, entscheidet allein die Szene. Eine Geschichte kann die Menge also auch umdrehen: `"gegentor": "jubel"`.
+
+### Schmuck
+
+Schmuck gehört zur Szene, nicht zum Ort: Der Alltag hat keinen, das Volksfest hängt Wimpel und Ballons auf. Eine Geschichte kann ihren eigenen Schmuck mitbringen, ohne den Ort anzufassen. Jedes Stück hat einen Namen und eine `art`:
+
+```json
+"schmuck": {
+  "wimpel.nord": { "art": "wimpelkette", "wozu": "Wimpel am Zaun gegenüber der Spielkamera", "von": [-12.4, 9.0], "bis": [12.4, 9.0] },
+  "ballons.nordwest": { "art": "ballons", "wozu": "Ballons an der hinteren linken Ecke", "court": [-12.9, 9.3] },
+  "bude.wurst": { "art": "asset", "wozu": "Wurstbude hinter dem linken Tor", "asset": "prop.bude.wurst", "court": [-16.6, -3.6] }
+}
+```
+
+| Art | Schlüssel (Standard) | Was entsteht |
+|---|---|---|
+| `wimpelkette` | `von`, `bis` (Platzmeter), `hoehe` (3,7 m), `durchhang` (0,5 m), `feld` (4,2 m von Pfosten zu Pfosten), `abstand` (0,42 m), `farben` | Eine Schnur mit Durchhang zwischen den Pfosten, Dreieckswimpel im Wechsel der Farben. Im Code gezeichnet (`src/welt/schmuck.js`). |
+| `ballons` | `court`, `hoehe` (2,6 m), `anzahl` (5), `farben` | Ein Bündel über dem Ankerpunkt, jeder Ballon an seiner Schnur. Im Code gezeichnet. |
+| `asset` | `asset` (Kennung im Manifest), `court` | Ein Bild der Art-Bibliothek, aufgestellt wie eine Figur (Buden, später Kreidebilder, Tische). |
+
+Jedes Stück sagt mit `wozu`, wofür es da ist. Der Test hält fest:
+- Nichts hängt zwischen Spielkamera und Platz (b < −9).
+- Hohes steht nur an der Längsseite gegenüber oder hinter den Toren.
+- Eine Bude steht außerhalb des Zauns.
+- Die Türen bleiben frei.
+- Andere Schlüssel lehnt er ab.
 
 ## Die Orte am Boni (`orte.json`)
 
@@ -119,7 +145,8 @@ Beim Umschalten werden nur die Figuren und Sprites der Art-Bibliothek neu aufges
 
 Geplant, aber nicht gebaut. Jedes Stück soll sich als eigener Schlüssel in dieselbe Datei einfügen:
 
-- Schmuck des Ortes (Wimpel, Buden, Kreidebilder) und Zustand des Bodens.
+- Buden: Die Kandidaten liegen in `art/candidates/2026-11-28-buden/`. Sie kommen ins Volksfest, sobald der Besitzer eine gewählt hat.
+- Zustand des Bodens, den eine Szene vorgibt (Kreidebilder, Konfetti).
 - Parkende und fahrende Fahrzeuge.
 - Passanten, die gehen, mit Tagesplänen aus Bausteinen.
 - Wetter und Uhrzeit, die eine Szene vorgibt.

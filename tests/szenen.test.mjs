@@ -124,3 +124,35 @@ test('scenes: loaded as the world view loads them', async () => {
   const basis = new URL('../' + D, import.meta.url), d = await ladeSzenen(basis, async (u) => JSON.parse(fs.readFileSync(u, 'utf8')));
   assert.equal(d.standard, 'volksfest'); assert.deepEqual(Object.keys(d.szenen), index.szenen); assert.ok(d.orte['zaun.nord.vorn']);
 });
+
+test('scenes: decorations say only what their kind can say, inherit by name and stay out of the game camera and the doors', async () => {
+  const { SCHMUCK_ARTEN, wimpel, ballons, schmuckAssets } = await import('../src/welt/schmuck.js');
+  for (const name of index.szenen) {
+    for (const [k, s] of Object.entries(szenen[name].schmuck ?? {})) {
+      if (s === null) continue;
+      assert.ok(SCHMUCK_ARTEN[s.art], `${name}, ${k}: unknown kind "${s.art}"`);
+      for (const f of Object.keys(s)) assert.ok(SCHMUCK_ARTEN[s.art].includes(f), `${name}, ${k}: "${f}" is no key of a ${s.art}`);
+      assert.ok(typeof s.wozu === 'string' && s.wozu.length > 10, `${name}, ${k}: says what it is for`);
+      if (s.art === 'asset') assert.ok(manifest.assets.some((a) => a.id === s.asset), `${name}, ${k}: "${s.asset}" is in the art library`);
+    }
+    const s = aufgeloest(name, szenen), punkte = [];
+    for (const [k, w] of Object.entries(s.schmuck)) {
+      if (w.art === 'wimpelkette') punkte.push(...wimpel(w).faehnchen.map((p) => ({ k, ...p })));
+      if (w.art === 'ballons') punkte.push(...ballons(w, k).map((p) => ({ k, ...p })), { k, court: w.court, hoehe: 1 });
+    }
+    for (const b of schmuckAssets(s.schmuck)) punkte.push({ k: b.kennung, court: b.court, hoehe: 3, stand: true });
+    for (const { k, court: [a, b], hoehe, stand } of punkte) {
+      assert.ok(b >= -9.01, `${name}, ${k}: nothing hangs between the game camera and the court (b = ${b.toFixed(2)})`);
+      assert.ok(hoehe <= 4.2 || b > 9 || Math.abs(a) > 12.5, `${name}, ${k}: tall things only on the far side or behind the goals`);
+      if (stand) assert.ok(Math.abs(a) > 13.5 || Math.abs(b) > 10, `${name}, ${k}: a stall stands outside the fence`);
+      for (const [ta, tb] of PLATZ_EINGAENGE) assert.ok(!(Math.abs(a - ta) < PLATZTUER / 2 + 0.3 && Math.abs(b - tb) < 1.5 && hoehe < 2.2), `${name}, ${k}: keeps the door at ${ta}, ${tb} free`);
+    }
+  }
+  assert.deepEqual(aufgeloest('alltag', szenen).schmuck, {}, 'an ordinary day has no decorations');
+  assert.ok(Object.keys(aufgeloest('volksfest', szenen).schmuck).length >= 3, 'the fair is decorated');
+  const t = { a: { titel: 'A', schmuck: { w: { art: 'wimpelkette', wozu: 'x', von: [0, 9], bis: [8, 9] }, b: { art: 'ballons', wozu: 'y', court: [0, 10] } } }, b: { erbt: 'a', schmuck: { b: null, c: { art: 'ballons', wozu: 'z', court: [1, 10] } } } };
+  assert.deepEqual(Object.keys(aufgeloest('b', t).schmuck).sort(), ['c', 'w'], 'inherited by name, null takes one away');
+  const w = wimpel({ art: 'wimpelkette', von: [-4, 9], bis: [4, 9], feld: 4, durchhang: 0.5, abstand: 0.5 });
+  assert.equal(w.faehnchen.length, 17); assert.ok(Math.abs(Math.min(...w.faehnchen.map((f) => f.hoehe)) - 3.2) < 0.01, 'sags half a metre between posts');
+  assert.deepEqual(ballons({ art: 'ballons', court: [0, 10] }, 'q'), ballons({ art: 'ballons', court: [0, 10] }, 'q'), 'the same every time');
+});

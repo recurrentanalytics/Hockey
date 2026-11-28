@@ -6,8 +6,9 @@
 import ORT from '../../locations/boni/ort.js';
 import { RELIEF } from '../bau/haus.js';
 import { fromUtm32, toUtm32 } from './utm.js';
-import { placeLibrary, usable, frameImages, fahrbahnen, vomFahrdamm } from './bibliothek.js';
+import { placeLibrary, usable, frameImages, fahrbahnen, vomFahrdamm, spots } from './bibliothek.js';
 import { ladeSzenen, aufgeloest, besetzung, reaktion } from './szene.js';
+import { zeichneSchmuck, schmuckAssets } from './schmuck.js';
 import { hain, haltAbstand, kronenkarte, baumbilder, pflanze, schattenwerfer, wiegeMass, baumstand, standName, laubfall, laubtreiben, LICHT } from './baeume.js';
 import { createEnvironment, weatherPanel } from '../intro/environment.js';
 import { surfaceFor, setSurface } from '../game/surface.js';
@@ -327,6 +328,11 @@ async function main() {
     try { if (szeneAkt) auftritt = besetzung(szeneAkt, szenenDaten.orte, new Set(manifest.assets.filter((a) => a.approved || preview).map((a) => a.id)), geo, frame); }
     catch (e) { console.error(e); status('Szene: ' + e.message); }
     figurenZahl = auftritt.length;
+    // the scene's decoration: stalls join the cast like figures, pennants and balloons are drawn (schmuck.js)
+    const vomPlatz = (ab) => spots({ place: { court: ab } }, geo, frame)[0];
+    for (const b of schmuckAssets(szeneAkt?.schmuck)) auftritt.push({ id: b.id, en: vomPlatz(b.court), gruppe: 'schmuck', kennung: b.kennung, kartiert: false, ersetzt: false });
+    try { if (szeneAkt?.schmuck) zeichneSchmuck({ Cesium, entities: library, billboards: tafeln, schmuck: szeneAkt.schmuck, court: vomPlatz, pos }); }
+    catch (e) { console.error(e); status('Schmuck: ' + e.message); }
     placeLibrary({ Cesium, entities: library, billboards: tafeln, manifest, geo, frame, pos, preview, auftritt, stimmung, skip: (a) => a.place?.layer === 'baeume' || a.id === figur?.id, stelle: (en) => vomFahrdamm(en, fahrdamm, hausRinge) })
       .then((n) => { if (nr === aufstellung) $('bibliothek').textContent = `${n} Sprites aus der Art-Bibliothek` + (preview ? ' (mit wartenden)' : '') + (szeneAkt ? `, Szene „${szeneAkt.titel}“` : ''); anstossen(1500); });
     scene.requestRender();

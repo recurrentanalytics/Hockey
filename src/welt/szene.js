@@ -7,7 +7,7 @@ import { spots } from './bibliothek.js';
 import { streuung } from '../bau/streuung.js';
 
 /** What a scene file may say. Anything else is a typing mistake (tests/szenen.test.mjs). */
-export const SCHLUESSEL = ['titel', 'beschreibung', 'erbt', 'besetzung', 'reaktionen'];
+export const SCHLUESSEL = ['titel', 'beschreibung', 'erbt', 'besetzung', 'reaktionen', 'schmuck'];
 /** What a spot group may say (szenen/orte.json). */
 export const ORT_SCHLUESSEL = ['wozu', 'court', 'reihe', 'layer', 'match', 'jede', 'versatz', 'ersetzt'];
 
@@ -27,17 +27,19 @@ export const EREIGNISSE = {
 
 /**
  * A scene with everything it inherits (`erbt`) folded in. A group the child names replaces the parent's
- * (so a child can fill it fuller, or with other figures); `null` empties it. Reactions are merged by event.
+ * (so a child can fill it fuller, or with other figures); `null` empties it. Reactions are merged by event,
+ * decorations (`schmuck`, src/welt/schmuck.js) by name: a child adds, replaces, or with `null` takes one away.
  */
 export function aufgeloest(name, szenen, kette = []) {
   const s = szenen[name];
   if (!s) throw new Error(`scene "${name}" does not exist (${Object.keys(szenen).join(', ')})`);
   if (kette.includes(name)) throw new Error(`scenes inherit in a circle: ${[...kette, name].join(' → ')}`);
-  const basis = s.erbt ? aufgeloest(s.erbt, szenen, [...kette, name]) : { besetzung: {}, reaktionen: {} };
-  const besetzung = { ...basis.besetzung, ...(s.besetzung ?? {}) }, reaktionen = { ...basis.reaktionen, ...(s.reaktionen ?? {}) };
+  const basis = s.erbt ? aufgeloest(s.erbt, szenen, [...kette, name]) : { besetzung: {}, reaktionen: {}, schmuck: {} };
+  const besetzung = { ...basis.besetzung, ...(s.besetzung ?? {}) }, reaktionen = { ...basis.reaktionen, ...(s.reaktionen ?? {}) }, schmuck = { ...basis.schmuck, ...(s.schmuck ?? {}) };
   for (const [g, b] of Object.entries(besetzung)) if (b === null) delete besetzung[g];
   for (const [e, r] of Object.entries(reaktionen)) if (r === null) delete reaktionen[e];
-  return { titel: s.titel ?? name, beschreibung: s.beschreibung ?? '', name, besetzung, reaktionen };
+  for (const [k, v] of Object.entries(schmuck)) if (v === null) delete schmuck[k];
+  return { titel: s.titel ?? name, beschreibung: s.beschreibung ?? '', name, besetzung, reaktionen, schmuck };
 }
 
 /**
