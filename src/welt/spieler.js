@@ -57,8 +57,21 @@ export const VORAUS = { seit: 1.2, weg: 2, her: 4, weiter: 0.3, rasch: 2.2, ruhi
  * right to the right. Whatever part of the drive goes sideways turns the camera that way (`rate`, radians a second
  * at full sideways drive), so it swings in behind the figure and "up and a little right" steers through a bend.
  * Driving straight at the camera turns nothing: it steps back instead (VORAUS). Dragging turns the camera by hand.
+ * A direction that is held keeps meaning what it meant on the ground when it was given (eingabeBezug), so the camera
+ * comes to rest behind the drive instead of circling.
  */
-export const DREHEN = { rate: 1.15, vonHand: 0.4 };
+export const DREHEN = { rate: 1.15, vonHand: 0.4, neuAb: 24, ruhe: 0.06 };
+/**
+ * What the direction given means on the ground. `bezug` is { kurs, winkel }: the camera's bearing when the direction
+ * was given, and the direction's angle in the picture then (degrees, 0 = into the picture, clockwise). It is kept
+ * while the direction is held; it is taken anew when nothing was held before, when the direction has clearly changed
+ * (by more than `neuAb` degrees), or when the camera is being turned by hand. No direction: no reference.
+ */
+export function eingabeBezug(bezug, eingabe, kurs, vonHand = false) {
+  if (!eingabe[0] && !eingabe[1]) return null;
+  const winkel = (Math.atan2(eingabe[0], eingabe[1]) * 180) / Math.PI;
+  return !bezug || vonHand || Math.abs(drehung(bezug.winkel, winkel)) > DREHEN.neuAb ? { kurs, winkel } : bezug;
+}
 /** The camera's own directions in court metres at compass bearing `kurs` (degrees): `vor` into the picture, `rechts` to its right. At the game camera's bearing these are the court's axes b and a. */
 export function blickBei(kurs) {
   const p = ((kurs - KAMERA.richtung) * Math.PI) / 180;
@@ -96,7 +109,7 @@ export function schritt(z, dt, baeume, welt = null) {
 }
 
 export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, hain, bodenpunkt, welt = null, zeigeHaeuser = () => {}, aufPlatz = () => {}, wind = () => 3 }) {
-  const z = { ab: [0, 0], tasten: [0, 0], ziel: null, rechts: true, faehrt: false, phase: 0, folgt: false, wunsch: { viertel: FAHRT.viertel, platz: FAHRT.platz }, abstand: FAHRT.viertel, gesetzt: 0, voraus: [0, 0], weiter: 1, kurs: KAMERA.richtung, kursGesetzt: null, roh: [0, 0], sicht: 'seite', pult: { fahren: [0, 0], kamera: [0, 0] }, gas: 1, hoch: 0, hochGesetzt: 0 };
+  const z = { ab: [0, 0], tasten: [0, 0], ziel: null, rechts: true, faehrt: false, phase: 0, folgt: false, wunsch: { viertel: FAHRT.viertel, platz: FAHRT.platz }, abstand: FAHRT.viertel, gesetzt: 0, voraus: [0, 0], weiter: 1, kurs: KAMERA.richtung, kursGesetzt: null, roh: [0, 0], bezug: null, sicht: 'seite', pult: { fahren: [0, 0], kamera: [0, 0] }, gas: 1, hoch: 0, hochGesetzt: 0 };
   try { const w = JSON.parse(localStorage.getItem('boni.zoom') ?? 'null'); if (w) for (const k of ['viertel', 'platz']) if (w[k] > 0) z.wunsch[k] = Math.min(FAHRT.ferne[0][0], inGrenzen(w[k])); } catch { /* private window, or nothing stored */ }
   const kameraZiel = new Cesium.Cartesian3();
   const zuGitter = ([a, b]) => [frame.ursprung_utm32[0] + a * frame.achse_a[0] + b * frame.achse_b[0], frame.ursprung_utm32[1] + a * frame.achse_a[1] + b * frame.achse_b[1]];
@@ -130,17 +143,13 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
   const takt = (dt) => {
     if (z.spielt) return; // the match is on: the figures on the court are the game's
     // dragging turned the camera by hand: its bearing is the new one
-    if (z.folgt && z.gesetzt && z.kursGesetzt !== null) { const h = Cesium.Math.toDegrees(viewer.camera.heading); if (Math.abs(drehung(z.kursGesetzt, h)) > DREHEN.vonHand) { z.kurs = h; z.kamera = null; } }
-    const { vor: blick, rechts } = blickBei(z.folgt ? z.kurs : KAMERA.richtung);
-    // a gamepad's stick goes before the keys; how far it is pushed is how fast the figure drives (steuerpult.js)
-    const stick = z.pult.fahren, mitStick = stick[0] || stick[1], wahl = mitStick ? stick : z.roh;
-    z.gas = mitStick ? Math.max(PULT_LANGSAM, Math.min(1, Math.hypot(stick[0], stick[1]))) : 1;
-    z.tasten = [rechts[0] * wahl[0] + blick[0] * wahl[1], rechts[1] * wahl[0] + blick[1] * wahl[1]];
-    // its other stick turns the camera and brings it nearer or farther
+    let vonHand = false;
+    if (z.folgt && z.gesetzt && z.kursGesetzt !== null) { const h = Cesium.Math.toDegrees(viewer.camera.heading); if (Math.abs(drehung(z.kursGesetzt, h)) > DREHEN.vonHand) { z.kurs = h; z.kamera = null; vonHand = true; } }
+    // a gamepad's other stick turns the camera and runs it along its rail
     if (z.folgt && (z.pult.kamera[0] || z.pult.kamera[1])) {
-      z.kurs = (z.kurs + z.pult.kamera[0] * PULT_DREHEN * dt + 360) % 360;
-      // up and down run along the camera's rail: nearer (every second to a third of the distance), and at the near end on
-      // into looking up; back the same way, and out as far as over the city
+      if (z.pult.kamera[0]) { z.kurs = (z.kurs + z.pult.kamera[0] * PULT_DREHEN * dt + 360) % 360; vonHand = true; }
+      // up and down: nearer (every second to a third of the distance), and at the near end on into looking up; back the
+      // same way, and out as far as over the district
       const y = z.pult.kamera[1], ort = aufDemPlatz(z.ab) ? 'platz' : 'viertel';
       if (y > 0 && z.wunsch[ort] <= FAHRT.nah + 0.01) z.hoch = Math.min(1, z.hoch + y * FAHRT.hochRate * dt);
       else if (y < 0 && z.hoch > 0) z.hoch = Math.max(0, z.hoch + y * FAHRT.hochRate * dt);
@@ -148,6 +157,16 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
       if (y) z.zoomOffen = true;
       viewer.scene.requestRender();
     }
+    // a gamepad's stick goes before the keys; how far it is pushed is how fast the figure drives (steuerpult.js)
+    const stick = z.pult.fahren, mitStick = stick[0] || stick[1], wahl = mitStick ? stick : z.roh;
+    z.gas = mitStick ? Math.max(PULT_LANGSAM, Math.min(1, Math.hypot(stick[0], stick[1]))) : 1;
+    // What a direction means is fixed when it is given: "right" is the right of the picture as it was then, and stays
+    // that way on the ground while it is held. The camera swings in behind the drive and comes to rest there. (Taken
+    // from the turning picture instead, "right" would never end: the camera would circle for as long as it is held.)
+    // A clearly new direction, or turning the camera by hand, takes the picture as it is now.
+    z.bezug = eingabeBezug(z.bezug, wahl, z.folgt ? z.kurs : KAMERA.richtung, vonHand);
+    const { vor: blick, rechts } = blickBei(z.folgt ? z.kurs : KAMERA.richtung), fest = blickBei(z.bezug?.kurs ?? (z.folgt ? z.kurs : KAMERA.richtung));
+    z.tasten = [fest.rechts[0] * wahl[0] + fest.vor[0] * wahl[1], fest.rechts[1] * wahl[0] + fest.vor[1] * wahl[1]];
     const vorher = z.ab, sahRechts = z.rechts;
     schritt(z, dt, hain().baeume, welt);
     const drin = z.folgt && aufDemPlatz(z.ab);
@@ -159,7 +178,7 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
     const r = faehrt ? [weg[0] / lang, weg[1] / lang] : [0, 0], seitlich = r[0] * rechts[0] + r[1] * rechts[1];
     z.rechts = Math.abs(seitlich) > 0.08 ? seitlich > 0 : sahRechts; // the sprite looks the way it drives on the screen
     if (faehrt) { const hinein = r[0] * blick[0] + r[1] * blick[1]; z.sicht = hinein > SICHT.grenze ? 'hinten' : hinein < -SICHT.grenze ? 'vorn' : 'seite'; }
-    if (faehrt && Math.abs(seitlich) > 0.02) z.kurs = (z.kurs + (seitlich * DREHEN.rate * dt * 180) / Math.PI + 360) % 360; // the camera swings in behind
+    if (faehrt && Math.abs(seitlich) > DREHEN.ruhe) z.kurs = (z.kurs + (seitlich * DREHEN.rate * dt * 180) / Math.PI + 360) % 360; // the camera swings in behind, and rests once it nearly is
     // the stick let go: the distance is the wish for next time (a view from far out is not: the next visit begins near the figure)
     if (z.zoomOffen && !z.pult.kamera[1]) { z.zoomOffen = false; try { localStorage.setItem('boni.zoom', JSON.stringify(z.wunsch)); } catch { /* private window */ } }
     // looking ahead: the point the camera looks at runs a little ahead of the figure

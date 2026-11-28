@@ -332,7 +332,7 @@ Sechs weitere animierte Figuren: Kind mit Zöpfen, Kind mit Helm, Elternteil mit
 
 Wer im Viertel steht und wie die Menge auf das Spiel antwortet, steht nicht mehr im Code und nicht mehr im Manifest, sondern in Szenen: kleinen Datendateien unter `locations/boni/szenen/`. Drei gibt es: leerer Platz, Alltag, Volksfest (Standard). Umschalten in der Tafel, mit `?szene=name` oder aus Code mit `window.welt.szene.setze(name)`; dabei werden nur die Figuren neu aufgestellt. Bei einem Tor der Borstentiere jubelt die Menge: schnellere Bewegung, Hüpfen. Alles Weitere, auch wie man eine neue Szene schreibt: `docs/SZENEN.md`.
 
-## Inszenierung: Kamera, Schatten, Licht (2026-11-28, Stand 54)
+## Inszenierung: Kamera, Schatten, Licht (2026-11-29, Stand 55)
 
 Das Viertel war voll, aber die Kamera zeigte das Beste davon nicht: Beim Fahren sah man aus 12 m Höhe vor allem Autodächer. Dieser Abschnitt ändert, wie man die Welt sieht, nicht was in ihr steht.
 
@@ -353,6 +353,7 @@ Das Viertel war voll, aber die Kamera zeigte das Beste davon nicht: Beim Fahren 
   - Jeder seitliche Anteil der Fahrt dreht die Kamera in diese Richtung (66° je Sekunde bei voller Seitwärtsfahrt). So schwenkt sie hinter die Figur, und „oben und etwas rechts“ steuert durch eine Kurve.
   - Fährt die Figur genau auf die Kamera zu, dreht sich nichts; die Kamera tritt zurück und schaut ein Stück voraus (`VORAUS`).
   - Ziehen mit Maus oder Finger dreht die Kamera von Hand; sie bleibt dort.
+  - **Eine gehaltene Richtung behält ihre Bedeutung am Boden** (`eingabeBezug()`, Stand 55): „Rechts“ ist das Rechts des Bildes in dem Moment, in dem man es drückt. Die Kamera schwenkt hinter die Fahrt und kommt dort zur Ruhe. Vorher galt „rechts“ immer für das gerade gedrehte Bild; die Kamera kreiste dann endlos und die Figur fuhr im Kreis (gemeldet vom Besitzer: „die Kamera rotiert die ganze Zeit herum“). Eine deutlich neue Richtung (mehr als 24°) oder Drehen von Hand nimmt das Bild, wie es dann ist; so lenkt der rechte Stick die Fahrt.
 - **Die Figur zeigt, wohin sie fährt** (`SICHT`): von hinten, wenn sie ins Bild hineinfährt, von vorn, wenn sie herausfährt, sonst von der Seite. Die Bilder von hinten und vorn (`character.skater.stride-hinten`, `-vorn`) sind aus der gewählten Figur abgeleitet (`docs/art/prompts/niedlich.md`) und vom Besitzer am 2026-11-28 freigegeben (Stand 52).
 - **Grenzen:** Passanten gibt es nur von der Seite. Beim Spielstart springt das Bild von der gedrehten Fahrsicht auf die feste Spielkamera.
 

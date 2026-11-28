@@ -112,3 +112,39 @@ test('camera rail: from looking up beside the figure out to a view over the city
   assert.equal(schiene(200, 0.8).abstand, FAHRT.nah, 'looking up is the near end of the rail');
   assert.deepEqual(schiene(200, 0), { abstand: 200, neigung: neigungBei(200), ziel: 1 });
 });
+
+test('turning camera: a direction that is held keeps its meaning on the ground, so the camera comes to rest', async () => {
+  const { DREHEN, blickBei, drehung, eingabeBezug } = await import('../src/welt/spieler.js'), { KAMERA } = await import('../src/welt/baeume.js');
+  // the reference: taken when a direction begins, kept while it is held, taken anew for a clearly new one or by hand
+  assert.equal(eingabeBezug(null, [0, 0], 100), null); assert.equal(eingabeBezug({ kurs: 5, winkel: 0 }, [0, 0], 100), null, 'nothing held: no reference');
+  const b = eingabeBezug(null, [1, 0], 100); assert.deepEqual(b, { kurs: 100, winkel: 90 });
+  assert.equal(eingabeBezug(b, [1, 0], 190), b, 'held: the camera may turn, the meaning stays');
+  assert.equal(eingabeBezug(b, [0.98, 0.2], 190), b, 'a stick that wanders a little is the same direction');
+  assert.deepEqual(eingabeBezug(b, [0, 1], 190), { kurs: 190, winkel: 0 }, 'a new direction means the picture as it is now');
+  assert.deepEqual(eingabeBezug(b, [1, 0], 190, true), { kurs: 190, winkel: 90 }, 'turning by hand steers: the drive follows the camera');
+  assert.ok(DREHEN.neuAb > 10 && DREHEN.neuAb < 45);
+  // the whole loop, as spieler.js runs it: hold "right" for ten seconds
+  const fahre = (eingabe, sekunden, festhalten = true) => {
+    let kurs = KAMERA.richtung, bezug = null, ort = [0, 0]; const dt = 1 / 30, kurse = [];
+    for (let i = 0; i < sekunden * 30; i++) {
+      bezug = festhalten ? eingabeBezug(bezug, eingabe, kurs) : { kurs };
+      const fest = blickBei(bezug.kurs), r = [fest.rechts[0] * eingabe[0] + fest.vor[0] * eingabe[1], fest.rechts[1] * eingabe[0] + fest.vor[1] * eingabe[1]], l = Math.hypot(...r);
+      ort = [ort[0] + (r[0] / l) * 5.5 * dt, ort[1] + (r[1] / l) * 5.5 * dt];
+      const seitlich = (r[0] * blickBei(kurs).rechts[0] + r[1] * blickBei(kurs).rechts[1]) / l;
+      if (Math.abs(seitlich) > DREHEN.ruhe) kurs += (seitlich * DREHEN.rate * dt * 180) / Math.PI;
+      kurse.push(kurs);
+    }
+    return { kurs, ort, kurse };
+  };
+  const rechts = fahre([1, 0], 10);
+  assert.ok(Math.abs(drehung(KAMERA.richtung + 90, rechts.kurs)) < 6, `the camera stands behind the drive (${(rechts.kurs - KAMERA.richtung).toFixed(1)}° turned)`);
+  assert.ok(Math.abs(rechts.kurse.at(-1) - rechts.kurse.at(-60)) < 0.5, 'and rests there');
+  assert.ok(Math.abs(rechts.ort[1]) < 0.01 && rechts.ort[0] > 50, 'the figure drove a straight line');
+  // the fault this replaces: taken from the turning picture, "right" never ends and the figure drives in circles
+  const kreis = fahre([1, 0], 10, false);
+  assert.ok(kreis.kurs - KAMERA.richtung > 300, 'without the reference the camera circles'); assert.ok(Math.hypot(...kreis.ort) < 12, 'and the figure goes nowhere');
+  // a stick pushed up and a little to the side: a small swing, then rest
+  const schraeg = fahre([0.3, 0.95], 6); assert.ok(schraeg.kurs - KAMERA.richtung > 8 && schraeg.kurs - KAMERA.richtung < 20 && Math.abs(schraeg.kurse.at(-1) - schraeg.kurse.at(-60)) < 0.5);
+  // straight into the picture or straight out of it: nothing turns
+  assert.equal(fahre([0, 1], 3).kurs, KAMERA.richtung); assert.equal(fahre([0, -1], 3).kurs, KAMERA.richtung);
+});
