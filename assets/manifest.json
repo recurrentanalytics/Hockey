@@ -1414,7 +1414,10 @@
         "still_model": "gemini-nano-banana-2.1",
         "vorlage": "94403fa4-3412-479a-a5c2-6c92171fa2de"
       },
-      "sha12": "31646bfa2bde"
+      "sha12": "31646bfa2bde",
+      "approved": {
+        "date": "2026-11-28"
+      }
     },
     {
       "id": "character.skater.stride-vorn",
@@ -1439,7 +1442,10 @@
         "still_model": "gemini-nano-banana-2.1",
         "vorlage": "94403fa4-3412-479a-a5c2-6c92171fa2de"
       },
-      "sha12": "be9453b93611"
+      "sha12": "be9453b93611",
+      "approved": {
+        "date": "2026-11-28"
+      }
     }
   ]
 }

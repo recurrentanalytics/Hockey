@@ -1,4 +1,4 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-28 nachts, „Stand 51“)
+# Übergabe an eine neue Sitzung (Stand 2026-11-28 nachts, „Stand 52“)
 
 Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
 
@@ -27,7 +27,7 @@ Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 
 - Hecken mit Höhe an den Vorgärten (heute ein flacher dunkler Saum).
 - Im Spiel eine Kamera, die dem Geschehen leicht folgt; größere Figuren.
-- Seit Stand 51 dreht die Fahrkamera mit der Figur (`DREHEN` in `src/welt/spieler.js`). Offen: Freigabe der Figur von hinten und vorn (`character.skater.stride-hinten`, `-vorn`); Passanten von hinten und vorn; ein weicher Übergang von der gedrehten Fahrsicht in die Spielkamera.
+- Seit Stand 51 dreht die Fahrkamera mit der Figur (`DREHEN` in `src/welt/spieler.js`). Die Figur zeigt sich dabei von hinten, vorn oder der Seite (freigegeben mit Stand 52). Offen: Passanten von hinten und vorn; ein weicher Übergang von der gedrehten Fahrsicht in die Spielkamera.
 - Roadmap 0.4: Bildvergleich an festen Kameras.
 - Scheinwerfer der fahrenden Autos als Lichtkegel (die Farbstimmung hat acht Plätze, `umwelt.lichter()`).
 
@@ -56,7 +56,7 @@ Frag den Besitzer, was als Nächstes kommt. Naheliegend:
   - `npm run -s precache:check` (nach einer neuen Datei unter `src/` vorher `node tools/app/precache.cjs`)
   - Vor dem Push `git fetch`; wird er abgelehnt, `git merge`, kein Force-Push. Danach die CI ansehen (`gh run list`): Die Browser-Tests (`tests/e2e/`) laufen nur dort.
   - Im Commit-Text keine Modellnamen; die Zeilen am Ende gibt die Umgebung vor.
-  - Bei jeder sichtbaren Änderung der Welt „Stand N · Datum“ und `welt.js?v=N` in `welt.html` hochzählen (heute 51).
+  - Bei jeder sichtbaren Änderung der Welt „Stand N · Datum“ und `welt.js?v=N` in `welt.html` hochzählen (heute 52).
 - **Ehrlich berichten:** Was nicht geprüft werden konnte, so benennen.
 
 ## Wo was steht

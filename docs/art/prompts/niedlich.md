@@ -60,12 +60,12 @@ Bestellt wurde mit `pixel-engine-image-v1` in 32×32 Pixeln, mit der Palette des
 
 **In der Welt:** Die Figur ersetzt `character.skater.stride`. Das Bild ist 32×34 Pixel groß, das Kind darin 33 Pixel hoch. `worldHeight` beträgt 1,44 m, damit das Kind 1,4 m groß ist; das entspricht 23,6 Pixeln je Meter. Die Figur trägt die Vereinsfarben schon selbst, deshalb gibt es keine `teamColors` mehr. Gegnerfarben brauchen eine eigene Fassung.
 
-## Die Spielfigur von hinten und von vorn (2026-11-28, warten auf Freigabe)
+## Die Spielfigur von hinten und von vorn (2026-11-28, freigegeben)
 
 Seit Stand 51 dreht die Fahrkamera mit. Fährt die Figur ins Bild hinein, sah man sie weiter von der Seite. Zwei Ansichten kommen dazu, beide aus dem gewählten Standbild (`94403fa4-3412-479a-a5c2-6c92171fa2de`) abgeleitet, damit Figur, Raster und Farben dieselben bleiben.
 
 - **Standbilder:** `generate_game_art` mit `edit_asset_id` auf die Vorlage, Modell `gemini-nano-banana-2.1`, je 2 Varianten (24 Credits je Ansicht). Kern des Auftrags: „The same cute chibi kid inline hockey player, now seen from directly behind (back view) … the stick has a straight shaft and one blade only at the bottom“, entsprechend „from directly in front“.
-- **Vorschlag:** hinten Variante 1 (`43722e11-7d82-46fe-8056-eaf16030af0a`), vorn Variante 1 (`d28624a4-7c88-48cb-98c2-eeb1dface9c3`). Vergleichsbogen lokal: `art/candidates/2026-11-28-figur-ansichten/`.
+- **Gewählt** (Vorschlag, vom Besitzer freigegeben): hinten Variante 1 (`43722e11-7d82-46fe-8056-eaf16030af0a`), vorn Variante 1 (`d28624a4-7c88-48cb-98c2-eeb1dface9c3`). Vergleichsbogen lokal: `art/candidates/2026-11-28-figur-ansichten/`.
 - **Animation:** `animate_game_art`, `pixel-engine-v1.5`, 8 Bilder, je 26 Credits, derselbe Bewegungsauftrag wie oben mit „seen from behind, skates away from the viewer“ und „seen from the front, skates towards the viewer“.
 - **Im Spiel:** `character.skater.stride-hinten` und `character.skater.stride-vorn`, 32 × 34 Pixel wie die Seitenansicht, 1,44 m hoch. Zusammen 100 Credits.
 
