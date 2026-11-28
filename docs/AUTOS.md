@@ -12,6 +12,22 @@ Die Autos stehen in den Parkbuchten, die der Boden nach Regel markiert (`docs/BO
 - **Lack:** Der Lack ist eine Schlüsselfarbe im Bild; jedes Auto bringt seine eigene Farbe mit.
 - **Zeichnen:** Alle Autos zusammen sind ein Primitive. Im Winter liegt Schnee auf den Dächern, bei Regen sind sie dunkler (`bodenZustand`).
 
+## Sprites (seit Stand 40)
+
+Die Seiten der Autos und Fahrräder sind gezeichnete Sprites von SpriteCook (`assets/welt/autos/`, `docs/art/prompts/fahrzeuge.md`).
+
+- **Größe:** 25 px je Meter, wie die Figuren.
+- **Gewählt:** Kleinwagen 3, Kombi 2, Lieferwagen 2, Rad 2. Die Auswahl hat der Besitzer übertragen.
+- **Modell bleibt:** Sie bleiben Modelle, damit ein Auto längs am Bordstein steht, egal von wo man schaut.
+- **Umriss aus dem Bild:** Die Modelle werden aus dem Sprite gerechnet (`mitBild`).
+  - Höhe aus dem Seitenverhältnis des Bildes.
+  - Unterbau und Kabine als konvexe Hülle dessen, was das Bild unter und über der Gürtellinie zeigt.
+  - Die Räder sind im Bild.
+- **Umfärben:** Der Lack ist im Bild reines Grün (#3cb043). Jedes Auto färbt es in seine Farbe um (`istLack`); Glas, Lichter, Reifen und Kontur bleiben.
+- **Fahrrad:** eine dünne Scheibe mit dem Sprite. Wo das Bild durchsichtig ist, ist das Rad es auch.
+- **Noch von Hand im Code gezeichnet:** Front, Heck und Dach.
+- **Ohne Sprites:** `?autobilder=0` zeigt die Modelle mit gezeichneten Seiten.
+
 ## Wo sie stehen
 
 | Regel | Wo |

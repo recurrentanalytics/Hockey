@@ -838,6 +838,9 @@ async function main() {
     const autoRegeln = await fetch(new URL('welt/autos.json', ASSETS), { cache: 'reload' }).then((r) => r.json()).catch(() => null);
     const radLinien = wege.features.filter((f) => f.geometry.type === 'LineString' && ['footway', 'path', 'cycleway', 'pedestrian'].includes(f.properties.highway)).map((f) => f.geometry.coordinates);
     const plaetze = autoRegeln ? stellplaetze(teile.buchten, { umkreis: autoRegeln.umkreis, mitte: frame.ursprung_utm32, frei: ausstattung.features.filter((f) => f.properties.amenity === 'bicycle_parking').map((f) => f.geometry.coordinates) }) : [];
+    // the side pictures (SpriteCook) the models wear; ?autobilder=0 shows the drawn ones
+    const autoBilder = {};
+    if (autoRegeln?.bilder && Q.get('autobilder') !== '0') await Promise.all(Object.entries(autoRegeln.bilder).map(async ([k, b]) => { try { autoBilder[k] = await ladeBild(new URL('welt/' + b.datei, ASSETS).href); } catch (e) { console.error(e); } }));
     let stilJetzt = Q.has('autostil') ? Number(Q.get('autostil')) : autoRegeln?.stil;
     // as many as the scene says (fahrzeuge.fuelle); the cars are walls for the roaming figure too
     const stelle = (stil = stilJetzt) => {
@@ -847,7 +850,7 @@ async function main() {
       const liste = stil ? besetze(plaetze, fuelle, autoRegeln) : [];
       // bicycles at the stands (no obstacle: the figure squeezes past)
       if (stil && autoRegeln.fahrraeder) liste.push(...fahrraeder(ausstattung, [...plan.kanten, ...radLinien], autoRegeln.fahrraeder, fuelle, { umkreis: autoRegeln.umkreis, mitte: frame.ursprung_utm32, stelle: (en) => vomFahrdamm(en, fahrdamm, hausRinge) }));
-      if (liste.length) { autos = stelleAutos({ Cesium, scene, autos: liste, stil, pos }); autos.wetter(bodenStand); }
+      if (liste.length) { autos = stelleAutos({ Cesium, scene, autos: liste, stil, pos, bilder: autoBilder }); autos.wetter(bodenStand); }
       ersetzeZusatz(hindernisse, grundrisse(liste, stil, (p) => platzmeter(frame, p)));
       anstossen(800);
       return autos?.anzahl ?? 0;

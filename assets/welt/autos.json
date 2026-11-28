@@ -35,5 +35,36 @@
    "#ecd9a4",
    "#7d7868"
   ]
- }
+ },
+ "bilder": {
+  "klein": {
+   "datei": "autos/klein.png",
+   "asset_id": "9eddc921-f542-4670-81c8-0c83fd7e573a",
+   "breite": 78,
+   "hoehe": 42,
+   "sha12": "f2fbeed14433"
+  },
+  "kombi": {
+   "datei": "autos/kombi.png",
+   "asset_id": "07db53c4-9a82-4dbc-9134-31482919f842",
+   "breite": 98,
+   "hoehe": 42,
+   "sha12": "b65d5e66ecd6"
+  },
+  "liefer": {
+   "datei": "autos/liefer.png",
+   "asset_id": "2995dcdf-0f94-4a86-ac9f-bc1746ee67fc",
+   "breite": 108,
+   "hoehe": 62,
+   "sha12": "2ed594613c35"
+  },
+  "fahrrad": {
+   "datei": "autos/fahrrad.png",
+   "asset_id": "0b917a9e-c05b-4361-90c4-23adc8e70125",
+   "breite": 40,
+   "hoehe": 25,
+   "sha12": "462411311a29"
+  }
+ },
+ "bilder_erklaerung": "Seitenansichten von SpriteCook (pixel-engine-image-v1, 25 px je Meter, Lack in reinem Grün #3cb043 zum Umfärben; Aufträge: docs/art/prompts/fahrzeuge.md). Die Seiten der Modelle zeigen sie; der Umriss der Modelle wird aus ihnen gerechnet. Gewählt vom Vergleichsbogen art/candidates/2026-11-28-fahrzeuge/: Kleinwagen 3, Kombi 2, Lieferwagen 2, Rad 2 (Auswahl vom Besitzer übertragen)."
 }

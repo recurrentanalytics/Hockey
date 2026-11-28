@@ -106,3 +106,26 @@ test('bicycles: at the mapped stands, as many as they hold, off the carriageway,
   for (const v of m.st) assert.ok(v >= 0 && v <= 1);
   assert.ok(t.laenge > 1.4 && t.laenge < 2 && t.hoehe < 1.2, 'a bicycle\'s size');
 });
+
+test('cars and bicycles wear their side pictures: the model follows the picture, only the green paint is recoloured', async () => {
+  const { huelle, mitBild, fahrradBild, istLack } = await import('../src/welt/autos.js');
+  const { decodePng } = await import('../tools/assets/png.mjs');
+  const konvex = (p) => p.every((a, i) => { const b = p[(i + 1) % p.length], c = p[(i + 2) % p.length]; return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) >= -1e-9; });
+  assert.deepEqual(huelle([[0, 0], [2, 0], [1, 1], [2, 2], [0, 2], [1, 0.5]]), [[0, 0], [2, 0], [2, 2], [0, 2]]);
+  for (const [k, b] of Object.entries(regeln.bilder)) {
+    const bytes = fs.readFileSync(new URL('../assets/welt/' + b.datei, import.meta.url)), bild = decodePng(bytes);
+    assert.equal(bild.width, b.breite); assert.equal(bild.height, b.hoehe);
+    assert.equal((await import('node:crypto')).createHash('sha256').update(bytes).digest('hex').slice(0, 12), b.sha12, `${k}: the picture is the one recorded`);
+    const deckt = (x, y) => bild.data[(y * bild.width + x) * 4 + 3] > 127;
+    let gruen = 0; for (let i = 0; i < bild.data.length; i += 4) if (bild.data[i + 3] > 127 && istLack(bild.data[i], bild.data[i + 1], bild.data[i + 2])) gruen++;
+    assert.ok(gruen > 0.15 * bild.width * bild.height * 0.3, `${k}: there is paint to recolour`);
+    if (k === 'fahrrad') { const t = fahrradBild(deckt, bild.width, bild.height); assert.ok(konvex(t.teile[0].profil) && t.hoehe > 0.8 && t.hoehe < 1.2); continue; }
+    const t = mitBild(typen(regeln.stil)[k], deckt, bild.width, bild.height);
+    assert.ok(Math.abs(t.hoehe / t.laenge - bild.height / bild.width) < 1e-9, `${k}: the model is as high as its picture`);
+    assert.ok(konvex(t.koerper) && konvex(t.kabine), `${k}: body and cabin convex`);
+    assert.ok(Math.max(...t.koerper.map((p) => p[1])) <= t.belt + 1e-9 && Math.min(...t.kabine.map((p) => p[1])) >= t.belt - 1e-9, `${k}: the belt line parts body and cabin`);
+    assert.ok(Math.min(...t.koerper.map((p) => p[1])) < 0.05, `${k}: the wheels reach the ground`);
+  }
+  assert.ok(istLack(0x3c, 0xb0, 0x43) && istLack(0x2a, 0x7a, 0x30));
+  for (const f of [[0xd6, 0x49, 0x33], [0x8f, 0xb4, 0xc8], [0xf2, 0xc1, 0x4e], [0x2f, 0x2b, 0x2e], [0xb9, 0xb3, 0xa4]]) assert.ok(!istLack(...f), `${f} is no paint`);
+});

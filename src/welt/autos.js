@@ -65,11 +65,46 @@ export function fahrrad(stil = 3) {
   };
 }
 
+/** Convex hull of points, counter-clockwise (monotone chain). */
+export function huelle(punkte) {
+  const p = [...new Map(punkte.map((q) => [q.join(), q])).values()].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (p.length < 3) return p;
+  const kreuz = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const unten = [], oben = [];
+  for (const q of p) { while (unten.length >= 2 && kreuz(unten.at(-2), unten.at(-1), q) <= 0) unten.pop(); unten.push(q); }
+  for (const q of [...p].reverse()) { while (oben.length >= 2 && kreuz(oben.at(-2), oben.at(-1), q) <= 0) oben.pop(); oben.push(q); }
+  return [...unten.slice(0, -1), ...oben.slice(0, -1)];
+}
+
+/**
+ * A type drawn by its side picture (a SpriteCook sprite, facing right): the height follows the picture, body and
+ * cabin become the convex hulls of what the picture shows below and above the belt line, the wheels are in the
+ * picture. `deckt(x, y)` says whether a pixel of the w × h picture is opaque.
+ */
+export function mitBild(t, deckt, w, h) {
+  const H = (t.laenge * h) / w, belt = (t.belt / t.hoehe) * H, unten = [], oben = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!deckt(x, y)) continue;
+    const ecken = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]].map(([u, v]) => [(u / w) * t.laenge - t.laenge / 2, H - (v / h) * H]);
+    for (const e of ecken) { if (e[1] <= belt + 1e-9) unten.push(e); if (e[1] >= belt - 1e-9) oben.push(e); }
+  }
+  // the belt line itself belongs to both: cut each hull flat there
+  const schnitt = (liste, z) => liste.map(([x, zz]) => [x, Math.abs(zz - z) < (H / h) * 0.6 ? z : zz]);
+  return { ...t, hoehe: H, belt, koerper: huelle(schnitt(unten, belt)), kabine: huelle(schnitt(oben, belt)), bild: { w, h }, ohneRaeder: true };
+}
+
+/** A bicycle drawn by its side picture: a thin slab, outlined by the picture; what is see-through in the picture is gone. */
+export function fahrradBild(deckt, w, h, laenge = 1.6) {
+  const H = (laenge * h) / w, punkte = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (deckt(x, y)) for (const [u, v] of [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]]) punkte.push([(u / w) * laenge - laenge / 2, H - (v / h) * H]);
+  return { name: 'Fahrrad', fahrrad: true, laenge, breite: 0.6, hoehe: H, rad: { r: 0.3, x: [] }, belt: 0, kabineBreite: 0, bild: { w, h }, teile: [{ profil: huelle(punkte), y0: -0.025, y1: 0.025, rolle: 'flach' }] };
+}
+
 /** The parts of a car: [{ profil, y0, y1, rolle }]. */
 export function teile(t) {
   if (t.teile) return t.teile;
   const w = t.breite / 2, k = t.kabineBreite / 2, aus = [{ profil: t.koerper, y0: -w, y1: w, rolle: 'koerper' }, { profil: t.kabine, y0: -k, y1: k, rolle: 'kabine' }];
-  for (const x of t.rad.x) for (const [y0, y1] of [[-w - 0.02, -w + 0.2], [w - 0.2, w + 0.02]]) aus.push({ profil: rad(x, t.rad.r), y0, y1, rolle: 'rad', mitte: [x, t.rad.r] });
+  if (!t.ohneRaeder) for (const x of t.rad.x) for (const [y0, y1] of [[-w - 0.02, -w + 0.2], [w - 0.2, w + 0.02]]) aus.push({ profil: rad(x, t.rad.r), y0, y1, rolle: 'rad', mitte: [x, t.rad.r] });
   aus.push({ profil: [[-t.laenge / 2 + 0.1, 0.01], [t.laenge / 2 - 0.1, 0.01], [t.laenge / 2 - 0.1, 0.03], [-t.laenge / 2 + 0.1, 0.03]], y0: -w + 0.05, y1: w - 0.05, rolle: 'schatten' });
   return aus;
 }
@@ -95,7 +130,9 @@ export function netz(t, lage, atlas) {
       return px(L.reifen, 1, 1);
     }
     const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
-    if (ay >= ax && ay >= az) return px(L.seite, 2 + (x + t.laenge / 2) * PX, 2 + (t.hoehe - z) * PX);
+    const seite = () => (t.bild ? px(L.seite, ((x + t.laenge / 2) / t.laenge) * L.seite.w, ((t.hoehe - z) / t.hoehe) * L.seite.h) : px(L.seite, 2 + (x + t.laenge / 2) * PX, 2 + (t.hoehe - z) * PX));
+    if (rolle === 'flach') return ay > 0.9 ? seite() : px(L.leer, 1, 1); // a bicycle: only its picture, its edges are see-through
+    if (ay >= ax && ay >= az) return seite();
     if (ax >= az) { const r = nx > 0 ? L.vorn : L.hinten; return px(r, 2 + (t.breite / 2 - y * Math.sign(nx)) * PX, 2 + (t.hoehe - z) * PX); }
     return px(L.oben, 2 + (x + t.laenge / 2) * PX, 2 + (t.breite / 2 - y) * PX);
   };
@@ -124,9 +161,14 @@ export function atlasLage(alle) {
   const lage = {}; let y = 0, breit = 0;
   for (const [name, t] of Object.entries(alle)) {
     const L = Math.ceil(t.laenge * PX) + 4, W = Math.ceil(t.breite * PX) + 4, H = Math.ceil(t.hoehe * PX) + 4, R = Math.ceil(2 * t.rad.r * PX) + 2;
-    const r = { seite: { x: 0, y, w: L, h: H }, vorn: { x: L + 1, y, w: W, h: H }, hinten: { x: L + W + 2, y, w: W, h: H }, oben: { x: L + 2 * W + 3, y, w: L, h: W }, rad: { x: 2 * L + 2 * W + 4, y, w: R, h: R } };
+    const sw = t.bild ? t.bild.w : L, sh = t.bild ? t.bild.h : H;
+    if (t.teile && t.bild) { // a flat thing drawn only by its picture
+      lage[name] = { seite: { x: 0, y, w: sw, h: sh }, leer: { x: sw + 1, y, w: 2, h: 2 } };
+      breit = Math.max(breit, sw + 4); y += sh + 1; continue;
+    }
+    const r = { seite: { x: 0, y, w: sw, h: Math.max(sh, 1) }, vorn: { x: sw + 1, y, w: W, h: H }, hinten: { x: sw + W + 2, y, w: W, h: H }, oben: { x: sw + 2 * W + 3, y, w: L, h: W }, rad: { x: sw + L + 2 * W + 4, y, w: R, h: R } };
     r.reifen = { x: r.rad.x, y: y + R + 1, w: 2, h: 2 }; r.schatten = { x: r.rad.x + 3, y: y + R + 1, w: 2, h: 2 }; r.lack = { x: r.rad.x + 6, y: y + R + 1, w: 2, h: 2 };
-    lage[name] = r; breit = Math.max(breit, r.rad.x + R + 1, r.lack.x + 3); y += Math.max(H, W, R + 4) + 1;
+    lage[name] = r; breit = Math.max(breit, r.rad.x + R + 1, r.lack.x + 3); y += Math.max(sh, H, W, R + 4) + 1;
   }
   return { lage, w: breit, h: y };
 }
@@ -227,12 +269,34 @@ export function fahrraeder(ausstattung, linien, regeln, fuelle, { umkreis = Infi
 // ------------------------------------------------------------------ drawing (browser, CesiumJS)
 
 const KONTUR = '#2a1d1a', GLAS = '#4f6b7d', GLAS_HELL = '#9fc0d0', REIFEN = '#2f2b2e', FELGE = '#b9b3a4', LICHT = '#fff4c2', ROT = '#d64933', SCHILD = '#f7efdc', SCHATTEN = '#1d1816';
+/** The pixels of a picture (an image or canvas): { w, h, data }. */
+export function pixel(bild) {
+  const w = bild.width, h = bild.height, c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(bild, 0, 0);
+  return { w, h, data: g.getImageData(0, 0, w, h).data };
+}
+/** Is a colour the green paint of the side pictures (#3cb043 and its shades)? */
+export function istLack(r, g, b) {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  if (mx < 40 || (mx - mn) / mx < 0.3 || g !== mx) return false;
+  const h = 60 * (2 + (b - r) / (mx - mn)); // hue, green sector
+  return h > 75 && h < 165;
+}
 /** The key colour of paint: blue 255, green 0; red carries the shade (128 the plain paint). */
 const LACK = (schatten = 128) => `rgb(${schatten},0,255)`;
 
 /** The atlas of a style: every type's side, front, back, top and wheel, drawn from its profiles. */
-export function zeichneAtlas(alle, stil) {
-  const { lage, w, h } = atlasLage(alle), c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d');
+export function zeichneAtlas(alle, stil, bilder = {}) {
+  const { lage, w, h } = atlasLage(alle), c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d', { willReadFrequently: true });
+  const legeBild = (name) => { // a side picture: its green paint becomes the key colour, so every car gets its own
+    const r = lage[name].seite, d = pixel(bilder[name]);
+    const ziel = g.createImageData(r.w, r.h);
+    for (let i = 0; i < d.data.length; i += 4) {
+      const [R, G, B, A] = [d.data[i], d.data[i + 1], d.data[i + 2], d.data[i + 3]];
+      ziel.data.set(istLack(R, G, B) ? [Math.max(30, Math.min(235, Math.round((Math.max(R, G, B) / 176) * 128))), 0, 255, A] : [R, G, B, A], i);
+    }
+    g.putImageData(ziel, r.x, r.y);
+  };
   const dick = stil === 4 ? 2 : 1;
   const raster = (r, innen, farbe) => { // a view: innen(x, y) in pixels of the view says inside; farbe gives the colour
     const drin = (x, y) => x >= 0 && y >= 0 && x < r.w && y < r.h && innen(x, y);
@@ -248,6 +312,7 @@ export function zeichneAtlas(alle, stil) {
     }
   };
   for (const [name, t] of Object.entries(alle)) {
+    if (t.teile && t.bild) { legeBild(name); continue; } // a bicycle by its picture: the slab's edges take the clear swatch
     if (t.fahrrad) { // a bicycle: only its wheels have a picture, a dark ring you see through; frame and saddle are swatches
       const R = lage[name].rad;
       for (let y = 0; y < R.h; y++) for (let x = 0; x < R.w; x++) { const d = Math.hypot(x + 0.5 - R.w / 2, y + 0.5 - R.h / 2) / (R.w / 2); if (d > 0.66 && d <= 1.05) { g.fillStyle = REIFEN; g.fillRect(R.x + x, R.y + y, 1, 1); } else if (d < 0.2) { g.fillStyle = FELGE; g.fillRect(R.x + x, R.y + y, 1, 1); } }
@@ -257,8 +322,8 @@ export function zeichneAtlas(alle, stil) {
     const L = lage[name], mx = (x) => (x - 2) / PX - t.laenge / 2, mz = (y) => t.hoehe - (y - 2 + 0.5) / PX, my = (x) => t.breite / 2 - (x - 2 + 0.5) / PX;
     const [kh, kv] = [Math.min(...t.kabine.map((p) => p[0])), Math.max(...t.kabine.map((p) => p[0]))];
     const dachV = Math.max(...t.kabine.filter((p) => p[1] > t.belt + 0.01).map((p) => p[0])), dachH = Math.min(...t.kabine.filter((p) => p[1] > t.belt + 0.01).map((p) => p[0]));
-    // side: body, cabin with windows and a pillar, door gaps, lights at the ends, wheel arches
-    raster(L.seite, (x, y) => { const X = mx(x + 0.5), Z = mz(y); return innenProfil(t.koerper, X, Z) || innenProfil(t.kabine, X, Z); }, (x, y) => {
+    // side: the picture, if there is one; otherwise drawn: body, cabin with windows and a pillar, door gaps, lights, wheel arches
+    if (t.bild) legeBild(name); else raster(L.seite, (x, y) => { const X = mx(x + 0.5), Z = mz(y); return innenProfil(t.koerper, X, Z) || innenProfil(t.kabine, X, Z); }, (x, y) => {
       const X = mx(x + 0.5), Z = mz(y);
       for (const wx of t.rad.x) { const d = Math.hypot(X - wx, Z - t.rad.r); if (d < t.rad.r + 0.09) return d > t.rad.r - 0.02 ? KONTUR : LACK(55); } // the arch: a dark ring, the wheel inside
       if (innenProfil(t.kabine, X, Z) && Z > t.belt + 0.06) {
@@ -351,8 +416,12 @@ void main() {
  * Put the cars of a list (besetze) into the scene as one primitive. `pos(en, hoehe)` gives a position. Returns
  * { primitive, anzahl, ecken, wetter(zustand), weg() }.
  */
-export function stelleAutos({ Cesium, scene, autos, stil, pos }) {
-  const alle = { ...typen(stil), fahrrad: fahrrad(stil) }, atlas = zeichneAtlas(alle, stil), netze = Object.fromEntries(Object.entries(alle).map(([k, t]) => [k, netz(t, atlas.lage[k], atlas)]));
+export function stelleAutos({ Cesium, scene, autos, stil, pos, bilder = {} }) {
+  const deckt = (d) => (x, y) => d.data[(y * d.w + x) * 4 + 3] > 127;
+  const alle = Object.fromEntries(Object.entries(typen(stil)).map(([k, t]) => { const d = bilder[k] && pixel(bilder[k]); return [k, d ? mitBild(t, deckt(d), d.w, d.h) : t]; }));
+  const rd = bilder.fahrrad && pixel(bilder.fahrrad);
+  alle.fahrrad = rd ? fahrradBild(deckt(rd), rd.w, rd.h) : fahrrad(stil);
+  const atlas = zeichneAtlas(alle, stil, bilder), netze = Object.fromEntries(Object.entries(alle).map(([k, t]) => [k, netz(t, atlas.lage[k], atlas)]));
   const attribut = (werte, n, typ = Cesium.ComponentDatatype.FLOAT) => new Cesium.GeometryAttribute({ componentDatatype: typ, componentsPerAttribute: n, values: werte });
   const geometrie = Object.fromEntries(Object.entries(netze).map(([k, m]) => [k, new Cesium.Geometry({
     attributes: { position: attribut(m.positionen, 3, Cesium.ComponentDatatype.DOUBLE), normal: attribut(m.normalen, 3), st: attribut(m.st, 2) },
