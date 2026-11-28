@@ -1,4 +1,4 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-28 abends, Commit `3493b81`, „Stand 33“)
+# Übergabe an eine neue Sitzung (Stand 2026-11-28 nachts, „Stand 44“)
 
 Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
 
@@ -8,33 +8,27 @@ Du übernimmst die Arbeit an **BORSTENBOOM!**, einem Browser-Spiel für den Kind
 
 ## Dein Auftrag
 
-Der Besitzer will das Viertel „geiler und lebendiger“. Der Plan dafür steht in `docs/ROADMAP.md`, Abschnitt „Belebtes Viertel“. Schritt 1 (Szenen-Baukasten) ist fertig. **Du machst die nächsten zwei Dinge, beide:**
+Der Plan „Belebtes Viertel“ (`docs/ROADMAP.md`) ist mit Stand 44 in allen sieben Schritten gebaut. Was es gibt und wo es beschrieben ist:
 
-### A. Boden
+| Schritt | Beschreibung |
+|---|---|
+| Szenen-Baukasten mit Schlüsseln `besetzung`, `reaktionen`, `schmuck`, `fahrzeuge`, `passanten` | `docs/SZENEN.md` |
+| Boden mit Kleinteilen, Wetter und Nachtlicht, freigegeben | `docs/BODEN.md` |
+| Festschmuck und Buden fürs Volksfest | `docs/SZENEN.md` |
+| Parkende Autos und Fahrräder als Modelle mit SpriteCook-Seiten | `docs/AUTOS.md` |
+| Passanten mit Tagesplänen, Tauben fliegen auf | `docs/PASSANTEN.md` |
+| Fahrende Autos; nachts und bei Regen weniger draußen | `docs/VERKEHR.md` |
+| Fenster und Laternen abends | `docs/BODEN.md` |
+| Geräusche | `docs/GERAEUSCHE.md` |
 
-Wunsch des Besitzers im Wortlaut: „Der Boden kann meiner Meinung nach überall noch viel interessanter werden.“ Abgestimmt ist dieser Weg:
+Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 
-- **Kleinteile nach Regel aus den Daten**, wie bei den Häusern: Gullys, Baumscheiben um die Stämme, Parkbuchten und Markierungen, Bordsteinabsenkungen, Kreidebilder am Platz. Nichts von Hand setzen.
-- **Der Boden antwortet auf Wetter und Jahreszeit:** nasser, dunklerer Asphalt und Pfützen bei Regen, Laub unter den Bäumen im Herbst, Schnee im Winter. Wetter, Uhrzeit und Jahreszeit liefert `src/intro/environment.js` schon.
-- **Zuerst Bilder zeigen** (vorher und nachher aus der Welt), dann erst breit ausrollen.
-
-Was schon da ist:
-
-- `src/welt/boden.js`: `bodenplan()` und `bodenKacheln()` zeichnen Straßen, Gehwege, Höfe und Grün aus ALKIS-Nutzung und OSM. Welche Fläche welche Textur bekommt, steht in `assets/welt/boden/boden.json` (sechs Texturen, 12,5 Pixel je Meter, Aufträge in `docs/art/prompts/boden.md`).
-- `src/welt/pixelboden.js`: der Belag des Bolzplatzes (`PLATZ_FOTO`).
-- `src/welt/bibliothek.js`: `fahrbahnen()` und `vomFahrdamm()` wissen, wo Fahrbahn ist.
-- Die sechs Bodentexturen und die Fassaden-Bausätze stehen noch auf „zur Begutachtung, nicht freigegeben“. Frag den Besitzer bei Gelegenheit mit Bild nach der Freigabe.
-
-### B. Festschmuck fürs Volksfest
-
-Die Szene „Volksfest“ ist bisher nur eine volle Menge. Es fehlt, was nach Fest aussieht: Wimpelketten am Zaun, ein oder zwei Buden, vielleicht Luftballons.
-
-- **Der Schmuck gehört zur Szene, nicht in den Code.** Bau ihn als neuen Schlüssel der Szenendatei (zum Beispiel `schmuck`), sodass „Alltag“ ihn nicht hat und eine spätere Geschichte ihn anders setzen kann. Der Besitzer besteht darauf: Alles muss „so modular angelegt werden, dass wir später alle möglichen Storyszenarien bauen können. Und das leicht und easily swappable.“
-- Neue Schlüssel in `SCHLUESSEL` (`src/welt/szene.js`) eintragen, sonst lehnt `tests/szenen.test.mjs` sie ab. `docs/SZENEN.md` nachziehen.
-- **Nichts darf die Spielkamera verdecken.** Sie steht auf der Seite `b < −9` und schaut nach `+b`. Höhere Dinge gehören an die Längsseite `b > 9` oder hinter die Tore. Türen des Zauns freilassen (`PLATZ_EINGAENGE` in `src/welt/hindernisse.js`).
-- Wimpel können im Code gezeichnet werden (so ist auch das fallende Laub entstanden). Buden sind Assets: Kandidaten bestellen, Vergleichsbogen zeigen, der Besitzer wählt.
-
-Beide Aufgaben hängen nicht voneinander ab. Der Besitzer möchte, dass du nicht bei jeder Kleinigkeit fragst: Fang an, zeig Bilder, hol dir das Ja nur für Stil, Kosten und Freigaben.
+- Müllabfuhr und Eiswagen als Ereignis.
+- Autos biegen ab, statt an Straßenenden auf- und abzutauchen.
+- Passanten weichen einander und den Rädern aus.
+- Front, Heck und Dach der Autos als Sprites.
+- Die Geräusche anhören lassen.
+- Die Fassaden-Bausätze freigeben lassen (mit Bild).
 
 ## Feste Regeln
 
@@ -107,7 +101,7 @@ Beide Aufgaben hängen nicht voneinander ab. Der Besitzer möchte, dass du nicht
 
 **Offen neben deinem Auftrag:**
 
-1. Schritte 3 bis 7 des belebten Viertels (`docs/ROADMAP.md`): parkende Autos, Passanten mit Tagesplänen, Fahrzeuge, Tagesablauf, Geräusche. Für Autos liegt ein Vorschlag vor, über den der Besitzer noch nicht entschieden hat: kleine Modelle mit Pixel-Textur nach Bausatz statt Sprites, weil sich ein Sprite immer zur Kamera dreht.
+1. Nicht geprüft seit Stand 34: Handy und Tablet mit Autos, Passanten und Ton. Das Stehenbleiben der Passanten und Autos vor der Figur und das Auffliegen der Tauben sind nur im Code geprüft, nicht im Browser mit laufender Figur. In der Software-Grafik der Testumgebung dauert das Aufstellen der vielen umgefärbten Figuren über eine Minute.
 2. Roadmap 0.4: automatischer Boni-Test mit Standbildern an festen Kameras (Wetter und Zeit dafür fest setzen).
 3. Technische Schuld T5, Rest: `tools/intro/court_glb.py` und `shadow_casters.py` auf `tools/ort/ort.py` umstellen; die Türen des Platzes stehen doppelt in `court_glb.py` und `src/welt/hindernisse.js`.
 4. Messung auf echten Geräten (macht der Besitzer mit `welt.html?fps`).
