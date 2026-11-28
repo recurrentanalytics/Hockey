@@ -24,6 +24,7 @@ import { kleinteile, bodenZier, bodenZustand } from './bodenzier.js';
 import { stellplaetze, besetze, stelleAutos, grundrisse, fahrraeder } from './autos.js';
 import { gehwege, passanten, zeigePassanten } from './passanten.js';
 import { strassen, fahrten, fahre, draussen } from './verkehr.js';
+import { starteGeraeusche } from './geraeusche.js';
 import { PLATZ_EINGAENGE } from './hindernisse.js';
 import { ladeBild, tafelmass } from './bild.js';
 
@@ -161,6 +162,7 @@ async function main() {
   // the drawn ground belongs to the same review: streets, pavements and yards in SpriteCook textures (boden.js)
   const bodenRegeln = hausArt === 'alt' ? null : await fetch(new URL('welt/boden/boden.json', ASSETS)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (bodenRegeln) LAYERS.splice(LAYERS.findIndex((l) => l.id === 'pixelboden') + 1, 0, { id: 'boden', name: 'Gezeichneter Boden im Viertel (SpriteCook)', on: true });
+  let ton = null, hoerer = () => null, umweltJetzt = { v: {}, look: 'sun' }; // the sound of the quarter (geraeusche.js), where one listens from, the light and weather now
   let verkehrNeu = null, draussenJetzt = 1; // the moving cars (verkehr.js); how many are out by light and weather
   let passantenNeu = null, passantenTag = null; // the passers-by (passanten.js): put up again for a scene or a day
   let autos = null, autosNeu = null, lampenSchein = null; // lampenSchein: the glow of the street lamps at night // the parked cars (autos.js); autosNeu() puts them up again for the scene
@@ -355,7 +357,7 @@ async function main() {
     for (const b of schmuckAssets(szeneAkt?.schmuck)) auftritt.push({ id: b.id, en: vomPlatz(b.court), gruppe: 'schmuck', kennung: b.kennung, kartiert: false, ersetzt: false });
     try { if (szeneAkt?.schmuck) zeichneSchmuck({ Cesium, entities: library, billboards: tafeln, schmuck: szeneAkt.schmuck, court: vomPlatz, pos }); }
     catch (e) { console.error(e); status('Schmuck: ' + e.message); }
-    placeLibrary({ Cesium, entities: library, billboards: tafeln, manifest, geo, frame, pos, preview, auftritt, stimmung, wo: () => (spieler?.zustand?.folgt ? platzmeterZuGitter(spieler.zustand.ab) : null), bewegt: () => anstossen(300), skip: (a) => a.place?.layer === 'baeume' || a.id === figur?.id, stelle: (en) => vomFahrdamm(en, fahrdamm, hausRinge) })
+    placeLibrary({ Cesium, entities: library, billboards: tafeln, manifest, geo, frame, pos, preview, auftritt, stimmung, wo: () => (spieler?.zustand?.folgt ? platzmeterZuGitter(spieler.zustand.ab) : null), bewegt: () => anstossen(300), aufgeflogen: () => ton?.flatter(), skip: (a) => a.place?.layer === 'baeume' || a.id === figur?.id, stelle: (en) => vomFahrdamm(en, fahrdamm, hausRinge) })
       .then((n) => { if (nr === aufstellung) $('bibliothek').textContent = `${n} Sprites aus der Art-Bibliothek` + (preview ? ' (mit wartenden)' : '') + (szeneAkt ? `, Szene „${szeneAkt.titel}“` : ''); anstossen(1500); });
     scene.requestRender();
   }
@@ -775,6 +777,7 @@ async function main() {
     const hin = ((st.air.windDir + 180) * Math.PI) / 180, wE = Math.sin(hin), wN = Math.cos(hin);
     const belag = surfaceFor({ look: st.look, temp: st.air.temp, wind: st.air.wind, windTo: { x: wE * A[0] + wN * A[1], y: -(wE * B[0] + wN * B[1]) }, leaves: st.air.leaves, amount: st.air.amount });
     setSurface(belag);
+    umweltJetzt = { v, look: st.look };
     if (Q.get('bodenwetter') !== '0') bodenWetter(bodenZustand(v)); // wet asphalt and puddles, leaves, snow (bodenzier.js)
     if (Number.isFinite(v.season?.tag) && Math.floor(v.season.tag) !== passantenTag) { passantenTag = Math.floor(v.season.tag); passantenNeu?.(); verkehrNeu?.(); } // a new day, new plans
     { const d = draussen(v, st.look); if (d !== draussenJetzt) { draussenJetzt = d; passantenNeu?.(); verkehrNeu?.(); } } // night, rain, snow: fewer out
@@ -916,6 +919,7 @@ async function main() {
       };
       passantenNeu().catch((e) => { console.error(e); status('Passanten: ' + e.message); });
       setInterval(() => { if (laeuft?.aktiv) scene.requestRender(); }, 80); // walking is a change: about twelve frames a second while someone walks in view
+      hoerer = mitte; // one listens from where the passers-by live: at the figure, or under the camera
       window.weltPassanten = { netz, get laeuft() { return laeuft; }, neu: () => passantenNeu() };
       // a few cars driving slowly: in the bubble of the passers-by, as many as the scene says, fewer at night and in rain
       const verkehrRegeln = await fetch(new URL('welt/verkehr.json', ASSETS), { cache: 'reload' }).then((r) => r.json()).catch(() => null);
@@ -936,6 +940,15 @@ async function main() {
     }
   } catch (e) { console.error(e); bodenLayer = null; }
   build();
+  // the sound of the quarter: town, weather, birds, cars, crowd. Silent while a match is on (the game has its own) and with ?ton=0
+  if (Q.get('ton') !== '0') ton = starteGeraeusche({
+    lautstaerke: () => (imSpiel ? 0 : einstellungen.settings.sound ?? 0.75),
+    zustand: () => {
+      const h = hoerer(), autos = (window.weltVerkehr?.verkehr?.sichtbar ?? []).map((a) => (h ? Math.hypot(a.p[0] - h[0], a.p[1] - h[1]) : 999)).sort((a, b) => a - b);
+      return { ...umweltJetzt, menge: figurenZahl, platz: h ? Math.hypot(h[0] - E0, h[1] - N0) : 999, autos, jubel: performance.now() < stimmung.jubelBis };
+    },
+  });
+  window.weltTon = ton;
   if (figurBilder) {
     const eigene = new Cesium.CustomDataSource('spieler'); // kept apart from the layers build() replaces
     viewer.dataSources.add(eigene);

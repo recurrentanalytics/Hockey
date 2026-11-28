@@ -189,7 +189,7 @@ export function flucht(s, weg, scheu) {
   return [weg[0] * scheu.weit * b, weg[1] * scheu.weit * b, scheu.hoehe * Math.min(1, 1.6 * b)];
 }
 
-export async function placeLibrary({ Cesium, entities, billboards = null, manifest, geo, frame, pos, preview, skip = () => false, stelle = (en) => en, auftritt = [], stimmung = { jubelBis: 0 }, wo = null, bewegt = () => {} }) {
+export async function placeLibrary({ Cesium, entities, billboards = null, manifest, geo, frame, pos, preview, skip = () => false, stelle = (en) => en, auftritt = [], stimmung = { jubelBis: 0 }, wo = null, bewegt = () => {}, aufgeflogen = () => {} }) {
   let count = 0;
   const jeFigur = new Map();
   for (const a of auftritt) jeFigur.set(a.id, [...(jeFigur.get(a.id) ?? []), a]);
@@ -230,7 +230,7 @@ export async function placeLibrary({ Cesium, entities, billboards = null, manife
         const sc = asset.scheu, flug = { seit: null, weg: [1, 0] }, hier = new Cesium.Cartesian3();
         position = new Cesium.CallbackProperty(() => {
           const t = performance.now() / 1000, f = wo();
-          if (flug.seit === null && f) { const d = Math.hypot(en[0] - f[0], en[1] - f[1]); if (d < sc.abstand) { flug.seit = t; flug.weg = d > 0.01 ? [(en[0] - f[0]) / d, (en[1] - f[1]) / d] : [1, 0]; } }
+          if (flug.seit === null && f) { const d = Math.hypot(en[0] - f[0], en[1] - f[1]); if (d < sc.abstand) { flug.seit = t; flug.weg = d > 0.01 ? [(en[0] - f[0]) / d, (en[1] - f[1]) / d] : [1, 0]; aufgeflogen(); } }
           const s = flug.seit === null ? 0 : (t - flug.seit) / sc.sekunden;
           if (s >= 1) flug.seit = null; else if (flug.seit !== null) bewegt(); // a flight is a change: keep drawing until it lands
           const [de, dn, dh] = flucht(s, flug.weg, sc);

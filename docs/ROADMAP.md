@@ -103,7 +103,7 @@ Leitbild: ein Wimmelbild, das lebt. Man fährt durchs Viertel, entdeckt jedes Ma
 | 4 | Passanten auf den Gehwegen, mit Tagesplänen aus Bausteinen, die je Tag gemischt werden; Reaktion auf die Figur (Tauben fliegen auf, Köpfe drehen sich). Leben nur in einer Blase um die Figur | ✅ gebaut (Stand 41/42, `docs/PASSANTEN.md`): Gehwege, Tagespläne, Blase, Blick zur Figur, Tauben fliegen auf |
 | 5 | Wenige fahrende Fahrzeuge, langsam; Müllabfuhr oder Eiswagen als Ereignis | gebaut (Stand 42, `docs/VERKEHR.md`): Autos fahren langsam, halten für die Figur; Müllabfuhr und Eiswagen offen |
 | 6 | Tagesablauf: Uhrzeit, Wetter und Jahreszeit bestimmen, wer draußen ist; abends erleuchtete Fenster und Laternen | ✅ gebaut (Stand 42/43): nachts und bei Regen weniger Leute und Autos; abends gehen Fenster an, Laternen leuchten mit Schein und Lichtkegel (`docs/BODEN.md`, `docs/VERKEHR.md`) |
-| 7 | Geräusche des Viertels | offen |
+| 7 | Geräusche des Viertels | gebaut (Stand 44, `docs/GERAEUSCHE.md`): Stadt, Wetter, Vögel, Autos, Menge, Tauben; noch nicht angehört |
 
 ### Phase 3 – Technische Erweiterbarkeit
 
