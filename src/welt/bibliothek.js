@@ -178,7 +178,18 @@ export const klickInfo = (text) => ({ properties: { text: { getValue: () => text
  * `stimmung`: { jubelBis } in performance.now() milliseconds, set by the world when the crowd cheers: until then the
  * figures play twice as fast, and those that can (`huepft`, metres, in the manifest) hop.
  */
-export async function placeLibrary({ Cesium, entities, billboards = null, manifest, geo, frame, pos, preview, skip = () => false, stelle = (en) => en, auftritt = [], stimmung = { jubelBis: 0 } }) {
+/**
+ * A shy creature's way out and back when the figure comes near (`scheu` in the manifest: abstand, weit, hoehe,
+ * sekunden): at share s of its flight (0 … 1) it is up and away from the figure along `weg` (unit, east/north) and
+ * back on its spot at the end. Returns [east, north, up] in metres.
+ */
+export function flucht(s, weg, scheu) {
+  if (!(s > 0 && s < 1)) return [0, 0, 0];
+  const b = Math.sin(Math.PI * s);
+  return [weg[0] * scheu.weit * b, weg[1] * scheu.weit * b, scheu.hoehe * Math.min(1, 1.6 * b)];
+}
+
+export async function placeLibrary({ Cesium, entities, billboards = null, manifest, geo, frame, pos, preview, skip = () => false, stelle = (en) => en, auftritt = [], stimmung = { jubelBis: 0 }, wo = null, bewegt = () => {} }) {
   let count = 0;
   const jeFigur = new Map();
   for (const a of auftritt) jeFigur.set(a.id, [...(jeFigur.get(a.id) ?? []), a]);
@@ -214,7 +225,19 @@ export async function placeLibrary({ Cesium, entities, billboards = null, manife
         const fuss = position, hoch = Cesium.Cartesian3.subtract(pos(en, 1), fuss, new Cesium.Cartesian3()), aus = new Cesium.Cartesian3(), versatz = k * 137;
         position = new Cesium.CallbackProperty(() => { const j = jubel(); return j ? Cesium.Cartesian3.add(fuss, Cesium.Cartesian3.multiplyByScalar(hoch, asset.huepft * j * Math.abs(Math.sin((performance.now() + versatz) / 140)), aus), aus) : fuss; }, false);
       }
-      if (billboards && frames.length === 1) billboards.add({ position, image, ...tafelmass(w, h), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, id: klickInfo(text) });
+      // a shy one (pigeons) flies up and away when the figure comes near, and comes back to its spot
+      if (asset.scheu && wo) { // wo(): where the roaming figure is (UTM), or null
+        const sc = asset.scheu, flug = { seit: null, weg: [1, 0] }, hier = new Cesium.Cartesian3();
+        position = new Cesium.CallbackProperty(() => {
+          const t = performance.now() / 1000, f = wo();
+          if (flug.seit === null && f) { const d = Math.hypot(en[0] - f[0], en[1] - f[1]); if (d < sc.abstand) { flug.seit = t; flug.weg = d > 0.01 ? [(en[0] - f[0]) / d, (en[1] - f[1]) / d] : [1, 0]; } }
+          const s = flug.seit === null ? 0 : (t - flug.seit) / sc.sekunden;
+          if (s >= 1) flug.seit = null; else if (flug.seit !== null) bewegt(); // a flight is a change: keep drawing until it lands
+          const [de, dn, dh] = flucht(s, flug.weg, sc);
+          return de || dn || dh ? Cesium.Cartesian3.clone(pos([en[0] + de, en[1] + dn], dh), hier) : pos(en, 0);
+        }, false);
+      }
+      if (billboards && frames.length === 1 && !asset.scheu) billboards.add({ position, image, ...tafelmass(w, h), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, id: klickInfo(text) });
       else entities.add({ position, billboard: { image, ...tafelmass(w, h), verticalOrigin: Cesium.VerticalOrigin.BOTTOM }, properties: { text } });
       count++;
     }

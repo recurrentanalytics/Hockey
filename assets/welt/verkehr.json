@@ -1,0 +1,37 @@
+{
+ "erklaerung": "Fahrende Autos (src/welt/verkehr.js, docs/VERKEHR.md). Meter, Sekunden, Meter je Sekunde. Wie viele fahren, sagt die Szene (fahrzeuge.fahrend), sonst anzahl.",
+ "arten": [
+  "residential",
+  "tertiary",
+  "unclassified",
+  "living_street"
+ ],
+ "mindest": 60,
+ "tempo": 4.2,
+ "pause": [
+  40,
+  160
+ ],
+ "spur": 1.7,
+ "anhalten": 7,
+ "blase": 160,
+ "anzahl": 4,
+ "typen": {
+  "klein": 4,
+  "kombi": 4,
+  "liefer": 2
+ },
+ "farben": [
+  "#c8553d",
+  "#3a86c8",
+  "#f2c14e",
+  "#4c9f50",
+  "#ecd9a4",
+  "#7d7868",
+  "#f7efdc",
+  "#2f4a6b",
+  "#a8763f",
+  "#e07ab0"
+ ],
+ "naehe": 150
+}

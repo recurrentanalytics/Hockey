@@ -98,11 +98,11 @@ Leitbild: ein Wimmelbild, das lebt. Man fährt durchs Viertel, entdeckt jedes Ma
 | # | Inhalt | Stand |
 |---|---|---|
 | 1 | Szenen-Baukasten: Orte, Besetzung, Fülle, Antworten der Menge auf das Spiel; drei Szenen (leer, Alltag, Volksfest) | ✅ 2026-11-28 |
-| 2 | Boden: Kleinteile nach Regel aus den Daten (Gullys, Baumscheiben, Parkbuchten, Kreidebilder), dazu Wetter (Pfützen, nasser Asphalt, Laub, Schnee) | gebaut (Stand 35), wartet auf die Freigabe des Besitzers |
+| 2 | Boden: Kleinteile nach Regel aus den Daten (Gullys, Baumscheiben, Parkbuchten, Kreidebilder), dazu Wetter (Pfützen, nasser Asphalt, Laub, Schnee) | ✅ freigegeben 2026-11-28 („Boden Go“) |
 | 3 | Parkende Autos und Fahrräder. Vorschlag: Autos als kleine Modelle mit Pixel-Textur nach Bausatz wie die Häuser, nicht als Sprites (ein Sprite dreht sich zur Kamera); Stil gibt der Besitzer frei | gebaut: Autos (Stil 3) und Fahrräder an den Ständern (`docs/AUTOS.md`) |
-| 4 | Passanten auf den Gehwegen, mit Tagesplänen aus Bausteinen, die je Tag gemischt werden; Reaktion auf die Figur (Tauben fliegen auf, Köpfe drehen sich). Leben nur in einer Blase um die Figur | gebaut (Stand 41, `docs/PASSANTEN.md`): Gehwege, Tagespläne, Blase, Blick zur Figur; Tauben fliegen noch nicht auf |
-| 5 | Wenige fahrende Fahrzeuge, langsam; Müllabfuhr oder Eiswagen als Ereignis | offen |
-| 6 | Tagesablauf: Uhrzeit, Wetter und Jahreszeit bestimmen, wer draußen ist; abends erleuchtete Fenster und Laternen | offen |
+| 4 | Passanten auf den Gehwegen, mit Tagesplänen aus Bausteinen, die je Tag gemischt werden; Reaktion auf die Figur (Tauben fliegen auf, Köpfe drehen sich). Leben nur in einer Blase um die Figur | ✅ gebaut (Stand 41/42, `docs/PASSANTEN.md`): Gehwege, Tagespläne, Blase, Blick zur Figur, Tauben fliegen auf |
+| 5 | Wenige fahrende Fahrzeuge, langsam; Müllabfuhr oder Eiswagen als Ereignis | gebaut (Stand 42, `docs/VERKEHR.md`): Autos fahren langsam, halten für die Figur; Müllabfuhr und Eiswagen offen |
+| 6 | Tagesablauf: Uhrzeit, Wetter und Jahreszeit bestimmen, wer draußen ist; abends erleuchtete Fenster und Laternen | angefangen (Stand 42): nachts und bei Regen weniger Leute und Autos; Fenster und Laternen offen |
 | 7 | Geräusche des Viertels | offen |
 
 ### Phase 3 – Technische Erweiterbarkeit

@@ -382,7 +382,7 @@ void main() {
   vec4 p = czm_computePosition();
   v_positionEC = (czm_modelViewRelativeToEye * p).xyz;
   v_normalEC = czm_normal * normal;
-  v_oben = dot(normal, normalize(position3DHigh + position3DLow));
+  v_oben = dot(normalize((czm_model * vec4(normal, 0.0)).xyz), normalize((czm_model * vec4(position3DHigh + position3DLow, 1.0)).xyz)); // up: also for a car that moves (its own model matrix)
   v_st = st; v_farbe = color;
   gl_Position = czm_modelViewProjectionRelativeToEye * p;
 }`;
@@ -412,6 +412,15 @@ void main() {
   out_FragColor = vec4(col, 1.0);
 }`;
 
+/** The frame of a car at p (UTM) facing `achse`: forward along it, up from the ellipsoid, from two real positions (no grid convergence to mind). */
+export function rahmen(Cesium, pos, p, achse, aus = new Cesium.Matrix4()) {
+  const o = pos(p, 0), vor = Cesium.Cartesian3.subtract(pos([p[0] + achse[0], p[1] + achse[1]], 0), o, new Cesium.Cartesian3());
+  const auf = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(o, new Cesium.Cartesian3());
+  Cesium.Cartesian3.normalize(Cesium.Cartesian3.subtract(vor, Cesium.Cartesian3.multiplyByScalar(auf, Cesium.Cartesian3.dot(vor, auf), new Cesium.Cartesian3()), vor), vor);
+  const links = Cesium.Cartesian3.cross(auf, vor, new Cesium.Cartesian3());
+  return Cesium.Matrix4.fromArray([vor.x, vor.y, vor.z, 0, links.x, links.y, links.z, 0, auf.x, auf.y, auf.z, 0, o.x, o.y, o.z, 1], 0, aus);
+}
+
 /**
  * Put the cars of a list (besetze) into the scene as one primitive. `pos(en, hoehe)` gives a position. Returns
  * { primitive, anzahl, ecken, wetter(zustand), weg() }.
@@ -428,12 +437,7 @@ export function stelleAutos({ Cesium, scene, autos, stil, pos, bilder = {} }) {
     indices: m.indizes, primitiveType: Cesium.PrimitiveType.TRIANGLES, boundingSphere: Cesium.BoundingSphere.fromVertices(m.positionen) })]));
   let ecken = 0;
   const instanzen = autos.map((a, i) => {
-    // the car's frame: its forward along the bay, up from the ellipsoid, all from two real positions (no grid convergence to mind)
-    const o = pos(a.p, 0), vor = Cesium.Cartesian3.subtract(pos([a.p[0] + a.achse[0], a.p[1] + a.achse[1]], 0), o, new Cesium.Cartesian3());
-    const auf = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(o, new Cesium.Cartesian3());
-    Cesium.Cartesian3.normalize(Cesium.Cartesian3.subtract(vor, Cesium.Cartesian3.multiplyByScalar(auf, Cesium.Cartesian3.dot(vor, auf), new Cesium.Cartesian3()), vor), vor);
-    const links = Cesium.Cartesian3.cross(auf, vor, new Cesium.Cartesian3());
-    const m = new Cesium.Matrix4(vor.x, links.x, auf.x, o.x, vor.y, links.y, auf.y, o.y, vor.z, links.z, auf.z, o.z, 0, 0, 0, 1);
+    const m = rahmen(Cesium, pos, a.p, a.achse);
     ecken += netze[a.typ].positionen.length / 3;
     const farbe = Cesium.Color.fromCssColorString(a.farbe);
     return new Cesium.GeometryInstance({ geometry: geometrie[a.typ], modelMatrix: m, id: { properties: { text: { getValue: () => `${alle[a.typ].name}, geparkt` } } }, attributes: { color: new Cesium.ColorGeometryInstanceAttribute(farbe.red, farbe.green, farbe.blue, 1) } });
@@ -444,9 +448,19 @@ export function stelleAutos({ Cesium, scene, autos, stil, pos, bilder = {} }) {
     renderState: { depthTest: { enabled: true }, cull: { enabled: false } } });
   erscheinung.uniforms = { u_atlas: textur, u_mass: new Cesium.Cartesian2(atlas.w, atlas.h), u_schnee: 0, u_nass: 0, u_hell: 1 };
   const primitive = instanzen.length ? scene.primitives.add(new Cesium.Primitive({ geometryInstances: instanzen, appearance: erscheinung, asynchronous: false, compressVertices: false, shadows: Cesium.ShadowMode.CAST_ONLY })) : null;
+  const fahrende = new Set();
   return {
     primitive, anzahl: instanzen.length, ecken, atlas: atlas.canvas, liste: autos,
+    /** A car that moves: its own primitive in the same look; `setze(p, achse)` puts it, `weg()` takes it away. */
+    fahrzeug(typ, farbeCss, name = 'unterwegs') {
+      const f = Cesium.Color.fromCssColorString(farbeCss);
+      const pr = scene.primitives.add(new Cesium.Primitive({ geometryInstances: new Cesium.GeometryInstance({ geometry: geometrie[typ], id: { properties: { text: { getValue: () => `${alle[typ].name}, ${name}` } } }, attributes: { color: new Cesium.ColorGeometryInstanceAttribute(f.red, f.green, f.blue, 1) } }),
+        appearance: erscheinung, asynchronous: false, compressVertices: false, shadows: Cesium.ShadowMode.CAST_ONLY }));
+      const auto = { primitive: pr, setze(p, achse) { pr.modelMatrix = rahmen(Cesium, pos, p, achse, pr.modelMatrix); }, zeige(an) { pr.show = an; }, weg() { scene.primitives.remove(pr); fahrende.delete(auto); } };
+      fahrende.add(auto);
+      return auto;
+    },
     wetter(z) { erscheinung.uniforms.u_schnee = z?.schnee ?? 0; erscheinung.uniforms.u_nass = z?.nass ?? 0; scene.requestRender(); },
-    weg() { if (primitive) scene.primitives.remove(primitive); textur.destroy(); },
+    weg() { for (const f of [...fahrende]) f.weg(); if (primitive) scene.primitives.remove(primitive); textur.destroy(); },
   };
 }

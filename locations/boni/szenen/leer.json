@@ -10,7 +10,8 @@
     }
   },
   "fahrzeuge": {
-    "fuelle": 0.35
+    "fuelle": 0.35,
+    "fahrend": 2
   },
   "passanten": {
     "anzahl": 5

@@ -62,7 +62,8 @@
     "tor": "jubel"
   },
   "fahrzeuge": {
-    "fuelle": 0.6
+    "fuelle": 0.6,
+    "fahrend": 5
   },
   "passanten": {
     "anzahl": 14

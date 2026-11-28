@@ -20,7 +20,8 @@ Drei gehende Figuren, abgeleitet aus den Zuschauern (`character.passant.eltern`,
 | Zeit | Wo jemand ist, folgt allein aus der Uhrzeit (`wo`). Niemand wird außerhalb des Bildes simuliert. |
 | Blase | Gezeichnet wird nur, wer höchstens `blase` m (90) von der Figur entfernt ist, oder vom Punkt unter der Kamera, solange sie tiefer als 600 m steht. |
 | Figur | Kommt die laufende Figur näher als `schauen` m (2,5), bleibt der Passant stehen, schaut zu ihr und geht `schauSekunden` später weiter. |
-| Szene | `passanten.anzahl`: leer 5, Alltag 14, Volksfest 30. |
+| Szene | `passanten.anzahl`: leer 5, Alltag 14, Volksfest 30; nachts und bei Regen weniger (`draussen`, `docs/VERKEHR.md`). |
+| Tauben | Kommt die Figur näher als 3 m, fliegen die Tauben im Bogen weg und landen nach 6 s wieder auf ihrem Fleck (`scheu` im Manifest, `flucht` in `bibliothek.js`). |
 
 Solange jemand im Bild geht, zeichnet die Welt etwa zwölf Bilder je Sekunde, sonst nur bei Bedarf.
 
@@ -30,6 +31,5 @@ Solange jemand im Bild geht, zeichnet die Welt etwa zwölf Bilder je Sekunde, so
 
 ## Noch offen
 
-- Tauben fliegen auf, wenn die Figur kommt (die Tauben sind feste Sprites der Bibliothek).
 - Passanten gehen durch geparkte Fahrräder hindurch und weichen einander nicht aus.
 - Fahrende Fahrzeuge (Roadmap Schritt 5).

@@ -137,7 +137,8 @@
     }
   },
   "fahrzeuge": {
-    "fuelle": 0.95
+    "fuelle": 0.95,
+    "fahrend": 3
   },
   "passanten": {
     "anzahl": 30

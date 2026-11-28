@@ -156,3 +156,13 @@ test('scenes: decorations say only what their kind can say, inherit by name and 
   assert.equal(w.faehnchen.length, 17); assert.ok(Math.abs(Math.min(...w.faehnchen.map((f) => f.hoehe)) - 3.2) < 0.01, 'sags half a metre between posts');
   assert.deepEqual(ballons({ art: 'ballons', court: [0, 10] }, 'q'), ballons({ art: 'ballons', court: [0, 10] }, 'q'), 'the same every time');
 });
+
+test('scenes: a pigeon flies up and away from the figure and lands on its spot again', async () => {
+  const { flucht } = await import('../src/welt/bibliothek.js');
+  const taube = manifest.assets.find((a) => a.id === 'character.tiere.taube'), sc = taube.scheu;
+  assert.ok(sc && sc.abstand > 1 && sc.sekunden > 1, 'pigeons are shy');
+  assert.deepEqual(flucht(0, [1, 0], sc), [0, 0, 0]); assert.deepEqual(flucht(1, [1, 0], sc), [0, 0, 0]);
+  const mitte = flucht(0.5, [0, 1], sc);
+  assert.ok(Math.abs(mitte[1] - sc.weit) < 1e-9 && Math.abs(mitte[0]) < 1e-9 && mitte[2] === sc.hoehe, 'farthest and highest halfway, away from the figure');
+  for (let s = 0.05; s < 1; s += 0.05) assert.ok(flucht(s, [1, 0], sc)[2] > 0, 'in the air the whole way');
+});

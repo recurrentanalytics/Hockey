@@ -754,6 +754,12 @@
             "#203a23"
           ]
         }
+      },
+      "scheu": {
+        "abstand": 3,
+        "weit": 7,
+        "hoehe": 3.5,
+        "sekunden": 6
       }
     },
     {

@@ -23,6 +23,7 @@ import { bodenplan, bodenKacheln } from './boden.js';
 import { kleinteile, bodenZier, bodenZustand } from './bodenzier.js';
 import { stellplaetze, besetze, stelleAutos, grundrisse, fahrraeder } from './autos.js';
 import { gehwege, passanten, zeigePassanten } from './passanten.js';
+import { strassen, fahrten, fahre, draussen } from './verkehr.js';
 import { PLATZ_EINGAENGE } from './hindernisse.js';
 import { ladeBild } from './bild.js';
 
@@ -160,6 +161,7 @@ async function main() {
   // the drawn ground belongs to the same review: streets, pavements and yards in SpriteCook textures (boden.js)
   const bodenRegeln = hausArt === 'alt' ? null : await fetch(new URL('welt/boden/boden.json', ASSETS)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (bodenRegeln) LAYERS.splice(LAYERS.findIndex((l) => l.id === 'pixelboden') + 1, 0, { id: 'boden', name: 'Gezeichneter Boden im Viertel (SpriteCook)', on: true });
+  let verkehrNeu = null, draussenJetzt = 1; // the moving cars (verkehr.js); how many are out by light and weather
   let passantenNeu = null, passantenTag = null; // the passers-by (passanten.js): put up again for a scene or a day
   let autos = null, autosNeu = null; // the parked cars (autos.js); autosNeu() puts them up again for the scene
   let bodenLayer = null, bodenStand = { nass: 0, schnee: 0, laub: 0 };
@@ -353,7 +355,7 @@ async function main() {
     for (const b of schmuckAssets(szeneAkt?.schmuck)) auftritt.push({ id: b.id, en: vomPlatz(b.court), gruppe: 'schmuck', kennung: b.kennung, kartiert: false, ersetzt: false });
     try { if (szeneAkt?.schmuck) zeichneSchmuck({ Cesium, entities: library, billboards: tafeln, schmuck: szeneAkt.schmuck, court: vomPlatz, pos }); }
     catch (e) { console.error(e); status('Schmuck: ' + e.message); }
-    placeLibrary({ Cesium, entities: library, billboards: tafeln, manifest, geo, frame, pos, preview, auftritt, stimmung, skip: (a) => a.place?.layer === 'baeume' || a.id === figur?.id, stelle: (en) => vomFahrdamm(en, fahrdamm, hausRinge) })
+    placeLibrary({ Cesium, entities: library, billboards: tafeln, manifest, geo, frame, pos, preview, auftritt, stimmung, wo: () => (spieler?.zustand?.folgt ? platzmeterZuGitter(spieler.zustand.ab) : null), bewegt: () => anstossen(300), skip: (a) => a.place?.layer === 'baeume' || a.id === figur?.id, stelle: (en) => vomFahrdamm(en, fahrdamm, hausRinge) })
       .then((n) => { if (nr === aufstellung) $('bibliothek').textContent = `${n} Sprites aus der Art-Bibliothek` + (preview ? ' (mit wartenden)' : '') + (szeneAkt ? `, Szene „${szeneAkt.titel}“` : ''); anstossen(1500); });
     scene.requestRender();
   }
@@ -365,7 +367,7 @@ async function main() {
     if (merken) { try { localStorage.setItem('boni.szene', name); } catch { /* private window */ } }
     const wahl = $('szene'); if (wahl) { wahl.value = name; $('szeneText').textContent = szeneAkt.beschreibung; }
     if (sources.bibliothek) bevoelkere(); // once the world stands; before that build() does it
-    autosNeu?.(); passantenNeu?.();
+    autosNeu?.(); passantenNeu?.(); verkehrNeu?.();
     return true;
   }
   {
@@ -773,8 +775,9 @@ async function main() {
     const hin = ((st.air.windDir + 180) * Math.PI) / 180, wE = Math.sin(hin), wN = Math.cos(hin);
     const belag = surfaceFor({ look: st.look, temp: st.air.temp, wind: st.air.wind, windTo: { x: wE * A[0] + wN * A[1], y: -(wE * B[0] + wN * B[1]) }, leaves: st.air.leaves, amount: st.air.amount });
     setSurface(belag);
-    if (Q.get('bodenwetter') !== '0') bodenWetter(bodenZustand(v));
-    if (Number.isFinite(v.season?.tag) && Math.floor(v.season.tag) !== passantenTag) { passantenTag = Math.floor(v.season.tag); passantenNeu?.(); } // a new day, new plans // wet asphalt and puddles, leaves, snow (bodenzier.js)
+    if (Q.get('bodenwetter') !== '0') bodenWetter(bodenZustand(v)); // wet asphalt and puddles, leaves, snow (bodenzier.js)
+    if (Number.isFinite(v.season?.tag) && Math.floor(v.season.tag) !== passantenTag) { passantenTag = Math.floor(v.season.tag); passantenNeu?.(); verkehrNeu?.(); } // a new day, new plans
+    { const d = draussen(v, st.look); if (d !== draussenJetzt) { draussenJetzt = d; passantenNeu?.(); verkehrNeu?.(); } } // night, rain, snow: fewer out
     if (umwelt) umwelt.surfaceLabel = belag.label;
     $('surface').textContent = belag.label;
     LICHT.azimut = v.sun.az; LICHT.hoehe = Math.max(v.sun.alt, 8); LICHT.staerke = Math.min(1, v.sunlit * 1.2);
@@ -882,7 +885,7 @@ async function main() {
       };
       let laeuft = null, nr = 0;
       passantenNeu = async () => {
-        const meins = ++nr, anzahl = szeneAkt?.passanten?.anzahl ?? passantenRegeln.anzahl;
+        const meins = ++nr, anzahl = Math.round((szeneAkt?.passanten?.anzahl ?? passantenRegeln.anzahl) * draussenJetzt);
         const plaene = passanten(anzahl, passantenTag ?? 172, netz, passantenRegeln);
         // no figure twice: each walker of a figure in colours of its own
         const kleider = {};
@@ -895,6 +898,22 @@ async function main() {
       passantenNeu().catch((e) => { console.error(e); status('Passanten: ' + e.message); });
       setInterval(() => { if (laeuft?.aktiv) scene.requestRender(); }, 80); // walking is a change: about twelve frames a second while someone walks in view
       window.weltPassanten = { netz, get laeuft() { return laeuft; }, neu: () => passantenNeu() };
+      // a few cars driving slowly: in the bubble of the passers-by, as many as the scene says, fewer at night and in rain
+      const verkehrRegeln = await fetch(new URL('welt/verkehr.json', ASSETS), { cache: 'reload' }).then((r) => r.json()).catch(() => null);
+      if (verkehrRegeln && Q.get('verkehr') !== '0') {
+        const strassenNetz = strassen(wege, verkehrRegeln);
+        let verkehr = null;
+        verkehrNeu = () => {
+          verkehr?.weg(); verkehr = null;
+          if (!autos) return;
+          const anzahl = Math.round((szeneAkt?.fahrzeuge?.fahrend ?? verkehrRegeln.anzahl) * draussenJetzt);
+          verkehr = fahre({ werkstatt: () => autos, plaene: fahrten(anzahl, passantenTag ?? 172, strassenNetz, verkehrRegeln, [E0, N0]), netz: strassenNetz, regeln: verkehrRegeln, mitte, figur: figurOrt });
+        };
+        verkehrNeu();
+        // the cars move on their own clock, not on the frames: the scene draws on demand, and a car is a reason to draw
+        setInterval(() => { if (verkehr?.takt()) scene.requestRender(); }, 50); // about twenty frames a second while one drives in view
+        window.weltVerkehr = { netz: strassenNetz, get verkehr() { return verkehr; } };
+      }
     }
   } catch (e) { console.error(e); bodenLayer = null; }
   build();
