@@ -323,3 +323,8 @@ Dabei wurden Schläger und Puck sichtbar, die seit der Art-Fabrik (Phase 3) als 
 ## Zuschauer und Tiere (2026-11-28, freigegeben)
 
 Fünf animierte Figuren: jubelndes Kind, Elternteil mit Kaffeebecher, Oma auf der Bank, Taube, Hund. Aufstellung, Aufträge und Auswahl: `docs/art/prompts/figuren.md`. Regel des Besitzers: Keine Figur kommt zweimal vor; jede trägt eigene Farben (dort beschrieben). Die Art-Bibliothek kann dafür jetzt Listen von Platzpunkten, jede n-te Stelle einer Ebene, einen eigenen Takt je Figur und versetztes, gespiegeltes Abspielen (`src/welt/bibliothek.js`).
+
+## Mehr Gestalten am Zaun (2026-11-28, warten auf Freigabe)
+
+Sechs weitere animierte Figuren: Kind mit Zöpfen, Kind mit Helm, Elternteil mit Kinderwagen, Opa, Jugendliche mit Kopfhörern, Dackel. Sie teilen sich die Standorte der ersten Runde (`place.mit`, reihum verteilt), sodass am Zaun verschiedene Zeichnungen stehen und nicht eine Zeichnung in vielen Farben. Bis zur Freigabe sind sie nur mit `?preview=art` zu sehen; so lange stehen auf den neuen Standorten Figuren der ersten Runde. Aufträge, Auswahl und Farbteile: `docs/art/prompts/figuren.md`.
+

@@ -59,4 +59,38 @@ So wird die Regel des Besitzers eingehalten:
 | Taube | Gefieder, Hals | 12 | 7 |
 | Hund | Fell, Halsband | 50 | 2 |
 
-**Grenzen:** Alle Kinder haben dieselbe Gestalt und dieselbe Bewegung, sie unterscheiden sich in den Farben. Wer mehr Abwechslung will, braucht weitere gezeichnete Figuren (Assets mischen). Bei den Tauben sind von 12 Kombinationen 7 vergeben: Mehr als 12 Tauben gehen nicht ohne neue Farben.
+**Grenzen:** Figuren derselben Zeichnung haben dieselbe Gestalt und dieselbe Bewegung, sie unterscheiden sich in den Farben. Für verschiedene Gestalten gibt es die zweite Runde (unten). Bei den Tauben sind von 12 Kombinationen 7 vergeben: Mehr als 12 Tauben gehen nicht ohne neue Farben.
+
+## Zweite Runde: sechs weitere Gestalten (2026-11-28, warten auf Freigabe)
+
+Der Besitzer wollte nach der ersten Runde mehr gezeichnete Figuren, damit sich auch die Gestalten unterscheiden („Assets mischen“). Bestellt wie oben: Standbilder mit `pixel-engine-image-v1` (4 Varianten, 24 Credits je Motiv), die gewählte Variante animiert mit `pixel-engine-v1.5` (8 Bilder, 26 Credits). Zusammen 300 Credits. Vergleichsbogen: `art/candidates/2026-11-28-figuren2/sheet.png` (lokal, nicht im Repository).
+
+| Figur | Kennung | Größe | Auftrag (Kern) | Vorschlag | Bewegung |
+|---|---|---|---|---|---|
+| Kind mit Zöpfen | `character.zuschauer.kind-zopf` | 26 × 32 | two short pigtails, fluffy white earmuffs, puffy blue winter jacket, yellow mittens | Variante 4 | bounces a little and pumps the hockey stick up and down in a cheer |
+| Kind mit Helm | `character.zuschauer.kind-helm` | 26 × 34 | red hockey helmet, oversized teal jersey, holding one hockey stick upright like a staff, other hand on the hip | Variante 2 | taps the stick on the ground twice, shifts the weight from one foot to the other |
+| Elternteil mit Kinderwagen | `character.zuschauer.kinderwagen` | 40 × 40 | purple beanie, short beard, green puffer jacket, both hands on the handle of a mustard yellow pram | Variante 1 | gently rocks the pram forward and back |
+| Opa | `character.zuschauer.opa` | 26 × 40 | flat cap, white moustache, round glasses, long olive coat, red scarf, walking cane | Variante 2 | nods slowly, lifts the cane a little and sets it down |
+| Jugendliche | `character.zuschauer.jugend` | 26 × 38 | big yellow headphones, loose purple hoodie, skateboard under one arm | Variante 2 | nods the head to the music, sways slightly |
+| Dackel | `character.tiere.dackel` | 30 × 18 | dachshund standing on four very short legs, long body, blue collar | Variante 4 | wags its tail quickly, one small happy bark |
+
+Das Kind mit Zöpfen kam in allen vier Varianten mit Hockeyschläger, obwohl der Auftrag „no hockey stick“ sagte; es jubelt jetzt mit dem Schläger. Nachbearbeitung: In zwei Bildern seiner Animation blieb beim Hüpfen ein loses Stück am Boden liegen; es ist entfernt.
+
+### Gemischt aufgestellt (`place.mit`)
+
+Die neuen Figuren haben keine eigenen Standorte. Im Manifest steht bei ihnen `place: { mit: <Kennung> }`: Sie teilen sich die Liste einer Figur der ersten Runde (Kinder die des Kindes, Erwachsene die der Eltern, der Dackel die des Hundes). `anteil()` in `src/welt/bibliothek.js` verteilt die Standorte reihum auf alle, die im Spiel sind:
+
+- **Vor der Freigabe** stehen auf allen Standorten die Figuren der ersten Runde (9 Kinder, 8 Eltern, 3 Hunde, jede in eigenen Farben). Mit `?preview=art` sieht man die Mischung.
+- **Nach der Freigabe** stehen am Zaun: 3 jubelnde Kinder, 3 mit Zöpfen, 3 mit Helm; 2 Eltern, 2 Kinderwagen, 2 Opas, 2 Jugendliche; 2 Hunde und 1 Dackel.
+- Wer nebeneinander steht, bestimmt die Reihenfolge der Liste. Die Regel „keine Figur zweimal“ gilt weiter: Auch die neuen haben Farbteile.
+
+| Figur | Farbteile | Kombinationen |
+|---|---|---|
+| Kind mit Zöpfen | Jacke, Handschuhe, Haar (mit Schläger), Haut | 2400 |
+| Kind mit Helm | Helm, Trikot, Haar, Haut | 2400 |
+| Kinderwagen | Mütze, Jacke, Wagen, Bart (mit Schuhen), Haut | 24000 |
+| Opa | Mütze, Mantel, Schal, Haut | 2000 |
+| Jugendliche | Pulli, Kopfhörer, Haar, Haut | 2400 |
+| Dackel | Fell, Halsband | 50 |
+
+Beim Opa bleibt das Haar weiß: Schnurrbart und Brillengläser haben dieselbe Farbe, umgefärbt sähe die Brille wie eine Sonnenbrille aus. Schwarzes Haar (Jugendliche) wird beim Umfärben nicht mehr gleißend hell an den Glanzstellen: Ein Ton wird höchstens 1,6-mal so hell wie der neue Grundton (`ersatzfarben()`).

@@ -574,6 +574,10 @@
           [
             13.8,
             -1
+          ],
+          [
+            11.6,
+            10.2
           ]
         ]
       },
@@ -646,6 +650,10 @@
             10.4
           ],
           [
+            9.8,
+            10.6
+          ],
+          [
             0.6,
             10.4
           ],
@@ -654,12 +662,20 @@
             10.3
           ],
           [
-            -14.1,
+            14.1,
+            3.5
+          ],
+          [
+            -14.4,
             0.4
           ],
           [
-            14.1,
-            3.5
+            -10.4,
+            10.4
+          ],
+          [
+            14.2,
+            -4.2
           ]
         ]
       },
@@ -876,6 +892,10 @@
             10.5
           ],
           [
+            1.7,
+            10.8
+          ],
+          [
             1.2,
             43.2
           ]
@@ -907,6 +927,357 @@
           "palette": "kleid",
           "farben": [
             "#8d2524"
+          ]
+        }
+      }
+    },
+    {
+      "id": "character.zuschauer.kind-zopf",
+      "kind": "character",
+      "file": "characters/zuschauer/kind-zopf.png",
+      "frame": {
+        "w": 28,
+        "h": 34
+      },
+      "frames": 8,
+      "density": 2,
+      "anchor": {
+        "x": 14,
+        "y": 33
+      },
+      "worldHeight": 1.35,
+      "place": {
+        "mit": "character.zuschauer.kind"
+      },
+      "source": {
+        "asset_id": "9037c236-bc0f-4f2f-8b08-50d25e01b8b0",
+        "model": "pixel-engine-v1.5",
+        "prompt": "docs/art/prompts/figuren.md",
+        "still_asset_id": "ae831a82-9d92-42e0-ba11-c5f9298ca669"
+      },
+      "sha12": "2daa18380328",
+      "frameMs": 110,
+      "grounded": false,
+      "varianten": {
+        "jacke": {
+          "palette": "kleid",
+          "farben": [
+            "#4781ac",
+            "#3a6891",
+            "#2d547f"
+          ]
+        },
+        "handschuh": {
+          "palette": "kleid",
+          "farben": [
+            "#e9b641"
+          ]
+        },
+        "haar": {
+          "palette": "haar",
+          "farben": [
+            "#b56438",
+            "#ce9256",
+            "#944829",
+            "#682b17"
+          ]
+        },
+        "haut": {
+          "palette": "haut",
+          "farben": [
+            "#f4c09c",
+            "#e3a888",
+            "#ed9789"
+          ]
+        }
+      }
+    },
+    {
+      "id": "character.zuschauer.kind-helm",
+      "kind": "character",
+      "file": "characters/zuschauer/kind-helm.png",
+      "frame": {
+        "w": 26,
+        "h": 36
+      },
+      "frames": 8,
+      "density": 2,
+      "anchor": {
+        "x": 13,
+        "y": 35
+      },
+      "worldHeight": 1.4,
+      "place": {
+        "mit": "character.zuschauer.kind"
+      },
+      "source": {
+        "asset_id": "64b387d1-4b87-41d5-be05-d68941482d04",
+        "model": "pixel-engine-v1.5",
+        "prompt": "docs/art/prompts/figuren.md",
+        "still_asset_id": "784d6a0e-a369-447b-a491-ac8e5486127d"
+      },
+      "sha12": "d5d2f7d5b96c",
+      "frameMs": 180,
+      "varianten": {
+        "helm": {
+          "palette": "kleid",
+          "farben": [
+            "#e1443a",
+            "#a6212d",
+            "#690d10"
+          ]
+        },
+        "trikot": {
+          "palette": "kleid",
+          "farben": [
+            "#3a868d",
+            "#2e6773"
+          ]
+        },
+        "haar": {
+          "palette": "haar",
+          "farben": [
+            "#7b4c32"
+          ]
+        },
+        "haut": {
+          "palette": "haut",
+          "farben": [
+            "#f3b68e",
+            "#d0845d",
+            "#a26f5b"
+          ]
+        }
+      }
+    },
+    {
+      "id": "character.zuschauer.kinderwagen",
+      "kind": "character",
+      "file": "characters/zuschauer/kinderwagen.png",
+      "frame": {
+        "w": 38,
+        "h": 40
+      },
+      "frames": 8,
+      "density": 2,
+      "anchor": {
+        "x": 19,
+        "y": 39
+      },
+      "worldHeight": 1.75,
+      "place": {
+        "mit": "character.zuschauer.eltern"
+      },
+      "source": {
+        "asset_id": "e220dc9b-be2a-4b0d-853e-4ec27be6e29c",
+        "model": "pixel-engine-v1.5",
+        "prompt": "docs/art/prompts/figuren.md",
+        "still_asset_id": "f0106a0d-4643-422b-8e67-eb08c6fa4674"
+      },
+      "sha12": "89986c736e1d",
+      "frameMs": 240,
+      "varianten": {
+        "muetze": {
+          "palette": "kleid",
+          "farben": [
+            "#865da6",
+            "#643d81",
+            "#371a4a"
+          ]
+        },
+        "jacke": {
+          "palette": "kleid",
+          "farben": [
+            "#619d5f",
+            "#4d834e",
+            "#3d6f41",
+            "#26542d",
+            "#1c3f1f"
+          ]
+        },
+        "wagen": {
+          "palette": "kleid",
+          "farben": [
+            "#f4b646",
+            "#f9cb65",
+            "#c47f26",
+            "#9c5f19"
+          ]
+        },
+        "bart": {
+          "palette": "haar",
+          "farben": [
+            "#804626"
+          ]
+        },
+        "haut": {
+          "palette": "haut",
+          "farben": [
+            "#efaf87"
+          ]
+        }
+      }
+    },
+    {
+      "id": "character.zuschauer.opa",
+      "kind": "character",
+      "file": "characters/zuschauer/opa.png",
+      "frame": {
+        "w": 28,
+        "h": 40
+      },
+      "frames": 8,
+      "density": 2,
+      "anchor": {
+        "x": 14,
+        "y": 39
+      },
+      "worldHeight": 1.7,
+      "place": {
+        "mit": "character.zuschauer.eltern"
+      },
+      "source": {
+        "asset_id": "04e87be8-ed53-4b03-a44f-70871c80f963",
+        "model": "pixel-engine-v1.5",
+        "prompt": "docs/art/prompts/figuren.md",
+        "still_asset_id": "7d940c4c-fc86-4202-bc7a-db2d65189e41"
+      },
+      "sha12": "f61ee14fa3f7",
+      "frameMs": 260,
+      "varianten": {
+        "muetze": {
+          "palette": "kleid",
+          "farben": [
+            "#435d7f",
+            "#263853"
+          ]
+        },
+        "mantel": {
+          "palette": "gedeckt",
+          "farben": [
+            "#947e49",
+            "#6d5a2c",
+            "#4d3f1b"
+          ]
+        },
+        "schal": {
+          "palette": "kleid",
+          "farben": [
+            "#ca4742",
+            "#9a2c29"
+          ]
+        },
+        "haut": {
+          "palette": "haut",
+          "farben": [
+            "#f6be9e",
+            "#d79275"
+          ]
+        }
+      }
+    },
+    {
+      "id": "character.zuschauer.jugend",
+      "kind": "character",
+      "file": "characters/zuschauer/jugend.png",
+      "frame": {
+        "w": 28,
+        "h": 38
+      },
+      "frames": 8,
+      "density": 2,
+      "anchor": {
+        "x": 14,
+        "y": 37
+      },
+      "worldHeight": 1.6,
+      "place": {
+        "mit": "character.zuschauer.eltern"
+      },
+      "source": {
+        "asset_id": "83146603-8c64-4bc9-a07d-0d3d5fff0aff",
+        "model": "pixel-engine-v1.5",
+        "prompt": "docs/art/prompts/figuren.md",
+        "still_asset_id": "5ca3aaa9-ca05-4d56-8c99-60c0c3660788"
+      },
+      "sha12": "90699ff36c3c",
+      "frameMs": 170,
+      "varianten": {
+        "pulli": {
+          "palette": "kleid",
+          "farben": [
+            "#916291",
+            "#7f537d",
+            "#6b416d",
+            "#3f1c29"
+          ]
+        },
+        "kopfhoerer": {
+          "palette": "kleid",
+          "farben": [
+            "#f8d349",
+            "#e7ac2c",
+            "#866b34"
+          ]
+        },
+        "haar": {
+          "palette": "haar",
+          "farben": [
+            "#08080b",
+            "#212027"
+          ]
+        },
+        "haut": {
+          "palette": "haut",
+          "farben": [
+            "#e6a883",
+            "#bd805b"
+          ]
+        }
+      }
+    },
+    {
+      "id": "character.tiere.dackel",
+      "kind": "character",
+      "file": "characters/tiere/dackel.png",
+      "frame": {
+        "w": 32,
+        "h": 20
+      },
+      "frames": 8,
+      "density": 2,
+      "anchor": {
+        "x": 16,
+        "y": 19
+      },
+      "worldHeight": 0.55,
+      "place": {
+        "mit": "character.tiere.hund"
+      },
+      "source": {
+        "asset_id": "accdb4e7-f017-4c80-bd16-94ac00ba7422",
+        "model": "pixel-engine-v1.5",
+        "prompt": "docs/art/prompts/figuren.md",
+        "still_asset_id": "89692d5c-9d27-4b07-bd18-51cba128b7ff"
+      },
+      "sha12": "010a9e47f19a",
+      "frameMs": 100,
+      "varianten": {
+        "fell": {
+          "palette": "fell",
+          "farben": [
+            "#a75729",
+            "#d8863e",
+            "#934b26",
+            "#7b3b1f",
+            "#57260f"
+          ]
+        },
+        "halsband": {
+          "palette": "kleid",
+          "farben": [
+            "#426299",
+            "#355082"
           ]
         }
       }

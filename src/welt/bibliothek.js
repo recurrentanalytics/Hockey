@@ -14,6 +14,7 @@ export const usable = (manifest, preview) => manifest.assets.filter((a) => (a.ap
 /**
  * The grid positions an asset stands on.
  * - `place.court`: court metres, one position [a, b] or a list of them (spectators along the fence).
+ * - `place.mit`: no spots of its own; it shares those of the asset with that id (see `anteil`).
  * - `place.layer` + `place.match`: every matching point of a geodata layer. With `jede: n` and `versatz: k` only
  *   every n-th of them (the k-th of each n, in a fixed order: by northing, then easting); with
  *   `ohne: { jede, versatz }` all but those. So one asset can take the place of another on some points: the
@@ -21,6 +22,7 @@ export const usable = (manifest, preview) => manifest.assets.filter((a) => (a.ap
  */
 export function spots(asset, geo, frame) {
   const p = asset.place;
+  if (p.mit) return [];
   if (p.court) {
     const [e0, n0] = frame.ursprung_utm32, a = frame.achse_a, b = frame.achse_b;
     return (Array.isArray(p.court[0]) ? p.court : [p.court]).map(([x, y]) => [e0 + x * a[0] + y * b[0], n0 + x * a[1] + y * b[1]]);
@@ -32,6 +34,21 @@ export function spots(asset, geo, frame) {
   const reihe = [...alle].sort((x, y) => y[1] - x[1] || x[0] - y[0]), trifft = (r, i) => i % r.jede === (r.versatz ?? 0);
   return reihe.filter((_, i) => (p.jede ? trifft(p, i) : true) && !(p.ohne && trifft(p.ohne, i)));
 }
+
+/**
+ * The spots an asset stands on when several assets share one list (`place.mit`: the id of the asset whose spots it
+ * shares). The host's spots are dealt out in turn among the host and its guests that are in use, in the order of the
+ * manifest: so the figures along the fence are a mix of drawings, not one drawing many times. A guest that waits for
+ * approval takes no spot; one whose host is not in use stands nowhere. `assets`: the assets in use (see `usable`).
+ */
+export function anteil(asset, assets, geo, frame) {
+  const wirt = wirtVon(asset, assets);
+  if (!wirt) return [];
+  const runde = [wirt, ...assets.filter((a) => a.place?.mit === wirt.id)], k = runde.indexOf(asset);
+  return spots(wirt, geo, frame).filter((_, i) => i % runde.length === k);
+}
+/** The asset whose `place` names the spots `asset` stands on: itself, or the one it shares with (`place.mit`). */
+export const wirtVon = (asset, assets) => (asset.place.mit ? assets.find((a) => a.id === asset.place.mit && !a.place.mit) : asset);
 
 const imRing = ([x, y], ring) => { let d = false; for (let i = 0; i < ring.length; i++) { const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % ring.length]; if ((y1 > y) !== (y2 > y) && x < x1 + ((y - y1) * (x2 - x1)) / (y2 - y1)) d = !d; } return d; };
 const imVieleck = (p, [aussen, ...loecher]) => imRing(p, aussen) && !loecher.some((l) => imRing(p, l));
@@ -112,14 +129,15 @@ export function varianten(asset, anzahl) {
 /**
  * The colours of a figure's picture that change for one choice: 'r,g,b' of the picture → [r, g, b]. Each part's main
  * shade becomes the chosen base colour; its other shades keep their distance to the main one in lightness and
- * saturation, so shading and outline stay as drawn.
+ * saturation, so shading and outline stay as drawn (a highlight on a near-black part is at most 1.6 times as light as
+ * the new base, or black hair would turn blond with white streaks).
  */
 export function ersatzfarben(asset, wahl) {
   const karte = new Map();
   for (const [name, t] of Object.entries(asset.varianten ?? {})) {
     const ziel = hsl(hex(PALETTEN[t.palette][wahl[name]])), haupt = hsl(hex(t.farben[0]));
     for (const f of t.farben) {
-      const q = hsl(hex(f)), l = Math.min(0.95, Math.max(0.05, ziel[2] * (q[2] / Math.max(0.05, haupt[2])))), s = Math.min(1, ziel[1] * Math.min(1.4, q[1] / Math.max(0.05, haupt[1])));
+      const q = hsl(hex(f)), l = Math.min(0.95, Math.max(0.05, ziel[2] * Math.min(1.6, q[2] / Math.max(0.05, haupt[2])))), s = Math.min(1, ziel[1] * Math.min(1.4, q[1] / Math.max(0.05, haupt[1])));
       karte.set(hex(f).join(), rgbAus([ziel[0], s, l]));
     }
   }
@@ -176,25 +194,27 @@ export async function placeLibrary({ Cesium, entities, billboards = null, manife
   let count = 0;
   // points of a layer that an asset takes for itself (`jede`): the plain asset of that layer leaves them free, as long as
   // the one that takes them is in use (approved, or shown as a preview)
-  const vergeben = new Set(usable(manifest, preview).filter((a) => a.place.layer && a.place.jede && !skip(a)).flatMap((a) => spots(a, geo, frame).map(String)));
-  for (const asset of usable(manifest, preview)) {
-    if (skip(asset)) continue; // trees and the player have systems of their own
+  const gebraucht = usable(manifest, preview).filter((a) => !skip(a)); // trees and the player have systems of their own
+  const vergeben = new Set(gebraucht.filter((a) => a.place.layer && a.place.jede).flatMap((a) => spots(a, geo, frame).map(String)));
+  for (const asset of gebraucht) {
+    const ort = wirtVon(asset, gebraucht)?.place; // where it stands: its own place, or the one it shares
+    if (!ort) continue;
     const frames = await frameImages(asset);
     const h = asset.worldHeight, w = (h * asset.frame.w) / asset.frame.h;
     // an animated sprite plays on its own beat (frameMs), and every one of its kind a few frames apart, so a row of
     // spectators does not cheer as one; every other one is mirrored (unless the asset says `fest`: it faces one way)
-    const takt = asset.frameMs ?? 110, spiegel = frames.length > 1 && !asset.place.fest ? await frameImages(asset, true) : null;
+    const takt = asset.frameMs ?? 110, spiegel = frames.length > 1 && !ort.fest ? await frameImages(asset, true) : null;
     const text = `${asset.id}\n${asset.approved ? 'freigegeben am ' + asset.approved.date : 'wartet auf Freigabe (nur mit ?preview=art sichtbar)'}\n${w.toFixed(2)} × ${h} m in der Welt`;
     const orte = [];
-    for (const mapped of spots(asset, geo, frame)) {
-      if (asset.place.layer && !asset.place.jede && vergeben.has(String(mapped))) continue; // another asset stands here instead
-      const en = asset.place.court ? mapped : stelle(mapped); // a mapped thing may be moved off the carriageway, or left out (welt.js)
+    for (const mapped of anteil(asset, gebraucht, geo, frame)) {
+      if (ort.layer && !ort.jede && vergeben.has(String(mapped))) continue; // another asset stands here instead
+      const en = ort.court ? mapped : stelle(mapped); // a mapped thing may be moved off the carriageway, or left out (welt.js)
       if (en) orte.push(en);
     }
     // no figure twice: each one of an asset with `varianten` wears colours of its own (pictures at half the size, there are many)
     const kleider = varianten(asset, orte.length);
     for (let k = 0; k < orte.length; k++) {
-      const en = orte[k], eigen = kleider[k] ? await frameImages(asset, k % 2 === 1 && !asset.place.fest, { ersatz: ersatzfarben(asset, kleider[k]), ziel: 128 }) : null;
+      const en = orte[k], eigen = kleider[k] ? await frameImages(asset, k % 2 === 1 && !ort.fest, { ersatz: ersatzfarben(asset, kleider[k]), ziel: 128 }) : null;
       const bilder = eigen ?? (spiegel && k % 2 ? spiegel : frames);
       const image = bilder.length > 1 ? new Cesium.CallbackProperty(() => bilder[(Math.floor(performance.now() / takt) + k * 3) % bilder.length], false) : bilder[0];
       if (billboards && frames.length === 1) billboards.add({ position: pos(en, 0), image, ...tafelmass(w, h), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, id: klickInfo(text) });

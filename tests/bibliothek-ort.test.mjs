@@ -64,14 +64,41 @@ test('sprites: a list of court positions, and one asset taking every n-th point 
   assert.deepEqual(spots({ place: { ...bank, jede: 4, versatz: 1 } }, { ausstattung: { features: [...geo.ausstattung.features].reverse() } }, frame), oma, 'the same benches whatever the order of the data');
 });
 
+test('figures: assets that share spots are dealt out in turn, each spot to exactly one of them', async () => {
+  const { anteil, wirtVon } = await import('../src/welt/bibliothek.js');
+  const frame = json('locations/boni/geo/rahmen.json'), geo = {};
+  const wirt = { id: 'a', place: { court: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]] } }, gast = { id: 'b', place: { mit: 'a' } }, zweiter = { id: 'c', place: { mit: 'a' } };
+  const alle = spots(wirt, geo, frame);
+  assert.deepEqual(anteil(wirt, [wirt], geo, frame), alle, 'alone, the host stands on all its spots');
+  assert.deepEqual(anteil(wirt, [wirt, gast, zweiter], geo, frame), [alle[0], alle[3]]);
+  assert.deepEqual(anteil(gast, [wirt, gast, zweiter], geo, frame), [alle[1], alle[4]]);
+  assert.deepEqual(anteil(zweiter, [wirt, gast, zweiter], geo, frame), [alle[2]]);
+  assert.deepEqual(anteil(gast, [gast], geo, frame), [], 'a guest whose host is not in use stands nowhere');
+  assert.equal(wirtVon(gast, [wirt, gast]), wirt); assert.deepEqual(spots(gast, geo, frame), []);
+  // in the real manifest: every spot of a host goes to exactly one figure, whoever is approved
+  const manifest = json('assets/manifest.json'), ort = { ausstattung: json('locations/boni/geo/ausstattung.geojson') };
+  for (const vorschau of [true, false]) {
+    const runde = usable(manifest, vorschau);
+    for (const w of runde.filter((a) => runde.some((g) => g.place.mit === a.id))) {
+      const teile = runde.filter((a) => a === w || a.place.mit === w.id).flatMap((a) => anteil(a, runde, ort, frame).map(String));
+      assert.deepEqual([...teile].sort(), spots(w, ort, frame).map(String).sort(), `${w.id}: every spot once`);
+    }
+  }
+  const gaeste = manifest.assets.filter((a) => a.place?.mit);
+  assert.ok(gaeste.length >= 6, 'the second round of figures shares the spots of the first');
+  for (const g of gaeste) assert.ok(anteil(g, usable(manifest, true), ort, frame).length >= 1, `${g.id} stands somewhere`);
+});
+
 test('figures: no figure twice: every one of a kind wears its own colours, the same ones on every visit', async () => {
-  const { varianten, ersatzfarben, PALETTEN } = await import('../src/welt/bibliothek.js');
+  const { varianten, ersatzfarben, anteil, PALETTEN } = await import('../src/welt/bibliothek.js');
   const manifest = json('assets/manifest.json'), geo = { ausstattung: json('locations/boni/geo/ausstattung.geojson') }, frame = json('locations/boni/geo/rahmen.json');
   const mitFarben = manifest.assets.filter((a) => a.varianten);
   assert.ok(mitFarben.length >= 5, 'the spectators and animals have parts to recolour');
-  for (const a of mitFarben) {
-    const n = spots(a, geo, frame).length, wahl = varianten(a, n);
-    assert.ok(n >= 2, `${a.id}: stands ${n} times`);
+  // with every figure in use (as after the owner's yes), and with only the approved ones
+  const gebraucht = [usable(manifest, true), usable(manifest, false)];
+  for (const a of mitFarben) for (const runde of gebraucht.filter((r) => r.includes(a))) {
+    const n = anteil(a, runde, geo, frame).length, wahl = varianten(a, n);
+    assert.ok(n >= 1, `${a.id}: stands ${n} times`);
     assert.equal(new Set(wahl.map((w) => JSON.stringify(w))).size, n, `${a.id}: ${n} figures, ${n} different dresses`);
     assert.deepEqual(varianten(a, n), wahl, 'the same dresses every time');
     for (const w of wahl) for (const [teil, i] of Object.entries(w)) assert.ok(Number.isInteger(i) && i >= 0 && i < PALETTEN[a.varianten[teil].palette].length);

@@ -101,7 +101,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     writeManifest(m);
   } else if (cmd === 'list') {
     for (const a of m.assets) {
-      const where = a.place ? (a.place.court ? `court ${a.place.court.join(' / ')} m` : `${a.place.layer} where ${Object.entries(a.place.match).map((kv) => kv.join('=')).join(', ') || 'any'}`) : 'not placed';
+      const where = a.place ? (a.place.mit ? `shares the spots of ${a.place.mit}` : a.place.court ? `court ${a.place.court.join(' / ')} m` : `${a.place.layer} where ${Object.entries(a.place.match).map((kv) => kv.join('=')).join(', ') || 'any'}`) : 'not placed';
       console.log(`${a.id.padEnd(36)} ${`${a.frame.w}x${a.frame.h}${a.frames > 1 ? ' x' + a.frames : ''}`.padEnd(11)} ${(a.approved ? 'approved ' + a.approved.date : 'waiting').padEnd(20)} ${where}${a.worldHeight ? `, ${a.worldHeight} m tall` : ''}`);
     }
   } else { console.error('usage: library.mjs add|set|approve|list … (see the header of this file)'); process.exit(2); }
