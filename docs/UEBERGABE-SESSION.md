@@ -1,89 +1,124 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-28, Commit `7b7725e`)
+# Übergabe an eine neue Sitzung (Stand 2026-11-28 abends, Commit `3493b81`, „Stand 33“)
 
-Diesen Text als erste Nachricht in eine neue Claude-Code-Sitzung kopieren.
+Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
 
 ---
 
-Du übernimmst die Arbeit an **BORSTENBOOM!**, einem Browser-Spiel für den Kinder-Inlinehockeyverein Boni Borstentiere aus Hannover-List. Repository: `recurrentanalytics/Hockey`, Branch `claude/inline-hockey-game-v0a0yo`. Arbeite und pushe nur auf diesem Branch, erstelle keine Pull Requests.
+Du übernimmst die Arbeit an **BORSTENBOOM!**, einem Browser-Spiel für den Kinder-Inlinehockeyverein Boni Borstentiere aus Hannover-List. Repository: `recurrentanalytics/Hockey`, öffentlicher Branch `claude/inline-hockey-game-v0a0yo` (GitHub Pages zeigt ihn). Arbeite und pushe nur auf diesem Branch, erstelle keine Pull Requests.
+
+## Dein Auftrag
+
+Der Besitzer will das Viertel „geiler und lebendiger“. Der Plan dafür steht in `docs/ROADMAP.md`, Abschnitt „Belebtes Viertel“. Schritt 1 (Szenen-Baukasten) ist fertig. **Du machst die nächsten zwei Dinge, beide:**
+
+### A. Boden
+
+Wunsch des Besitzers im Wortlaut: „Der Boden kann meiner Meinung nach überall noch viel interessanter werden.“ Abgestimmt ist dieser Weg:
+
+- **Kleinteile nach Regel aus den Daten**, wie bei den Häusern: Gullys, Baumscheiben um die Stämme, Parkbuchten und Markierungen, Bordsteinabsenkungen, Kreidebilder am Platz. Nichts von Hand setzen.
+- **Der Boden antwortet auf Wetter und Jahreszeit:** nasser, dunklerer Asphalt und Pfützen bei Regen, Laub unter den Bäumen im Herbst, Schnee im Winter. Wetter, Uhrzeit und Jahreszeit liefert `src/intro/environment.js` schon.
+- **Zuerst Bilder zeigen** (vorher und nachher aus der Welt), dann erst breit ausrollen.
+
+Was schon da ist:
+
+- `src/welt/boden.js`: `bodenplan()` und `bodenKacheln()` zeichnen Straßen, Gehwege, Höfe und Grün aus ALKIS-Nutzung und OSM. Welche Fläche welche Textur bekommt, steht in `assets/welt/boden/boden.json` (sechs Texturen, 12,5 Pixel je Meter, Aufträge in `docs/art/prompts/boden.md`).
+- `src/welt/pixelboden.js`: der Belag des Bolzplatzes (`PLATZ_FOTO`).
+- `src/welt/bibliothek.js`: `fahrbahnen()` und `vomFahrdamm()` wissen, wo Fahrbahn ist.
+- Die sechs Bodentexturen und die Fassaden-Bausätze stehen noch auf „zur Begutachtung, nicht freigegeben“. Frag den Besitzer bei Gelegenheit mit Bild nach der Freigabe.
+
+### B. Festschmuck fürs Volksfest
+
+Die Szene „Volksfest“ ist bisher nur eine volle Menge. Es fehlt, was nach Fest aussieht: Wimpelketten am Zaun, ein oder zwei Buden, vielleicht Luftballons.
+
+- **Der Schmuck gehört zur Szene, nicht in den Code.** Bau ihn als neuen Schlüssel der Szenendatei (zum Beispiel `schmuck`), sodass „Alltag“ ihn nicht hat und eine spätere Geschichte ihn anders setzen kann. Der Besitzer besteht darauf: Alles muss „so modular angelegt werden, dass wir später alle möglichen Storyszenarien bauen können. Und das leicht und easily swappable.“
+- Neue Schlüssel in `SCHLUESSEL` (`src/welt/szene.js`) eintragen, sonst lehnt `tests/szenen.test.mjs` sie ab. `docs/SZENEN.md` nachziehen.
+- **Nichts darf die Spielkamera verdecken.** Sie steht auf der Seite `b < −9` und schaut nach `+b`. Höhere Dinge gehören an die Längsseite `b > 9` oder hinter die Tore. Türen des Zauns freilassen (`PLATZ_EINGAENGE` in `src/welt/hindernisse.js`).
+- Wimpel können im Code gezeichnet werden (so ist auch das fallende Laub entstanden). Buden sind Assets: Kandidaten bestellen, Vergleichsbogen zeigen, der Besitzer wählt.
+
+Beide Aufgaben hängen nicht voneinander ab. Der Besitzer möchte, dass du nicht bei jeder Kleinigkeit fragst: Fang an, zeig Bilder, hol dir das Ja nur für Stil, Kosten und Freigaben.
 
 ## Feste Regeln
+
 - **Sprache:** Antworte auf Deutsch. Code-Kommentare sind Englisch, Doku und Commit-Texte Deutsch.
 - **Datenschutz:** Das Repository ist öffentlich. Nie Namen von Kindern, Familienangaben oder persönliche Daten ins Repository. Fotos von Kindern sind nur lokale Referenz. In der Spieldoku heißen die Kinder „Kind A“ und „Kind B“.
-- **Geheimnisse:** Cesium-Token, Signaturschlüssel und Passwörter nie ins Repository. Schlüssel nur über `request_credential`. Den Signaturschlüssel der Android-App hat der Besitzer selbst; zum Bauen setzt er `BONI_KEYSTORE` und `BONI_KEYSTORE_PASS`.
+- **Geheimnisse:** Cesium-Token, Signaturschlüssel und Passwörter nie ins Repository und nie in den Chat. Den Token trägt der Besitzer selbst ein.
 - **Google-3D-Kacheln:** nie dauerhaft speichern oder offline vorhalten.
-- **Assets:** Jedes neue Asset wählt der Besitzer selbst aus. Kandidaten bestellen, als Vergleichsbogen zeigen, erst nach seiner Wahl eintragen (`tools/assets/library.mjs`, `assets/manifest.json`, Aufträge in `docs/art/prompts/`).
-- **Quellenangaben:**
-  - „© GeoBasis-DE / LGLN, CC BY 4.0“ (Luftbild, ALKIS)
-  - „© GeoBasis-DE / LGLN, dl-de/by-2-0“ (LoD2-Dächer)
-  - „© OpenStreetMap-Mitwirkende, ODbL“
-- **Commits:** Erst committen und pushen, wenn alles geprüft ist:
-  - `node --test tests/*.test.mjs` (heute 122 bestanden, 0 fehlgeschlagen, 0 offen)
+- **Assets:** Jedes neue Asset wählt der Besitzer selbst aus. Kandidaten bestellen, als nummerierten Vergleichsbogen zeigen, erst nach seiner Wahl eintragen (`tools/assets/library.mjs`, `assets/manifest.json`, Aufträge in `docs/art/prompts/`). Die Freigabe (`library.mjs approve`) erst nach einem klaren Ja auf eine gestellte Frage.
+- **Stilregeln des Besitzers für Figuren und Dinge:**
+  - Einheitlich und so niedlich wie möglich, aber deutlich erkennbar, nicht überdetailliert. Bei der Auswahl zählt zuerst, dass es zu dem passt, was schon im Spiel ist.
+  - **Keine Figur darf im Spiel zweimal vorkommen.** Dieselbe Zeichnung braucht andere Farben (`varianten` im Manifest), oder Zeichnungen werden gemischt.
+  - Ein Hockeyschläger hat einen geraden Schaft und nur unten eine Kelle, nie eine Biegung an beiden Enden.
+- **Quellenangaben:** „© GeoBasis-DE / LGLN, CC BY 4.0“ (Luftbild, ALKIS), „© GeoBasis-DE / LGLN, dl-de/by-2-0“ (LoD2-Dächer), „© OpenStreetMap-Mitwirkende, ODbL“.
+- **Commits:** Erst committen und pushen, wenn alles geprüft ist. Geprüftes ohne Rückfrage pushen.
+  - `node --test tests/*.test.mjs` (heute 145 bestanden)
   - `npm run -s assets:check` (0 Fehler)
-  - `npm run -s precache:check`
-
-  Im Commit-Text keine Modellnamen; die Zeilen am Ende gibt die Umgebung vor. Wird der Push abgelehnt: `git fetch` und `git merge`, kein Force-Push. Eine andere Sitzung arbeitet gelegentlich auf demselben Branch.
-- **Ehrlich berichten:** Was nicht geprüft werden konnte (echte Google-Kacheln ohne Token, echte Geräte), so benennen.
+  - `npm run -s precache:check` (nach einer neuen Datei unter `src/` vorher `node tools/app/precache.cjs`)
+  - Vor dem Push `git fetch`; wird er abgelehnt, `git merge`, kein Force-Push. Danach die CI ansehen (`gh run list`): Die Browser-Tests (`tests/e2e/`) laufen nur dort.
+  - Im Commit-Text keine Modellnamen; die Zeilen am Ende gibt die Umgebung vor.
+  - Bei jeder sichtbaren Änderung der Welt „Stand N · Datum“ und `welt.js?v=N` in `welt.html` hochzählen (heute 33).
+- **Ehrlich berichten:** Was nicht geprüft werden konnte, so benennen.
 
 ## Wo was steht
-- **Einstieg:**
-  - `welt.html` ist die Startseite: Anflug auf den Boni, die 3D-Welt mit CesiumJS, das Spiel auf dem echten Platz.
-  - `index.html` ist das Hallenspiel und der Offline-Rückfall.
-  - `test.html` ist ein flacher Testplatz.
-  - Dazu gibt es eine Android-App (`android/`, `tools/android/build.sh`).
-- **Überblick:** `docs/ROADMAP.md` (Phasen und Nebenstrang „Architektur-Bibliothek“), `docs/WORLD_ARCHITECTURE.md`, `docs/TECHNICAL_DEBT.md`, `docs/BONI_ORT.md`, `docs/PERFORMANCE_TEST.md`.
-- **Ort:** `locations/boni/ort.js` ist die Ortsbeschreibung mit Ecken, Blick, Zaun, Spielfeld und Verweisen. Sie wird gelesen von `src/config.js` und `src/welt/*`, Python liest sie mit `tools/ort/ort.py`. Geodaten liegen in `locations/boni/geo/`, die gemessenen LoD2-Dächer und Gebäudeteile in `daecher.json` (erzeugt mit `tools/ort/lod2.py`).
-- **Häuser:**
-  - `src/bau/haus.js` enthält die engine-neutralen Regeln: Körper, Dach, Wandläufe, Bausätze, `netz()`, `relief()`.
-  - `src/welt/haeuser.js` ist der CesiumJS-Adapter mit Shader.
-  - Die Fassaden-Bausätze stehen in `assets/welt/haeuser/bausaetze.json`, mit vermessenen `oeffnungen` und `gesimse` (aus `tools/assets/fassaden-vermessen.mjs`).
-  - Schemas liegen in `schema/`.
-  - `tests/referenz/viertel.json` hält fest, was die Regeln aus jedem der 481 Baukörper machen. Gewollte Änderungen schreibt `UPDATE_REFERENZ=1` neu.
-  - Doku: `docs/art/HAEUSER.md`.
-- **Maßstab** (`assets/welt/massstab.json`):
 
-  | Ebene | Pixel je Meter |
-  |---|---|
-  | Kulisse (Häuser, Boden, Dachteile) | 12,5 |
-  | Bühne (Figuren, Straßenmöbel, Spielplatz; Kind 1,4 m = 32 px) | 23 |
-  | Bäume (Ausnahme, Zeichenmodelle enden bei 128 px) | 9 |
+- **Einstieg:** Die nackte Adresse führt in die Welt (`welt.html`: Anflug, 3D-Viertel mit CesiumJS, Spiel auf dem echten Platz). `index.html` ist das Hallenspiel und der Offline-Rückfall, `test.html` ein flacher Testplatz. Dazu eine Android-App (`android/`).
+- **Überblick:** `docs/ROADMAP.md`, `docs/BONI_ORT.md` (datierte Abschnitte zu allem, was in der Welt gebaut wurde), `docs/SZENEN.md`, `docs/art/README.md`, `docs/art/HAEUSER.md`, `docs/TESTING.md`.
+- **Weltansicht:** `src/welt/welt.js`. Ebenen, Schatten, Himmel, Takt, Spielstart. Auf der Konsole: `window.welt`.
+- **Szenen:** `locations/boni/szenen/` (`index.json`, `orte.json`, je Szene eine Datei), gerechnet in `src/welt/szene.js`, gezeichnet in `src/welt/bibliothek.js` (`placeLibrary`). Umschalten: Tafel, `?szene=name`, `window.welt.szene.setze(name)`. Das Spiel meldet Ereignisse über `globalThis.BONI_3D.ereignis` (`src/scenes/rink.js`); die Szene entscheidet, ob die Menge jubelt.
+- **Art-Bibliothek:** `assets/manifest.json`. Dinge mit festem Ort (Bänke, Laternen, Bäume) tragen `place`; Figuren haben keinen Ort, sie stellt die Szene auf. `worldHeight` in Metern, `varianten` für eigene Farben, `huepft` für den Jubel.
+- **Ort:** `locations/boni/ort.js`, Geodaten in `locations/boni/geo/`. Platzmeter: Achse a längs (Zaun bei ±12,6), Achse b quer (Zaun bei ±9).
+- **Häuser:** Regeln in `src/bau/haus.js`, Adapter `src/welt/haeuser.js`, Bausätze `assets/welt/haeuser/bausaetze.json`. `tests/referenz/viertel.json` hält das Ergebnis fest; gewollte Änderungen schreibt `UPDATE_REFERENZ=1 node --test tests/viertel-referenz.test.mjs` neu.
+- **Bäume:** `src/welt/baeume.js` (Jahreszeiten, Wiegen, fallendes Laub, Schattenwurf).
+- **Maßstab** (`assets/welt/massstab.json`): Kulisse (Häuser, Boden) 12,5 Pixel je Meter; Bühne (Figuren, Möbel) 23; Bäume 9.
+- **Schalter an der Adresse:** `?preview=art` (auch wartende Assets), `?szene=`, `?sicht=schraeg|oben|spiel|platz|fahren`, `?ohneanflug`, `?fps`, `?schlagschatten=0`, `?baumschatten=0`, `?relief=0`, `?anbauten=0`.
 
-  Größere Fassaden lassen sich mit SpriteCook nicht erzeugen; das ist getestet.
-- **Physik und Wetter:**
-  - `src/game/surface.js` bestimmt Haftung, Ball, Wind und Rutschen je Wetter.
-  - Pässe gleichen den Bodenwiderstand aus, Torhüter sind auf Nässe, Schnee und Glätte langsamer.
-  - Tests: `tests/wetter.test.mjs`, `tests/wetter-spieler.test.mjs`.
-- **Prüfwerkzeuge:**
-  - `?fps` blendet die Leistungsanzeige ein, `?dunst=a,b,s` stellt den Dunst über den Google-Kacheln ein, `?relief=0` schaltet das Fassaden-Relief ab.
-  - `tools/test/welt-leistung.cjs` misst die Bilddauer je Variante.
-  - Browser-Prüfungen laufen mit Playwright und SwiftShader. CesiumJS lokal über `CESIUM_DIR` (siehe Kopf von `tools/test/welt-leistung.cjs`), dazu `cesiumBase=/_cesium/` an der Adresse.
-- **SpriteCook:** Es gibt ein Projekt „BORSTENBOOM“. `pixel-engine-image-v1` zeichnet pixelgenau 16–128 px und ist am besten für Sprites im Weltmaß. Die Bildmodelle behalten das Raster ihrer Vorlage.
+## Stolpersteine, die schon Zeit gekostet haben
 
-## Stand und offene Punkte
-**Zuletzt erledigt:**
-- Fassaden-Relief (`7b7725e`): Rahmen, Laibungen, Bänke und Gesimse aus den vermessenen Bauteilen, an den Straßenseiten im Umkreis von 100 m, 126 000 Ecken, abschaltbar.
-- LoD2-Dächer und -Gebäudeteile.
-- Wetterphysik für Torhüter und Pässe.
-- Ortsbeschreibung (Roadmap 0.6).
-- Entscheidung „Welt im Browser nur online, offline die Halle“.
-- 3 gegen 3 auf dem Boni.
-- Bühne im niedlichen Maß, Chibi-Spielerfigur mit Fahranimation in der Welt.
+- **Browser-Cache:** Module und Bilder bleiben im Cache. Vor dem Neuladen jede geänderte Datei mit `fetch(url, { cache: 'reload' })` holen, sonst prüfst du den alten Stand.
+- **Die Welt zeichnet nur auf Bedarf** (`requestRenderMode`). Bewegung gibt es nur, wenn ein Takt läuft: im Spiel 20 Bilder je Sekunde, beim Fahren 10, in den Übersichten keiner. Für kurze Bewegung `anstossen(ms)` in `welt.js`.
+- **Sprites in Metern:** CesiumJS schneidet bei `sizeInMeters` die Höhe auf ganze Zahlen ab. Immer `tafelmass()` aus `src/welt/bild.js` nehmen.
+- **Eigene Shader:** CesiumJS erkennt Normalen-Variablen am Namensteil `v_normal`. Für Schattenempfang braucht ein Shader `v_normalEC` und `v_positionEC`.
+- **`streuung(text)`** (stabiler Zufall): Namen, die sich nur im letzten Zeichen unterscheiden, liefern ähnliche Werte. Das Wechselnde nach vorn stellen.
+- **Kleines Fenster:** Unter 640 Pixeln ist die Tafel eingeklappt. Browser-Tests dürfen versteckte Bedienelemente nicht anklicken.
+- **Gemerkte Szene:** Die Wahl in der Tafel steht im `localStorage` (`boni.szene`). `?szene=` geht vor.
 
-**Offen, nach Vorrang:**
-1. **Leistung des Reliefs auf echten Geräten:** Der Besitzer misst mit `welt.html?fps` und `?relief=0`. Im Software-Rendering kostete das Relief rund 30 % Bilddauer. Wenn es ruckelt, `RELIEF.umkreis` in `src/bau/haus.js` verkleinern, oder die doppelt gezeichneten Fassaden-Pixel vermeiden (Vorderflächen der Rahmen). Ideen zur Verbesserung: Relief nach Kameraabstand ein- und ausblenden, Hofseiten nur nah.
-2. **Roadmap 0.3:** Messung auf Tablet und Handy steht aus (macht der Besitzer).
-3. **Roadmap 0.4:** automatischer Boni-Test, also Browser-Test mit Standbildern an festen Kameras gegen Referenzbilder. Achtung: Live-Wetter und Uhrzeit verändern das Bild. Für den Test Wetter und Zeit fest setzen, sonst weichen schon zwei Läufe desselben Codes um etwa 9 von 255 ab.
-4. **Technische Schuld T5, Rest:** `tools/intro/court_glb.py` und `shadow_casters.py` auf `tools/ort/ort.py` umstellen.
-5. **Stil (vom Besitzer vorerst zurückgestellt):**
-   - Gegner im Chibi-Stil in anderen Trikotfarben (die Figur trägt die Farben fest im Bild),
-   - neuer Torwart (dunkles Maskengitter, nicht wie ein weißer Bart),
-   - Zuschauer am Zaun,
-   - die Figuren des 2D-Spiels selbst.
-6. **Architektur-Bibliothek:** Schritte 6–9 ruhen bis zu einem zweiten Projekt (`docs/ROADMAP.md`, Nebenstrang).
+## SpriteCook
+
+- Projekt „BORSTENBOOM“. Guthaben am 2026-11-28: **630 Credits.**
+- Standbilder: `pixel-engine-image-v1`, pixelgenau in der bestellten Größe (16 bis 128 Pixel), 6 Credits je Bild, sinnvoll sind 4 Varianten. Stiltext wie in `docs/art/prompts/niedlich.md`.
+- Animation: `animate_game_art` mit `pixel-engine-v1.5`, 8 Bilder, `auto_enhance_prompt: false`, 26 Credits. Die Bilder kommen als quadratische Rahmen mit Rand; `library.mjs add --frames 8` schneidet zu. Lose Pixelreste neben der Figur vorher entfernen.
+- Varianten eines vorhandenen Bildes: `gemini-nano-banana-2.1` mit `edit_asset_id` (Hochformat braucht `aspect_ratio: "9:16"`).
+- Das Bildmodell überliest Verneinungen („no hockey stick“ kam trotzdem mit Schläger). Lieber beschreiben, was zu sehen sein soll.
+- Der Anschluss kann nicht löschen. Sammlungen im Projekt: „Im Spiel (benutzt)“ für alles, worauf das Repository verweist; für offene Kandidaten eine eigene. Wer ein Asset einträgt, legt es in „Im Spiel (benutzt)“ ab. Den unsortierten Rest löscht der Besitzer selbst in der SpriteCook-App.
+
+## Stand
+
+**Heute erledigt (alles veröffentlicht, CI grün):**
+
+- Schlagschatten der Häuser und Bäume, Himmel mit Atmosphäre, Dachüberstände, Balkone und Erker nach Regel.
+- Bäume durchs Jahr mit weichen Übergängen, fallendes Laub, Zaun- und Netzschatten auf dem Platz.
+- Elf animierte Figuren (Zuschauer und Tiere), alle freigegeben, jede in eigenen Farben.
+- Szenen-Baukasten mit drei Szenen (leer, Alltag, Volksfest als Standard), Jubel der Menge bei Toren.
+
+**Nicht geprüft:**
+
+- Jubel bei einem echten Tor im Spiel (das Ereignis wurde von Hand ausgelöst) und die Spielkamera mit voller Menge als Bild.
+- Handy und Tablet, insgesamt und mit den gut 400 Figurenbildern des Volksfests.
+- Echte Google-3D-Kacheln mit dem neuen Himmel und den Schatten.
+- Die Android-App ist nicht neu gebaut.
+
+**Offen neben deinem Auftrag:**
+
+1. Schritte 3 bis 7 des belebten Viertels (`docs/ROADMAP.md`): parkende Autos, Passanten mit Tagesplänen, Fahrzeuge, Tagesablauf, Geräusche. Für Autos liegt ein Vorschlag vor, über den der Besitzer noch nicht entschieden hat: kleine Modelle mit Pixel-Textur nach Bausatz statt Sprites, weil sich ein Sprite immer zur Kamera dreht.
+2. Roadmap 0.4: automatischer Boni-Test mit Standbildern an festen Kameras (Wetter und Zeit dafür fest setzen).
+3. Technische Schuld T5, Rest: `tools/intro/court_glb.py` und `shadow_casters.py` auf `tools/ort/ort.py` umstellen; die Türen des Platzes stehen doppelt in `court_glb.py` und `src/welt/hindernisse.js`.
+4. Messung auf echten Geräten (macht der Besitzer mit `welt.html?fps`).
+5. `character.skater.skate` wartet auf Freigabe.
 
 ## Wie der Besitzer arbeiten möchte
-- **Rückmeldung:** Kurze, klare Antworten, ohne Rückfragen-Schleifen bei Kleinigkeiten. Bei echten Entscheidungen (Kosten, Stil, Umfang) kurz fragen, mit Empfehlung.
-- **Bilder:** Ergebnisse als Bild zeigen, z. B. vorher/nachher aus der Welt, Vergleichsbögen für Assets.
-- **Stil der Welt:** einheitlich und so niedlich wie möglich, aber deutlich erkennbar, nicht überdetailliert.
-- **Leistung:** Flüssig im Browser hat Vorrang vor Tablet-Spezialfällen.
 
-Lies zuerst `docs/ROADMAP.md` und `docs/art/HAEUSER.md`, führe die Tests aus und sag mir dann kurz, womit du anfangen würdest.
+- **Rückmeldung:** Kurze, klare Antworten, ohne Rückfragen-Schleifen bei Kleinigkeiten. Bei echten Entscheidungen (Kosten, Stil, Umfang) kurz fragen, mit Empfehlung.
+- **Bilder:** Ergebnisse als Bild zeigen: vorher und nachher aus der Welt, Vergleichsbögen für Assets.
+- **Arbeitsweise:** Einen Abschnitt fertig bauen, prüfen, veröffentlichen, dann kurz berichten.
+- **Leistung:** Flüssig im Browser hat Vorrang vor Tablet-Spezialfällen.
+- **Geschichte:** Im Spiel wird der Boni erst nach und nach bekannt und voll. Das Volksfest ist das Schaubild von heute, nicht der Anfang der Geschichte.
+
+Lies zuerst `docs/ROADMAP.md` (Abschnitt „Belebtes Viertel“), `docs/SZENEN.md` und `docs/art/README.md`, führe die Tests aus und fang dann mit Boden und Festschmuck an.
