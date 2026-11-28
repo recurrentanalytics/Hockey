@@ -14,7 +14,8 @@ const wert = (regeln, schluessel) => regeln[schluessel] ?? null;
  *   { art: 'flaeche', textur, vielecke: [[outer ring, hole, …], …] }
  *   { art: 'linie', textur | farbeVon, breite, linien: [[p, …], …], in: 'fahrbahn' | null, kappe }
  *   { art: 'loch', vielecke }   (the ground below shows again: the court keeps its own)
- * and `fahrbahn`: the carriageway polygons, the area a street's own surface may cover; `kanten`: the kerb lines.
+ * and `fahrbahn`: the carriageway polygons, the area a street's own surface may cover; `kanten`: the kerb lines;
+ * `wohnen`: the housing plots, the area a front garden may cover (a line step with in: 'wohnen').
  */
 export function bodenplan({ nutzung, flaechen, wege, platz }, regeln) {
   const vieleck = (g) => (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []);
@@ -35,6 +36,15 @@ export function bodenplan({ nutzung, flaechen, wege, platz }, regeln) {
   // 2. lawns, gardens and beds inside the blocks and on the square (OpenStreetMap)
   for (const f of flaechen.features) for (const [k, v] of Object.entries(f.properties)) { const textur = wert(regeln.osm_flaechen, `${k}=${v}`); if (textur) lege(textur, vieleck(f.geometry)); }
   for (const [textur, vielecke] of nach) schritte.push({ art: 'flaeche', textur, vielecke });
+  // 2b. front gardens: on a housing plot, a strip of lawn along the pavement or the street, with a darker seam (a
+  // low hedge or bed) at its edge. Drawn as a wide line along the outlines of pavements and carriageways and cut to
+  // the housing plots; pavement and street are painted over their half afterwards, the houses stand on the rest.
+  const wohnen = nutzung.features.filter((f) => f.properties.nutzart === 'Wohnbaufläche').flatMap((f) => vieleck(f.geometry));
+  if (regeln.vorgarten && wohnen.length) {
+    const v = regeln.vorgarten, raender = nutzung.features.filter((f) => f.properties.nutzart === 'Weg' || f.properties.nutzart === 'Straßenverkehr').flatMap((f) => vieleck(f.geometry).flat());
+    schritte.push({ art: 'linie', textur: v.textur, breite: 2 * v.tiefe, linien: raender, in: 'wohnen', kappe: 'round' });
+    if (v.saum) schritte.push({ art: 'linie', farbeVon: v.saum.farbe_von, hell: v.saum.hell, breite: 2 * v.saum.breite, linien: raender, in: 'wohnen', kappe: 'round' });
+  }
   // 3. drives and paths the survey does not show as their own area; where it does, that area is painted over them
   const belag = (p, sonst) => wert(regeln.belag, p.surface) ?? sonst;
   for (const [art, r] of Object.entries(regeln.osm_wege)) {
@@ -71,7 +81,7 @@ export function bodenplan({ nutzung, flaechen, wege, platz }, regeln) {
     const ring = zaun.geometry.coordinates[0], m = [0, 1].map((k) => ring.slice(0, -1).reduce((sum, p) => sum + p[k], 0) / (ring.length - 1));
     schritte.push({ art: 'loch', vielecke: [[ring.map((p) => { const d = [p[0] - m[0], p[1] - m[1]], l = Math.hypot(...d); return [p[0] + (d[0] / l) * regeln.platz_rand, p[1] + (d[1] / l) * regeln.platz_rand]; })]] });
   }
-  return { schritte, fahrbahn, kanten, rahmen: [w, s, e, n] };
+  return { schritte, fahrbahn, kanten, wohnen, rahmen: [w, s, e, n] };
 }
 
 /**
@@ -96,6 +106,7 @@ export function bodenKacheln({ Cesium, plan, frame, bilder, pxJeM = 12.5, kachel
     return { pfad, box };
   };
   const fahrbahn = form(plan.fahrbahn.flat(), true).pfad, maler = zier ? zier(zuBild, fahrbahn) : null;
+  const wohnen = form((plan.wohnen ?? []).flat(), true).pfad;
   const schritte = plan.schritte.map((s) => ({ ...s, stil: s.textur ? muster[s.textur] : s.farbeVon ? mittel(bilder[s.farbeVon], s.hell ?? 1) : null,
     formen: s.art === 'linie' ? s.linien.map((l) => form([l], false)) : s.vielecke.map((v) => form(v, true)) }));
   function male(g, x0, y0, x1, y1) {
@@ -105,6 +116,7 @@ export function bodenKacheln({ Cesium, plan, frame, bilder, pxJeM = 12.5, kachel
       g.save();
       if (s.art === 'linie') {
         if (s.in === 'fahrbahn') g.clip(fahrbahn, 'evenodd');
+        if (s.in === 'wohnen') g.clip(wohnen, 'evenodd');
         g.strokeStyle = s.stil; g.lineWidth = s.breite * pxJeM; g.lineJoin = 'round'; g.lineCap = s.kappe;
         for (const f of sichtbar) g.stroke(f.pfad);
       } else {

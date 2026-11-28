@@ -47,3 +47,19 @@ test('ground: the whole surveyed quarter is covered, carriageways are streets, t
   for (const p of zaun) assert.ok(drin(p, loch), 'the fence lies inside the hole');
   assert.deepEqual(JSON.stringify(bodenplan(daten, regeln)), JSON.stringify(plan), 'the same plan from the same data');
 });
+
+test('ground: front gardens are a strip of lawn with a darker seam along pavements and streets, on housing plots only', () => {
+  const plan = bodenplan(daten, regeln), v = regeln.vorgarten;
+  assert.ok(v && v.tiefe >= 2 && v.tiefe <= 5 && regeln.texturen[v.textur], 'the rule names a depth in metres and a texture');
+  const streifen = plan.schritte.filter((s) => s.art === 'linie' && s.in === 'wohnen');
+  assert.equal(streifen.length, 2); assert.equal(streifen[0].textur, v.textur); assert.equal(streifen[0].breite, 2 * v.tiefe);
+  assert.equal(streifen[1].farbeVon, v.saum.farbe_von); assert.ok(streifen[1].hell < 1 && streifen[1].breite < streifen[0].breite, 'the seam is darker and narrower than the lawn');
+  assert.ok(streifen[0].linien.length > 100, `${streifen[0].linien.length} outlines of pavements and carriageways`);
+  assert.equal(plan.wohnen.length, daten.nutzung.features.filter((f) => f.properties.nutzart === 'Wohnbaufläche').length, 'cut to the housing plots');
+  // painted after the plots and before pavements and streets, which cover their half of the strip
+  const ort = (s) => plan.schritte.indexOf(s), block = plan.schritte.findIndex((s) => s.art === 'flaeche' && s.textur === regeln.nutzung['*']), weg = plan.schritte.findIndex((s) => s.art === 'flaeche' && s.textur === regeln.nutzung.Weg && s.vielecke.length > 20);
+  assert.ok(block >= 0 && block < ort(streifen[0]) && ort(streifen[1]) < weg, 'between the plots and the pavements');
+  // without the rule nothing changes
+  const ohne = bodenplan(daten, { ...regeln, vorgarten: undefined });
+  assert.equal(ohne.schritte.length, plan.schritte.length - 2);
+});

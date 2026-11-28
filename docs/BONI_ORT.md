@@ -332,7 +332,7 @@ Sechs weitere animierte Figuren: Kind mit Zöpfen, Kind mit Helm, Elternteil mit
 
 Wer im Viertel steht und wie die Menge auf das Spiel antwortet, steht nicht mehr im Code und nicht mehr im Manifest, sondern in Szenen: kleinen Datendateien unter `locations/boni/szenen/`. Drei gibt es: leerer Platz, Alltag, Volksfest (Standard). Umschalten in der Tafel, mit `?szene=name` oder aus Code mit `window.welt.szene.setze(name)`; dabei werden nur die Figuren neu aufgestellt. Bei einem Tor der Borstentiere jubelt die Menge: schnellere Bewegung, Hüpfen. Alles Weitere, auch wie man eine neue Szene schreibt: `docs/SZENEN.md`.
 
-## Inszenierung: Kamera, Schatten, Licht (2026-11-28, Stand 48)
+## Inszenierung: Kamera, Schatten, Licht (2026-11-28, Stand 49)
 
 Das Viertel war voll, aber die Kamera zeigte das Beste davon nicht: Beim Fahren sah man aus 12 m Höhe vor allem Autodächer. Dieser Abschnitt ändert, wie man die Welt sieht, nicht was in ihr steht.
 
@@ -371,6 +371,7 @@ Sprites sind Bilder, die sich zur Kamera drehen, und warfen keinen Schatten. Fig
 ### Autos und Schnee
 
 - **Dächer** (`autos.js`, `zeichneAtlas`): Naht um das Dachfeld, Schiebedach am Kleinwagen, Reling am Kombi, Rippen am Lieferwagen, Falz auf der Haube, Streifen im Glas. Alles im Code gezeichnet, keine neuen Assets.
+- **Vorgärten** (`boden.js`, Regel `vorgarten` in `assets/welt/boden/boden.json`): Auf Wohngrundstücken liegt entlang von Gehweg und Straße ein 3,2 m tiefer Rasenstreifen mit dunklerem Saum, wo vorher Hofbelag bis an den Gehweg reichte. Wo ein Haus direkt am Gehweg steht, steht es einfach darauf. Der Saum ist flach gemalt, keine Hecke mit Höhe.
 - **Schnee** lag als regelmäßiges Punktraster über Straße und Autos. Auf dem Boden sind es jetzt lose Flecken ohne Raster (`bodenzier.js`), auf den Autos eine geschlossene Decke mit wenigen bläulichen Dellen.
 
 ### Spiel
@@ -382,5 +383,5 @@ Sprites sind Bilder, die sich zur Kamera drehen, und warfen keinen Schatten. Fig
 
 - Gemessen (Apple M4, 1280 × 800, Fenster mit 30 Bildern je Sekunde): beim Fahren rund 4 ms Rechenzeit je Bild, im Spiel rund 3 ms, vor und nach diesem Abschnitt gleich.
 - **Nicht geprüft:** Handy und Tablet, auch nicht der Zwei-Finger-Zoom. Wolken habe ich nur als Form im Test gesehen, nicht am Himmel im Bild. Echte Google-3D-Kacheln mit der neuen Kamera.
-- **Nicht gebaut:** Vorgärten vor den Häusern, Fahrbahnmarkierungen, eine Kamera, die im Spiel dem Geschehen folgt, und der Bildvergleich an festen Kameras (Roadmap 0.4). Der Browser-Test prüft stattdessen, dass Kamera, Schatten und Nachtlicht da sind.
+- **Nicht gebaut:** Fahrbahnmarkierungen (die Straßen am Boni haben in Wirklichkeit keine Mittellinie), Hecken mit Höhe, eine Kamera, die im Spiel dem Geschehen folgt, und der Bildvergleich an festen Kameras (Roadmap 0.4). Der Browser-Test prüft stattdessen, dass Kamera, Schatten und Nachtlicht da sind.
 

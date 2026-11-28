@@ -105,7 +105,7 @@ Leitbild: ein Wimmelbild, das lebt. Man fährt durchs Viertel, entdeckt jedes Ma
 | 6 | Tagesablauf: Uhrzeit, Wetter und Jahreszeit bestimmen, wer draußen ist; abends erleuchtete Fenster und Laternen | ✅ gebaut (Stand 42/43): nachts und bei Regen weniger Leute und Autos; abends gehen Fenster an, Laternen leuchten mit Schein und Lichtkegel (`docs/BODEN.md`, `docs/VERKEHR.md`) |
 | 7 | Geräusche des Viertels | gebaut (Stand 44, `docs/GERAEUSCHE.md`): Stadt, Wetter, Vögel, Autos, Menge, Tauben; noch nicht angehört |
 
-#### Inszenierung (2026-11-28, Stand 48)
+#### Inszenierung (2026-11-28, Stand 49)
 
 Nach dem belebten Viertel: nicht mehr Inhalt, sondern wie man ihn sieht. Beschrieben in `docs/BONI_ORT.md`, Abschnitt „Inszenierung“.
 
@@ -116,7 +116,8 @@ Nach dem belebten Viertel: nicht mehr Inhalt, sondern wie man ihn sieht. Beschri
 | Abendrot mit langen Schatten, Lichtkegel unter Laternen, Wolken | ✅ |
 | Autodächer mit Details, Schnee als Decke | ✅ |
 | Auswärtstrikot bei ähnlichen Farben, größerer Platz im Spielbild | ✅ |
-| Vorgärten, Fahrbahnmarkierungen | offen |
+| Vorgärten als Rasenstreifen mit Saum | ✅ |
+| Hecken mit Höhe | offen |
 | Spielkamera folgt dem Geschehen | offen |
 | Bildvergleich an festen Kameras (Roadmap 0.4) | offen |
 

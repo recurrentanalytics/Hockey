@@ -24,6 +24,7 @@
   "belag": { "sett": "kopfstein", "cobblestone": "kopfstein", "unhewn_cobblestone": "kopfstein", "asphalt": "asphalt", "paving_stones": "gehweg", "concrete": "gehweg", "concrete:plates": "gehweg", "compacted": "platz" },
   "fahrbahn": { "arten": ["residential", "tertiary", "unclassified", "living_street"], "breite": 13 },
   "bordstein": { "farbe_von": "gehweg", "hell": 1.12, "breite": 0.3 },
+  "vorgarten": { "tiefe": 3.2, "textur": "rasen", "saum": { "farbe_von": "rasen", "hell": 0.62, "breite": 0.45 } },
   "platz_rand": 1.2,
   "kleinteile": {
     "erklaerung": "Kleinteile des Bodens nach Regel: src/welt/bodenzier.js, docs/BODEN.md. Meter; kreide.weit in Metern vom Zaun.",

@@ -1,4 +1,4 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-28 nachts, „Stand 48“)
+# Übergabe an eine neue Sitzung (Stand 2026-11-28 nachts, „Stand 49“)
 
 Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
 
@@ -21,11 +21,11 @@ Der Plan „Belebtes Viertel“ (`docs/ROADMAP.md`) ist mit Stand 44 in allen si
 | Fenster und Laternen abends | `docs/BODEN.md` |
 | Geräusche | `docs/GERAEUSCHE.md` |
 
-Mit Stand 48 kam die Inszenierung dazu: Fahrkamera tiefer und näher mit Zoom, runde Fenster in Bäumen vor der Figur, Schatten für alle Sprites, Abendrot und Lichtkegel unter Laternen, Wolken, Autodächer mit Details, Schnee als Decke, Auswärtstrikot bei ähnlichen Farben. Beschrieben in `docs/BONI_ORT.md`, Abschnitt „Inszenierung“.
+Mit Stand 48 und 49 kam die Inszenierung dazu: Fahrkamera tiefer und näher mit Zoom, runde Fenster in Bäumen vor der Figur, Schatten für alle Sprites, Abendrot und Lichtkegel unter Laternen, Wolken, Autodächer mit Details, Schnee als Decke, Auswärtstrikot bei ähnlichen Farben, Rasenstreifen als Vorgärten. Beschrieben in `docs/BONI_ORT.md`, Abschnitt „Inszenierung“.
 
 Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 
-- Vorgärten mit Hecken vor den Häusern (dort liegt Schotter) und Fahrbahnmarkierungen.
+- Hecken mit Höhe an den Vorgärten (heute ein flacher dunkler Saum).
 - Im Spiel eine Kamera, die dem Geschehen leicht folgt; größere Figuren.
 - Roadmap 0.4: Bildvergleich an festen Kameras.
 - Scheinwerfer der fahrenden Autos als Lichtkegel (die Farbstimmung hat acht Plätze, `umwelt.lichter()`).
@@ -50,12 +50,12 @@ Frag den Besitzer, was als Nächstes kommt. Naheliegend:
   - Ein Hockeyschläger hat einen geraden Schaft und nur unten eine Kelle, nie eine Biegung an beiden Enden.
 - **Quellenangaben:** „© GeoBasis-DE / LGLN, CC BY 4.0“ (Luftbild, ALKIS), „© GeoBasis-DE / LGLN, dl-de/by-2-0“ (LoD2-Dächer), „© OpenStreetMap-Mitwirkende, ODbL“.
 - **Commits:** Erst committen und pushen, wenn alles geprüft ist. Geprüftes ohne Rückfrage pushen.
-  - `node --test tests/*.test.mjs` (heute 176 bestanden)
+  - `node --test tests/*.test.mjs` (heute 177 bestanden; auch mit `TZ=UTC` laufen lassen, die CI rechnet in Weltzeit)
   - `npm run -s assets:check` (0 Fehler)
   - `npm run -s precache:check` (nach einer neuen Datei unter `src/` vorher `node tools/app/precache.cjs`)
   - Vor dem Push `git fetch`; wird er abgelehnt, `git merge`, kein Force-Push. Danach die CI ansehen (`gh run list`): Die Browser-Tests (`tests/e2e/`) laufen nur dort.
   - Im Commit-Text keine Modellnamen; die Zeilen am Ende gibt die Umgebung vor.
-  - Bei jeder sichtbaren Änderung der Welt „Stand N · Datum“ und `welt.js?v=N` in `welt.html` hochzählen (heute 48).
+  - Bei jeder sichtbaren Änderung der Welt „Stand N · Datum“ und `welt.js?v=N` in `welt.html` hochzählen (heute 49).
 - **Ehrlich berichten:** Was nicht geprüft werden konnte, so benennen.
 
 ## Wo was steht
