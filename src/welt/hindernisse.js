@@ -91,3 +91,19 @@ export function davor(punkt, welt, blick = [0, 1], neigung = 60) {
 }
 
 export const aufDemPlatz = ([a, b]) => Math.abs(a) < 12.3 && Math.abs(b) < 8.7;
+
+/**
+ * Things that come and go with the scene (parked cars): their outlines as segments in court metres, put into the
+ * walls of `welt` in place of the ones given last time. The walls of the place itself stay as they are.
+ */
+export function ersetzeZusatz(welt, segmente) {
+  welt.basis ??= welt.segmente.length;
+  welt.segmente.length = welt.basis;
+  for (const [key, liste] of welt.gitter) { const rest = liste.filter((k) => k < welt.basis); if (rest.length) welt.gitter.set(key, rest); else welt.gitter.delete(key); }
+  for (const seg of segmente) {
+    const k = welt.segmente.push(seg) - 1, [ax, ay, bx, by] = seg;
+    for (let gx = Math.floor(Math.min(ax, bx) / ZELLE); gx <= Math.floor(Math.max(ax, bx) / ZELLE); gx++)
+      for (let gy = Math.floor(Math.min(ay, by) / ZELLE); gy <= Math.floor(Math.max(ay, by) / ZELLE); gy++) { const key = gx + ',' + gy; (welt.gitter.get(key) ?? welt.gitter.set(key, []).get(key)).push(k); }
+  }
+  return welt;
+}

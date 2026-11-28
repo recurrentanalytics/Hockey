@@ -117,5 +117,8 @@
       ],
       "anzahl": 4
     }
+  },
+  "fahrzeuge": {
+    "fuelle": 0.95
   }
 }

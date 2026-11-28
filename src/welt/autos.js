@@ -147,6 +147,16 @@ export function besetze(plaetze, fuelle, regeln) {
   return alle.filter((a) => streuung(`${a.schluessel}|parkt`) < fuelle);
 }
 
+/** The outline of each car on the ground, as segments [ax, ay, bx, by] in the units `zu` gives (court metres for the obstacles). */
+export function grundrisse(autos, stil, zu = (p) => p) {
+  const alle = typen(stil);
+  return autos.flatMap((a) => {
+    const t = alle[a.typ], L = t.laenge / 2, W = t.breite / 2, q = [-a.achse[1], a.achse[0]];
+    const e = [[L, W], [L, -W], [-L, -W], [-L, W]].map(([u, v]) => zu([a.p[0] + a.achse[0] * u + q[0] * v, a.p[1] + a.achse[1] * u + q[1] * v]));
+    return e.map((p, i) => [...p, ...e[(i + 1) % 4]]);
+  });
+}
+
 // ------------------------------------------------------------------ drawing (browser, CesiumJS)
 
 const KONTUR = '#2a1d1a', GLAS = '#4f6b7d', GLAS_HELL = '#9fc0d0', REIFEN = '#2f2b2e', FELGE = '#b9b3a4', LICHT = '#fff4c2', ROT = '#d64933', SCHILD = '#f7efdc', SCHATTEN = '#1d1816';

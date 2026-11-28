@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { bodenplan } from '../src/welt/boden.js';
 import { kleinteile, innen } from '../src/welt/bodenzier.js';
-import { typen, teile, netz, atlasLage, stellplaetze, besetze } from '../src/welt/autos.js';
-import { PLATZ_EINGAENGE } from '../src/welt/hindernisse.js';
+import { typen, teile, netz, atlasLage, stellplaetze, besetze, grundrisse } from '../src/welt/autos.js';
+import { PLATZ_EINGAENGE, baueHindernisse, ersetzeZusatz, loese } from '../src/welt/hindernisse.js';
+import { aufgeloest } from '../src/welt/szene.js';
+import { platzmeter } from '../src/welt/baeume.js';
 
 const json = (p) => JSON.parse(fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8')), G = 'locations/boni/geo/';
 const boden = json('assets/welt/boden/boden.json'), regeln = json('assets/welt/autos.json'), frame = json(G + 'rahmen.json');
@@ -61,4 +63,24 @@ test('cars: each style and type is a closed little model with its picture on the
       const z = m.positionen.filter((_, i) => i % 3 === 2); assert.ok(Math.min(...z) >= 0 && Math.max(...z) <= t.hoehe + 1e-9, 'stands on the ground');
     }
   }
+});
+
+test('cars: the chosen style, as many as the scene says, and the figure walks round them', () => {
+  assert.ok([1, 2, 3, 4].includes(regeln.stil), 'a style is chosen');
+  const D = 'locations/boni/szenen/', index = json(D + 'index.json'), szenen = Object.fromEntries(index.szenen.map((n) => [n, json(D + n + '.json')]));
+  const fuelle = (n) => aufgeloest(n, szenen).fahrzeuge.fuelle;
+  for (const n of index.szenen) assert.ok(fuelle(n) >= 0 && fuelle(n) <= 1, `${n}: fuelle between 0 and 1`);
+  assert.ok(fuelle('leer') < fuelle('alltag') && fuelle('alltag') < fuelle('volksfest'), 'the street fills up with the square');
+  const autos = besetze(plaetze, fuelle('alltag'), regeln), welt = baueHindernisse({ gebaeude: json(G + 'gebaeude.geojson'), einfriedungen: json(G + 'einfriedungen.geojson'), platz: geo.platz, frame });
+  const vorher = welt.segmente.length, segs = grundrisse(autos, regeln.stil, (p) => platzmeter(frame, p));
+  assert.equal(segs.length, autos.length * 4);
+  ersetzeZusatz(welt, segs); assert.equal(welt.segmente.length, vorher + segs.length);
+  ersetzeZusatz(welt, segs.slice(0, 8)); assert.equal(welt.segmente.length, vorher + 8, 'the cars of the last scene go');
+  ersetzeZusatz(welt, segs);
+  // walking straight at a car's side stops short of it
+  const a = autos[0], mitte = platzmeter(frame, a.p), q = [-a.achse[1], a.achse[0]], weit = platzmeter(frame, [a.p[0] + q[0] * 3, a.p[1] + q[1] * 3]);
+  let p = weit;
+  const schritt = [(mitte[0] - weit[0]) / 30, (mitte[1] - weit[1]) / 30]; // as the game moves the figure: from where it is, a little at a time
+  for (let i = 1; i <= 40; i++) p = loese([p[0] + schritt[0], p[1] + schritt[1]], p, welt);
+  assert.ok(Math.hypot(p[0] - mitte[0], p[1] - mitte[1]) > 0.8, `the figure stays outside the car (${Math.hypot(p[0] - mitte[0], p[1] - mitte[1]).toFixed(2)} m from its centre)`);
 });

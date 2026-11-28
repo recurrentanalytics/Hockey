@@ -1,7 +1,7 @@
 {
- "stand": "Zur Wahl, nicht freigegeben: stil ist null, bis der Besitzer einen Stil gewählt hat (Vergleichsbild mit ?autostil=1…4).",
- "erklaerung": "Parkende Autos in den markierten Buchten (src/welt/autos.js, docs/AUTOS.md). typen: Gewicht je Typ; farben: Lacke; umkreis: Meter um den Platz; fuelle: Anteil besetzter Buchten, wenn die Szene nichts sagt.",
- "stil": null,
+ "stand": "Stil 3 (niedlich) gewählt am 2026-11-28 auf Empfehlung, vom Besitzer bestätigt („Folge deiner Empfehlung“). Die anderen Stile bleiben mit ?autostil=1…4 ansehbar.",
+ "erklaerung": "Parkende Autos in den markierten Buchten (src/welt/autos.js, docs/AUTOS.md). typen: Gewicht je Typ; farben: Lacke; umkreis: Meter um den Platz; fuelle: Anteil besetzter Buchten, wenn die Szene nichts sagt (Szenen-Schlüssel fahrzeuge.fuelle).",
+ "stil": 3,
  "umkreis": 220,
  "fuelle": 0.7,
  "typen": {

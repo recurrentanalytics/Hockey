@@ -32,23 +32,25 @@ Die Autos stehen in den Parkbuchten, die der Boden nach Regel markiert (`docs/BO
 
 ## Stand
 
-Die Autos sind **zur Wahl, nicht freigegeben**. Der Besitzer wählt einen von vier Stilen; bis dahin steht `stil` auf `null` und es steht kein Auto im Viertel.
+**Gewählt: Stil 3 (niedlich)**: kürzer, höher, rundlicher, größere Räder. Der Besitzer ist am 2026-11-28 der Empfehlung gefolgt. Die anderen Stile bleiben zum Vergleich ansehbar: `welt.html?autostil=1` (kantig), `2` (gefast), `4` (niedlich mit dicker Kontur). `window.weltAutos.stelle(n)` wechselt zur Laufzeit, `?autos=0` schaltet die Autos aus.
 
-| Stil | Aussehen |
-|---|---|
-| 1 | kantig |
-| 2 | gefast |
-| 3 | niedlich: kürzer, höher, größere Räder |
-| 4 | niedlich mit dicker Kontur |
+- **Szenen:** Der Schlüssel `fahrzeuge` sagt mit `fuelle`, wie voll die Straßen sind:
 
-**Zum Ansehen:**
-- `welt.html?autostil=3` zeigt einen Stil.
-- `window.weltAutos.stelle(2)` wechselt ihn zur Laufzeit.
-- `?autos=0` schaltet die Autos aus.
+  | Szene | `fuelle` | Autos |
+  |---|---|---|
+  | leer | 0,35 | |
+  | Alltag | 0,6 | rund 390 |
+  | Volksfest | 0,95 | rund 600 |
+
+  Wer am Alltag parkt, steht am Volksfest am selben Platz im selben Auto.
+- **Hindernisse:** Die laufende Figur geht um die Autos herum. Ihre Grundrisse werden bei jedem Szenenwechsel in die Wände gelegt (`ersetzeZusatz` in `hindernisse.js`).
+- **Gemessen am 2026-11-28 im Software-Renderer der Testumgebung (SwiftShader, 1000 × 650):**
+  - Volksfest mit rund 600 Autos und rund 150 000 Ecken: 6,0 ms je Bild; zweite Messung mit Autos: 4,2 ms.
+  - Ohne Autos: 5,7 ms.
+  - Ein messbarer Unterschied ist das nicht.
+- **Nicht gemessen:** Handy, Tablet, echte Grafikkarte.
 
 ## Noch offen
 
-- Szenen-Schlüssel `fahrzeuge` (Füllung je Szene: leer, Alltag, Volksfest).
-- Die Figur geht noch durch Autos; ihre Grundrisse kommen in die Hindernisse (`hindernisse.js`).
 - Fahrräder an den Fahrradständern.
 - Fahrende Fahrzeuge (Roadmap Schritt 5).

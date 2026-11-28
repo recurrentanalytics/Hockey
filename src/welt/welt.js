@@ -15,13 +15,13 @@ import { surfaceFor, setSurface } from '../game/surface.js';
 import { starte } from './spieler.js';
 import { pixelboden } from './pixelboden.js';
 import { starteAnflug } from './anflug.js';
-import { baueHindernisse, davor } from './hindernisse.js';
+import { baueHindernisse, davor, ersetzeZusatz } from './hindernisse.js';
 import { ladeLuftbild, rechteck, ausschnitt } from './luftbild.js';
 import { platzmeter } from './baeume.js';
 import { baueHaeuser } from './haeuser.js';
 import { bodenplan, bodenKacheln } from './boden.js';
 import { kleinteile, bodenZier, bodenZustand } from './bodenzier.js';
-import { stellplaetze, besetze, stelleAutos } from './autos.js';
+import { stellplaetze, besetze, stelleAutos, grundrisse } from './autos.js';
 import { PLATZ_EINGAENGE } from './hindernisse.js';
 import { ladeBild } from './bild.js';
 
@@ -159,7 +159,7 @@ async function main() {
   // the drawn ground belongs to the same review: streets, pavements and yards in SpriteCook textures (boden.js)
   const bodenRegeln = hausArt === 'alt' ? null : await fetch(new URL('welt/boden/boden.json', ASSETS)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (bodenRegeln) LAYERS.splice(LAYERS.findIndex((l) => l.id === 'pixelboden') + 1, 0, { id: 'boden', name: 'Gezeichneter Boden im Viertel (SpriteCook)', on: true });
-  let autos = null; // the parked cars (autos.js)
+  let autos = null, autosNeu = null; // the parked cars (autos.js); autosNeu() puts them up again for the scene
   let bodenLayer = null, bodenStand = { nass: 0, schnee: 0, laub: 0 };
   /** The ground answers the weather: a new state paints its tiles afresh, the old layer goes once the new one lies over it. */
   const bodenWetter = (z) => {
@@ -363,6 +363,7 @@ async function main() {
     if (merken) { try { localStorage.setItem('boni.szene', name); } catch { /* private window */ } }
     const wahl = $('szene'); if (wahl) { wahl.value = name; $('szeneText').textContent = szeneAkt.beschreibung; }
     if (sources.bibliothek) bevoelkere(); // once the world stands; before that build() does it
+    autosNeu?.();
     return true;
   }
   {
@@ -836,14 +837,21 @@ async function main() {
     // parked cars in the marked bays: only in the style the owner chose (autos.json, stil), or one to look at with ?autostil=1…4
     const autoRegeln = await fetch(new URL('welt/autos.json', ASSETS), { cache: 'reload' }).then((r) => r.json()).catch(() => null);
     const plaetze = autoRegeln ? stellplaetze(teile.buchten, { umkreis: autoRegeln.umkreis, mitte: frame.ursprung_utm32 }) : [];
-    const stelle = (stil) => {
+    let stilJetzt = Q.has('autostil') ? Number(Q.get('autostil')) : autoRegeln?.stil;
+    // as many as the scene says (fahrzeuge.fuelle); the cars are walls for the roaming figure too
+    const stelle = (stil = stilJetzt) => {
+      stilJetzt = stil;
       autos?.weg(); autos = null;
-      if (stil) { autos = stelleAutos({ Cesium, scene, autos: besetze(plaetze, autoRegeln.fuelle, autoRegeln), stil, pos }); autos.wetter(bodenStand); }
+      const liste = stil ? besetze(plaetze, szeneAkt?.fahrzeuge?.fuelle ?? autoRegeln.fuelle, autoRegeln) : [];
+      if (liste.length) { autos = stelleAutos({ Cesium, scene, autos: liste, stil, pos }); autos.wetter(bodenStand); }
+      ersetzeZusatz(hindernisse, grundrisse(liste, stil, (p) => platzmeter(frame, p)));
       anstossen(800);
       return autos?.anzahl ?? 0;
     };
-    const stilWahl = Q.has('autostil') ? Number(Q.get('autostil')) : autoRegeln?.stil;
-    if (autoRegeln && Q.get('autos') !== '0') try { stelle(stilWahl); } catch (e) { console.error(e); status('Autos: ' + e.message); }
+    if (autoRegeln && Q.get('autos') !== '0') {
+      autosNeu = () => { try { stelle(); } catch (e) { console.error(e); status('Autos: ' + e.message); } };
+      autosNeu();
+    }
     window.weltAutos = { stelle, get autos() { return autos; }, plaetze };
   } catch (e) { console.error(e); bodenLayer = null; }
   build();
