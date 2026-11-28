@@ -98,8 +98,8 @@ Leitbild: ein Wimmelbild, das lebt. Man fährt durchs Viertel, entdeckt jedes Ma
 | # | Inhalt | Stand |
 |---|---|---|
 | 1 | Szenen-Baukasten: Orte, Besetzung, Fülle, Antworten der Menge auf das Spiel; drei Szenen (leer, Alltag, Volksfest) | ✅ 2026-11-28 |
-| 2 | Boden: Kleinteile nach Regel aus den Daten (Gullys, Baumscheiben, Parkbuchten, Kreidebilder), dazu Wetter (Pfützen, nasser Asphalt, Laub, Schnee) | offen, als Nächstes |
-| 3 | Parkende Autos und Fahrräder. Vorschlag: Autos als kleine Modelle mit Pixel-Textur nach Bausatz wie die Häuser, nicht als Sprites (ein Sprite dreht sich zur Kamera); Stil gibt der Besitzer frei | offen |
+| 2 | Boden: Kleinteile nach Regel aus den Daten (Gullys, Baumscheiben, Parkbuchten, Kreidebilder), dazu Wetter (Pfützen, nasser Asphalt, Laub, Schnee) | gebaut (Stand 35), wartet auf die Freigabe des Besitzers |
+| 3 | Parkende Autos und Fahrräder. Vorschlag: Autos als kleine Modelle mit Pixel-Textur nach Bausatz wie die Häuser, nicht als Sprites (ein Sprite dreht sich zur Kamera); Stil gibt der Besitzer frei | Muster gebaut (`docs/AUTOS.md`), vier Stile zur Wahl |
 | 4 | Passanten auf den Gehwegen, mit Tagesplänen aus Bausteinen, die je Tag gemischt werden; Reaktion auf die Figur (Tauben fliegen auf, Köpfe drehen sich). Leben nur in einer Blase um die Figur | offen |
 | 5 | Wenige fahrende Fahrzeuge, langsam; Müllabfuhr oder Eiswagen als Ereignis | offen |
 | 6 | Tagesablauf: Uhrzeit, Wetter und Jahreszeit bestimmen, wer draußen ist; abends erleuchtete Fenster und Laternen | offen |

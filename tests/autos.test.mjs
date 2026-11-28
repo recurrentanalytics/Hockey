@@ -1,0 +1,64 @@
+// Parked cars: where they stand and what they look like as a mesh (src/welt/autos.js).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { bodenplan } from '../src/welt/boden.js';
+import { kleinteile, innen } from '../src/welt/bodenzier.js';
+import { typen, teile, netz, atlasLage, stellplaetze, besetze } from '../src/welt/autos.js';
+import { PLATZ_EINGAENGE } from '../src/welt/hindernisse.js';
+
+const json = (p) => JSON.parse(fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8')), G = 'locations/boni/geo/';
+const boden = json('assets/welt/boden/boden.json'), regeln = json('assets/welt/autos.json'), frame = json(G + 'rahmen.json');
+const geo = Object.fromEntries(['nutzung', 'flaechen', 'wege', 'platz', 'ausstattung', 'baeume'].map((n) => [n, json(G + n + '.geojson')]));
+const plan = bodenplan(geo, boden);
+const k = kleinteile({ plan, ...geo, baeume: [], frame, tueren: PLATZ_EINGAENGE }, boden.kleinteile);
+const plaetze = stellplaetze(k.buchten, { umkreis: regeln.umkreis, mitte: frame.ursprung_utm32 });
+const [e0, n0] = frame.ursprung_utm32, A = frame.achse_a, B = frame.achse_b;
+const platz = ([e, n]) => [(e - e0) * A[0] + (n - n0) * A[1], (e - e0) * B[0] + (n - n0) * B[1]];
+const ecken = (a) => { const L = a.laenge / 2 - 0.2, W = a.breite / 2 - 0.15, q = [-a.achse[1], a.achse[0]]; return [[L, W], [L, -W], [-L, -W], [-L, W]].map(([u, v]) => [a.p[0] + a.achse[0] * u + q[0] * v, a.p[1] + a.achse[1] * u + q[1] * v]); };
+
+test('cars: they stand in the marked bays, on the carriageway, never on the court or one on another', () => {
+  assert.ok(plaetze.length > 100, `${plaetze.length} spaces`);
+  for (const a of plaetze) {
+    assert.ok(Math.hypot(a.achse[0], a.achse[1]) > 0.999, 'the car has a direction');
+    assert.ok(plan.fahrbahn.some((v) => innen(a.p, v)), `the car at ${a.p} stands on the carriageway`);
+    const [x, y] = platz(a.p); assert.ok(Math.abs(x) > 14 || Math.abs(y) > 10.5, 'not on the court');
+  }
+  // no two cars overlap: their centres lie at least a car's width apart, and one bay apart along the kerb
+  for (let i = 0; i < plaetze.length; i++) for (let j = i + 1; j < plaetze.length; j++) {
+    const a = plaetze[i], b = plaetze[j], d = Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]);
+    if (d < 1.5) assert.fail(`spaces ${i} and ${j} lie ${d.toFixed(2)} m apart`);
+  }
+  for (const a of plaetze) for (const p of ecken(a)) for (const [ta, tb] of PLATZ_EINGAENGE) { const [x, y] = platz(p); assert.ok(Math.hypot(x - ta, y - tb) > 2, 'no car in front of a court door'); }
+});
+
+test('cars: a fuller scene keeps every car of an emptier one; types and colours by the space; no two alike in a row', () => {
+  const halb = besetze(plaetze, 0.4, regeln), voll = besetze(plaetze, 0.9, regeln);
+  assert.ok(halb.length < voll.length);
+  const v = new Map(voll.map((a) => [a.schluessel, a]));
+  for (const a of halb) { assert.equal(v.get(a.schluessel)?.typ, a.typ); assert.equal(v.get(a.schluessel)?.farbe, a.farbe); }
+  assert.deepEqual(besetze(plaetze, 0.9, regeln), voll, 'the same every time');
+  assert.deepEqual(besetze(plaetze, 0, regeln), []);
+  const alle = besetze(plaetze, 1, regeln); // neighbouring spaces (one bay apart on the same kerb) never share a colour
+  for (let i = 1; i < alle.length; i++) if (alle[i].kante === alle[i - 1].kante && Math.hypot(alle[i].p[0] - alle[i - 1].p[0], alle[i].p[1] - alle[i - 1].p[1]) < Math.max(alle[i].laenge, alle[i].breite) + 0.2) assert.notEqual(alle[i].farbe, alle[i - 1].farbe, 'neighbours differ');
+  assert.deepEqual(new Set(voll.map((a) => a.typ)), new Set(Object.keys(regeln.typen)), 'every type parks somewhere');
+  for (const a of voll) if (a.laenge < 5) assert.equal(a.typ, 'klein', 'a short bay takes a small car');
+});
+
+test('cars: each style and type is a closed little model with its picture on the atlas', () => {
+  for (const stil of [1, 2, 3, 4]) {
+    const alle = typen(stil), atlas = atlasLage(alle);
+    for (const [name, t] of Object.entries(alle)) {
+      assert.ok(t.laenge > 2.5 && t.laenge < 5.5 && t.breite <= 2.0 && t.hoehe < 2.5, `${stil}/${name}: a car's size`);
+      for (const tl of teile(t)) { // every profile convex and counter-clockwise
+        const p = tl.profil;
+        for (let i = 0; i < p.length; i++) { const [a, b, c] = [p[i], p[(i + 1) % p.length], p[(i + 2) % p.length]]; assert.ok((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) >= -1e-9, `${stil}/${name}/${tl.rolle}: convex`); }
+      }
+      const m = netz(t, atlas.lage[name], atlas);
+      assert.equal(m.positionen.length / 3, m.st.length / 2);
+      assert.ok(m.indizes.length % 3 === 0 && Math.max(...m.indizes) < m.positionen.length / 3);
+      for (const v of m.st) assert.ok(v >= 0 && v <= 1, 'texture coordinates on the atlas');
+      const z = m.positionen.filter((_, i) => i % 3 === 2); assert.ok(Math.min(...z) >= 0 && Math.max(...z) <= t.hoehe + 1e-9, 'stands on the ground');
+    }
+  }
+});

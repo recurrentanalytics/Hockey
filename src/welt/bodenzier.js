@@ -135,14 +135,14 @@ export function kleinteile({ plan, nutzung, wege, ausstattung, baeume = [], fram
     return r.parken.markiert.includes(wie) && r.parken.bucht[richtung] ? { wie, richtung, ...r.parken.bucht[richtung] } : null;
   };
   const buchten = [];
-  kanten.forEach((k) => {
+  kanten.forEach((k, ki) => {
     const art = parkenAn(entlang(k, 1e9, linienLaenge(k) / 2)[0]?.p ?? k[0]);
     if (!art) return;
     let vorher = null;
     for (const q of entlang(k, art.laenge, art.laenge / 2)) {
       const n = zurStrasse(q.p, q.t), passt = n && frei(q.p, art.laenge / 2) && keinBaum(q.p, 1.2) && gerade(k, q.s, art.laenge) && parkenAn(q.p);
       if (!passt) { vorher = null; continue; }
-      buchten.push({ p: q.p, t: q.t, n, tiefe: art.tiefe, schraeg: art.schraeg ?? 0, rand: art.wie === 'lane' && vorher ? vorher : null });
+      buchten.push({ p: q.p, t: q.t, n, tiefe: art.tiefe, laenge: art.laenge, richtung: art.richtung, schraeg: art.schraeg ?? 0, rand: art.wie === 'lane' && vorher ? vorher : null, kante: ki });
       vorher = q.p;
     }
   });

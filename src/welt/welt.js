@@ -21,6 +21,7 @@ import { platzmeter } from './baeume.js';
 import { baueHaeuser } from './haeuser.js';
 import { bodenplan, bodenKacheln } from './boden.js';
 import { kleinteile, bodenZier, bodenZustand } from './bodenzier.js';
+import { stellplaetze, besetze, stelleAutos } from './autos.js';
 import { PLATZ_EINGAENGE } from './hindernisse.js';
 import { ladeBild } from './bild.js';
 
@@ -158,6 +159,7 @@ async function main() {
   // the drawn ground belongs to the same review: streets, pavements and yards in SpriteCook textures (boden.js)
   const bodenRegeln = hausArt === 'alt' ? null : await fetch(new URL('welt/boden/boden.json', ASSETS)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (bodenRegeln) LAYERS.splice(LAYERS.findIndex((l) => l.id === 'pixelboden') + 1, 0, { id: 'boden', name: 'Gezeichneter Boden im Viertel (SpriteCook)', on: true });
+  let autos = null; // the parked cars (autos.js)
   let bodenLayer = null, bodenStand = { nass: 0, schnee: 0, laub: 0 };
   /** The ground answers the weather: a new state paints its tiles afresh, the old layer goes once the new one lies over it. */
   const bodenWetter = (z) => {
@@ -167,6 +169,7 @@ async function main() {
     if (!bodenLayer) return;
     const alt = bodenLayer, p = alt.imageryProvider;
     p.zustand = z;
+    autos?.wetter(z);
     bodenLayer = new Cesium.ImageryLayer(p, { magnificationFilter: Cesium.TextureMagnificationFilter.NEAREST, show: alt.show });
     viewer.imageryLayers.add(bodenLayer, viewer.imageryLayers.indexOf(alt) + 1);
     setTimeout(() => { viewer.imageryLayers.remove(alt, true); anstossen(400); }, 2500);
@@ -830,6 +833,18 @@ async function main() {
     anbieter.zustand = bodenStand; anbieter.teile = teile;
     bodenLayer = new Cesium.ImageryLayer(anbieter, { magnificationFilter: Cesium.TextureMagnificationFilter.NEAREST });
     viewer.imageryLayers.add(bodenLayer);
+    // parked cars in the marked bays: only in the style the owner chose (autos.json, stil), or one to look at with ?autostil=1…4
+    const autoRegeln = await fetch(new URL('welt/autos.json', ASSETS), { cache: 'reload' }).then((r) => r.json()).catch(() => null);
+    const plaetze = autoRegeln ? stellplaetze(teile.buchten, { umkreis: autoRegeln.umkreis, mitte: frame.ursprung_utm32 }) : [];
+    const stelle = (stil) => {
+      autos?.weg(); autos = null;
+      if (stil) { autos = stelleAutos({ Cesium, scene, autos: besetze(plaetze, autoRegeln.fuelle, autoRegeln), stil, pos }); autos.wetter(bodenStand); }
+      anstossen(800);
+      return autos?.anzahl ?? 0;
+    };
+    const stilWahl = Q.has('autostil') ? Number(Q.get('autostil')) : autoRegeln?.stil;
+    if (autoRegeln && Q.get('autos') !== '0') try { stelle(stilWahl); } catch (e) { console.error(e); status('Autos: ' + e.message); }
+    window.weltAutos = { stelle, get autos() { return autos; }, plaetze };
   } catch (e) { console.error(e); bodenLayer = null; }
   build();
   if (figurBilder) {
