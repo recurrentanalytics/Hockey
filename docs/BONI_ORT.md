@@ -417,4 +417,11 @@ Die Welt lässt sich jederzeit mit einem Gamepad bedienen, gedacht für den 8Bit
 - **Android-App:** Dort reicht die App die Controller selbst herein (`src/native/pads.js`); die Welt lädt das jetzt gleich mit.
 - **Geprüft** ist das mit einem nachgestellten Controller im Browser (Anflug überspringen, Titel wählen, fahren, langsam fahren, drehen, zoomen, Spiel starten, Platz verlassen) und mit Tests für alle Modi. **Nicht geprüft:** ein echter SN30 Pro, weder per Kabel noch per Bluetooth. Im D-input-Modus ist die Achse des rechten Sticks (2 und 5) eine Annahme nach der üblichen Belegung.
 - Browser zeigen einen Controller erst, nachdem auf ihm einmal ein Knopf gedrückt wurde.
+- **Ruhelage (Stand 56):** Nicht jede Achse eines Controllers steht in Ruhe auf null: Ein Trigger ruht bei −1 oder 1, ein Steuerkreuz als Achse bei etwa 1,29, ein ausgeleierter Stick etwas neben der Mitte. Als Stick gelesen, drehte so eine Achse die Kamera ohne Ende (gemeldet vom Besitzer: „dreht sich ununterbrochen, auch im Stehen, direkt beim Start“). Deshalb misst die Welt die Achsen, wenn sie einen Controller zum ersten Mal sieht (`RUHE`, `stickAchsen()`):
+  - Eine Achse, die weiter als 0,5 von der Mitte ruht, ist kein Stick.
+  - Der rechte Stick liegt dort, wo die Belegung es sagt, wenn diese Achsen in der Mitte ruhen; sonst auf den nächsten beiden, die es tun; sonst gibt es keinen.
+  - Eine kleine Abweichung von der Mitte (unter 0,2) wird abgezogen. Der rechte Stick hat eine größere tote Zone (0,3) als der linke.
+  - War ein Stick beim ersten Sehen gerade gedrückt, wird er wieder gelesen, sobald er eine gute halbe Sekunde in der Mitte gestanden hat.
+- **Drehen von Hand** zählt nur, während Finger oder Maus auf dem Bild sind oder gerade waren (2,5 Sekunden Nachlauf).
+- **`welt.html?pult`** zeigt unten links, was der Controller wirklich meldet: Name, Belegung, jede Achse jetzt und in Ruhe, welche Achsen als Sticks gelesen werden, gedrückte Knöpfe. Ein Foto davon reicht, um eine falsche Belegung zu finden.
 

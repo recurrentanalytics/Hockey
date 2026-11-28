@@ -1005,7 +1005,18 @@ async function main() {
   // camera, start the match on the court, leave it again. During a match the game reads the pad itself.
   {
     let gemeldet = null, titelWahl = 0, titelFokus = false;
-    hoere((s, f) => {
+    // ?pult shows what the pad really reports (name, layout, every axis now and at rest, the buttons held): for
+    // finding out why a pad behaves oddly, without tools. A photo of it tells everything.
+    const anzeige = Q.has('pult') ? document.body.appendChild(Object.assign(document.createElement('pre'), { id: 'pultRoh', textContent: 'Controller: noch keiner gemeldet.\nEinmal einen Knopf darauf drücken.' })) : null;
+    if (anzeige) anzeige.style.cssText = 'position:fixed;left:8px;bottom:28px;z-index:9;margin:0;padding:8px 10px;background:#14151fe6;color:#ffd23f;font:12px/1.35 ui-monospace,Menlo,monospace;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none';
+    hoere((s, f, roh) => {
+      if (anzeige) {
+        const a = [...(roh.gp.axes ?? [])], z2 = (v) => (v >= 0 ? ' ' : '') + v.toFixed(2);
+        anzeige.textContent = `${roh.gp.id}\nBelegung: ${roh.gp.mapping || '(keine)'} · gelesen als: ${s.layout} · ${s.name}\n`
+          + `Achsen jetzt: ${a.map((v, i) => `${i}:${z2(v)}`).join('  ')}\nAchsen Ruhe:  ${roh.ruhe.map((v, i) => `${i}:${z2(v)}`).join('  ')}\n`
+          + `linker Stick: Achsen ${s.achsen.links.join(',')} → ${s.fahren.map(z2).join(' ')}   rechter Stick: ${s.achsen.rechts ? 'Achsen ' + s.achsen.rechts.join(',') : 'keiner gefunden'} → ${s.kamera.map(z2).join(' ')}\n`
+          + `Knöpfe gedrückt: ${(roh.gp.buttons ?? []).map((b, i) => (b?.pressed || (b?.value ?? 0) > 0.5 ? i : null)).filter((i) => i !== null).join(' ') || '–'}`;
+      }
       const b = document.body.classList;
       // say once what the pad does, as soon as there is a status line to say it in (not over the approach or the title)
       if (s.name !== gemeldet && !b.contains('anflug') && !b.contains('gelandet') && !imSpiel) { gemeldet = s.name; status(`${s.name} verbunden: linker Stick fährt, rechter dreht und zoomt, ${s.okName} startet auf dem Platz das Spiel, SELECT verlässt es`); }

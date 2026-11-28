@@ -60,7 +60,7 @@ export const VORAUS = { seit: 1.2, weg: 2, her: 4, weiter: 0.3, rasch: 2.2, ruhi
  * A direction that is held keeps meaning what it meant on the ground when it was given (eingabeBezug), so the camera
  * comes to rest behind the drive instead of circling.
  */
-export const DREHEN = { rate: 1.15, vonHand: 0.4, neuAb: 24, ruhe: 0.06 };
+export const DREHEN = { rate: 1.15, vonHand: 0.4, neuAb: 24, ruhe: 0.06, nachlauf: 2500 };
 /**
  * What the direction given means on the ground. `bezug` is { kurs, winkel }: the camera's bearing when the direction
  * was given, and the direction's angle in the picture then (degrees, 0 = into the picture, clockwise). It is kept
@@ -140,11 +140,16 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
   const festerBlick = [0, 1]; // the game camera looks along court axis b: for the views that do not follow the figure
   let zuletzt = performance.now();
   const figurPunkt = new Cesium.Cartesian3(), bildPunkt = new Cesium.Cartesian2();
+  // is the picture being touched? Dragging turns the camera (CesiumJS does it, and lets it run on a little after the release)
+  const zeiger = { unten: false, bis: 0 }, flaeche = viewer.canvas ?? viewer.scene.canvas;
+  flaeche?.addEventListener?.('pointerdown', () => { zeiger.unten = true; });
+  for (const art of ['pointerup', 'pointercancel', 'pointerleave']) addEventListener(art, () => { if (zeiger.unten) { zeiger.unten = false; zeiger.bis = performance.now() + DREHEN.nachlauf; } });
   const takt = (dt) => {
     if (z.spielt) return; // the match is on: the figures on the court are the game's
     // dragging turned the camera by hand: its bearing is the new one
     let vonHand = false;
-    if (z.folgt && z.gesetzt && z.kursGesetzt !== null) { const h = Cesium.Math.toDegrees(viewer.camera.heading); if (Math.abs(drehung(z.kursGesetzt, h)) > DREHEN.vonHand) { z.kurs = h; z.kamera = null; vonHand = true; } }
+    // (only while a finger or the mouse is on the picture, or just was: a bearing that merely reads back a little off must never count as a turn)
+    if (z.folgt && z.gesetzt && z.kursGesetzt !== null && (zeiger.unten || performance.now() < zeiger.bis)) { const h = Cesium.Math.toDegrees(viewer.camera.heading); if (Math.abs(drehung(z.kursGesetzt, h)) > DREHEN.vonHand) { z.kurs = h; z.kamera = null; vonHand = true; } }
     // a gamepad's other stick turns the camera and runs it along its rail
     if (z.folgt && (z.pult.kamera[0] || z.pult.kamera[1])) {
       if (z.pult.kamera[0]) { z.kurs = (z.kurs + z.pult.kamera[0] * PULT_DREHEN * dt + 360) % 360; vonHand = true; }

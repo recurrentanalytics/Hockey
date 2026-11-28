@@ -1,7 +1,7 @@
 // A gamepad in the world view (src/welt/steuerpult.js): the 8BitDo SN30 Pro in its modes, and any other pad.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PULT, stick, lies, waehle, hoere } from '../src/welt/steuerpult.js';
+import { PULT, RUHE, stick, lies, stickAchsen, waehle, hoere } from '../src/welt/steuerpult.js';
 
 const knoepfe = (n, gedrueckt = []) => Array.from({ length: n }, (_, i) => ({ pressed: gedrueckt.includes(i), value: gedrueckt.includes(i) ? 1 : 0 }));
 const standard = (id, achsen = [0, 0, 0, 0], gedrueckt = []) => ({ id, mapping: 'standard', connected: true, axes: achsen, buttons: knoepfe(17, gedrueckt) });
@@ -50,4 +50,43 @@ test('gamepad: the pad that does something is the one listened to; buttons count
   while (i < 4) { warte.shift()(); i++; }
   assert.deepEqual(gesehen, [{ ok: true, rechts: false, irgendein: true }, { ok: false, rechts: false, irgendein: false }, { ok: false, rechts: true, irgendein: false }]);
   assert.equal(h.da, false, 'unplugged: nobody is listened to');
+});
+
+test('gamepad: an axis that does not rest at 0 is no stick: the camera stands still when nobody touches the pad', () => {
+  // the fault: a pad whose third axis is a trigger resting at −1 (left stick, left trigger, right stick, right trigger).
+  // Read as "right stick fully to the left", it turned the camera without end.
+  const ruhe = [0, 0, -1, 0, 0, -1], pad = (achsen, gedrueckt = []) => ({ id: 'Generic USB Joystick (Vendor: 0079 Product: 0006)', mapping: '', connected: true, index: 0, axes: achsen, buttons: knoepfe(12, gedrueckt) });
+  assert.ok(lies(pad(ruhe)).kamera[0] < -0.9, 'without knowing its rest, such a pad reads as a held stick');
+  let s = lies(pad(ruhe), ruhe);
+  assert.deepEqual(s.kamera, [0, 0], 'measured at rest: nothing turns'); assert.deepEqual(s.fahren, [0, 0]);
+  assert.deepEqual(stickAchsen(pad(ruhe), ruhe).rechts, [3, 4], 'its right stick is the next two axes that rest in the middle');
+  s = lies(pad([0, 0, -1, 0.9, 0, -1]), ruhe); assert.ok(s.kamera[0] > 0.8, 'and that stick turns the camera');
+  s = lies(pad([0, 0, 1, 0, 0, -1]), ruhe); assert.deepEqual(s.kamera, [0, 0], 'pulling the trigger turns nothing');
+  // a standard pad whose stick has worn off the middle a little
+  const schief = [0.02, -0.03, 0.14, 0.05];
+  s = lies(standard('Xbox', schief), schief); assert.deepEqual(s.kamera, [0, 0]); assert.deepEqual(s.fahren, [0, 0]);
+  s = lies(standard('Xbox', [0.02, -0.03, 0.34, 0.05]), schief); assert.deepEqual(s.kamera, [0, 0], 'a touch of the right stick is not yet a turn (its dead zone is wider)');
+  s = lies(standard('Xbox', [0.02, -0.03, 0.9, 0.05]), schief); assert.ok(s.kamera[0] > 0.6);
+  // a raw 8BitDo: the hat rests outside its range and is no stick; the right stick stays on 2 and 5 when both rest in the middle
+  const acht = [0, 0, 0, -1, -1, 0, 0, 0, 0, 1.2857];
+  assert.deepEqual(stickAchsen(roh8(acht), acht).rechts, [2, 5]); assert.deepEqual(lies(roh8(acht), acht).kamera, [0, 0]);
+  // nothing left for a right stick: none, not a guess
+  assert.equal(stickAchsen(pad([0, 0, -1]), [0, 0, -1]).rechts, null); assert.deepEqual(lies(pad([0, 0, -1]), [0, 0, -1]).kamera, [0, 0]);
+  assert.ok(RUHE.grenze > 0.3 && RUHE.totRechts > PULT.tot);
+});
+
+test('gamepad: the rest is measured when a pad is first seen, and a stick held at that moment is found out', () => {
+  const pad = { id: 'Generic (Vendor: 0079)', mapping: '', connected: true, index: 0, axes: [0, 0, -1, 0, 0, -1], buttons: knoepfe(12, [0]) };
+  const gesehen = [], warte = [];
+  hoere((s, f, roh) => gesehen.push({ kamera: [...s.kamera], ruhe: [...roh.ruhe], rechts: s.achsen.rechts }), { pads: () => [pad], naechstes: (f) => warte.push(f) });
+  const bild = () => warte.shift()();
+  bild(); assert.deepEqual(gesehen.at(-1), { kamera: [0, 0], ruhe: [0, 0, -1, 0, 0, -1], rechts: [3, 4] }, 'first sight: the trigger axes are known for what they are');
+  pad.axes = [0, 0, -1, -0.8, 0, -1]; bild(); assert.ok(gesehen.at(-1).kamera[0] < -0.6, 'the real right stick works');
+  // a pad first seen while its right stick was held hard: at first that axis counts as no stick …
+  const zwei = { id: 'Pro Controller 057e', mapping: 'standard', connected: true, index: 1, axes: [0, 0, 0.95, 0], buttons: knoepfe(17, [1]) }, g2 = [], w2 = [];
+  hoere((s) => g2.push([...s.kamera]), { pads: () => [zwei], naechstes: (f) => w2.push(f) });
+  w2.shift()(); assert.deepEqual(g2.at(-1), [0, 0]);
+  // … then the stick is let go and rests in the middle: after a moment it is read again
+  zwei.axes = [0, 0, 0, 0]; for (let i = 0; i < RUHE.zurueck + 2; i++) w2.shift()();
+  zwei.axes = [0, 0, 0.9, 0]; w2.shift()(); assert.ok(g2.at(-1)[0] > 0.6, 'found out: it is a stick after all');
 });

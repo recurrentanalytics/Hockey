@@ -23,18 +23,42 @@ export function stick(x = 0, y = 0, tot = PULT.tot) {
 }
 
 /**
+ * A pad at rest does not report 0 on every axis: a trigger rests at −1 or 1, a hat at about 1.29, a worn stick a
+ * little off the middle. Read as a stick, such an axis turned the camera for ever (reported by the owner: "it turns
+ * without end, also standing still, right from the start"). So the axes are measured when the pad is first seen:
+ * `grenze`: an axis resting farther from 0 than this is no stick; `versatz`: a stick resting off the middle by less
+ * than this has that much taken off; `zurueck`: frames near 0 after which an axis is a stick after all (it was held
+ * when the pad was first seen).
+ */
+export const RUHE = { grenze: 0.5, versatz: 0.2, zurueck: 40, nahNull: 0.15, totRechts: 0.3 };
+
+/**
+ * Which axes are the sticks, for a pad that rested at `ruhe` (its axes when first seen; null: assume a clean pad).
+ * The left stick is axes 0 and 1. The right stick is where the layout says (2 and 3 on a standard pad, 2 and 5 on a
+ * raw 8BitDo) if those axes rest near 0; otherwise the first two later axes that do. Returns { links, rechts } as
+ * pairs of axis numbers, `rechts` null when there is none.
+ */
+export function stickAchsen(gp, ruhe = null) {
+  const n = (gp.axes ?? []).length, still = (i) => i < n && Math.abs(ruhe?.[i] ?? 0) <= RUHE.grenze;
+  const lieber = identify(gp).layout === 'dinput8bitdo' ? [2, 5] : [2, 3];
+  const wahl = [...new Set([...lieber, ...Array.from({ length: Math.max(0, n - 2) }, (_, k) => k + 2)])].filter(still);
+  return { links: [0, 1], rechts: wahl.length >= 2 ? (still(lieber[0]) && still(lieber[1]) ? lieber : wahl.slice(0, 2)) : null };
+}
+
+/**
  * What a pad says right now, the same shape for every layout:
  * { fahren: [x, y] (to the right, into the picture; length ≤ 1), kamera: [x, y], ok, zurueck, start, select,
- *   irgendein (any button down), name }.
+ *   irgendein (any button down), name }. `ruhe`: the pad's axes when it was first seen (see RUHE).
  */
-export function lies(gp) {
+export function lies(gp, ruhe = null) {
   const art = identify(gp), L = LAYOUTS[art.layout] ?? LAYOUTS.raw, a = gp.axes ?? [];
   // the d-pad: buttons on a standard pad, one hat axis (or two axes) on a raw one; the stick's own axes are read below
   const richtung = (liste) => liste.some((b) => (b.startsWith('b:') ? knopf(gp, b) : b.startsWith('h:') ? hatValue(a, b) === 1 : false));
   const kreuz = [(richtung(L.right) ? 1 : 0) - (richtung(L.left) ? 1 : 0), (richtung(L.up) ? 1 : 0) - (richtung(L.down) ? 1 : 0)], kl = Math.hypot(kreuz[0], kreuz[1]);
-  const links = stick(a[0], a[1]);
-  // the right stick: axes 2 and 3 on a standard pad; a raw 8BitDo reports its second stick on axes 2 and 5
-  const rechts = art.layout === 'dinput8bitdo' ? stick(a[2], a[5] ?? a[3]) : stick(a[2], a[3]);
+  // an axis as a stick reads it: nothing from an axis that rests far from the middle, a small rest offset taken off
+  const wert = (i) => { const r = ruhe?.[i] ?? 0; return Math.abs(r) > RUHE.grenze ? 0 : Math.max(-1, Math.min(1, (a[i] ?? 0) - (Math.abs(r) < RUHE.versatz ? r : 0))); };
+  const achsen = stickAchsen(gp, ruhe), links = stick(wert(achsen.links[0]), wert(achsen.links[1]));
+  const rechts = achsen.rechts ? stick(wert(achsen.rechts[0]), wert(achsen.rechts[1]), RUHE.totRechts) : [0, 0];
   const nintendo = art.style === 'nintendo';
   return {
     fahren: kl ? [kreuz[0] / kl, kreuz[1] / kl] : links, kamera: rechts,
@@ -42,32 +66,43 @@ export function lies(gp) {
     irgendein: (gp.buttons ?? []).some((b) => b?.pressed || (b?.value ?? 0) > 0.5),
     name: art.family === '8bitdo' ? '8BitDo' : art.family === 'nintendo' ? 'Switch-Controller' : art.family === 'xbox' ? 'Xbox-Controller' : art.family === 'playstation' ? 'PlayStation-Controller' : 'Controller',
     okName: nintendo ? 'A' : art.style === 'playstation' ? 'Kreuz' : 'A',
+    layout: art.layout, achsen,
   };
 }
 
-/** The pad to listen to: the one that is doing something, otherwise the first that is there. */
-export function waehle(pads) {
+/** The pad to listen to: the one that is doing something, otherwise the first that is there. `ruheVon(pad)`: its rest axes, if known. */
+export function waehle(pads, ruheVon = () => null) {
   const da = [...(pads ?? [])].filter((p) => p && p.connected !== false);
-  return da.find((p) => { const s = lies(p); return s.irgendein || s.fahren[0] || s.fahren[1] || s.kamera[0] || s.kamera[1]; }) ?? da[0] ?? null;
+  return da.find((p) => { const s = lies(p, ruheVon(p)); return s.irgendein || s.fahren[0] || s.fahren[1] || s.kamera[0] || s.kamera[1]; }) ?? da[0] ?? null;
 }
 
 /**
  * Listen to the pads for as long as the page lives. `bei` gets, once per display frame while a pad is there:
- * bei(stand, flanken) with `stand` as from `lies` and `flanken` the buttons that went down just now
- * ({ ok, zurueck, start, select, irgendein, links, rechts }: the last two are the stick or d-pad flicked sideways).
+ * bei(stand, flanken, roh) with `stand` as from `lies` and `flanken` the buttons that went down just now
+ * ({ ok, zurueck, start, select, irgendein, links, rechts }: the last two are the stick or d-pad flicked sideways);
+ * `roh` is { gp, ruhe }: the pad as the browser reports it and its axes at rest, for the display of ?pult.
  * Returns { get da() }.
  */
 export function hoere(bei, { pads = () => navigator.getGamepads?.() ?? [], naechstes = (f) => requestAnimationFrame(f) } = {}) {
   let vorher = null, da = false;
+  const ruhen = new Map(); // pad → { ruhe: its axes when first seen, nah: frames each far-off axis has now spent near 0 }
+  const ruheVon = (p) => {
+    const k = `${p.index ?? 0}|${p.id ?? ''}|${(p.axes ?? []).length}`;
+    if (!ruhen.has(k)) ruhen.set(k, { ruhe: [...(p.axes ?? [])], nah: [] });
+    const m = ruhen.get(k);
+    // an axis taken for a trigger that then sits near the middle is a stick that was held at first: read it from now on
+    (p.axes ?? []).forEach((v, i) => { if (Math.abs(m.ruhe[i] ?? 0) > RUHE.grenze) { m.nah[i] = Math.abs(v) < RUHE.nahNull ? (m.nah[i] ?? 0) + 1 : 0; if (m.nah[i] >= RUHE.zurueck) m.ruhe[i] = 0; } });
+    return m.ruhe;
+  };
   const runde = () => {
     let gp = null;
-    try { gp = waehle(pads()); } catch { gp = null; }
+    try { gp = waehle(pads(), ruheVon); } catch { gp = null; }
     da = !!gp;
     if (gp) {
-      const s = lies(gp), v = vorher ?? { fahren: [0, 0] };
+      const ruhe = ruheVon(gp), s = lies(gp, ruhe), v = vorher ?? { fahren: [0, 0] };
       const flanke = (k) => s[k] && !v[k];
       bei(s, { ok: flanke('ok'), zurueck: flanke('zurueck'), start: flanke('start'), select: flanke('select'), irgendein: flanke('irgendein'),
-        links: s.fahren[0] < -0.6 && !(v.fahren[0] < -0.6), rechts: s.fahren[0] > 0.6 && !(v.fahren[0] > 0.6) });
+        links: s.fahren[0] < -0.6 && !(v.fahren[0] < -0.6), rechts: s.fahren[0] > 0.6 && !(v.fahren[0] > 0.6) }, { gp, ruhe });
       vorher = s;
     } else vorher = null;
     naechstes(runde);
