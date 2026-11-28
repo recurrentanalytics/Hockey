@@ -9,6 +9,8 @@ import { fromUtm32, toUtm32 } from './utm.js';
 import { placeLibrary, usable, frameImages, fahrbahnen, vomFahrdamm, spots, varianten, ersatzfarben } from './bibliothek.js';
 import { figurenschatten } from './figurenschatten.js';
 import { wolken } from './wolken.js';
+import '../native/pads.js'; // inside the Android app the pads come from the app itself (no effect anywhere else)
+import { hoere } from './steuerpult.js';
 import { ladeSzenen, aufgeloest, besetzung, reaktion } from './szene.js';
 import { zeichneSchmuck, schmuckAssets } from './schmuck.js';
 import { hain, haltAbstand, kronenkarte, baumbilder, pflanze, schattenwerfer, wiegeMass, baumstand, standName, laubfall, laubtreiben, LICHT } from './baeume.js';
@@ -998,6 +1000,31 @@ async function main() {
     // the roaming figure's own shadow walks with it, and rests while the match has the court
     const wurf = figSchatten?.bewegt(figur, ((figur.worldHeight ?? 1.4) * figur.frame.w) / figur.frame.h, figur.worldHeight ?? 1.4);
     if (wurf) scene.preUpdate.addEventListener(() => { wurf.zeige(!imSpiel); wurf.ort(platzmeterZuGitter(spieler.zustand.ab)); });
+  }
+  // ---- a gamepad, at any moment (steuerpult.js): skip the approach, choose on the title, drive, turn and zoom the
+  // camera, start the match on the court, leave it again. During a match the game reads the pad itself.
+  {
+    let gemeldet = null, titelWahl = 0, titelFokus = false;
+    hoere((s, f) => {
+      const b = document.body.classList;
+      // say once what the pad does, as soon as there is a status line to say it in (not over the approach or the title)
+      if (s.name !== gemeldet && !b.contains('anflug') && !b.contains('gelandet') && !imSpiel) { gemeldet = s.name; status(`${s.name} verbunden: linker Stick fährt, rechter dreht und zoomt, ${s.okName} startet auf dem Platz das Spiel, SELECT verlässt es`); }
+      if (b.contains('anflug')) { if (f.irgendein && flug && !flug.fertig) flug.ueberspringe(); return; }
+      if (b.contains('gelandet')) { // the title: left and right choose between its two buttons, the confirm button presses the chosen one
+        const knoepfe = [$('los'), $('losSpiel')];
+        if (f.links) titelWahl = 0;
+        if (f.rechts) titelWahl = 1;
+        if (f.links || f.rechts || !titelFokus) { knoepfe[titelWahl].focus(); titelFokus = true; }
+        if (f.ok) knoepfe[titelWahl].click();
+        return;
+      }
+      titelFokus = false;
+      if (imSpiel) { spieler?.pult([0, 0], [0, 0]); if (f.select) verlasse(); return; }
+      if (!spieler) return;
+      if ((s.fahren[0] || s.fahren[1]) && current !== 'fahren') view('fahren'); // driving wants the view that follows
+      spieler.pult(s.fahren, s.kamera);
+      if (f.ok && spieler.zustand.aufPlatz) betrete().catch((err) => { status('Spiel nicht geladen: ' + err.message); verlasse(); });
+    });
   }
   // ---- how the world opens: with the approach from space (the default), or straight in with ?sicht=…
   if (Q.has('sicht') || Q.has('ohneanflug')) view(Q.get('sicht') in VIEWS ? Q.get('sicht') : 'schraeg');

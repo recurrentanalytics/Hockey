@@ -3,6 +3,8 @@
 import { ausweichen, KAMERA } from './baeume.js';
 import { tafelmass } from './bild.js';
 import { loese, davor, aufDemPlatz } from './hindernisse.js';
+import { PULT } from './steuerpult.js';
+const PULT_LANGSAM = PULT.langsamstes, PULT_DREHEN = PULT.drehen, PULT_ZOOMEN = PULT.zoomen;
 
 export const TEMPO = 5.5; // metres per second
 
@@ -59,17 +61,18 @@ export function schritt(z, dt, baeume, welt = null) {
   z.faehrt = !!(ra || rb);
   if (z.faehrt) {
     const vor = z.ab;
-    z.ab = ausweichen([z.ab[0] + ra * TEMPO * dt, z.ab[1] + rb * TEMPO * dt], baeume);
+    const gas = z.ziel ? 1 : z.gas ?? 1; // a stick pushed a little drives slowly (a tap on the ground always drives at full speed)
+    z.ab = ausweichen([z.ab[0] + ra * TEMPO * gas * dt, z.ab[1] + rb * TEMPO * gas * dt], baeume);
     if (welt) z.ab = loese(z.ab, vor, welt); // walls, fences, buildings
     if (Math.abs(ra) > 0.05) z.rechts = ra > 0;
-    z.phase += dt * 9;
+    z.phase += dt * 9 * (0.5 + 0.5 * gas);
     if (z.ziel && Math.hypot(z.ab[0] - vor[0], z.ab[1] - vor[1]) < TEMPO * dt * 0.15) z.ziel = null; // stuck on a trunk: stop pushing
   }
   return z;
 }
 
 export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, hain, bodenpunkt, welt = null, zeigeHaeuser = () => {}, aufPlatz = () => {}, wind = () => 3 }) {
-  const z = { ab: [0, 0], tasten: [0, 0], ziel: null, rechts: true, faehrt: false, phase: 0, folgt: false, wunsch: { viertel: FAHRT.viertel, platz: FAHRT.platz }, abstand: FAHRT.viertel, gesetzt: 0, voraus: [0, 0], weiter: 1, kurs: KAMERA.richtung, kursGesetzt: null, roh: [0, 0], sicht: 'seite' };
+  const z = { ab: [0, 0], tasten: [0, 0], ziel: null, rechts: true, faehrt: false, phase: 0, folgt: false, wunsch: { viertel: FAHRT.viertel, platz: FAHRT.platz }, abstand: FAHRT.viertel, gesetzt: 0, voraus: [0, 0], weiter: 1, kurs: KAMERA.richtung, kursGesetzt: null, roh: [0, 0], sicht: 'seite', pult: { fahren: [0, 0], kamera: [0, 0] }, gas: 1 };
   try { const w = JSON.parse(localStorage.getItem('boni.zoom') ?? 'null'); if (w) for (const k of ['viertel', 'platz']) if (w[k] > 0) z.wunsch[k] = inGrenzen(w[k]); } catch { /* private window, or nothing stored */ }
   const kameraZiel = new Cesium.Cartesian3();
   const zuGitter = ([a, b]) => [frame.ursprung_utm32[0] + a * frame.achse_a[0] + b * frame.achse_b[0], frame.ursprung_utm32[1] + a * frame.achse_a[1] + b * frame.achse_b[1]];
@@ -99,7 +102,16 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
     // dragging turned the camera by hand: its bearing is the new one
     if (z.folgt && z.gesetzt && z.kursGesetzt !== null) { const h = Cesium.Math.toDegrees(viewer.camera.heading); if (Math.abs(drehung(z.kursGesetzt, h)) > DREHEN.vonHand) { z.kurs = h; z.kamera = null; } }
     const { vor: blick, rechts } = blickBei(z.folgt ? z.kurs : KAMERA.richtung);
-    z.tasten = [rechts[0] * z.roh[0] + blick[0] * z.roh[1], rechts[1] * z.roh[0] + blick[1] * z.roh[1]];
+    // a gamepad's stick goes before the keys; how far it is pushed is how fast the figure drives (steuerpult.js)
+    const stick = z.pult.fahren, mitStick = stick[0] || stick[1], wahl = mitStick ? stick : z.roh;
+    z.gas = mitStick ? Math.max(PULT_LANGSAM, Math.min(1, Math.hypot(stick[0], stick[1]))) : 1;
+    z.tasten = [rechts[0] * wahl[0] + blick[0] * wahl[1], rechts[1] * wahl[0] + blick[1] * wahl[1]];
+    // its other stick turns the camera and brings it nearer or farther
+    if (z.folgt && (z.pult.kamera[0] || z.pult.kamera[1])) {
+      z.kurs = (z.kurs + z.pult.kamera[0] * PULT_DREHEN * dt + 360) % 360;
+      if (z.pult.kamera[1]) { const ort = aufDemPlatz(z.ab) ? 'platz' : 'viertel'; z.wunsch[ort] = inGrenzen(z.wunsch[ort] - z.pult.kamera[1] * PULT_ZOOMEN * dt); }
+      viewer.scene.requestRender();
+    }
     const vorher = z.ab, sahRechts = z.rechts;
     schritt(z, dt, hain().baeume, welt);
     const drin = z.folgt && aufDemPlatz(z.ab);
@@ -150,7 +162,7 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
   return {
     zustand: z, takt,
     /** The match begins or ends: hide the roaming figure and ignore its keys meanwhile. */
-    spielt(an) { z.spielt = an; figur.show = !an; if (an) hain().fenster?.(null); z.tasten = [0, 0]; z.roh = [0, 0]; z.ziel = null; gedrueckt.clear(); },
+    spielt(an) { z.spielt = an; figur.show = !an; if (an) hain().fenster?.(null); z.tasten = [0, 0]; z.roh = [0, 0]; z.pult = { fahren: [0, 0], kamera: [0, 0] }; z.ziel = null; gedrueckt.clear(); },
     folge(an) {
       z.folgt = an; z.kamera = null; z.gesetzt = 0; z.kursGesetzt = null;
       z.voraus = [0, 0]; z.weiter = 1;
@@ -158,6 +170,8 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
       if (an) z.abstand = z.wunsch[aufDemPlatz(z.ab) ? 'platz' : 'viertel']; // straight to the distance of the place: no gliding in and out when the view begins
       if (!an) { hain().fenster?.(null); viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); zeigeHaeuser(new Set()); z.aufPlatz = false; aufPlatz(false); }
     },
+    /** A gamepad's sticks, each [x, y] of length ≤ 1: `fahren` to the right and into the picture, `kamera` turn and distance. */
+    pult(fahren, kamera) { if (z.spielt) { z.pult = { fahren: [0, 0], kamera: [0, 0] }; return; } const war = z.pult.fahren; z.pult = { fahren, kamera }; if (fahren[0] || fahren[1] || kamera[0] || kamera[1] || war[0] || war[1]) viewer.scene.requestRender(); },
     tippe(bildpunkt) { if (!z.folgt) return false; const en = bodenpunkt(bildpunkt); if (!en) return false; const de = en[0] - frame.ursprung_utm32[0], dn = en[1] - frame.ursprung_utm32[1]; z.ziel = [de * frame.achse_a[0] + dn * frame.achse_a[1], de * frame.achse_b[0] + dn * frame.achse_b[1]]; return true; },
   };
 }

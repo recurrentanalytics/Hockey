@@ -187,6 +187,24 @@ test('follow view: the camera comes close and glides out on the court; sprites h
   await expect(page.locator('#spielstart')).toBeVisible({ timeout: 60_000 });
 });
 
+test('gamepad: a pad drives the figure, turns the camera and is told apart from the keys', async () => {
+  // a stand-in for the club's pad in Switch mode (the browser would report it like this): left stick up, then right stick right
+  const lage = () => page.evaluate(() => { const z = window.welt.spieler.zustand; return { ab: [...z.ab], kurs: z.kurs, gas: z.gas }; });
+  await page.evaluate(() => {
+    window.__pad = { id: 'Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)', mapping: 'standard', connected: true, index: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    window.__echtePads = navigator.getGamepads; navigator.getGamepads = () => [window.__pad];
+    window.welt.spieler.zustand.ab = [0, 0]; window.welt.view('fahren');
+  });
+  const start = await lage();
+  await page.evaluate(() => { window.__pad.axes[1] = -1; });
+  await wait(async () => { const l = await lage(); return Math.hypot(l.ab[0] - start.ab[0], l.ab[1] - start.ab[1]); }, 'the stick drives the figure').toBeGreaterThan(0.5);
+  await page.evaluate(() => { window.__pad.axes[1] = 0; window.__pad.axes[2] = 1; });
+  await wait(async () => Math.abs((await lage()).kurs - start.kurs), 'the other stick turns the camera').toBeGreaterThan(5);
+  // unplugged: the keys are back, the figure stands on the court in the follow view on the game camera's bearing, as the next test expects it
+  await page.evaluate(() => { window.__pad.axes[2] = 0; navigator.getGamepads = window.__echtePads; window.welt.spieler.zustand.ab = [0, 0]; window.welt.view('fahren'); });
+  await expect(page.locator('#spielstart')).toBeVisible({ timeout: 60_000 });
+});
+
 test('the hockey match starts inside the world, sleeps when leaving and resumes', async () => {
   await page.locator('#spielstart').click();
   await expect(page.locator('body')).toHaveClass(/imspiel/, { timeout: 120_000 });

@@ -393,3 +393,22 @@ Sprites sind Bilder, die sich zur Kamera drehen, und warfen keinen Schatten. Fig
 - **Nicht geprüft:** Handy und Tablet, auch nicht der Zwei-Finger-Zoom. Wolken habe ich nur als Form im Test gesehen, nicht am Himmel im Bild. Echte Google-3D-Kacheln mit der neuen Kamera.
 - **Nicht gebaut:** Fahrbahnmarkierungen (die Straßen am Boni haben in Wirklichkeit keine Mittellinie), Hecken mit Höhe, eine Kamera, die im Spiel dem Geschehen folgt, und der Bildvergleich an festen Kameras (Roadmap 0.4). Der Browser-Test prüft stattdessen, dass Kamera, Schatten und Nachtlicht da sind.
 
+## Controller in der Welt (2026-11-28, Stand 53)
+
+Die Welt lässt sich jederzeit mit einem Gamepad bedienen, gedacht für den 8BitDo SN30 Pro des Vereins, per Kabel oder Bluetooth (`src/welt/steuerpult.js`). Im Spiel selbst las das Spiel den Controller schon; die Welt davor nicht. Die Belegungen sind die des Spiels (`src/input/pads.js`), ein Knopf heißt also überall dasselbe.
+
+| Wo | Controller |
+|---|---|
+| Anflug | jeder Knopf überspringt |
+| Titel | links und rechts wählen zwischen „Losfahren“ und „Spiel starten“, A bestätigt |
+| Viertel | linker Stick oder Steuerkreuz fährt (der Stick auch langsam: je weiter gedrückt, desto schneller); rechter Stick links und rechts dreht die Kamera (115° je Sekunde), hoch und runter holt sie heran oder schiebt sie weg |
+| Auf dem Platz | A startet das Spiel |
+| Im Spiel | wie bisher das Spiel selbst; neu: SELECT verlässt den Platz |
+
+- **Welcher Knopf A ist:** auf Controllern mit Nintendo-Beschriftung (8BitDo, Switch) der rechte, sonst der untere, wie im Spiel.
+- **Modi des SN30 Pro:** Switch (START + Y), macOS (START + A) und X-input (START + X) meldet der Browser als Standard-Gamepad. Im D-input-Modus (START + B) kommt das Steuerkreuz als eine Achse und die Knöpfe haben andere Nummern; beides ist berücksichtigt.
+- **Mehrere Controller:** Gehört wird, wer gerade etwas tut.
+- **Android-App:** Dort reicht die App die Controller selbst herein (`src/native/pads.js`); die Welt lädt das jetzt gleich mit.
+- **Geprüft** ist das mit einem nachgestellten Controller im Browser (Anflug überspringen, Titel wählen, fahren, langsam fahren, drehen, zoomen, Spiel starten, Platz verlassen) und mit Tests für alle Modi. **Nicht geprüft:** ein echter SN30 Pro, weder per Kabel noch per Bluetooth. Im D-input-Modus ist die Achse des rechten Sticks (2 und 5) eine Annahme nach der üblichen Belegung.
+- Browser zeigen einen Controller erst, nachdem auf ihm einmal ein Knopf gedrückt wurde.
+
