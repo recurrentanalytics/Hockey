@@ -86,5 +86,17 @@ TEAMS.borstentiere_away = { ...TEAMS.borstentiere, main: '#f7e9c0', shade: '#dcc
 TEAMS.borstis_away = { ...TEAMS.borstis, main: '#f7e9c0', shade: '#dccb98', trim: '#35553a', stripe: '#d97b3a', hidden: true };
 for (const [key, t] of Object.entries(TEAMS)) t.key = key;
 
+/**
+ * Do two kits look alike on the court? Their main colours are close in hue and both clearly coloured (green
+ * Borstentiere against green Vipers). Then one side wears its away kit (rink.js), so the teams can be told apart.
+ */
+export function kitClash(a, b) {
+  const hsl = (hex) => { const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), d = mx - mn, l = (mx + mn) / 2;
+    if (!d) return [0, 0, l]; const h = mx === r ? ((g - bl) / d) % 6 : mx === g ? (bl - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, d / (1 - Math.abs(2 * l - 1)), l]; };
+  const x = TEAMS[a], y = TEAMS[b]; if (!x || !y) return false;
+  const [h1, s1] = hsl(x.main), [h2, s2] = hsl(y.main), dh = Math.min(Math.abs(h1 - h2), 360 - Math.abs(h1 - h2));
+  return s1 > 0.25 && s2 > 0.25 && dh < 45;
+}
+
 /** Same club family (for the centre logo, the hymn and kit clashes). */
 export const isBoarTeam = (key) => (TEAMS[key]?.animal ?? '').startsWith('boar');export const PLAYER_COLORS = ['#ffd35c', '#9fdcff'];

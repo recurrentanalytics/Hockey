@@ -166,6 +166,25 @@ test('the player drives: keys move the figure, the match button shows on the cou
   await expect(page.locator('#spielstart')).toBeVisible();
 });
 
+test('follow view: the camera comes close and glides out on the court; sprites have shadows; the night has lamps', async () => {
+  // off the court the camera stands near and flat, on it far and steep (spieler.js, FAHRT)
+  await page.evaluate(() => { window.welt.spieler.zustand.ab = [-24, -24]; window.welt.view('fahren'); });
+  await wait(() => page.evaluate(() => { const z = window.welt.spieler.zustand; return z.gesetzt > 0 && z.abstand === z.wunsch.viertel ? z.gesetzt : 0; }), 'the follow camera settles in the quarter').toBeGreaterThan(6);
+  const nah = await page.evaluate(() => ({ d: window.welt.spieler.zustand.gesetzt, pitch: (window.welt.viewer.camera.pitch * 180) / Math.PI }));
+  expect(nah.d).toBeLessThan(15); expect(nah.pitch).toBeLessThan(-12); expect(nah.pitch).toBeGreaterThan(-24);
+  await page.evaluate(() => { window.welt.spieler.zustand.ab = [0, 0]; });
+  await wait(() => page.evaluate(() => { const z = window.welt.spieler.zustand; return z.aufPlatz && z.abstand === z.wunsch.platz ? z.gesetzt : 0; }), 'on the court it glides out').toBeGreaterThan(18);
+  // every sprite that stands has a cast face, figures a patch under their feet; the roaming figure its own two
+  await wait(() => page.evaluate(() => window.welt.schatten.anzahl), 'shadow faces of the sprites').toBeGreaterThan(4);
+  expect(await page.evaluate(() => window.welt.wolken.anzahl), 'clouds are a number, also when the sky is clear of them').toBeGreaterThanOrEqual(0);
+  // a summer night, picked by hand: nothing breaks when the lamps light their pools, and the day comes back
+  await page.evaluate(() => window.welt.umwelt.set({ mode: 'pick', look: 'sun', season: 'sommer', hour: 23 }));
+  await page.waitForTimeout(1500);
+  expect(await page.locator('#status').textContent()).not.toMatch(/Fehler/);
+  await page.evaluate(() => window.welt.umwelt.set({ mode: 'pick', look: 'sun', season: 'sommer', hour: 2, temp: 14, wind: 1 })); // as the weather test left it
+  await page.evaluate(() => window.welt.view('schraeg'));
+});
+
 test('the hockey match starts inside the world, sleeps when leaving and resumes', async () => {
   await page.locator('#spielstart').click();
   await expect(page.locator('body')).toHaveClass(/imspiel/, { timeout: 120_000 });

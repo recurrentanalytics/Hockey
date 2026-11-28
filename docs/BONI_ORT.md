@@ -331,3 +331,56 @@ Sechs weitere animierte Figuren: Kind mit Zöpfen, Kind mit Helm, Elternteil mit
 ## Szenen (2026-11-28)
 
 Wer im Viertel steht und wie die Menge auf das Spiel antwortet, steht nicht mehr im Code und nicht mehr im Manifest, sondern in Szenen: kleinen Datendateien unter `locations/boni/szenen/`. Drei gibt es: leerer Platz, Alltag, Volksfest (Standard). Umschalten in der Tafel, mit `?szene=name` oder aus Code mit `window.welt.szene.setze(name)`; dabei werden nur die Figuren neu aufgestellt. Bei einem Tor der Borstentiere jubelt die Menge: schnellere Bewegung, Hüpfen. Alles Weitere, auch wie man eine neue Szene schreibt: `docs/SZENEN.md`.
+
+## Inszenierung: Kamera, Schatten, Licht (2026-11-28, Stand 48)
+
+Das Viertel war voll, aber die Kamera zeigte das Beste davon nicht: Beim Fahren sah man aus 12 m Höhe vor allem Autodächer. Dieser Abschnitt ändert, wie man die Welt sieht, nicht was in ihr steht.
+
+### Fahrkamera (`src/welt/spieler.js`, `FAHRT`)
+
+- **Im Viertel** steht die Kamera 11 m hinter der Figur und schaut 18° unter den Horizont (rund 4,4 m hoch). Vorher: 22 m, 30°.
+- **Auf dem Platz** gleitet sie auf 22 m und knapp 29° hinaus, damit man das Feld sieht und der Wechsel ins Spiel kein Sprung ist.
+- **Zoom:** Mausrad oder zwei Finger, von 6,5 m bis 30 m; je näher, desto flacher. Der Abstand wird getrennt für Viertel und Platz gemerkt (`localStorage`, `boni.zoom`).
+- Die Richtung bleibt die der Spielkamera (118,2°), deshalb gelten die Tasten wie bisher.
+
+### Fenster in den Bäumen (`src/welt/baeume.js`, `fenster()`)
+
+Ein Baum zwischen Kamera und Figur wurde bisher als Ganzes durchscheinend und lag wie ein Schleier über dem Bild. Jetzt wird er, solange er die Figur verdecken könnte, als eigene Fläche gezeichnet: genau dort, wo sein Sprite steht, aber mit einem runden Fenster um die Figur. Jeder Pixel, der vor der Figur und im Kreis liegt, entfällt; der Rand besteht aus losen Sprite-Pixeln. Das gilt für Krone und Stamm.
+
+- Welche Bäume das betrifft, entscheidet `vorDerFigur()` großzügig: Außerhalb des Fensters sieht die Fläche aus wie das Sprite.
+- **Grenze:** Autos, Zuschauer und Zaun bekommen kein Fenster. Häuser vor der Figur werden wie bisher durchscheinend.
+- Im Spiel gibt es kein Fenster; dort sind die Kronen über dem Feld fast unsichtbar (Deckung 0,1 statt 0,3).
+
+### Schatten für alles, was ein Sprite ist (`src/welt/figurenschatten.js`)
+
+Sprites sind Bilder, die sich zur Kamera drehen, und warfen keinen Schatten. Figuren schienen zu schweben.
+
+- **Schlagschatten:** Der Umriss des Sprites als Fläche, die nur die Schattenkarte sieht, aufrecht und quer zum Licht gestellt (wie bei den Bäumen). Für Spielfigur, Zuschauer, Passanten, Bänke, Laternen, Mülleimer, Buden.
+- **Bodenfleck:** ein weicher dunkler Fleck unter den Füßen jeder Figur, auch an grauen Tagen und nachts (dann schwächer).
+- Der Sonnenstand ist eine Zahl im Shader: Eine neue Sonne baut nichts neu. Bewegte Figuren verschieben ihre beiden Flächen ebenfalls über eine Zahl.
+- **Grenzen:** Der Schatten zeigt immer das erste Bild der Animation. Tauben haben keinen (sie fliegen auf, der Schatten bliebe liegen). Beim Jubelhüpfen bleibt der Schatten am Boden.
+- Abschaltbar mit `?figurenschatten=0`.
+
+### Licht (`src/intro/environment.js`, `src/welt/wolken.js`)
+
+- **Abend:** Eine tiefe Sonne wirft jetzt noch Schatten (vorher verschwanden sie unter etwa 10° Sonnenhöhe) und färbt das Bild deutlich warm. Unter geschlossener Wolkendecke bleibt das Abendrot aus.
+- **Nacht:** Unter den nächsten acht Laternen liegt ein Lichtkegel. Dort behält die Welt ihre eigenen Farben, gewärmt, in fünf Stufen mit Korn; alles andere bleibt im Blau der Nacht. Die Kegel sind Ellipsen auf dem Schirm, je Bild aus den Laternenorten berechnet (`umwelt.lichter()`), und werden in der Farbstimmung gezeichnet.
+  - **Grenze:** Ein Kegel kennt keine Tiefe. Er hellt auch auf, was auf dem Schirm in ihm liegt, aber weiter hinten steht.
+- **Wolken:** Pixelbilder, im Code gezeichnet (vier Formen), 1,7 bis 5,2 km weit draußen, 200 bis 640 m hoch. Anzahl nach Wetter (Sonne 5, wechselhaft 10, bedeckt 15, Nebel keine), Stellung nach dem Tag. Abschaltbar mit `?wolken=0`.
+
+### Autos und Schnee
+
+- **Dächer** (`autos.js`, `zeichneAtlas`): Naht um das Dachfeld, Schiebedach am Kleinwagen, Reling am Kombi, Rippen am Lieferwagen, Falz auf der Haube, Streifen im Glas. Alles im Code gezeichnet, keine neuen Assets.
+- **Schnee** lag als regelmäßiges Punktraster über Straße und Autos. Auf dem Boden sind es jetzt lose Flecken ohne Raster (`bodenzier.js`), auf den Autos eine geschlossene Decke mit wenigen bläulichen Dellen.
+
+### Spiel
+
+- **Trikots:** Sehen sich zwei Trikots ähnlich (Grün gegen Grün: Borstentiere gegen Vipers), trägt eine Seite ihr Auswärtstrikot (`kitClash()` in `src/config.js`). Die Borstentiere spielen dann in Creme.
+- **Bildausschnitt:** Der Platz füllt 84 statt 78 Prozent der Breite; die Figuren sind entsprechend größer.
+
+### Gemessen und nicht geprüft
+
+- Gemessen (Apple M4, 1280 × 800, Fenster mit 30 Bildern je Sekunde): beim Fahren rund 4 ms Rechenzeit je Bild, im Spiel rund 3 ms, vor und nach diesem Abschnitt gleich.
+- **Nicht geprüft:** Handy und Tablet, auch nicht der Zwei-Finger-Zoom. Wolken habe ich nur als Form im Test gesehen, nicht am Himmel im Bild. Echte Google-3D-Kacheln mit der neuen Kamera.
+- **Nicht gebaut:** Vorgärten vor den Häusern, Fahrbahnmarkierungen, eine Kamera, die im Spiel dem Geschehen folgt, und der Bildvergleich an festen Kameras (Roadmap 0.4). Der Browser-Test prüft stattdessen, dass Kamera, Schatten und Nachtlicht da sind.
+

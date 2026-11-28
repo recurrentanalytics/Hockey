@@ -722,7 +722,7 @@ async function main() {
     return { x: ((cx / cw + 1) / 2) * scene.canvas.clientWidth, y: ((1 - cy / cw) / 2) * scene.canvas.clientHeight };
   };
   function spielkamera() { // the fixed game camera of the intro's end: the court fills the width, seen 60° from the vertical
-    const aspekt = scene.canvas.clientWidth / Math.max(1, scene.canvas.clientHeight), breite = ORT.zaun.laenge / (aspekt >= 1 ? 0.78 : 0.95);
+    const aspekt = scene.canvas.clientWidth / Math.max(1, scene.canvas.clientHeight), breite = ORT.zaun.laenge / (aspekt >= 1 ? 0.84 : 0.95); // (0.84: the court and its figures as large as the crowd behind the goals allows)
     camera.frustum.fov = aspekt >= 1 ? SPIELFOV : 2 * Math.atan(Math.tan(SPIELFOV / 2) / aspekt);
     const kurs = Cesium.Math.toRadians(GAME_VIEW.heading), hub = breite * 0.025;
     const ziel = platzmeterZuGitter([0, hub]); // a little beyond the centre, so the court sits just below the middle
@@ -738,7 +738,7 @@ async function main() {
     spielkamera();
     spielgrafik(true);
     // trees and houses between this camera and the court step aside for as long as the match runs
-    grove.zeigeMehrere?.(platzEcken, [0, 1]);
+    grove.zeigeMehrere?.(platzEcken, [0, 1], 0.1); // almost gone: a crown at 0.3 lay over the play like a veil
     zeigeHaeuser(new Set(platzEcken.flatMap((p) => [...davor(p, hindernisse)])));
     for (let i = 0; i < 2; i++) { scene.render(); await new Promise((r) => setTimeout(r, 30)); } // camera drawn → matrix ready
     globalThis.BONI_3D.pausiert = false;
@@ -1030,6 +1030,7 @@ async function main() {
   window.welt = { get flug() { return flug; }, get baumtafeln() { return buendel.baeume?.length ?? 0; }, // sprites of the grove in the scene: trunk and crown per tree
     get umwelt() { return umwelt; }, viewer, Cesium, frame, view, LAYERS, sources, pos, fromUtm32, toUtm32, betrete, verlasse, toCss, get imSpiel() { return imSpiel; }, get spieler() { return spieler; }, get hain() { return grove; }, get haeuser() { return viertelHaeuser; }, get boden() { return bodenLayer; },
     /** The scene: welt.szene.setze('alltag') swaps the people of the quarter; .name, .liste, .figuren, .stimmung for stories and tests. */
+    get schatten() { return figSchatten; }, get wolken() { return himmelWolken; }, // shadows of the sprites, clouds over the horizon
     szene: { get name() { return szeneAkt?.name ?? null; }, get liste() { return Object.keys(szenenDaten.szenen); }, get figuren() { return figurenZahl; }, stimmung, setze: (name) => setzeSzene(name) } }; // for the console and tests
 }
 

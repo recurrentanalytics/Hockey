@@ -347,7 +347,7 @@ export async function pflanze({ Cesium, entities, billboards = null, scene = nul
         const id = { properties: { text: { getValue: () => text } } };
         const stamm = billboards.add({ position: pos(t.en, 0), image: b.stamm[seite], ...mass, id });
         const krone = billboards.add({ position: pos(t.en, 0), image: b.krone[seite], ...mass, color: Cesium.Color.WHITE, id });
-        kronen.push([t, (durch) => { krone.color = Cesium.Color.WHITE.withAlpha(durch ? 0.3 : 1); scene?.requestRender(); }]);
+        kronen.push([t, (durch, deckung = 0.3) => { krone.color = Cesium.Color.WHITE.withAlpha(durch ? deckung : 1); scene?.requestRender(); }]);
         tafeln.push([t, krone, b, stamm]);
       } else {
         entities.add({ position: pos(t.en, 0), billboard: { image: b.stamm[seite], ...mass }, properties: { text } });
@@ -402,7 +402,7 @@ export async function pflanze({ Cesium, entities, billboards = null, scene = nul
     /** The crowns sway in the wind: turn each crown's picture about the foot of its trunk (wiegeWinkel). Cheap: one number per tree. */
     wiege(zeit, wind) { for (const [t, krone] of tafeln) krone.rotation = wiegeWinkel(t.id, zeit, wind); },
     /** Like zeige, for several points at once (the whole court during a match). */
-    zeigeMehrere(punkte, blick) { for (const [t, setze] of kronen) { const durch = punkte.some((p) => verdeckt(p, t, blick)); if (zustand.get(t) !== durch) { zustand.set(t, durch); setze(durch); } } },
+    zeigeMehrere(punkte, blick, deckung = 0.3) { for (const [t, setze] of kronen) { const durch = punkte.some((p) => verdeckt(p, t, blick)); if (zustand.get(t) !== durch) { zustand.set(t, durch); setze(durch, deckung); } } },
     zeige(punkt, blick) { for (const [t, setze] of kronen) { const durch = verdeckt(punkt, t, blick); if (zustand.get(t) !== durch) { zustand.set(t, durch); setze(durch); } } },
   };
 }

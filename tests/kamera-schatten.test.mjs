@@ -57,3 +57,12 @@ test('light: a low evening sun still throws shadows and warms the picture; cloud
   assert.equal(new Set(formen).size, WOLKEN.formen, 'every cloud shape is its own');
   for (const f of formen) { const zeilen = f.split('\n'); assert.equal(zeilen.length, WOLKEN.raster[1]); assert.ok(zeilen.at(-1).includes('s') && !zeilen[0].includes('w'), 'a flat shaded base, air above'); }
 });
+
+test('match: kits that look alike are told apart by an away kit', async () => {
+  const { kitClash, TEAMS } = await import('../src/config.js');
+  assert.ok(kitClash('borstentiere', 'vipers'), 'green against green');
+  for (const gegner of ['blazers', 'waves', 'storm']) assert.ok(!kitClash('borstentiere', gegner), `Borstentiere against ${gegner} need no change`);
+  assert.ok(!kitClash('borstentiere_away', 'vipers'), 'the cream away kit ends the clash');
+  assert.ok(TEAMS.borstentiere_away && TEAMS.borstentiere_away.hidden, 'the away kit exists and is not offered as a team');
+  assert.equal(kitClash('borstentiere', 'gibt-es-nicht'), false);
+});

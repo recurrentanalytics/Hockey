@@ -2,7 +2,7 @@
 import { PAL } from '../engine/palette.js';
 import { drawText, textWidth, drawTextOutlined, drawArt } from '../engine/font.js';
 import { panel } from '../engine/draw.js';
-import { PLAYER_COLORS, TEAMS, RINK, GOAL, isBoarTeam } from '../config.js';
+import { PLAYER_COLORS, TEAMS, RINK, GOAL, isBoarTeam, kitClash } from '../config.js';
 import { settings } from '../settings.js';
 import { Camera } from '../world/camera.js';
 import { BAKE } from '../world/rink.js';
@@ -48,10 +48,12 @@ export class RinkScene {
     this.cameraMode = humans.length > 1 && !FIXED ? camera : 'single';
     this.zoom = fixedZoom(CLOSE_ZOOM);
     this.rules = mode === 'practice' ? null : resolveRules(settings.ruleset, settings.periodLength);
-    const homeKey = teams?.home ?? settings.homeTeam;
+    let homeKey = teams?.home ?? settings.homeTeam;
     let awayKey = teams?.away ?? (mode === 'practice' ? otherTeam(settings.homeTeam) : settings.awayTeam);
     // Kit clash (same colours): the away side wears its cream away kit.
     if (isBoarTeam(homeKey) && isBoarTeam(awayKey) && TEAMS[`${awayKey}_away`]) awayKey = `${awayKey}_away`;
+    // Kits that look alike (green against green): whoever has an away kit wears it, the guests first.
+    else if (kitClash(homeKey, awayKey)) { if (TEAMS[`${awayKey}_away`]) awayKey = `${awayKey}_away`; else if (TEAMS[`${homeKey}_away`]) homeKey = `${homeKey}_away`; }
     const lineup = MODES[mode];
     this.match = new Match({
       ...lineup,
