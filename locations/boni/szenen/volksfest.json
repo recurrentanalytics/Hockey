@@ -138,5 +138,8 @@
   },
   "fahrzeuge": {
     "fuelle": 0.95
+  },
+  "passanten": {
+    "anzahl": 30
   }
 }

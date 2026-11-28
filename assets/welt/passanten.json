@@ -1,0 +1,20 @@
+{
+ "erklaerung": "Passanten auf den Gehwegen (src/welt/passanten.js, docs/PASSANTEN.md). Meter und Sekunden; sperre in Platzmetern [a0, b0, a1, b1]: dort geht niemand (Spielfeld und der Streifen zwischen Spielkamera und Platz).",
+ "osm": ["footway", "path", "pedestrian", "living_street"],
+ "vomBord": 1.6,
+ "raster": 1,
+ "mindest": 12,
+ "sperre": [[-14, -9.8, 14, 9.8], [-16, -24, 16, -9.8]],
+ "bausteine": 8,
+ "stehen": 0.3,
+ "umdrehen": 0.15,
+ "blase": 90,
+ "schauen": 2.5,
+ "schauSekunden": 1.5,
+ "anzahl": 12,
+ "figuren": [
+  { "id": "character.passant.eltern", "tempo": 1.25 },
+  { "id": "character.passant.oma", "tempo": 0.75 },
+  { "id": "character.passant.jugend", "tempo": 1.35 }
+ ]
+}

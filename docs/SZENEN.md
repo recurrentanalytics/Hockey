@@ -57,6 +57,7 @@ Die Trennung ist Absicht:
 | `besetzung` | je Gruppe aus `orte.json`: `fuelle` (0 bis 1, Anteil der besetzten Stellen) und `figuren` (Kennungen aus dem Manifest) |
 | `reaktionen` | je Spielereignis eine Antwort der Menge; `null` nimmt eine geerbte weg |
 | `fahrzeuge` | `fuelle` (0 bis 1): Anteil der Parkbuchten, in denen ein Auto steht (`docs/AUTOS.md`). Eine vollere Szene behält jedes Auto der leereren. |
+| `passanten` | `anzahl`: wie viele Leute auf den Gehwegen unterwegs sind (`docs/PASSANTEN.md`) |
 | `schmuck` | Wimpel, Ballons, Buden; je Stück ein Name. Ein Name hier ersetzt den geerbten, `null` nimmt ihn weg (siehe unten). |
 
 Andere Schlüssel lehnt der Test ab, damit ein Tippfehler auffällt.
@@ -148,6 +149,5 @@ Geplant, aber nicht gebaut. Jedes Stück soll sich als eigener Schlüssel in die
 
 - Zustand des Bodens, den eine Szene vorgibt (Kreidebilder, Konfetti).
 - Fahrende Fahrzeuge und Fahrräder an den Ständern.
-- Passanten, die gehen, mit Tagesplänen aus Bausteinen.
 - Wetter und Uhrzeit, die eine Szene vorgibt.
 - Abläufe über die Zeit (erst leer, dann füllt es sich während des Spiels).

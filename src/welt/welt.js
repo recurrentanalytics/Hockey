@@ -6,7 +6,7 @@
 import ORT from '../../locations/boni/ort.js';
 import { RELIEF } from '../bau/haus.js';
 import { fromUtm32, toUtm32 } from './utm.js';
-import { placeLibrary, usable, frameImages, fahrbahnen, vomFahrdamm, spots } from './bibliothek.js';
+import { placeLibrary, usable, frameImages, fahrbahnen, vomFahrdamm, spots, varianten, ersatzfarben } from './bibliothek.js';
 import { ladeSzenen, aufgeloest, besetzung, reaktion } from './szene.js';
 import { zeichneSchmuck, schmuckAssets } from './schmuck.js';
 import { hain, haltAbstand, kronenkarte, baumbilder, pflanze, schattenwerfer, wiegeMass, baumstand, standName, laubfall, laubtreiben, LICHT } from './baeume.js';
@@ -22,6 +22,7 @@ import { baueHaeuser } from './haeuser.js';
 import { bodenplan, bodenKacheln } from './boden.js';
 import { kleinteile, bodenZier, bodenZustand } from './bodenzier.js';
 import { stellplaetze, besetze, stelleAutos, grundrisse, fahrraeder } from './autos.js';
+import { gehwege, passanten, zeigePassanten } from './passanten.js';
 import { PLATZ_EINGAENGE } from './hindernisse.js';
 import { ladeBild } from './bild.js';
 
@@ -159,6 +160,7 @@ async function main() {
   // the drawn ground belongs to the same review: streets, pavements and yards in SpriteCook textures (boden.js)
   const bodenRegeln = hausArt === 'alt' ? null : await fetch(new URL('welt/boden/boden.json', ASSETS)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (bodenRegeln) LAYERS.splice(LAYERS.findIndex((l) => l.id === 'pixelboden') + 1, 0, { id: 'boden', name: 'Gezeichneter Boden im Viertel (SpriteCook)', on: true });
+  let passantenNeu = null, passantenTag = null; // the passers-by (passanten.js): put up again for a scene or a day
   let autos = null, autosNeu = null; // the parked cars (autos.js); autosNeu() puts them up again for the scene
   let bodenLayer = null, bodenStand = { nass: 0, schnee: 0, laub: 0 };
   /** The ground answers the weather: a new state paints its tiles afresh, the old layer goes once the new one lies over it. */
@@ -363,7 +365,7 @@ async function main() {
     if (merken) { try { localStorage.setItem('boni.szene', name); } catch { /* private window */ } }
     const wahl = $('szene'); if (wahl) { wahl.value = name; $('szeneText').textContent = szeneAkt.beschreibung; }
     if (sources.bibliothek) bevoelkere(); // once the world stands; before that build() does it
-    autosNeu?.();
+    autosNeu?.(); passantenNeu?.();
     return true;
   }
   {
@@ -771,7 +773,8 @@ async function main() {
     const hin = ((st.air.windDir + 180) * Math.PI) / 180, wE = Math.sin(hin), wN = Math.cos(hin);
     const belag = surfaceFor({ look: st.look, temp: st.air.temp, wind: st.air.wind, windTo: { x: wE * A[0] + wN * A[1], y: -(wE * B[0] + wN * B[1]) }, leaves: st.air.leaves, amount: st.air.amount });
     setSurface(belag);
-    if (Q.get('bodenwetter') !== '0') bodenWetter(bodenZustand(v)); // wet asphalt and puddles, leaves, snow (bodenzier.js)
+    if (Q.get('bodenwetter') !== '0') bodenWetter(bodenZustand(v));
+    if (Number.isFinite(v.season?.tag) && Math.floor(v.season.tag) !== passantenTag) { passantenTag = Math.floor(v.season.tag); passantenNeu?.(); } // a new day, new plans // wet asphalt and puddles, leaves, snow (bodenzier.js)
     if (umwelt) umwelt.surfaceLabel = belag.label;
     $('surface').textContent = belag.label;
     LICHT.azimut = v.sun.az; LICHT.hoehe = Math.max(v.sun.alt, 8); LICHT.staerke = Math.min(1, v.sunlit * 1.2);
@@ -860,6 +863,39 @@ async function main() {
       autosNeu();
     }
     window.weltAutos = { stelle, get autos() { return autos; }, plaetze };
+    // passers-by on the pavements: as many as the scene says, with plans for the day; drawn only near the view
+    const passantenRegeln = await fetch(new URL('welt/passanten.json', ASSETS), { cache: 'reload' }).then((r) => r.json()).catch(() => null);
+    if (passantenRegeln && Q.get('passanten') !== '0') {
+      const netz = gehwege({ plan, wege, frame }, passantenRegeln), quelle = new Cesium.CustomDataSource('passanten');
+      viewer.dataSources.add(quelle);
+      const assets = Object.fromEntries(passantenRegeln.figuren.map((f) => [f.id, manifest.assets.find((a) => a.id === f.id && (a.approved || preview))]).filter(([, a]) => a));
+      const [o, oE, oN] = [pos([E0, N0], 0), pos([E0 + 1, N0], 0), pos([E0, N0 + 1], 0)], ost = Cesium.Cartesian3.subtract(oE, o, new Cesium.Cartesian3()), nord = Cesium.Cartesian3.subtract(oN, o, new Cesium.Cartesian3());
+      const kameraRechts = () => [Cesium.Cartesian3.dot(camera.rightWC, ost), Cesium.Cartesian3.dot(camera.rightWC, nord)];
+      const figurOrt = () => (spieler?.zustand?.folgt ? platzmeterZuGitter(spieler.zustand.ab) : null);
+      let mitteStempel = -1, mitteWert = null;
+      const mitte = () => { const t = Math.floor(performance.now() / 100); if (t !== mitteStempel) { mitteStempel = t; mitteWert = mitteJetzt(); } return mitteWert; }; // asked by every walker every frame: once a tenth of a second is enough
+      const mitteJetzt = () => { // the bubble: round the roaming figure, or under the camera when it is low enough to see people
+        const f = figurOrt(); if (f) return f;
+        const c = camera.positionCartographic; if (c.height - ground > 600) return null;
+        const r = scene.globe.pick(camera.getPickRay(new Cesium.Cartesian2(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2)), scene) ?? Cesium.Cartesian3.fromRadians(c.longitude, c.latitude);
+        const g = Cesium.Cartographic.fromCartesian(r); return toUtm32(Cesium.Math.toDegrees(g.longitude), Cesium.Math.toDegrees(g.latitude));
+      };
+      let laeuft = null, nr = 0;
+      passantenNeu = async () => {
+        const meins = ++nr, anzahl = szeneAkt?.passanten?.anzahl ?? passantenRegeln.anzahl;
+        const plaene = passanten(anzahl, passantenTag ?? 172, netz, passantenRegeln);
+        // no figure twice: each walker of a figure in colours of its own
+        const kleider = {};
+        for (const [id, a] of Object.entries(assets)) { const meine = plaene.map((p, k) => [p, k]).filter(([p]) => p.figur === id); const wahl = varianten(a, meine.length, meine.map(([p]) => p.name)); meine.forEach(([, k], i) => { kleider[k] = wahl[i]; }); }
+        const bilder = async (id, k) => { const a = assets[id], ersatz = kleider[k] ? ersatzfarben(a, kleider[k]) : null; return { rechts: await frameImages(a, false, { ersatz, ziel: 128 }), links: await frameImages(a, true, { ersatz, ziel: 128 }) }; };
+        const neu = await zeigePassanten({ Cesium, entities: quelle.entities, plaene, netz, regeln: passantenRegeln, assets, bilder, pos, mitte, figur: figurOrt, kameraRechts, uhr: () => (Date.now() / 1000) % 86400 });
+        if (meins !== nr) { neu.weg(); return; }
+        laeuft?.weg(); laeuft = neu;
+      };
+      passantenNeu().catch((e) => { console.error(e); status('Passanten: ' + e.message); });
+      setInterval(() => { if (laeuft?.aktiv) scene.requestRender(); }, 80); // walking is a change: about twelve frames a second while someone walks in view
+      window.weltPassanten = { netz, get laeuft() { return laeuft; }, neu: () => passantenNeu() };
+    }
   } catch (e) { console.error(e); bodenLayer = null; }
   build();
   if (figurBilder) {
