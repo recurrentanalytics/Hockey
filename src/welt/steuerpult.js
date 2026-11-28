@@ -4,13 +4,14 @@
 // game's own (src/input/pads.js), so a button means the same thing in the world and on the court.
 //
 //   left stick, d-pad    drive (the stick also slowly: how far it is pushed is how fast the figure goes)
-//   right stick          left and right turn the camera, up and down bring it nearer or farther
+//   right stick          left and right turn the camera; up and down run along its rail: up nearer and, at the near end,
+//                        on into looking up at the houses and the sky; down farther, out to a view over the whole city
 //   A (the confirm button of the pad's lettering), START    go: skip the approach, choose on the title, start the match on the court
 //   SELECT               leave the court
 import { identify, LAYOUTS, hatValue } from '../input/pads.js';
 
-/** Dead zone of the sticks; degrees a second the camera turns at a full right stick; metres a second it zooms; the slowest drive. */
-export const PULT = { tot: 0.22, drehen: 115, zoomen: 9, langsamstes: 0.35 };
+/** Dead zone of the sticks; degrees a second the camera turns at a full right stick; the slowest drive. (How fast it zooms and looks up: FAHRT in spieler.js.) */
+export const PULT = { tot: 0.22, drehen: 115, langsamstes: 0.35 };
 
 const knopf = (gp, b) => (b?.startsWith('b:') ? (gp.buttons[+b.slice(2)]?.value ?? (gp.buttons[+b.slice(2)]?.pressed ? 1 : 0)) > 0.5 : false);
 /** A stick as [x, y] with a round dead zone, length 0 … 1; y up is positive (pads report down as positive). */

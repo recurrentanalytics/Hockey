@@ -11,7 +11,7 @@ test('follow camera: near and flat between the houses, a little farther and stee
   assert.ok(neigungBei(FAHRT.viertel) > 15 && neigungBei(FAHRT.viertel) < 22, `the quarter is seen ${neigungBei(FAHRT.viertel).toFixed(1)}° below the horizon`);
   assert.ok(FAHRT.platz - FAHRT.viertel >= 3 && FAHRT.platz <= 18, 'on the court clearly nearer than the old camera (22 m), so the world opens in the new view');
   assert.ok(neigungBei(FAHRT.platz) > neigungBei(FAHRT.viertel) && neigungBei(FAHRT.platz) < 26);
-  assert.equal(neigungBei(2), neigungBei(FAHRT.nah)); assert.equal(neigungBei(999), neigungBei(FAHRT.weit));
+  assert.equal(neigungBei(2), neigungBei(FAHRT.nah)); assert.equal(neigungBei(99999), neigungBei(FAHRT.weit));
   for (let d = FAHRT.nah; d < FAHRT.weit; d += 1) assert.ok(neigungBei(d + 1) > neigungBei(d), 'the farther, the steeper');
   // the camera stays above head height, also at its nearest
   const hoehe = (d) => 1 + d * Math.sin((neigungBei(d) * Math.PI) / 180);
@@ -92,4 +92,23 @@ test('turning camera: keys mean the screen, the camera swings in behind the driv
     z = vorausZiel(rechts, vor); nah(in_(z.versatz)[0], 0); nah(in_(z.versatz)[1], VORAUS.seit, 'to the right it looks to the right');
     z = vorausZiel([0, 0], vor); nah(z.versatz[0], 0); nah(z.versatz[1], 0); assert.equal(z.weiter, 1);
   }
+});
+
+test('camera rail: from looking up beside the figure out to a view over the city, without a jump', async () => {
+  const { FAHRT, neigungBei, schiene } = await import('../src/welt/spieler.js');
+  // far out: the quarter, the district, the city, ever steeper, never straight down
+  assert.ok(FAHRT.weit >= 1500 && FAHRT.weit <= 2400, `out to ${FAHRT.weit} m: over the district, not past the edge of the place's aerial photo`);
+  assert.ok(neigungBei(400) > 50 && neigungBei(400) < 65, 'the quarter at a glance'); assert.ok(neigungBei(FAHRT.weit) >= 72 && neigungBei(FAHRT.weit) < 88);
+  for (let d = FAHRT.nah; d < FAHRT.weit; d *= 1.07) { assert.ok(neigungBei(d * 1.07) >= neigungBei(d), `steeper with distance at ${d.toFixed(0)} m`); assert.ok(neigungBei(d * 1.07) - neigungBei(d) < 2.5, `no jump at ${d.toFixed(0)} m`); }
+  // the height of the camera above the ground grows all the way
+  const hoehe = (d) => 1 + d * Math.sin((neigungBei(d) * Math.PI) / 180);
+  assert.ok(hoehe(400) > 300 && hoehe(FAHRT.weit) > 1800);
+  // the near end: the rail goes on into looking up, starting exactly where the zoom ends
+  const anfang = schiene(FAHRT.nah, 0), eben = schiene(FAHRT.nah, 1e-6), oben = schiene(FAHRT.nah, 1);
+  assert.deepEqual(anfang, { abstand: FAHRT.nah, neigung: FAHRT.flachste, ziel: 1 });
+  assert.ok(Math.abs(eben.neigung - anfang.neigung) < 0.01 && Math.abs(eben.ziel - 1) < 0.01, 'no jump where looking up begins');
+  assert.equal(oben.neigung, -FAHRT.hochblick); assert.ok(oben.ziel > 3, 'it looks at a point above the figure');
+  for (const h of [0.1, 0.4, 0.7, 1]) { const o = schiene(FAHRT.nah, h), auge = o.ziel + o.abstand * Math.sin((o.neigung * Math.PI) / 180); assert.ok(auge >= FAHRT.tief - 1e-9 && auge < 2.7, `the camera stays above the ground (${auge.toFixed(2)} m at ${h})`); }
+  assert.equal(schiene(200, 0.8).abstand, FAHRT.nah, 'looking up is the near end of the rail');
+  assert.deepEqual(schiene(200, 0), { abstand: 200, neigung: neigungBei(200), ziel: 1 });
 });

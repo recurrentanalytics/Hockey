@@ -332,7 +332,7 @@ Sechs weitere animierte Figuren: Kind mit Zöpfen, Kind mit Helm, Elternteil mit
 
 Wer im Viertel steht und wie die Menge auf das Spiel antwortet, steht nicht mehr im Code und nicht mehr im Manifest, sondern in Szenen: kleinen Datendateien unter `locations/boni/szenen/`. Drei gibt es: leerer Platz, Alltag, Volksfest (Standard). Umschalten in der Tafel, mit `?szene=name` oder aus Code mit `window.welt.szene.setze(name)`; dabei werden nur die Figuren neu aufgestellt. Bei einem Tor der Borstentiere jubelt die Menge: schnellere Bewegung, Hüpfen. Alles Weitere, auch wie man eine neue Szene schreibt: `docs/SZENEN.md`.
 
-## Inszenierung: Kamera, Schatten, Licht (2026-11-28, Stand 52)
+## Inszenierung: Kamera, Schatten, Licht (2026-11-28, Stand 54)
 
 Das Viertel war voll, aber die Kamera zeigte das Beste davon nicht: Beim Fahren sah man aus 12 m Höhe vor allem Autodächer. Dieser Abschnitt ändert, wie man die Welt sieht, nicht was in ihr steht.
 
@@ -341,7 +341,12 @@ Das Viertel war voll, aber die Kamera zeigte das Beste davon nicht: Beim Fahren 
 - **Im Viertel** steht die Kamera 11 m hinter der Figur und schaut 18° unter den Horizont (rund 4,4 m hoch). Vorher: 22 m, 30°.
 - **Auf dem Platz** steht sie 15 m entfernt und schaut 22° hinab (rund 6,6 m hoch). Zuerst waren es 22 m; das sah fast aus wie die alte Kamera, und weil die Welt auf dem Platz beginnt, wirkte es, als hätte sich nichts geändert (Rückmeldung des Besitzers, Stand 50).
 - **Beim Start der Fahrsicht** steht die Kamera sofort im Abstand des Ortes, ohne erst heran- und wieder hinauszugleiten.
-- **Zoom:** Mausrad oder zwei Finger, von 6,5 m bis 30 m; je näher, desto flacher. Der Abstand wird getrennt für Viertel und Platz gemerkt (`localStorage`, `boni.zoom`).
+- **Zoom auf einer Schiene** (`FAHRT`, `schiene()`; Wunsch des Besitzers, Stand 54): Mausrad, zwei Finger oder der rechte Stick fahren die Kamera auf einer einzigen Bahn.
+  - Von 6,5 m bis 2,2 km. Je weiter weg, desto steiler der Blick: bei 400 m das ganze Viertel (58°), bei 1,2 km der Stadtteil (68°), am Ende 76°.
+  - Bei 2,2 km ist Schluss: Weiter draußen füllt das eigene Luftbild (rund 3,3 km im Quadrat) das Bild nicht mehr, und um es herum ist der Globus leer.
+  - Am nahen Ende geht die Bahn weiter ins **Hochschauen** (nur mit dem Stick): Die Kamera bleibt bei 6,5 m, sinkt auf 1,3 m über dem Boden und schaut bis 30° über den Horizont, zu Fassaden, Kronen und Himmel. Ganz oben ist die Figur nicht mehr im Bild.
+  - Aus mehr als 70 m Entfernung zeigt eine orange Marke, wo die Figur steht.
+  - Der Abstand wird getrennt für Viertel und Platz gemerkt (`localStorage`, `boni.zoom`), aber höchstens 30 m: Der nächste Besuch beginnt bei der Figur, nicht über der Stadt.
 - **Die Kamera dreht mit** (Entscheidung des Besitzers am 2026-11-28: „das wird geiler und mehr wie ein echtes Spiel“; `DREHEN`, `blickBei()`):
   - Sie beginnt auf der Richtung der Spielkamera (118,2°), dasselbe Bild wie nach einem Spiel.
   - Tasten und Tippen meinen den Bildschirm: oben fährt ins Bild hinein, rechts nach rechts, wohin die Kamera auch gedreht ist.
@@ -401,7 +406,7 @@ Die Welt lässt sich jederzeit mit einem Gamepad bedienen, gedacht für den 8Bit
 |---|---|
 | Anflug | jeder Knopf überspringt |
 | Titel | links und rechts wählen zwischen „Losfahren“ und „Spiel starten“, A bestätigt |
-| Viertel | linker Stick oder Steuerkreuz fährt (der Stick auch langsam: je weiter gedrückt, desto schneller); rechter Stick links und rechts dreht die Kamera (115° je Sekunde), hoch und runter holt sie heran oder schiebt sie weg |
+| Viertel | linker Stick oder Steuerkreuz fährt (der Stick auch langsam: je weiter gedrückt, desto schneller); rechter Stick links und rechts dreht die Kamera (115° je Sekunde); hoch holt sie heran und schaut am nahen Ende nach oben, runter schiebt sie weg bis über den Stadtteil |
 | Auf dem Platz | A startet das Spiel |
 | Im Spiel | wie bisher das Spiel selbst; neu: SELECT verlässt den Platz |
 

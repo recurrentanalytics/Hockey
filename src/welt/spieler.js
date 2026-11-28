@@ -4,7 +4,7 @@ import { ausweichen, KAMERA } from './baeume.js';
 import { tafelmass } from './bild.js';
 import { loese, davor, aufDemPlatz } from './hindernisse.js';
 import { PULT } from './steuerpult.js';
-const PULT_LANGSAM = PULT.langsamstes, PULT_DREHEN = PULT.drehen, PULT_ZOOMEN = PULT.zoomen;
+const PULT_LANGSAM = PULT.langsamstes, PULT_DREHEN = PULT.drehen;
 
 export const TEMPO = 5.5; // metres per second
 
@@ -15,9 +15,33 @@ export const TEMPO = 5.5; // metres per second
  * (not as far as the match camera: the world opens on the court, and from far away the new view looked like the old one).
  * The wheel or two fingers choose the distance, once for the quarter and once for the court; both are remembered.
  */
-export const FAHRT = { nah: 6.5, weit: 30, viertel: 11, platz: 15, flachste: 14, jeMeter: 0.94, fenster: 1.9 };
+export const FAHRT = { nah: 6.5, weit: 2200, viertel: 11, platz: 15, flachste: 14, jeMeter: 0.94, fenster: 1.9,
+  // The camera's one rail, from looking up beside the figure to standing high over the city. Beyond 30 m the tilt
+  // follows the distance in these steps ([metres, degrees below the horizon]; in between by the distance's logarithm):
+  // the quarter at a glance from about 400 m, the district from 1.2 km. It ends at 2.2 km: farther out the place's
+  // own aerial photo (about 3.3 km square) would no longer fill the picture, and round it the globe is bare.
+  ferne: [[30, 36.1], [120, 48], [400, 58], [1200, 68], [2200, 76]],
+  // At its near end the rail goes on: the camera stays at `nah` metres, sinks to `tief` metres above the ground and
+  // looks up, at most `hochblick` degrees above the horizon (the house fronts, the crowns, the sky).
+  hochblick: 30, tief: 1.3, hochRate: 0.9, zoomRate: 1.25, marke: 70 };
 /** Degrees the follow camera looks below the horizon at a distance of `abstand` metres. */
-export const neigungBei = (abstand) => FAHRT.flachste + (Math.min(FAHRT.weit, Math.max(FAHRT.nah, abstand)) - FAHRT.nah) * FAHRT.jeMeter;
+export function neigungBei(abstand) {
+  const d = Math.min(FAHRT.weit, Math.max(FAHRT.nah, abstand)), F = FAHRT.ferne;
+  if (d <= F[0][0]) return FAHRT.flachste + (d - FAHRT.nah) * FAHRT.jeMeter;
+  for (let i = 0; i + 1 < F.length; i++) if (d <= F[i + 1][0]) return F[i][1] + ((F[i + 1][1] - F[i][1]) * Math.log(d / F[i][0])) / Math.log(F[i + 1][0] / F[i][0]);
+  return F.at(-1)[1];
+}
+/**
+ * Where the camera stands on its rail: for a distance and how far it looks up (`hoch`, 0 … 1; only at the near end).
+ * Returns { abstand, neigung (degrees below the horizon; negative looks up), ziel (metres above the ground the camera looks at) }.
+ */
+export function schiene(abstand, hoch = 0) {
+  const h = Math.min(1, Math.max(0, hoch));
+  if (!h) return { abstand, neigung: neigungBei(abstand), ziel: 1 };
+  const d = FAHRT.nah, neigung = FAHRT.flachste - h * (FAHRT.flachste + FAHRT.hochblick), oben = 1 + d * Math.sin((FAHRT.flachste * Math.PI) / 180);
+  const auge = oben + (FAHRT.tief - oben) * h; // the camera's own height: from where the rail's near end is, down to just above the ground
+  return { abstand: d, neigung, ziel: auge - d * Math.sin((neigung * Math.PI) / 180) };
+}
 const inGrenzen = (d) => Math.min(FAHRT.weit, Math.max(FAHRT.nah, d));
 
 /**
@@ -72,8 +96,8 @@ export function schritt(z, dt, baeume, welt = null) {
 }
 
 export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, hain, bodenpunkt, welt = null, zeigeHaeuser = () => {}, aufPlatz = () => {}, wind = () => 3 }) {
-  const z = { ab: [0, 0], tasten: [0, 0], ziel: null, rechts: true, faehrt: false, phase: 0, folgt: false, wunsch: { viertel: FAHRT.viertel, platz: FAHRT.platz }, abstand: FAHRT.viertel, gesetzt: 0, voraus: [0, 0], weiter: 1, kurs: KAMERA.richtung, kursGesetzt: null, roh: [0, 0], sicht: 'seite', pult: { fahren: [0, 0], kamera: [0, 0] }, gas: 1 };
-  try { const w = JSON.parse(localStorage.getItem('boni.zoom') ?? 'null'); if (w) for (const k of ['viertel', 'platz']) if (w[k] > 0) z.wunsch[k] = inGrenzen(w[k]); } catch { /* private window, or nothing stored */ }
+  const z = { ab: [0, 0], tasten: [0, 0], ziel: null, rechts: true, faehrt: false, phase: 0, folgt: false, wunsch: { viertel: FAHRT.viertel, platz: FAHRT.platz }, abstand: FAHRT.viertel, gesetzt: 0, voraus: [0, 0], weiter: 1, kurs: KAMERA.richtung, kursGesetzt: null, roh: [0, 0], sicht: 'seite', pult: { fahren: [0, 0], kamera: [0, 0] }, gas: 1, hoch: 0, hochGesetzt: 0 };
+  try { const w = JSON.parse(localStorage.getItem('boni.zoom') ?? 'null'); if (w) for (const k of ['viertel', 'platz']) if (w[k] > 0) z.wunsch[k] = Math.min(FAHRT.ferne[0][0], inGrenzen(w[k])); } catch { /* private window, or nothing stored */ }
   const kameraZiel = new Cesium.Cartesian3();
   const zuGitter = ([a, b]) => [frame.ursprung_utm32[0] + a * frame.achse_a[0] + b * frame.achse_b[0], frame.ursprung_utm32[1] + a * frame.achse_a[1] + b * frame.achse_b[1]];
   const n = bilder.rechts.length;
@@ -88,6 +112,12 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
     }, false),
       ...tafelmass(hoehe * bilder.seiten, hoehe), verticalOrigin: Cesium.VerticalOrigin.BOTTOM },
     properties: { text: 'Spieler\nPfeiltasten oder WASD, oder auf den Boden tippen' },
+  });
+  // from far out the figure is smaller than a pixel: a mark in the club's orange shows where it is
+  const marke = entities.add({
+    position: new Cesium.CallbackProperty(() => pos(zuGitter(z.ab), 2), false),
+    point: { pixelSize: 11, color: Cesium.Color.fromCssColorString('#e88a4a'), outlineColor: Cesium.Color.fromCssColorString('#1c1410'), outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+    show: new Cesium.CallbackProperty(() => z.folgt && !z.spielt && z.abstand > FAHRT.marke, false),
   });
   // keys: up is into the picture, right is to the right of it, wherever the camera has turned to (takt makes court metres of them)
   const gedrueckt = new Set();
@@ -109,7 +139,13 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
     // its other stick turns the camera and brings it nearer or farther
     if (z.folgt && (z.pult.kamera[0] || z.pult.kamera[1])) {
       z.kurs = (z.kurs + z.pult.kamera[0] * PULT_DREHEN * dt + 360) % 360;
-      if (z.pult.kamera[1]) { const ort = aufDemPlatz(z.ab) ? 'platz' : 'viertel'; z.wunsch[ort] = inGrenzen(z.wunsch[ort] - z.pult.kamera[1] * PULT_ZOOMEN * dt); }
+      // up and down run along the camera's rail: nearer (every second to a third of the distance), and at the near end on
+      // into looking up; back the same way, and out as far as over the city
+      const y = z.pult.kamera[1], ort = aufDemPlatz(z.ab) ? 'platz' : 'viertel';
+      if (y > 0 && z.wunsch[ort] <= FAHRT.nah + 0.01) z.hoch = Math.min(1, z.hoch + y * FAHRT.hochRate * dt);
+      else if (y < 0 && z.hoch > 0) z.hoch = Math.max(0, z.hoch + y * FAHRT.hochRate * dt);
+      else if (y) z.wunsch[ort] = inGrenzen(z.wunsch[ort] * Math.exp(-y * FAHRT.zoomRate * dt));
+      if (y) z.zoomOffen = true;
       viewer.scene.requestRender();
     }
     const vorher = z.ab, sahRechts = z.rechts;
@@ -124,6 +160,8 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
     z.rechts = Math.abs(seitlich) > 0.08 ? seitlich > 0 : sahRechts; // the sprite looks the way it drives on the screen
     if (faehrt) { const hinein = r[0] * blick[0] + r[1] * blick[1]; z.sicht = hinein > SICHT.grenze ? 'hinten' : hinein < -SICHT.grenze ? 'vorn' : 'seite'; }
     if (faehrt && Math.abs(seitlich) > 0.02) z.kurs = (z.kurs + (seitlich * DREHEN.rate * dt * 180) / Math.PI + 360) % 360; // the camera swings in behind
+    // the stick let go: the distance is the wish for next time (a view from far out is not: the next visit begins near the figure)
+    if (z.zoomOffen && !z.pult.kamera[1]) { z.zoomOffen = false; try { localStorage.setItem('boni.zoom', JSON.stringify(z.wunsch)); } catch { /* private window */ } }
     // looking ahead: the point the camera looks at runs a little ahead of the figure
     const ziel = vorausZiel(r, blick), zug = 1 - Math.exp(-dt * (z.faehrt ? VORAUS.rasch : VORAUS.ruhig));
     if (Math.abs(ziel.versatz[0] - z.voraus[0]) + Math.abs(ziel.versatz[1] - z.voraus[1]) + Math.abs(ziel.weiter - z.weiter) > 0.004) {
@@ -133,22 +171,22 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
     const wo = drin ? 'platz' : 'viertel';
     if (z.gesetzt) {
       const d = Cesium.Cartesian3.distance(viewer.camera.positionWC, kameraZiel);
-      if (Math.abs(d - z.gesetzt) > 0.05) { z.abstand = inGrenzen(d); z.wunsch[wo] = inGrenzen(d / z.weiter); z.kamera = null; try { localStorage.setItem('boni.zoom', JSON.stringify(z.wunsch)); } catch { /* private window */ } }
+      if (Math.abs(d - z.gesetzt) > 0.05 + z.gesetzt * 0.002) { z.abstand = inGrenzen(d); z.wunsch[wo] = inGrenzen(d / z.weiter); z.hoch = 0; z.kamera = null; try { localStorage.setItem('boni.zoom', JSON.stringify(z.wunsch)); } catch { /* private window */ } }
     }
     // glide to the distance of the place (nearer in the quarter, farther on the court), farther still when driving towards the camera
     const soll = inGrenzen(z.wunsch[wo] * z.weiter);
-    if (z.abstand !== soll) { z.abstand += (soll - z.abstand) * (1 - Math.exp(-dt * 3.5)); if (Math.abs(soll - z.abstand) < 0.03) z.abstand = soll; }
-    const neigung = neigungBei(z.abstand), flach = z.abstand * Math.cos((neigung * Math.PI) / 180);
+    if (z.abstand !== soll) { z.abstand += (soll - z.abstand) * (1 - Math.exp(-dt * 3.5)); if (Math.abs(soll - z.abstand) < 0.03 + soll * 0.001) z.abstand = soll; }
+    const ort = schiene(z.abstand, z.abstand <= FAHRT.nah + 0.5 ? z.hoch : 0), neigung = ort.neigung, flach = ort.abstand * Math.cos((neigung * Math.PI) / 180);
     const jetzt = blickBei(z.kurs).vor;
-    if (welt) zeigeHaeuser(davor(z.ab, welt, jetzt, 90 - neigung));
+    if (welt) zeigeHaeuser(davor(z.ab, welt, jetzt, 90 - Math.max(8, neigung)));
     // set the follow camera only when what it looks at, its distance or its bearing has changed: setting it again every
     // tick counts as a camera change and would keep the on-demand scene drawing while the figure stands still
     const vorn = [z.ab[0] + z.voraus[0], z.ab[1] + z.voraus[1]], g = zuGitter(vorn);
-    if (!z.kamera || Math.abs(g[0] - z.kamera[0]) > 0.002 || Math.abs(g[1] - z.kamera[1]) > 0.002 || z.gesetzt !== z.abstand || z.kursGesetzt !== z.kurs) {
+    if (!z.kamera || Math.abs(g[0] - z.kamera[0]) > 0.002 || Math.abs(g[1] - z.kamera[1]) > 0.002 || z.gesetzt !== ort.abstand || z.kursGesetzt !== z.kurs || z.hochGesetzt !== ort.ziel) {
       z.kamera = g;
-      pos(g, 1).clone(kameraZiel);
-      viewer.camera.lookAt(kameraZiel, new Cesium.HeadingPitchRange(Cesium.Math.toRadians(z.kurs), Cesium.Math.toRadians(-neigung), z.abstand));
-      z.gesetzt = z.abstand; z.kursGesetzt = z.kurs;
+      pos(g, ort.ziel).clone(kameraZiel);
+      viewer.camera.lookAt(kameraZiel, new Cesium.HeadingPitchRange(Cesium.Math.toRadians(z.kurs), Cesium.Math.toRadians(-neigung), ort.abstand));
+      z.gesetzt = ort.abstand; z.kursGesetzt = z.kurs; z.hochGesetzt = ort.ziel;
       viewer.scene.requestRender();
     }
     // crowns between the camera and the figure open a round window around it, where the figure is in the picture
@@ -167,6 +205,7 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
       z.folgt = an; z.kamera = null; z.gesetzt = 0; z.kursGesetzt = null;
       z.voraus = [0, 0]; z.weiter = 1;
       if (an) z.kurs = KAMERA.richtung; // the view begins on the game camera's bearing: the same picture as after a match
+      z.hoch = 0;
       if (an) z.abstand = z.wunsch[aufDemPlatz(z.ab) ? 'platz' : 'viertel']; // straight to the distance of the place: no gliding in and out when the view begins
       if (!an) { hain().fenster?.(null); viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); zeigeHaeuser(new Set()); z.aufPlatz = false; aufPlatz(false); }
     },
