@@ -182,7 +182,9 @@ test('follow view: the camera comes close and glides out on the court; sprites h
   await page.waitForTimeout(1500);
   expect(await page.locator('#status').textContent()).not.toMatch(/Fehler/);
   await page.evaluate(() => window.welt.umwelt.set({ mode: 'pick', look: 'sun', season: 'sommer', hour: 2, temp: 14, wind: 1 })); // as the weather test left it
-  await page.evaluate(() => window.welt.view('schraeg'));
+  // and the figure stands on the court in the follow view, as the next test expects it (the match button shows)
+  await page.evaluate(() => { window.welt.spieler.zustand.ab = [0, 0]; window.welt.view('fahren'); });
+  await expect(page.locator('#spielstart')).toBeVisible({ timeout: 60_000 });
 });
 
 test('the hockey match starts inside the world, sleeps when leaving and resumes', async () => {

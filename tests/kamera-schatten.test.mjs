@@ -42,13 +42,14 @@ test('figure shadows: the cast face stands across the light, the patch fits unde
 
 test('light: a low evening sun still throws shadows and warms the picture; clouds follow weather and day', async () => {
   const { visuals } = await import('../src/intro/environment.js'), { wolkenfeld, wolkenform, WOLKEN } = await import('../src/welt/wolken.js');
-  const jahr = new Date().getFullYear(), um = (h, m = 0) => visuals('sun', new Date(jahr, 5, 21, h, m));
+  // midsummer at the Boni, in summer time (two hours ahead of UTC): the same moments wherever the test runs
+  const jahr = new Date().getFullYear(), wann = (h, m = 0) => new Date(Date.UTC(jahr, 5, 21, h - 2, m)), um = (h, m = 0) => visuals('sun', wann(h, m));
   const mittag = um(13), abend = um(20, 30), nacht = um(1);
   assert.ok(abend.sun.alt > 2 && abend.sun.alt < 12, `the evening sun stands ${abend.sun.alt.toFixed(1)}° high`);
   assert.ok(abend.sunlit > 0.3, `shadows in the evening (${abend.sunlit.toFixed(2)})`);
   assert.ok(abend.tint[0] / abend.tint[2] > 1.4, 'the evening is warm'); assert.ok(Math.abs(mittag.tint[0] / mittag.tint[2] - 1) < 0.12, 'noon is neutral');
   assert.ok(nacht.tint[2] > nacht.tint[0] && nacht.sunlit === 0, 'the night is blue and without sun');
-  assert.ok(visuals('clouds', new Date(jahr, 5, 21, 20, 30)).tint[0] / visuals('clouds', new Date(jahr, 5, 21, 20, 30)).tint[2] < abend.tint[0] / abend.tint[2], 'no evening glow through a closed sky');
+  assert.ok(visuals('clouds', wann(20, 30)).tint[0] / visuals('clouds', wann(20, 30)).tint[2] < abend.tint[0] / abend.tint[2], 'no evening glow through a closed sky');
   // clouds: more of them the greyer the weather, none in fog, the same sky all day and another one tomorrow
   assert.ok(wolkenfeld('sun', 10).length < wolkenfeld('partly', 10).length && wolkenfeld('partly', 10).length < wolkenfeld('clouds', 10).length);
   assert.equal(wolkenfeld('fog', 10).length, 0); assert.deepEqual(wolkenfeld('partly', 10), wolkenfeld('partly', 10.7)); assert.notDeepEqual(wolkenfeld('partly', 10), wolkenfeld('partly', 11));
