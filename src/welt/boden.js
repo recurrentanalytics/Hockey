@@ -14,7 +14,7 @@ const wert = (regeln, schluessel) => regeln[schluessel] ?? null;
  *   { art: 'flaeche', textur, vielecke: [[outer ring, hole, …], …] }
  *   { art: 'linie', textur | farbeVon, breite, linien: [[p, …], …], in: 'fahrbahn' | null, kappe }
  *   { art: 'loch', vielecke }   (the ground below shows again: the court keeps its own)
- * and `fahrbahn`: the carriageway polygons, the area a street's own surface may cover.
+ * and `fahrbahn`: the carriageway polygons, the area a street's own surface may cover; `kanten`: the kerb lines.
  */
 export function bodenplan({ nutzung, flaechen, wege, platz }, regeln) {
   const vieleck = (g) => (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []);
@@ -71,14 +71,16 @@ export function bodenplan({ nutzung, flaechen, wege, platz }, regeln) {
     const ring = zaun.geometry.coordinates[0], m = [0, 1].map((k) => ring.slice(0, -1).reduce((sum, p) => sum + p[k], 0) / (ring.length - 1));
     schritte.push({ art: 'loch', vielecke: [[ring.map((p) => { const d = [p[0] - m[0], p[1] - m[1]], l = Math.hypot(...d); return [p[0] + (d[0] / l) * regeln.platz_rand, p[1] + (d[1] / l) * regeln.platz_rand]; })]] });
   }
-  return { schritte, fahrbahn, rahmen: [w, s, e, n] };
+  return { schritte, fahrbahn, kanten, rahmen: [w, s, e, n] };
 }
 
 /**
  * The plan as map tiles, painted when Cesium asks for them: a square round the place, cut into 256-pixel tiles;
  * on the finest level one pixel is 1 / pxJeM metres, the pixel size of the house fronts. Returns an imagery provider.
+ * `zier(zuBild, fahrbahnPfad)` may return a painter of small things and weather (bodenzier.js); what it paints follows
+ * the provider's `zustand`, so a new state needs a new layer of the same provider (its tiles are painted afresh).
  */
-export function bodenKacheln({ Cesium, plan, frame, bilder, pxJeM = 12.5, kachel = 256, stufen = 5 }) {
+export function bodenKacheln({ Cesium, plan, frame, bilder, pxJeM = 12.5, kachel = 256, stufen = 5, zier = null }) {
   const seite = kachel * 2 ** stufen, halb = seite / pxJeM / 2;
   const [lon, lat] = fromUtm32(...frame.ursprung_utm32), dLat = halb / 111320, dLon = halb / (111320 * Math.cos((lat * Math.PI) / 180));
   const west = lon - dLon, east = lon + dLon, south = lat - dLat, north = lat + dLat;
@@ -93,7 +95,7 @@ export function bodenKacheln({ Cesium, plan, frame, bilder, pxJeM = 12.5, kachel
     for (const ring of ringe) { ring.forEach((p, i) => { const [x, y] = zuBild(p); i ? pfad.lineTo(x, y) : pfad.moveTo(x, y); box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y); }); if (zu) pfad.closePath(); }
     return { pfad, box };
   };
-  const fahrbahn = form(plan.fahrbahn.flat(), true).pfad;
+  const fahrbahn = form(plan.fahrbahn.flat(), true).pfad, maler = zier ? zier(zuBild, fahrbahn) : null;
   const schritte = plan.schritte.map((s) => ({ ...s, stil: s.textur ? muster[s.textur] : s.farbeVon ? mittel(bilder[s.farbeVon], s.hell ?? 1) : null,
     formen: s.art === 'linie' ? s.linien.map((l) => form([l], false)) : s.vielecke.map((v) => form(v, true)) }));
   function male(g, x0, y0, x1, y1) {
@@ -123,9 +125,11 @@ export function bodenKacheln({ Cesium, plan, frame, bilder, pxJeM = 12.5, kachel
       const c = leinwand(kachel, kachel), g = c.getContext('2d'), s = 2 ** (level - stufen);
       g.imageSmoothingEnabled = s < 1; // far away the textures are averaged, close up every pixel stays whole
       g.setTransform(s, 0, 0, s, -x * kachel, -y * kachel);
-      male(g, (x * kachel) / s, (y * kachel) / s, ((x + 1) * kachel) / s, ((y + 1) * kachel) / s);
+      const box = [(x * kachel) / s, (y * kachel) / s, ((x + 1) * kachel) / s, ((y + 1) * kachel) / s];
+      male(g, ...box);
+      maler?.male(g, ...box, s, this.zustand);
       return Promise.resolve(c);
     },
-    male, seite, zuBild,
+    zustand: {}, maler, male, seite, zuBild,
   };
 }

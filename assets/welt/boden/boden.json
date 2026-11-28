@@ -24,5 +24,15 @@
   "belag": { "sett": "kopfstein", "cobblestone": "kopfstein", "unhewn_cobblestone": "kopfstein", "asphalt": "asphalt", "paving_stones": "gehweg", "concrete": "gehweg", "concrete:plates": "gehweg", "compacted": "platz" },
   "fahrbahn": { "arten": ["residential", "tertiary", "unclassified", "living_street"], "breite": 13 },
   "bordstein": { "farbe_von": "gehweg", "hell": 1.12, "breite": 0.3 },
-  "platz_rand": 1.2
+  "platz_rand": 1.2,
+  "kleinteile": {
+    "erklaerung": "Kleinteile des Bodens nach Regel: src/welt/bodenzier.js, docs/BODEN.md. Meter; kreide.weit in Metern vom Zaun.",
+    "gully": { "abstand": 22, "vomBord": 0.35 },
+    "baumscheibe": { "min": 0.75, "max": 1.1 },
+    "absenkung": { "arten": { "footway": { "breite": 2.4, "art": "fussweg" }, "service": { "breite": 4.0, "art": "einfahrt" } }, "fang": 9 },
+    "parken": { "strassen": ["residential", "tertiary", "unclassified", "living_street"], "fang": 12, "markiert": ["lane", "street_side"],
+      "bucht": { "parallel": { "laenge": 5.5, "tiefe": 2.0 }, "perpendicular": { "laenge": 2.5, "tiefe": 4.8 }, "diagonal": { "laenge": 2.8, "tiefe": 4.3, "schraeg": 1.6 } } },
+    "kreide": { "anzahl": 5, "weit": [2.2, 5.5], "abstand": 4, "motive": ["hickelkasten", "sonne", "blume", "herz", "stern", "schnecke"], "farben": ["#ffffff", "#e86fa0", "#4f9fd8", "#6cbf5c", "#f08a3c"] },
+    "pfuetzen": { "rinne": 6, "anteil": 0.6, "feld": 5, "mulden": 0.12 }
+  }
 }

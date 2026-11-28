@@ -20,6 +20,8 @@ import { ladeLuftbild, rechteck, ausschnitt } from './luftbild.js';
 import { platzmeter } from './baeume.js';
 import { baueHaeuser } from './haeuser.js';
 import { bodenplan, bodenKacheln } from './boden.js';
+import { kleinteile, bodenZier, bodenZustand } from './bodenzier.js';
+import { PLATZ_EINGAENGE } from './hindernisse.js';
 import { ladeBild } from './bild.js';
 
 const CESIUM_VERSION = '1.147.0';    // keep in step with tools/android/build.sh and package.json
@@ -156,7 +158,20 @@ async function main() {
   // the drawn ground belongs to the same review: streets, pavements and yards in SpriteCook textures (boden.js)
   const bodenRegeln = hausArt === 'alt' ? null : await fetch(new URL('welt/boden/boden.json', ASSETS)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (bodenRegeln) LAYERS.splice(LAYERS.findIndex((l) => l.id === 'pixelboden') + 1, 0, { id: 'boden', name: 'Gezeichneter Boden im Viertel (SpriteCook)', on: true });
-  let bodenLayer = null;
+  let bodenLayer = null, bodenStand = { nass: 0, schnee: 0, laub: 0 };
+  /** The ground answers the weather: a new state paints its tiles afresh, the old layer goes once the new one lies over it. */
+  const bodenWetter = (z) => {
+    const key = JSON.stringify(z);
+    if (key === JSON.stringify(bodenStand)) return;
+    bodenStand = z;
+    if (!bodenLayer) return;
+    const alt = bodenLayer, p = alt.imageryProvider;
+    p.zustand = z;
+    bodenLayer = new Cesium.ImageryLayer(p, { magnificationFilter: Cesium.TextureMagnificationFilter.NEAREST, show: alt.show });
+    viewer.imageryLayers.add(bodenLayer, viewer.imageryLayers.indexOf(alt) + 1);
+    setTimeout(() => { viewer.imageryLayers.remove(alt, true); anstossen(400); }, 2500);
+    anstossen(3000);
+  };
   const bodenAn = () => !!bodenLayer?.show;
   let spieler = null;
   status('Lade 3D-Ansicht …');
@@ -752,6 +767,7 @@ async function main() {
     const hin = ((st.air.windDir + 180) * Math.PI) / 180, wE = Math.sin(hin), wN = Math.cos(hin);
     const belag = surfaceFor({ look: st.look, temp: st.air.temp, wind: st.air.wind, windTo: { x: wE * A[0] + wN * A[1], y: -(wE * B[0] + wN * B[1]) }, leaves: st.air.leaves, amount: st.air.amount });
     setSurface(belag);
+    if (Q.get('bodenwetter') !== '0') bodenWetter(bodenZustand(v)); // wet asphalt and puddles, leaves, snow (bodenzier.js)
     if (umwelt) umwelt.surfaceLabel = belag.label;
     $('surface').textContent = belag.label;
     LICHT.azimut = v.sun.az; LICHT.hoehe = Math.max(v.sun.alt, 8); LICHT.staerke = Math.min(1, v.sunlit * 1.2);
@@ -805,7 +821,14 @@ async function main() {
 
   if (bodenRegeln) try { // the drawn ground: painted tile by tile as the view asks for it
     const bilder = Object.fromEntries(await Promise.all(Object.entries(bodenRegeln.texturen).map(async ([name, t]) => [name, await ladeBild(new URL('welt/boden/' + t.datei, ASSETS).href)])));
-    bodenLayer = new Cesium.ImageryLayer(bodenKacheln({ Cesium, plan: bodenplan({ nutzung, flaechen, wege, platz }, bodenRegeln), frame, bilder, pxJeM: bodenRegeln.px_je_m }), { magnificationFilter: Cesium.TextureMagnificationFilter.NEAREST });
+    const plan = bodenplan({ nutzung, flaechen, wege, platz }, bodenRegeln);
+    // the small things of the ground, by rule (gullies, tree pits, bays, lowered kerbs, chalk); ?kleinteile=0 leaves them out
+    const teile = bodenRegeln.kleinteile && Q.get('kleinteile') !== '0' ? kleinteile({ plan, nutzung, wege, ausstattung, baeume: baumListe, frame, tueren: PLATZ_EINGAENGE }, bodenRegeln.kleinteile)
+      : { gullys: [], scheiben: [], absenkungen: [], buchten: [], kreide: [], pfuetzen: [] };
+    const zier = (zuBild, fahrbahnPfad) => bodenZier({ teile, baeume: baumListe, zuBild, pxJeM: bodenRegeln.px_je_m, fahrbahnPfad });
+    const anbieter = bodenKacheln({ Cesium, plan, frame, bilder, pxJeM: bodenRegeln.px_je_m, zier });
+    anbieter.zustand = bodenStand; anbieter.teile = teile;
+    bodenLayer = new Cesium.ImageryLayer(anbieter, { magnificationFilter: Cesium.TextureMagnificationFilter.NEAREST });
     viewer.imageryLayers.add(bodenLayer);
   } catch (e) { console.error(e); bodenLayer = null; }
   build();
