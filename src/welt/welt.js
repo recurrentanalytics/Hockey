@@ -1009,10 +1009,11 @@ async function main() {
     // finding out why a pad behaves oddly, without tools. A photo of it tells everything.
     const anzeige = Q.has('pult') ? document.body.appendChild(Object.assign(document.createElement('pre'), { id: 'pultRoh', textContent: 'Controller: noch keiner gemeldet.\nEinmal einen Knopf darauf drücken.' })) : null;
     if (anzeige) anzeige.style.cssText = 'position:fixed;left:8px;bottom:28px;z-index:9;margin:0;padding:8px 10px;background:#14151fe6;color:#ffd23f;font:12px/1.35 ui-monospace,Menlo,monospace;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none';
-    hoere((s, f, roh) => {
+    let rohText = '';
+    const ohr = hoere((s, f, roh) => {
       if (anzeige) {
         const a = [...(roh.gp.axes ?? [])], z2 = (v) => (v >= 0 ? ' ' : '') + v.toFixed(2);
-        anzeige.textContent = `${roh.gp.id}\nBelegung: ${roh.gp.mapping || '(keine)'} · gelesen als: ${s.layout} · ${s.name}\n`
+        rohText = `${roh.gp.id}\nBelegung: ${roh.gp.mapping || '(keine)'} · gelesen als: ${s.layout} · ${s.name}\n`
           + `Achsen jetzt: ${a.map((v, i) => `${i}:${z2(v)}`).join('  ')}\nAchsen Ruhe:  ${roh.ruhe.map((v, i) => `${i}:${z2(v)}`).join('  ')}\n`
           + `linker Stick: Achsen ${s.achsen.links.join(',')} → ${s.fahren.map(z2).join(' ')}   rechter Stick: ${s.achsen.rechts ? 'Achsen ' + s.achsen.rechts.join(',') : 'keiner gefunden'} → ${s.kamera.map(z2).join(' ')}\n`
           + `Knöpfe gedrückt: ${(roh.gp.buttons ?? []).map((b, i) => (b?.pressed || (b?.value ?? 0) > 0.5 ? i : null)).filter((i) => i !== null).join(' ') || '–'}`;
@@ -1036,6 +1037,18 @@ async function main() {
       spieler.pult(s.fahren, s.kamera);
       if (f.ok && spieler.zustand.aufPlatz) betrete().catch((err) => { status('Spiel nicht geladen: ' + err.message); verlasse(); });
     });
+    // what the browser itself reports, apart from what the world makes of it: a pad the browser does not show cannot be read
+    // (it shows one only after a button on it was pressed while this page had the focus), and a fault in the reading is named
+    addEventListener('gamepadconnected', (e) => { if (!document.body.classList.contains('anflug')) status(`Controller erkannt: ${e.gamepad?.id ?? ''}`); });
+    addEventListener('gamepaddisconnected', () => status('Controller getrennt'));
+    if (anzeige) setInterval(() => {
+      let liste = [], kann = typeof navigator.getGamepads === 'function';
+      try { liste = [...(navigator.getGamepads?.() ?? [])].filter(Boolean); } catch (e) { liste = []; kann = false; }
+      const kopf = !kann ? 'Dieser Browser kennt keine Controller (Gamepad API fehlt).'
+        : liste.length ? `Browser meldet ${liste.length} Controller${liste.some((p) => p.connected === false) ? ' (einer davon getrennt)' : ''}.`
+          : 'Browser meldet keinen Controller.\nErst in die Seite klicken, dann einen Knopf auf dem Controller drücken.\nHilft das nicht: Controller aus- und einschalten oder neu koppeln.';
+      anzeige.textContent = kopf + (ohr.fehler ? `\nFEHLER beim Lesen: ${ohr.fehler.message ?? ohr.fehler}` : '') + (liste.length && rohText ? '\n' + rohText : '');
+    }, 300);
   }
   // ---- how the world opens: with the approach from space (the default), or straight in with ?sicht=…
   if (Q.has('sicht') || Q.has('ohneanflug')) view(Q.get('sicht') in VIEWS ? Q.get('sicht') : 'schraeg');

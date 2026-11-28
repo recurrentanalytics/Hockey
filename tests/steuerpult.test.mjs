@@ -90,3 +90,17 @@ test('gamepad: the rest is measured when a pad is first seen, and a stick held a
   zwei.axes = [0, 0, 0, 0]; for (let i = 0; i < RUHE.zurueck + 2; i++) w2.shift()();
   zwei.axes = [0, 0, 0.9, 0]; w2.shift()(); assert.ok(g2.at(-1)[0] > 0.6, 'found out: it is a stick after all');
 });
+
+test('gamepad: one stumble never ends the listening', () => {
+  // a fault in what listens (or a pad that reports something unexpected) in one round: the next round still comes
+  const pad = standard('Pro Controller 057e', [0, 0, 0, 0], [1]), warte = []; let rufe = 0, kaputt = true;
+  const h = hoere(() => { rufe++; if (kaputt) throw new Error('gestolpert'); }, { pads: () => [pad], naechstes: (f) => warte.push(f) });
+  warte.shift()(); assert.equal(rufe, 1); assert.equal(h.fehler?.message, 'gestolpert'); assert.equal(warte.length, 1, 'the next round is asked for all the same');
+  kaputt = false; warte.shift()(); warte.shift()(); assert.equal(rufe, 3, 'and it listens on');
+  // a pad list that cannot be read at all
+  const w2 = []; const h2 = hoere(() => {}, { pads: () => { throw new Error('keine Liste'); }, naechstes: (f) => w2.push(f) });
+  w2.shift()(); assert.equal(h2.fehler?.message, 'keine Liste'); assert.equal(w2.length, 1); assert.equal(h2.da, false);
+  // odd pads do not stumble it: no axes, no buttons, holes in the list
+  const w3 = [], g3 = []; hoere((s) => g3.push(s.fahren), { pads: () => [null, { id: 'Nackt', mapping: '', connected: true, index: 1 }, undefined], naechstes: (f) => w3.push(f) });
+  w3.shift()(); assert.deepEqual(g3, [[0, 0]]);
+});

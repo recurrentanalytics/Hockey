@@ -13,7 +13,7 @@ import { identify, LAYOUTS, hatValue } from '../input/pads.js';
 /** Dead zone of the sticks; degrees a second the camera turns at a full right stick; the slowest drive. (How fast it zooms and looks up: FAHRT in spieler.js.) */
 export const PULT = { tot: 0.22, drehen: 115, langsamstes: 0.35 };
 
-const knopf = (gp, b) => (b?.startsWith('b:') ? (gp.buttons[+b.slice(2)]?.value ?? (gp.buttons[+b.slice(2)]?.pressed ? 1 : 0)) > 0.5 : false);
+const knopf = (gp, b) => { if (!b?.startsWith('b:')) return false; const k = gp.buttons?.[+b.slice(2)]; return !!k && (k.pressed === true || (k.value ?? 0) > 0.5); };
 /** A stick as [x, y] with a round dead zone, length 0 … 1; y up is positive (pads report down as positive). */
 export function stick(x = 0, y = 0, tot = PULT.tot) {
   const l = Math.hypot(x, y);
@@ -81,7 +81,7 @@ export function waehle(pads, ruheVon = () => null) {
  * bei(stand, flanken, roh) with `stand` as from `lies` and `flanken` the buttons that went down just now
  * ({ ok, zurueck, start, select, irgendein, links, rechts }: the last two are the stick or d-pad flicked sideways);
  * `roh` is { gp, ruhe }: the pad as the browser reports it and its axes at rest, for the display of ?pult.
- * Returns { get da() }.
+ * Returns { da, fehler }: whether a pad is listened to, and the last fault of a round, if there was one.
  */
 export function hoere(bei, { pads = () => navigator.getGamepads?.() ?? [], naechstes = (f) => requestAnimationFrame(f) } = {}) {
   let vorher = null, da = false;
@@ -94,19 +94,23 @@ export function hoere(bei, { pads = () => navigator.getGamepads?.() ?? [], naech
     (p.axes ?? []).forEach((v, i) => { if (Math.abs(m.ruhe[i] ?? 0) > RUHE.grenze) { m.nah[i] = Math.abs(v) < RUHE.nahNull ? (m.nah[i] ?? 0) + 1 : 0; if (m.nah[i] >= RUHE.zurueck) m.ruhe[i] = 0; } });
     return m.ruhe;
   };
+  let fehler = null;
   const runde = () => {
-    let gp = null;
-    try { gp = waehle(pads(), ruheVon); } catch { gp = null; }
-    da = !!gp;
-    if (gp) {
-      const ruhe = ruheVon(gp), s = lies(gp, ruhe), v = vorher ?? { fahren: [0, 0] };
-      const flanke = (k) => s[k] && !v[k];
-      bei(s, { ok: flanke('ok'), zurueck: flanke('zurueck'), start: flanke('start'), select: flanke('select'), irgendein: flanke('irgendein'),
-        links: s.fahren[0] < -0.6 && !(v.fahren[0] < -0.6), rechts: s.fahren[0] > 0.6 && !(v.fahren[0] > 0.6) }, { gp, ruhe });
-      vorher = s;
-    } else vorher = null;
+    // Whatever goes wrong in one round (a pad that reports something unexpected, a fault in what listens), the next
+    // round comes: a single stumble must never end the listening for good. The fault is kept for the display.
+    try {
+      const gp = waehle(pads(), ruheVon);
+      da = !!gp;
+      if (gp) {
+        const ruhe = ruheVon(gp), s = lies(gp, ruhe), v = vorher ?? { fahren: [0, 0] };
+        const flanke = (k) => s[k] && !v[k];
+        vorher = s; // before the call: a fault in the listener must not make every button look newly pressed
+        bei(s, { ok: flanke('ok'), zurueck: flanke('zurueck'), start: flanke('start'), select: flanke('select'), irgendein: flanke('irgendein'),
+          links: s.fahren[0] < -0.6 && !(v.fahren[0] < -0.6), rechts: s.fahren[0] > 0.6 && !(v.fahren[0] > 0.6) }, { gp, ruhe });
+      } else vorher = null;
+    } catch (e) { fehler = e; }
     naechstes(runde);
   };
   naechstes(runde);
-  return { get da() { return da; } };
+  return { get da() { return da; }, get fehler() { return fehler; } };
 }

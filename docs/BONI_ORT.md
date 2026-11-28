@@ -423,5 +423,6 @@ Die Welt lässt sich jederzeit mit einem Gamepad bedienen, gedacht für den 8Bit
   - Eine kleine Abweichung von der Mitte (unter 0,2) wird abgezogen. Der rechte Stick hat eine größere tote Zone (0,3) als der linke.
   - War ein Stick beim ersten Sehen gerade gedrückt, wird er wieder gelesen, sobald er eine gute halbe Sekunde in der Mitte gestanden hat.
 - **Drehen von Hand** zählt nur, während Finger oder Maus auf dem Bild sind oder gerade waren (2,5 Sekunden Nachlauf).
-- **`welt.html?pult`** zeigt unten links, was der Controller wirklich meldet: Name, Belegung, jede Achse jetzt und in Ruhe, welche Achsen als Sticks gelesen werden, gedrückte Knöpfe. Ein Foto davon reicht, um eine falsche Belegung zu finden.
+- **Robustheit (Stand 57):** Ein Fehler in einer einzelnen Runde des Lesens beendet das Zuhören nicht mehr; er wird festgehalten und in `?pult` gezeigt. Ein Knopf gilt als gedrückt, wenn der Browser ihn so meldet, auch mit Wert 0 (vorher zählte nur der Wert).
+- **`welt.html?pult`** zeigt zuerst, was der Browser selbst meldet (kein Controller, wie viele, oder dass er keine kennt), und dann unten links, was der Controller wirklich meldet: Name, Belegung, jede Achse jetzt und in Ruhe, welche Achsen als Sticks gelesen werden, gedrückte Knöpfe. Ein Foto davon reicht, um eine falsche Belegung zu finden.
 
