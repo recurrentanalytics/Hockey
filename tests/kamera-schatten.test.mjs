@@ -68,3 +68,28 @@ test('match: kits that look alike are told apart by an away kit', async () => {
   assert.ok(TEAMS.borstentiere_away && TEAMS.borstentiere_away.hidden, 'the away kit exists and is not offered as a team');
   assert.equal(kitClash('borstentiere', 'gibt-es-nicht'), false);
 });
+
+test('turning camera: keys mean the screen, the camera swings in behind the drive, looking ahead follows it', async () => {
+  const { DREHEN, VORAUS, blickBei, drehung, vorausZiel } = await import('../src/welt/spieler.js'), { KAMERA } = await import('../src/welt/baeume.js');
+  const nah = (a, b, wort = '') => assert.ok(Math.abs(a - b) < 1e-9, `${wort} ${a} ≈ ${b}`);
+  // on the game camera's bearing the camera's directions are the court's axes: the first picture is the old one
+  const start = blickBei(KAMERA.richtung); nah(start.vor[0], 0); nah(start.vor[1], 1); nah(start.rechts[0], 1); nah(start.rechts[1], 0);
+  // a quarter turn to the right: what was to the right is now ahead
+  const q = blickBei(KAMERA.richtung + 90); nah(q.vor[0], 1); nah(q.vor[1], 0); nah(q.rechts[0], 0); nah(q.rechts[1], -1);
+  for (const k of [0, 77, 118.2, 200, 359]) { const { vor, rechts } = blickBei(k); nah(vor[0] ** 2 + vor[1] ** 2, 1); nah(vor[0] * rechts[0] + vor[1] * rechts[1], 0, 'at right angles'); nah(vor[1] * rechts[0] - vor[0] * rechts[1], 1, 'right is to the right of ahead'); }
+  assert.equal(drehung(350, 10), 20); assert.equal(drehung(10, 350), -20); assert.equal(drehung(0, 180), -180); assert.equal(drehung(90, 90), 0);
+  // driving sideways turns the camera that way until it stands behind the drive; driving straight at it turns nothing
+  let kurs = KAMERA.richtung; const welt = [1, 0], dt = 1 / 30; // the figure drives along court axis a
+  for (let i = 0; i < 30 * 12; i++) { const { rechts } = blickBei(kurs), seitlich = welt[0] * rechts[0] + welt[1] * rechts[1]; kurs += (seitlich * DREHEN.rate * dt * 180) / Math.PI; }
+  assert.ok(Math.abs(drehung(kurs, KAMERA.richtung + 90)) < 2, `after a while the camera looks along the drive (${kurs.toFixed(1)}°)`);
+  const zurKamera = blickBei(kurs).vor.map((x) => -x); nah(zurKamera[0] * blickBei(kurs).rechts[0] + zurKamera[1] * blickBei(kurs).rechts[1], 0, 'straight at the camera has no sideways part');
+  assert.ok(DREHEN.rate > 0.6 && DREHEN.rate < 2, 'a bend, not a spin');
+  // looking ahead, in the camera's own directions whatever its bearing
+  for (const k of [KAMERA.richtung, 10, 250]) {
+    const { vor, rechts } = blickBei(k), in_ = (v) => [v[0] * vor[0] + v[1] * vor[1], v[0] * rechts[0] + v[1] * rechts[1]];
+    let z = vorausZiel(vor, vor); nah(in_(z.versatz)[0], VORAUS.weg); nah(in_(z.versatz)[1], 0); assert.equal(z.weiter, 1);
+    z = vorausZiel(vor.map((x) => -x), vor); nah(in_(z.versatz)[0], -VORAUS.her); nah(z.weiter, 1 + VORAUS.weiter, 'towards the camera it steps back');
+    z = vorausZiel(rechts, vor); nah(in_(z.versatz)[0], 0); nah(in_(z.versatz)[1], VORAUS.seit, 'to the right it looks to the right');
+    z = vorausZiel([0, 0], vor); nah(z.versatz[0], 0); nah(z.versatz[1], 0); assert.equal(z.weiter, 1);
+  }
+});

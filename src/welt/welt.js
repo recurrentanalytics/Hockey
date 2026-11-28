@@ -144,6 +144,11 @@ async function main() {
   const figur = manifest.assets.find((a) => a.id === 'character.skater.stride' && (a.approved || preview));
   // The roaming figure is the art library's skater (the 32 px chibi in the club's jersey), at stage scale.
   const figurBilder = figur ? { rechts: await frameImages(figur), links: await frameImages(figur, true), seiten: figur.frame.w / figur.frame.h } : null;
+  // the camera turns with the figure: where there are pictures of it from behind and from the front, it shows them
+  if (figurBilder) for (const [sicht, id] of [['hinten', 'character.skater.stride-hinten'], ['vorn', 'character.skater.stride-vorn']]) {
+    const a = manifest.assets.find((x) => x.id === id && (x.approved || preview));
+    if (a) figurBilder[sicht] = await frameImages(a);
+  }
   const { TEAMS } = await import('../config.js');
   const einstellungen = await import('../settings.js');
   // the opponent for a match on the court: chosen at the court, remembered like in the game's own settings

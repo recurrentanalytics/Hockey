@@ -332,7 +332,7 @@ Sechs weitere animierte Figuren: Kind mit Zöpfen, Kind mit Helm, Elternteil mit
 
 Wer im Viertel steht und wie die Menge auf das Spiel antwortet, steht nicht mehr im Code und nicht mehr im Manifest, sondern in Szenen: kleinen Datendateien unter `locations/boni/szenen/`. Drei gibt es: leerer Platz, Alltag, Volksfest (Standard). Umschalten in der Tafel, mit `?szene=name` oder aus Code mit `window.welt.szene.setze(name)`; dabei werden nur die Figuren neu aufgestellt. Bei einem Tor der Borstentiere jubelt die Menge: schnellere Bewegung, Hüpfen. Alles Weitere, auch wie man eine neue Szene schreibt: `docs/SZENEN.md`.
 
-## Inszenierung: Kamera, Schatten, Licht (2026-11-28, Stand 50)
+## Inszenierung: Kamera, Schatten, Licht (2026-11-28, Stand 51)
 
 Das Viertel war voll, aber die Kamera zeigte das Beste davon nicht: Beim Fahren sah man aus 12 m Höhe vor allem Autodächer. Dieser Abschnitt ändert, wie man die Welt sieht, nicht was in ihr steht.
 
@@ -342,7 +342,14 @@ Das Viertel war voll, aber die Kamera zeigte das Beste davon nicht: Beim Fahren 
 - **Auf dem Platz** steht sie 15 m entfernt und schaut 22° hinab (rund 6,6 m hoch). Zuerst waren es 22 m; das sah fast aus wie die alte Kamera, und weil die Welt auf dem Platz beginnt, wirkte es, als hätte sich nichts geändert (Rückmeldung des Besitzers, Stand 50).
 - **Beim Start der Fahrsicht** steht die Kamera sofort im Abstand des Ortes, ohne erst heran- und wieder hinauszugleiten.
 - **Zoom:** Mausrad oder zwei Finger, von 6,5 m bis 30 m; je näher, desto flacher. Der Abstand wird getrennt für Viertel und Platz gemerkt (`localStorage`, `boni.zoom`).
-- Die Richtung bleibt die der Spielkamera (118,2°), deshalb gelten die Tasten wie bisher.
+- **Die Kamera dreht mit** (Entscheidung des Besitzers am 2026-11-28: „das wird geiler und mehr wie ein echtes Spiel“; `DREHEN`, `blickBei()`):
+  - Sie beginnt auf der Richtung der Spielkamera (118,2°), dasselbe Bild wie nach einem Spiel.
+  - Tasten und Tippen meinen den Bildschirm: oben fährt ins Bild hinein, rechts nach rechts, wohin die Kamera auch gedreht ist.
+  - Jeder seitliche Anteil der Fahrt dreht die Kamera in diese Richtung (66° je Sekunde bei voller Seitwärtsfahrt). So schwenkt sie hinter die Figur, und „oben und etwas rechts“ steuert durch eine Kurve.
+  - Fährt die Figur genau auf die Kamera zu, dreht sich nichts; die Kamera tritt zurück und schaut ein Stück voraus (`VORAUS`).
+  - Ziehen mit Maus oder Finger dreht die Kamera von Hand; sie bleibt dort.
+- **Die Figur zeigt, wohin sie fährt** (`SICHT`): von hinten, wenn sie ins Bild hineinfährt, von vorn, wenn sie herausfährt, sonst von der Seite. Die Bilder von hinten und vorn (`character.skater.stride-hinten`, `-vorn`) sind aus der gewählten Figur abgeleitet (`docs/art/prompts/niedlich.md`) und warten auf Freigabe; bis dahin fährt die Figur in der Seitenansicht.
+- **Grenzen:** Passanten gibt es nur von der Seite. Beim Spielstart springt das Bild von der gedrehten Fahrsicht auf die feste Spielkamera.
 
 ### Fenster in den Bäumen (`src/welt/baeume.js`, `fenster()`)
 
