@@ -1,5 +1,5 @@
 {
-  "stand": "Zur Begutachtung, nicht freigegeben. Alle Texturen von SpriteCook (gemini-nano-banana-2.1, mode texture), unverändert. Herkunft und Aufträge: docs/art/prompts/boden.md.",
+  "stand": "Vom Besitzer freigegeben am 2026-11-28 („Boden Go“), mit den Kleinteilen und dem Boden im Wetter. Alle Texturen von SpriteCook (gemini-nano-banana-2.1, mode texture), unverändert. Herkunft und Aufträge: docs/art/prompts/boden.md.",
   "px_je_m": 12.5,
   "texturen": {
     "asphalt": { "datei": "asphalt.png", "sha12": "10678655e71b", "asset_id": "98c2f3fd-1078-49d0-b6af-d37f5d45dd3f", "breite": 100, "hoehe": 100 },

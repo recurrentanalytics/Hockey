@@ -43,4 +43,4 @@ Wetter, Uhrzeit und Jahreszeit kommen aus `src/intro/environment.js` (`visuals`)
 
 ## Freigabe
 
-Texturen und Kleinteile sind **nicht freigegeben**. Der Besitzer sieht sie sich auf Vorher-Nachher-Bildern an. Bis dahin steht in `boden.json` unter `stand`, dass sie zur Begutachtung sind.
+Texturen, Kleinteile und Wetter hat der Besitzer am 2026-11-28 freigegeben („Boden Go“, nach den Vorher-Nachher-Bildern).

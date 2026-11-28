@@ -146,7 +146,6 @@ Beim Umschalten werden nur die Figuren und Sprites der Art-Bibliothek neu aufges
 
 Geplant, aber nicht gebaut. Jedes Stück soll sich als eigener Schlüssel in dieselbe Datei einfügen:
 
-- Buden: Die Kandidaten liegen in `art/candidates/2026-11-28-buden/`. Sie kommen ins Volksfest, sobald der Besitzer eine gewählt hat.
 - Zustand des Bodens, den eine Szene vorgibt (Kreidebilder, Konfetti).
 - Fahrende Fahrzeuge und Fahrräder an den Ständern.
 - Passanten, die gehen, mit Tagesplänen aus Bausteinen.

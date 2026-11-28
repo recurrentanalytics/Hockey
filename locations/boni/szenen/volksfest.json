@@ -1,6 +1,6 @@
 {
   "titel": "Volksfest",
-  "beschreibung": "Der Boni ist voll: zwei Reihen am Zaun, beide Schmalseiten besetzt, Wimpel am Zaun und Ballons an den Ecken; jedes Tor der Borstentiere wird bejubelt.",
+  "beschreibung": "Der Boni ist voll: zwei Reihen am Zaun, beide Schmalseiten besetzt, Wimpel am Zaun, Ballons an den Ecken, eine Wurst- und eine Getränkebude hinter den Toren; jedes Tor der Borstentiere wird bejubelt.",
   "erbt": "alltag",
   "besetzung": {
     "zaun.nord.vorn": {
@@ -116,6 +116,24 @@
         9.3
       ],
       "anzahl": 4
+    },
+    "bude.wurst": {
+      "art": "asset",
+      "wozu": "Wurstbude hinter dem linken Tor",
+      "asset": "prop.bude.wurst",
+      "court": [
+        -16.6,
+        -3.6
+      ]
+    },
+    "bude.getraenke": {
+      "art": "asset",
+      "wozu": "Getränkebude hinter dem rechten Tor",
+      "asset": "prop.bude.getraenke",
+      "court": [
+        16.6,
+        -3.6
+      ]
     }
   },
   "fahrzeuge": {

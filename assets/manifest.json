@@ -1158,6 +1158,56 @@
         "date": "2026-11-28"
       },
       "huepft": 0.15
+    },
+    {
+      "id": "prop.bude.wurst",
+      "kind": "prop",
+      "file": "props/bude/wurst.png",
+      "frame": {
+        "w": 72,
+        "h": 60
+      },
+      "frames": 1,
+      "density": 2,
+      "anchor": {
+        "x": 36,
+        "y": 59
+      },
+      "worldHeight": 2.6,
+      "source": {
+        "asset_id": "c9668576-6284-422a-a965-80a93f317cbf",
+        "model": "pixel-engine-image-v1",
+        "prompt": "docs/art/prompts/buden.md"
+      },
+      "sha12": "f5e9ed533965",
+      "approved": {
+        "date": "2026-11-28"
+      }
+    },
+    {
+      "id": "prop.bude.getraenke",
+      "kind": "prop",
+      "file": "props/bude/getraenke.png",
+      "frame": {
+        "w": 72,
+        "h": 60
+      },
+      "frames": 1,
+      "density": 2,
+      "anchor": {
+        "x": 36,
+        "y": 59
+      },
+      "worldHeight": 2.6,
+      "source": {
+        "asset_id": "3d83a11f-b678-4f75-9cef-15977c5ac6c2",
+        "model": "pixel-engine-image-v1",
+        "prompt": "docs/art/prompts/buden.md"
+      },
+      "sha12": "8e4d98f91d02",
+      "approved": {
+        "date": "2026-11-28"
+      }
     }
   ]
 }
