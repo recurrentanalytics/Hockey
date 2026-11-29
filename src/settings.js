@@ -6,8 +6,9 @@ const TEAM_OPTIONS = Object.entries(TEAMS).filter(([, t]) => !t.hidden).map(([va
 
 const DEFAULTS = {
   ruleset: 'worldskate',
-  periodLength: 'rulebook',
-  difficulty: 'normal',
+  periodLength: 5,       // a first match is short and easy; the rulebook length is one choice away
+  difficulty: 'easy',
+  players: 'one',
   twoPlayerMode: 'versus',
   twoPlayerCamera: 'shared',
   touchControls: 'auto',
@@ -49,6 +50,11 @@ export const OPTIONS = {
     { value: 'easy', label: 'LEICHT' },
     { value: 'normal', label: 'NORMAL' },
     { value: 'hard', label: 'SCHWER' },
+  ],
+  players: [
+    { value: 'one', label: '1' },
+    { value: 'versus', label: '2 GEGENEINANDER' },
+    { value: 'coop', label: '2 ZUSAMMEN' },
   ],
   twoPlayerMode: [
     { value: 'versus', label: 'GEGENEINANDER' },
@@ -111,4 +117,18 @@ export const OPTIONS = {
 
 export function optionLabel(key) {
   return OPTIONS[key].find((o) => o.value === settings[key])?.label ?? String(settings[key]);
+}
+
+/**
+ * The opponent after `away` in the list, `dir` steps on, never the home team: the opponent row of the game
+ * menu must not change the own team behind the player's back.
+ */
+export function stepOpponent(options, home, away, dir = 1) {
+  const n = options.length;
+  let i = options.findIndex((o) => o.value === away);
+  for (let k = 0; k < n; k++) {
+    i = (i + dir + n) % n;
+    if (options[i].value !== home) return options[i].value;
+  }
+  return away;
 }

@@ -156,12 +156,7 @@ async function main() {
     const a = manifest.assets.find((x) => x.id === id && (x.approved || preview));
     if (a) figurBilder[sicht] = await frameImages(a);
   }
-  const { TEAMS } = await import('../config.js');
   const einstellungen = await import('../settings.js');
-  // the opponent for a match on the court: chosen at the court, remembered like in the game's own settings
-  const gegnerWahl = $('gegner');
-  for (const [key, t] of Object.entries(TEAMS)) if (!t.hidden && key !== 'borstentiere') gegnerWahl.add(new Option(t.name, key, false, key === einstellungen.settings.awayTeam));
-  for (const ev of ['click', 'pointerdown']) gegnerWahl.addEventListener(ev, (e) => e.stopPropagation());
   const foto = await ladeLuftbild(ASSETS).catch(() => null); // the place's own aerial photo; the world stands on it
   let grove = { baeume: baumListe, zeige() {} };
   let baumwerfer = []; // the faces the trees cast their shadows with (they follow the sun: rebuilt with the grove)
@@ -868,25 +863,22 @@ async function main() {
     globalThis.BONI_3D.pausiert = false;
     if (!spielGeladen) {
       status('Lade das Spiel …');
-      rinkModul = await import('../scenes/rink.js');
-      globalThis.BONI_3D.start = neuesMatch;      // main.js calls this instead of showing title and menus
+      menueModul = await import('../scenes/mainMenu.js');
+      globalThis.BONI_3D.start = neuesMatch;      // main.js calls this instead of showing the title
       globalThis.BONI_3D.zurWelt = () => { matchVorbei = true; verlasse(); };
       await import('../main.js');
       spielGeladen = true;
     } else if (matchVorbei) neuesMatch(window.app);
     $('screen').focus({ preventScroll: true });
-    status('Spiel läuft – „Platz verlassen“ bringt dich zurück ins Viertel');
+    status('Auf dem Platz – „Platz verlassen“ bringt dich zurück ins Viertel');
   }
-  // A match on the court: straight to the face-off, Borstentiere against the chosen opponent, under the
-  // rules set in the game's settings. Leaving the court pauses it; after the final whistle (or "Spiel
-  // beenden" in its pause menu) the next visit starts a new one.
-  let rinkModul = null, matchVorbei = false;
+  // On the court the game menu comes first (opponent, players, length, level, "MEHR" for the rest); its
+  // "LOS GEHTS" starts the match, and after the final whistle the game is back in this menu. Leaving the
+  // court puts whatever is on screen to sleep; "back" in the menu ends the visit, the next one starts afresh.
+  let menueModul = null, matchVorbei = false;
   function neuesMatch(app) {
-    const gegner = $('gegner').value;
-    if (gegner) { einstellungen.settings.awayTeam = gegner; einstellungen.saveSettings(); }
     app.scenes.length = 0;
-    app.push(new rinkModul.RinkScene(app, { title: 'AUF DEM BONI', mode: 'ai', humans: [{ controller: 'any', side: 'home' }],
-      teams: { home: 'borstentiere', away: einstellungen.settings.awayTeam }, onFinish: () => { matchVorbei = true; verlasse(); } }));
+    app.push(new menueModul.MainMenuScene(app, { onBack: () => globalThis.BONI_3D.zurWelt() }));
     matchVorbei = false;
   }
   function verlasse() {

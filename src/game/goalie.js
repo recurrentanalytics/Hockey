@@ -8,7 +8,8 @@ import { PAL } from '../engine/palette.js';
 import { pixelLine } from '../engine/draw.js';
 
 // react: seconds before moving on a shot · err: how far off the read can be (m)
-const SKILL = {
+export const SKILL = {
+  kids:   { react: 0.34, speed: 2.5, dive: 2.2, err: 0.5 },
   easy:   { react: 0.26, speed: 3.1, dive: 2.7, err: 0.36 },
   normal: { react: 0.2, speed: 3.9, dive: 3.2, err: 0.22 },
   hard:   { react: 0.16, speed: 4.5, dive: 3.7, err: 0.17 },

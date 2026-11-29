@@ -16,7 +16,7 @@ const SIZES = [['tablet', 1280, 800], ['phone', 844, 390], ['phone-portrait', 39
     const p = await ctx.newPage();
     p.on('pageerror', (e) => { errors++; console.log(name, 'pageerror', e.message); });
     await p.goto(`http://127.0.0.1:${port}/index.html?debug`); await p.waitForTimeout(1500);
-    for (const k of ['Enter', 'Enter', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter']) { await p.keyboard.press(k); await p.waitForTimeout(250); }
+    for (const k of ['Enter', 'Enter']) { await p.keyboard.press(k); await p.waitForTimeout(250); }
     await p.waitForTimeout(2500);
     // steer around and shoot for a few seconds (player 2 keys = arrows + numpad)
     for (const k of ['ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowDown']) { await p.keyboard.down(k); await p.waitForTimeout(700); await p.keyboard.press('Numpad1'); await p.keyboard.up(k); }

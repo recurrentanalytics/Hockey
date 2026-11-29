@@ -41,7 +41,7 @@ src/
            rules.js (3 Regelwerke als Daten), tournament.js, replay.js (Aufzeichnung + Zeitlupe), physics.js
   world/   figures.js (Skelett-Renderer für Spieler und Torhüter), sprites.js (API-Fassade), skater.js (Bewegung + Posenwahl + Zeichnen),
            rink.js (Halle/Boni backen), view.js (Welt zeichnen, Netzwackeln, La-Ola), particles.js, camera.js, projection.js
-  scenes/  title, mainMenu, matchSetup, twoPlayer, tournamentScene, settingsScene, controls, bindings, padSetup, pause, rink, backdrop, menuScene
+  scenes/  title, mainMenu (Spielmenü und „Mehr“), twoPlayer, tournamentScene, settingsScene, controls, bindings, padSetup, pause, rink, backdrop, menuScene
   ui/      menu.js, hud.js, videoWall.js (Kuss-/Bonny-/Tanz-Cam, Torkarte), corner.js, padDiagram.js
 ```
 

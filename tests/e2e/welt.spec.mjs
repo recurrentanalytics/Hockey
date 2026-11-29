@@ -208,8 +208,14 @@ test('gamepad: a pad drives the figure, turns the camera and is told apart from 
 test('the hockey match starts inside the world, sleeps when leaving and resumes', async () => {
   await page.locator('#spielstart').click();
   await expect(page.locator('body')).toHaveClass(/imspiel/, { timeout: 120_000 });
-  // straight to the face-off: no title, no menus (src/welt/welt.js neuesMatch)
-  await wait(() => page.evaluate(() => window.app?.top?.constructor?.name), 'the match starts at once on the court').toBe('RinkScene');
+  // no title, but the game menu on the court (src/welt/welt.js neuesMatch): "LOS GEHTS" is under the cursor
+  await wait(() => page.evaluate(() => window.app?.top?.constructor?.name), 'the game menu opens on the court').toBe('MainMenuScene');
+  expect(await page.evaluate(() => { const m = window.app.top.menu; return m.items[m.index].label; })).toBe('LOS GEHTS');
+  await page.evaluate(async () => { const e = await import('/src/settings.js'); Object.assign(e.settings, { homeTeam: 'borstentiere', players: 'one' }); });
+  await page.locator('#screen').focus();
+  // (a key pressed while the page is busy can get lost: press until the match is there)
+  for (let i = 0; i < 10 && (await page.evaluate(() => window.app.top.constructor.name)) !== 'RinkScene'; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(800); }
+  await wait(() => page.evaluate(() => window.app?.top?.constructor?.name), 'one press starts the match').toBe('RinkScene');
   expect(await page.evaluate(() => window.welt.imSpiel)).toBe(true);
   expect(await page.evaluate(() => globalThis.BONI_3D.pausiert)).toBe(false);
   await expect(page.locator('#screen')).toBeVisible();
@@ -236,12 +242,12 @@ test('the hockey match starts inside the world, sleeps when leaving and resumes'
   await wait(() => page.evaluate(() => globalThis.BONI_3D.pausiert), 'the match wakes up').toBe(false);
   await wait(async () => (await matchInfo(page)).clock, 'the clock runs again').toBeLessThan(clock);
 
-  // "Spiel beenden" in the pause menu goes back into the neighbourhood, the next visit starts a new match
-  const vorher = await page.evaluate(() => window.app.top.match.ref?.clock);
+  // "back" in the game menu ends the visit (BONI_3D.zurWelt); the next one opens the menu afresh
   await page.evaluate(() => globalThis.BONI_3D.zurWelt());
   await expect(page.locator('body')).not.toHaveClass(/imspiel/);
   await page.locator('#spielstart').click();
-  await wait(async () => (await matchInfo(page)).clock, 'a fresh match starts with a full clock').toBeGreaterThan(vorher);
+  await wait(() => page.evaluate(() => window.app?.top?.constructor?.name), 'the next visit starts with the menu again').toBe('MainMenuScene');
+  expect(await page.evaluate(() => window.app.scenes.length), 'nothing of the old match is left').toBe(1);
 });
 
 test('no uncaught errors, console errors or HTTP errors from our own server', async () => {

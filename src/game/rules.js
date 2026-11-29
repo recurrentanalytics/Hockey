@@ -68,6 +68,13 @@ export const RULESETS = {
 };
 
 /** Ruleset with the chosen period length applied. */
+/** The match length as the menu shows it: "2 × 5 MIN", for the rulebook length too. */
+export function periodLabel(id, periodLength = 'rulebook') {
+  const base = RULESETS[id] ?? RULESETS.worldskate;
+  const minutes = periodLength === 'rulebook' ? base.periodMinutes : Number(periodLength);
+  return `${base.periods} × ${minutes} MIN${periodLength === 'rulebook' ? ' (REGELBUCH)' : ''}`;
+}
+
 export function resolveRules(id, periodLength = 'rulebook') {
   const base = RULESETS[id] ?? RULESETS.worldskate;
   const minutes = periodLength === 'rulebook' ? base.periodMinutes : Number(periodLength);

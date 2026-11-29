@@ -70,16 +70,14 @@ async function menuDown(page) {
   }
   expect(await page.evaluate(() => window.app.top.menu.index), 'menu cursor moved').not.toBe(before);
 }
-/** Title → main menu → "GEGEN KI" → "LOS GEHTS" through the real keyboard menus; returns once the match scene is on top. */
+/** Title → game menu → "LOS GEHTS" (under the cursor) through the real keyboard menus; returns once the match scene is on top. */
 export async function startMatchThroughMenus(page) {
   await expect.poll(() => scene(page), { message: 'title scene' }).toBe('TitleScene');
   await advance(page, 'Enter', 'MainMenuScene');
-  await advance(page, 'Enter', 'MatchSetupScene'); // first entry: GEGEN KI
-  for (let rows = 0; rows < 12; rows++) {
-    const label = await page.evaluate(() => { const m = window.app.top.menu; return m.items[m.index].label; });
-    if (label === 'LOS GEHTS') break;
-    await menuDown(page);
-  }
+  expect(await page.evaluate(() => window.app.top.menu.items.map((i) => i.label)), 'the game menu on one short page')
+    .toEqual(['LOS GEHTS', 'GEGNER', 'SPIELER', 'SPIELZEIT', 'STUFE', 'MEHR']);
+  await menuDown(page); // the cursor moves and comes back: the keys reach the menu
+  await page.evaluate(() => { window.app.top.menu.index = 0; });
   expect(await page.evaluate(() => { const m = window.app.top.menu; return m.items[m.index].label; }), 'cursor on LOS GEHTS').toBe('LOS GEHTS');
   await advance(page, 'Enter', 'RinkScene');
 }

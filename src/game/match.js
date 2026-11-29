@@ -109,7 +109,7 @@ export class Match {
       const c = centers[side];
       if (h && c && h.skater !== c && !c.human) this.giveControl(h, c);
     }
-    const react = { easy: 0.36, normal: 0.26, hard: 0.18 }[this.difficulty] ?? 0.26;
+    const react = { kids: 0.5, easy: 0.36, normal: 0.26, hard: 0.18 }[this.difficulty] ?? 0.26;
     this.draw = {
       spot: { ...at }, centers, live: false, t: 0, early: {},
       press: {
