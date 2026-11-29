@@ -7,11 +7,13 @@
   <title>Borstenboom! – Probe: der Boni mit Three.js</title>
   <link rel="stylesheet" href="assets/fonts/fonts.css" />
   <!--
-    Probe (Stand 85): dieselbe Welt mit Three.js statt CesiumJS, zum Messen auf dem Handy (?fps).
+    Probe (Stand 85, Google-Kacheln Stand 87): dieselbe Welt mit Three.js statt CesiumJS, zum Messen auf dem Handy (?fps).
     welt-three.html?fps            Leistung anzeigen
     welt-three.html?sicht=iso      in der Iso-Ansicht beginnen
     welt-three.html?aufl=0.5       mit halber Auflösung zeichnen (harte Pixel)
     welt-three.html?szene=volksfest
+    welt-three.html?google=0       ohne Google-3D-Kacheln (sonst an, wenn ein Cesium-Token auf dem Gerät liegt)
+    welt-three.html?kachelfehler=30  gröbere Google-Kacheln (Bildpunkte Fehler, Standard 20)
   -->
   <style>
     :root { --gelb: #ffd23f; --tinte: #14151f; }
@@ -22,20 +24,29 @@
     #ansicht button:first-child { border-radius: 10px 0 0 10px; } #ansicht button:last-child { border-radius: 0 10px 10px 0; }
     #meldung { position: fixed; left: 50%; top: 60px; transform: translateX(-50%); z-index: 4; background: #fffaf0; color: var(--tinte); padding: 6px 12px; border-radius: 10px; border: 3px solid var(--tinte); }
     #meldung[hidden] { display: none; }
-    #hinweis { position: fixed; right: 10px; bottom: 8px; z-index: 3; font-size: 12px; color: #ffffffcc; text-shadow: 0 1px 0 #000; }
+    #quellen { position: fixed; left: 10px; bottom: 6px; z-index: 3; max-width: calc(100vw - 20px); font: 11px/1.3 system-ui, sans-serif; color: #ffffffd0; text-shadow: 0 1px 1px #000; pointer-events: none; }
+    #ansicht button[aria-pressed="true"] { border-color: var(--gelb); color: var(--gelb); }
+    #hinweis { position: fixed; right: 10px; bottom: 22px; z-index: 3; font-size: 12px; color: #ffffffcc; text-shadow: 0 1px 0 #000; }
     #fahrpad { display: none; position: fixed; left: 14px; bottom: 40px; z-index: 3; width: 140px; height: 140px; border-radius: 50%; touch-action: none; background: radial-gradient(circle, #14151f99 0 55%, #14151fcc 56%); border: 2px solid #ffffff44; }
     @media (pointer: coarse) { #fahrpad { display: block; } #hinweis { display: none; } }
   </style>
 </head>
 <body class="laedt">
   <canvas id="drei"></canvas>
-  <div id="ansicht"><button type="button" data-sicht="fahren">Fahren</button><button type="button" data-sicht="iso">Iso</button></div>
+  <div id="ansicht"><button type="button" data-sicht="fahren">Fahren</button><button type="button" data-sicht="iso">Iso</button><button type="button" id="googleKnopf" hidden aria-pressed="false" title="Google-3D-Kacheln rund um das Viertel">Google</button></div>
   <div id="meldung">Lade …</div>
   <div id="fahrpad" aria-label="Steuerkreuz"></div>
+  <div id="quellen">© GeoBasis-DE / LGLN · OpenStreetMap-Mitwirkende<span id="quellenGoogle"></span></div>
   <div id="hinweis">Probe mit Three.js · Pfeiltasten fahren · V Ansicht · Q/E drehen · Mausrad zoomt</div>
   <!-- Three.js from the CDN, a fixed version; no build step -->
-  <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
-  <script type="module" src="src/drei/welt3.js?v=85"></script>
+  <!-- 3DTilesRendererJS for the Google 3D tiles (src/drei/kacheln3.js), a fixed version, loaded only when a token is there -->
+  <script type="importmap">{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "3d-tiles-renderer/three": "https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.three.js",
+    "3d-tiles-renderer/three/plugins": "https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.three-plugins.js"
+  } }</script>
+  <script type="module" src="src/drei/welt3.js?v=87"></script>
   <script type="module">if (new URLSearchParams(location.search).has('fps')) import('./src/diag/fps.js');</script>
 </body>
 </html>

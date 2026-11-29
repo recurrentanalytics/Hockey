@@ -226,8 +226,12 @@ test('gamepad: a pad drives the figure, turns the camera and is told apart from 
   // START opens the menu, the stick walks its rows, the other button closes it
   await page.evaluate(() => { window.__pad.axes[2] = 0; window.__pad.buttons[9] = { pressed: true, value: 1 }; });
   await expect(page.locator('#menue')).toBeVisible();
+  // (which row comes first is the menu's business: the stick must move one row down from wherever the cursor is)
+  const zeile = () => page.evaluate(() => [...document.querySelectorAll('#menue button.zeile')].indexOf(document.activeElement));
+  const vorher = await zeile();
+  expect(vorher, 'START puts the cursor on a row').toBeGreaterThanOrEqual(0);
   await page.evaluate(() => { window.__pad.buttons[9] = { pressed: false, value: 0 }; window.__pad.axes[1] = 1; });
-  await wait(() => page.evaluate(() => document.activeElement?.dataset?.menue ?? null), 'the stick moves down the rows').toBe('wetter');
+  await wait(zeile, 'the stick moves down the rows').toBe(vorher + 1);
   await page.evaluate(() => { window.__pad.axes[1] = 0; window.__pad.buttons[0] = { pressed: true, value: 1 }; });
   await expect(page.locator('#menue')).toBeHidden();
   await page.evaluate(() => { window.__pad.buttons[0] = { pressed: false, value: 0 }; });

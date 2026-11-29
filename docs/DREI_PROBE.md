@@ -16,6 +16,9 @@ Wir brauchen ein Viertel von etwa 1 km.
 | `?sicht=iso` | Start in der Iso-Ansicht |
 | `?szene=volksfest` | volle Szene |
 | `?aufl=0.5` | halbe Auflösung mit harten Pixeln |
+| `?google=0` | ohne Google-3D-Kacheln (sonst an, wenn ein Cesium-Token auf dem Gerät liegt) |
+| `?kachelfehler=30` | gröbere Google-Kacheln (Fehler in Bildpunkten, Standard 20) |
+| `?kachelboden=98.5` | Höhe des Google-Bodens am Platz über dem Ellipsoid (Standard 97,9 m) |
 
 **Steuerung:**
 - **Tastatur:** Pfeiltasten oder WASD fahren, V wechselt Fahren und Iso, in Iso drehen Q und E, + und − zoomen.
@@ -46,7 +49,6 @@ Es fehlen:
 - Nachmittag und Spiel
 - Anflug
 - weicher Wechsel der Ansichten
-- Google-Kacheln
 
 Kommt die Probe auf dem Gerät deutlich besser an, zieht die Welt Schritt für Schritt um. Die Daten, die Regeln, das Spiel und die Bilder bleiben dabei, wie sie sind.
 
@@ -56,3 +58,30 @@ Auf dem Handy messen:
 2. Danach dasselbe in Iso.
 
 Die FPS-Zeile und „Ruckler“ ablesen oder „Kopieren“ tippen.
+
+## Google-3D-Kacheln mit 3DTilesRendererJS (Stand 87)
+
+Rund um das gezeichnete Viertel zeigt die Probe jetzt die Google-Stadt, wie die Cesium-Welt (`src/drei/kacheln3.js`).
+
+- **Bibliothek:** [3DTilesRendererJS](https://github.com/NASA-AMMOS/3DTilesRendererJS) 0.5.4 von NASA-AMMOS, fest über die Import-Map. Sie wird erst geladen, wenn ein Token da ist.
+- **Zugang:** derselbe Cesium-ion-Token des Vereins wie in der Welt (`boniCesiumToken` auf dem Gerät, `?token=` oder die Android-App). Asset 2275207, Plugin `CesiumIonAuthPlugin`. Der Knopf „Google“ oben links erscheint nur mit Token und schaltet die Kacheln.
+- **Lage:** Die Abbildung vom Meter-Gitter um den Platz auf die Erde wird an Ort und Stelle aus der UTM-Umrechnung gemessen (`gitterZuEcef`). Damit sind die Meridiankonvergenz (am Boni etwa 0,6°) und der Maßstab des Gitters schon darin. Getestet: auf 2 cm genau in 500 m Abstand (`tests/kacheln3.test.mjs`).
+- **Höhe:** Die Kacheln werden um 97,9 m gesenkt. Das ist die Höhe des Google-Bodens am Platz, wie die Cesium-Welt sie in der feinsten Stufe gemessen hat. Eine eigene Messung mit einem Strahl traf bei weiter Sicht grobe Kacheln (einmal 80 km, einmal 21 m daneben) und ist deshalb nicht drin.
+- **Ausschnitt:** Über dem gezeichneten Viertel (Datenausschnitt und jedes gezeichnete Haus, etwa 450 × 450 m) schneidet ein Shader die Kacheln weg; dort liegt nur das eigene Luftbild. Mit Kacheln zeigt das Luftbild nur diesen Ausschnitt.
+- **Dunst:** Nach außen werden die Kacheln mit dem Abstand vom Ausschnitt (nicht von der Kamera) in Dunst getaucht, bis 80 % ab 1,5 km. Der Himmel nimmt die Dunstfarbe an.
+- **Aussehen:** Die Kacheln werden ohne Licht gezeichnet (sie tragen ihr eigenes), in ihren eigenen Farben, wie alles in der Probe.
+- **Quellen:** Unten links stehen LGLN und OpenStreetMap, mit Kacheln dazu die Angaben aus den Kacheln (zum Beispiel „Google, Airbus“), als reiner Text.
+- **Speichern:** Die Kacheln werden nur gestreamt. Der Service Worker speichert nur eigene Dateien und feste Bibliotheken, keine Kacheln.
+
+### Geprüft
+
+Im Browser-Fenster der Claude-App (Mac mit M4-Grafik, die Seite läuft dort mit etwa 30 Bildern/s), mit dem auf diesem Gerät gespeicherten Token:
+- Die Kacheln laden ohne Fehler. Das Viertel sitzt passgenau in der Stadt, die Eilenriede liegt am richtigen Ort.
+- Nah und weit ist keine Stufe am Rand zu sehen. Der Knopf schaltet die Kacheln aus und wieder an.
+- Mit Kacheln 76 Zeichenaufrufe statt 25.
+
+### Nicht geprüft
+
+- Leistung auf Handy und Tablet.
+- Ob Googles Nutzungsregeln zusätzlich das Google-Logo im Bild verlangen. Die Quellenzeile zeigt nur den Text, den die Kacheln liefern.
+- Weiche Übergänge zwischen den Detailstufen (`TilesFadePlugin`): bewusst weggelassen, weil es die Materialien selbst umbaut.

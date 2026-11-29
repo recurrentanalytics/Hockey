@@ -17,6 +17,7 @@ import { amBoden } from '../welt/rig.js';
 import { ISO, richtung, sichtBreite } from '../welt/iso.js';
 import { padRichtung, glaette } from '../welt/bedienung.js';
 import { ladeBild } from '../welt/bild.js';
+import { ausschnitt, tokenAufGeraet, KACHELN } from './kacheln3.js';
 
 const Q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -43,14 +44,22 @@ async function main() {
   scene.background = new THREE.Color('#a9c8e2');
   const welt = new THREE.Group(); welt.rotation.x = -Math.PI / 2; scene.add(welt); // inside: x east, y north, z up
 
-  // ---- the ground: the place's own aerial photo, as one picture (it lies in the same UTM grid as everything else)
-  {
-    const [uw, us, ue, un] = foto.meta.utm32;
-    const t = new THREE.Texture(foto.img); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true;
-    const boden = new THREE.Mesh(new THREE.PlaneGeometry(ue - uw, un - us), new THREE.MeshBasicMaterial({ map: t }));
-    boden.position.set((uw + ue) / 2 - E0, (us + un) / 2 - N0, -0.02);
-    welt.add(boden);
+  // ---- the ground: the place's own aerial photo, as one picture (it lies in the same UTM grid as everything else).
+  // With the Google tiles only the part over the drawn quarter shows (bodenAuf): round it lies Google's city.
+  const [uw, us, ue, un] = foto.meta.utm32;
+  const fotoTextur = new THREE.Texture(foto.img); fotoTextur.colorSpace = THREE.NoColorSpace; fotoTextur.anisotropy = 4; fotoTextur.needsUpdate = true;
+  const boden = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: fotoTextur }));
+  boden.position.z = -0.02;
+  welt.add(boden);
+  /** The photo over a rectangle in metres round the court ([w, s, e, n]); null: the whole photo. */
+  function bodenAuf(r) {
+    const [w, s, e, n] = r ?? [uw - E0, us - N0, ue - E0, un - N0];
+    const g = new THREE.PlaneGeometry(e - w, n - s), p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + (w + e) / 2 + E0 - uw) / (ue - uw), (p.getY(i) + (s + n) / 2 + N0 - us) / (un - us));
+    boden.geometry.dispose(); boden.geometry = g;
+    boden.position.x = (w + e) / 2; boden.position.y = (s + n) / 2;
   }
+  bodenAuf(null);
   // ---- the court: the same model as in the CesiumJS world (assets/intro/boni_platz.glb), turned onto the court's axes
   new GLTFLoader().loadAsync(new URL('intro/boni_platz.glb', ASSETS).href).then((g) => {
     const m = g.scene;
@@ -118,9 +127,10 @@ async function main() {
       kameraP.position.copy(inSzene(auge)); kameraP.lookAt(inSzene(ziel));
       return kameraP;
     }
-    const hd = rad(richtung(frame.kompassrichtung_b_grad, dreh)), p = rad(ISO.neigung), weit = 900, breite = sichtBreite(w, ISO.stufen[stufe]);
+    const hd = rad(richtung(frame.kompassrichtung_b_grad, dreh)), p = rad(ISO.neigung), breite = sichtBreite(w, ISO.stufen[stufe]);
+    const weit = Math.max(900, breite * 1.5); // far enough back that the lower edge of a wide view is not behind the eye
     const auge = [f[0] - Math.sin(hd) * Math.cos(p) * weit, f[1] - Math.cos(hd) * Math.cos(p) * weit, Math.sin(p) * weit];
-    Object.assign(kameraO, { left: -breite / 2, right: breite / 2, top: (breite * h) / w / 2, bottom: -(breite * h) / w / 2, near: 1, far: 5000 });
+    Object.assign(kameraO, { left: -breite / 2, right: breite / 2, top: (breite * h) / w / 2, bottom: -(breite * h) / w / 2, near: 1, far: weit + (kacheln?.istAn ? KACHELN.fern : 5000) });
     kameraO.updateProjectionMatrix();
     kameraO.position.copy(inSzene(auge)); kameraO.lookAt(inSzene([f[0], f[1], 0]));
     return kameraO;
@@ -175,12 +185,43 @@ async function main() {
     figur.setze(0, { ort: [f[0], f[1], 0], w: fw, h: fh, spiegel: !z.rechts, fest: z.faehrt ? Math.floor(z.phase) % (figurAsset.frames ?? 8) : 0 });
     const s = (jetzt - start) / 1000;
     for (const b of batches) b.zeit(s);
-    renderer.render(scene, stelleKamera());
+    const kam = stelleKamera();
+    kacheln?.takt(kam);
+    renderer.render(scene, kam);
     requestAnimationFrame(bild);
   }
   await haeuser.gemalt;
   melde('');
-  window.welt3 = { THREE, renderer, scene, z, get ansicht() { return ansicht; }, set ansicht(a) { ansicht = a; }, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+
+  // ---- the Google 3D tiles round the quarter (kacheln3.js, 3DTilesRendererJS): only with the club's Cesium token on
+  // this device, never stored. ?google=0 leaves them out; the button switches them.
+  let kacheln = null;
+  const token = tokenAufGeraet(Q), knopf = $('googleKnopf'), himmel = scene.background.clone(), dunst = new THREE.Color(...KACHELN.farbe.map((v) => v / 255));
+  const rechteck = ausschnitt(frame, haeuser.liste.map((h) => h.ring));
+  function googleAn(ja) {
+    kacheln?.an(ja);
+    bodenAuf(ja ? rechteck : null);
+    scene.background = ja ? dunst : himmel; // the haze becomes the sky, so the horizon melts into it
+    kameraP.far = ja ? KACHELN.fern : 4000; kameraP.updateProjectionMatrix();
+    if (knopf) knopf.setAttribute('aria-pressed', String(ja));
+  }
+  async function ladeGoogle() {
+    melde('Lade Google-3D-Kacheln …');
+    try {
+      const { starteKacheln } = await import('./kacheln3.js');
+      kacheln = await starteKacheln({ THREE, welt, scene, renderer, frame, rechteck, token, melde });
+      googleAn(true);
+      melde('');
+    } catch (e) { console.error(e); melde('Google-3D-Kacheln nicht geladen: ' + e.message); }
+  }
+  if (token && knopf) {
+    knopf.hidden = false;
+    knopf.onclick = () => { if (!kacheln) ladeGoogle(); else googleAn(!kacheln.istAn); };
+    if (Q.get('google') !== '0') ladeGoogle();
+  }
+  // the sources of what is on screen: Google's own line while its tiles show
+  setInterval(() => { const q = kacheln?.istAn ? kacheln.quellen() : []; $('quellenGoogle').textContent = q.length ? ' · ' + q.join(' · ') : kacheln?.istAn ? ' · Google' : ''; }, 1000);
+  window.welt3 = { THREE, renderer, scene, z, get kacheln() { return kacheln; }, googleAn, get ansicht() { return ansicht; }, set ansicht(a) { ansicht = a; }, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   document.body.classList.remove('laedt');
   requestAnimationFrame(bild);
 }
