@@ -50,3 +50,13 @@ test('spieltest: a timeline to copy, with the time in each view', async () => {
   const t = zusammenfassung(m, 125000);
   assert.match(t, /Dauer 2:05/); assert.match(t, /0:04 {2}erste Bewegung/); assert.match(t, /1:05 {2}erstes Spiel begonnen/); assert.match(t, /fahren 2:05/);
 });
+
+test('messfahrt: the bottleneck search switches off one thing at a time and puts it back', async () => {
+  const { ENGPASS } = await import('../src/diag/messfahrt.js');
+  assert.deepEqual(ENGPASS.map((v) => v.name), ['alles', 'ohne-schatten', 'ohne-google', 'ohne-leute', 'ohne-farbkorrektur', 'halbe-aufloesung']);
+  const stufe = { enabled: true }, kachel = { tilesLoaded: true, show: true };
+  const w = { viewer: { shadows: true, resolutionScale: 1, scene: { postProcessStages: { length: 1, get: () => stufe }, primitives: { length: 1, get: () => kachel } } }, sources: { bibliothek: { show: true } } };
+  for (const v of ENGPASS) { const zurueck = v.an(w); zurueck(); }
+  assert.deepEqual([w.viewer.shadows, w.viewer.resolutionScale, stufe.enabled, kachel.show, w.sources.bibliothek.show], [true, 1, true, true, true], 'everything back as it was');
+  const z = ENGPASS[5].an(w); assert.equal(w.viewer.resolutionScale, 0.5); z();
+});

@@ -299,6 +299,35 @@ void main() {
   out_FragColor = czm_gammaCorrect(vec4(c * v_ton.rgb, 1.0));
 }`;
 
+/** The fragment shader of the houses, for another engine (src/drei/haeuser3.js): it uses CesiumJS only for the sun's direction and the gamma step. */
+export const HAUS_FS = FS;
+
+/**
+ * The kits' pictures on one sheet, pixel for pixel, engine-neutral: { W, H, atlas (RGBA), tiefe (RGBA: how far a
+ * pixel stands out, its painted shade, its share at the wall's foot), ziegel, putz (pictures) }. A façade's wall pixels
+ * get half alpha (the shader tints only those), transparent margins take the wall colour, roof parts keep their cut-out.
+ */
+export async function maleBlatt({ saetze, blatt, basis, schatten = 1 }) {
+  const leinwand = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const lade = (datei) => ladeBild(new URL(datei, basis).href);
+  const pixel = (img) => { const c = leinwand(img.width, img.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); return g.getImageData(0, 0, img.width, img.height); };
+  const [ziegel, putz, ...bilder] = await Promise.all([lade(saetze.ziegel.datei), lade(saetze.putz.datei), ...blatt.bilder.map((b) => lade(b.datei))]);
+  const W = blatt.breite, H = blatt.hoehe, atlas = new Uint8ClampedArray(W * H * 4), tiefe = new Uint8Array(W * H * 4);
+  for (let i = 0; i < tiefe.length; i += 4) { tiefe[i + 1] = 255; tiefe[i + 2] = 255; tiefe[i + 3] = 255; }
+  blatt.bilder.forEach((b, nr) => {
+    const q = pixel(bilder[nr]), [x0, y0, w, h] = b.nach, maske = b.satz ? wandmaske(q, b.satz) : null, wandfarbe = b.satz ? rgb(b.satz.wand).map((v) => Math.round(v * 255)) : null;
+    const dunkel = b.satz ? schattenkarte(b.satz, schatten) : null; // the shade the façade's own parts throw on it (haus.js)
+    const fuss = b.satz ? schattenkarte(b.satz, schatten, { nurFuss: true }) : null, hoch = b.satz ? tiefenkarte(b.satz) : null; // and what the shader needs to let it follow the sun
+    for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) { // one pixel beyond every edge repeats the edge, for the far-away levels
+      const sx = Math.min(w - 1, Math.max(0, x)), sy = Math.min(h - 1, Math.max(0, y)), s = (sy * q.width + sx) * 4, z = ((y0 + y) * W + x0 + x) * 4, klar = q.data[s + 3] < 128;
+      if (b.satz) { const o = sy * q.width + sx; tiefe[z] = hoch[o]; tiefe[z + 1] = dunkel[o]; tiefe[z + 2] = fuss[o];
+        const licht = dunkel[o] / 255; for (let k = 0; k < 3; k++) atlas[z + k] = (klar ? wandfarbe[k] : q.data[s + k]) * licht; atlas[z + 3] = klar || maske[sy * q.width + sx] ? 128 : 255; }
+      else { for (let k = 0; k < 3; k++) atlas[z + k] = q.data[s + k]; atlas[z + 3] = klar ? 0 : 255; }
+    }
+  });
+  return { W, H, atlas, tiefe, ziegel, putz };
+}
+
 /**
  * Put the houses into the scene: one primitive for all of them, one pickable instance per house.
  * `nur(haus)` limits it to some houses; `saetze` (the façade kits, with `basis` as the folder of their pictures) dresses
@@ -383,22 +412,7 @@ export function baueHaeuser({ Cesium, scene, gebaeude, wege = null, daecher = nu
    * own parts (cornices, sills, reveals: schattenkarte) is painted into its picture here. No geometry changes.
    */
   async function male() {
-    const lade = (datei) => ladeBild(new URL(datei, basis).href);
-    const pixel = (img) => { const c = leinwand(img.width, img.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); return g.getImageData(0, 0, img.width, img.height); };
-    const [ziegel, putz, ...bilder] = await Promise.all([lade(saetze.ziegel.datei), lade(saetze.putz.datei), ...blatt.bilder.map((b) => lade(b.datei))]);
-    const W = blatt.breite, H = blatt.hoehe, atlas = new Uint8ClampedArray(W * H * 4), tiefe = new Uint8Array(W * H * 4);
-    for (let i = 0; i < tiefe.length; i += 4) { tiefe[i + 1] = 255; tiefe[i + 2] = 255; tiefe[i + 3] = 255; }
-    blatt.bilder.forEach((b, nr) => {
-      const q = pixel(bilder[nr]), [x0, y0, w, h] = b.nach, maske = b.satz ? wandmaske(q, b.satz) : null, wandfarbe = b.satz ? rgb(b.satz.wand).map((v) => Math.round(v * 255)) : null;
-      const dunkel = b.satz ? schattenkarte(b.satz, schatten) : null; // the shade the façade's own parts throw on it (haus.js)
-      const fuss = b.satz ? schattenkarte(b.satz, schatten, { nurFuss: true }) : null, hoch = b.satz ? tiefenkarte(b.satz) : null; // and what the shader needs to let it follow the sun
-      for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) { // one pixel beyond every edge repeats the edge, for the far-away levels
-        const sx = Math.min(w - 1, Math.max(0, x)), sy = Math.min(h - 1, Math.max(0, y)), s = (sy * q.width + sx) * 4, z = ((y0 + y) * W + x0 + x) * 4, klar = q.data[s + 3] < 128;
-        if (b.satz) { const o = sy * q.width + sx; tiefe[z] = hoch[o]; tiefe[z + 1] = dunkel[o]; tiefe[z + 2] = fuss[o];
-          const licht = dunkel[o] / 255; for (let k = 0; k < 3; k++) atlas[z + k] = (klar ? wandfarbe[k] : q.data[s + k]) * licht; atlas[z + 3] = klar || maske[sy * q.width + sx] ? 128 : 255; }
-        else { for (let k = 0; k < 3; k++) atlas[z + k] = q.data[s + k]; atlas[z + 3] = klar ? 0 : 255; }
-      }
-    });
+    const { W, H, atlas, tiefe, ziegel, putz } = await maleBlatt({ saetze, blatt, basis, schatten });
     const u = erscheinung.uniforms, m = (t) => new Cesium.Cartesian2(t.breite / t.px_je_m, t.hoehe / t.px_je_m);
     u.u_atlas = textur({ width: W, height: H, arrayBufferView: new Uint8Array(atlas.buffer) }, false); u.u_atlasMass = new Cesium.Cartesian2(W, H);
     u.u_tiefe = karte({ width: W, height: H, arrayBufferView: tiefe });

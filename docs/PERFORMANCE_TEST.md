@@ -149,6 +149,30 @@ Die sieben Szenarien des Gerätetests. G2 bis G6 fährt die **Messfahrt** von se
 
 **Software-Referenz:** Werte aus der Entwicklungsumgebung (SwiftShader, ohne Grafikkarte) stehen in `docs/messungen/` nur als Vergleich für spätere Änderungen. Über echte Geräte sagen sie nichts.
 
+### H – Engpass-Suche (seit Stand 84)
+
+**Starten:** `welt.html?fps&messfahrt=engpass` (ohne Anflug: `&ohneanflug=1&sicht=fahren`). Die Figur fährt sechsmal dieselbe 12-s-Runde: einmal mit allem, dann je ohne einen Posten. Danach **„Bericht kopieren“**.
+
+| Abschnitt im Bericht | Was abgeschaltet ist |
+|---|---|
+| `alles` | nichts (Vergleichswert) |
+| `ohne-schatten` | Sonnenschatten |
+| `ohne-google` | Google-3D-Kacheln (nur wirksam, wenn sie an sind) |
+| `ohne-leute` | die Leute und Dinge der Szene (Art-Bibliothek) |
+| `ohne-farbkorrektur` | die Farbkorrektur über dem Bild (Post-Process) |
+| `halbe-aufloesung` | halbe Zeichenauflösung |
+
+**Lesen:** Welcher Abschnitt die meisten fps gegenüber `alles` gewinnt, ist auf diesem Gerät der Engpass. Die Bildstufe (`bildstufe` im Bericht) bleibt dabei fest.
+
+**Bildstufen (Stand 84, `src/welt/leistung.js`):**
+- `voll`: wie vorher, 4 Schattenkaskaden, Schatten bis 1500 m.
+- `mittel`: 1 Kaskade, Schatten bis 300 m, Google-Kacheln gröber.
+- `sparsam`: dazu Auflösung 0,75, Schattenkarte 1024, kein Laub.
+- **Regler:** Handys und Tablets beginnen bei `mittel`. Liegt das 95. Perzentil der Bildzeit 3 s über 18 ms, wird eine Stufe gespart; ist sie 20 s unter 13 ms, wird eine Stufe zurückgegeben, mit Sperre gegen Pendeln.
+- **Fest wählen:** im Menü unter „Bildqualität“ (automatisch, schön, flüssig) oder zum Testen mit `?stufe=0|1|2`.
+
+**Takt:** Seit Stand 84 zeichnet die Welt außerhalb eines Spiels jedes Bild des Bildschirms. Vorher stießen Autos, Leute und der Grundtakt nur alle 50, 80 und 100 ms ein Bild an. Das ergab ungleichmäßige 10 bis 20 Bilder pro Sekunde, also Ruckeln, auch auf schnellen Geräten.
+
 ---
 
 ## 4. Tabelle zum Eintragen
