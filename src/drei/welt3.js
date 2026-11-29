@@ -8,7 +8,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { baueHaeuser3 } from './haeuser3.js';
 import { spriteBatch } from './figuren3.js';
 import { ladeLuftbild } from '../welt/luftbild.js';
-import { hain, haltAbstand, kronenkarte, KAMERA } from '../welt/baeume.js';
+import { hain, haltAbstand, kronenkarte, KAMERA, baumbilder, baumstand, standName } from '../welt/baeume.js';
 import { usable } from '../welt/bibliothek.js';
 import { ladeSzenen, aufgeloest, besetzung } from '../welt/szene.js';
 import { baueHindernisse } from '../welt/hindernisse.js';
@@ -25,7 +25,8 @@ import { starteSpiel3 } from './spiel3.js';
 import { aufDemPlatz, PLATZ_EINGAENGE } from '../welt/hindernisse.js';
 import { bodenplan, bodenMaler } from '../welt/boden.js';
 import { kleinteile, bodenZier, bodenZustand } from '../welt/bodenzier.js';
-import { starteUmwelt3 } from './umwelt3.js';
+import { starteUmwelt3, hausLicht } from './umwelt3.js';
+import { starteSchatten3 } from './schatten3.js';
 import { surfaceFor, setSurface } from '../game/surface.js';
 import { pixelboden } from '../welt/pixelboden.js';
 import { platzmeter } from '../welt/baeume.js';
@@ -93,14 +94,44 @@ async function main() {
   const hausRinge = gebaeude.features.flatMap((f) => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []).map((v) => v[0]));
   const baumListe = haltAbstand(hain(baeume.features, frame, baumArten, krKarte, { sperre: (a, b) => Math.abs(a) < 13.4 && Math.abs(b) < 9.8 }), hausRinge,
     (art) => { const a = baumArten.find((x) => x.id === art); return a ? a.frame.w / a.frame.h : 0.8; }, frame);
+  // The trees wear the dress of the season, as in the world (baeume.js: baumstand, baumbilder): one batch for each species
+  // and dress, and every tree turns on its own day, so a grove never turns all at once. Summer until the weather knows the day.
   const batches = [], baumOrte = []; // baumOrte: each tree's batch and place, so the match can move it out of the way
-  for (const a of baumArten) {
-    const meine = baumListe.filter((t) => t.art === a.id);
-    if (!meine.length) continue;
-    const b = spriteBatch(THREE, await ladeBild(new URL(a.file, ASSETS).href), { bilder: a.frames ?? 1, anzahl: meine.length });
-    meine.forEach((t, i) => { const args = { ort: [...lokal(t.en), 0], w: t.hoehe * (a.frame.w / a.frame.h), h: t.hoehe, spiegel: t.spiegeln }; b.setze(i, args); baumOrte.push({ batch: b, i, args }); });
-    welt.add(b.mesh); batches.push(b);
+  const baumBatches = [], baumSaetze = new Map();
+  const satz = (a, stand) => {
+    const k = `${a.id}|${standName(stand)}`;
+    if (!baumSaetze.has(k)) baumSaetze.set(k, baumbilder(a, ASSETS, stand).catch(() => null));
+    return [k, baumSaetze.get(k)];
+  };
+  let baumKleid = '', baumRunde = 0, baumTag = null;
+  async function kleideBaeume(tag) {
+    const runde = ++baumRunde, gruppen = new Map();
+    for (const t of baumListe) {
+      const a = baumArten.find((x) => x.id === t.art); if (!a) continue;
+      const [k, bild] = satz(a, tag == null ? { von: 'sommer', nach: 'sommer', anteil: 0 } : baumstand(t.id, tag));
+      if (!gruppen.has(k)) gruppen.set(k, { a, bild, baeume: [] });
+      gruppen.get(k).baeume.push(t);
+    }
+    const schluessel = [...gruppen.entries()].map(([k, g]) => `${k}:${g.baeume.map((x) => x.id).join('.')}`).sort().join('|');
+    if (schluessel === baumKleid) return; // nobody changed dress
+    const neu = [];
+    for (const g of gruppen.values()) {
+      const satzBild = await g.bild, bild = satzBild?.bild ?? (await ladeBild(new URL(g.a.file, ASSETS).href));
+      const b = spriteBatch(THREE, bild, { bilder: g.a.frames ?? 1, anzahl: g.baeume.length });
+      neu.push({ b, satz: satzBild, baeume: g.baeume, orte: g.baeume.map((x, i) => { const args = { ort: [...lokal(x.en), 0], w: x.hoehe * (g.a.frame.w / g.a.frame.h), h: x.hoehe, spiegel: x.spiegeln }; b.setze(i, args); return { batch: b, i, args }; }) });
+    }
+    if (runde !== baumRunde) { for (const { b } of neu) { b.mesh.geometry.dispose(); b.mesh.material.dispose(); } return; } // a newer day came meanwhile
+    baumKleid = schluessel;
+    for (const alt of baumBatches.splice(0)) {
+      welt.remove(alt.mesh); batches.splice(batches.indexOf(alt), 1);
+      alt.mesh.material.uniforms?.u_streifen?.value?.dispose(); alt.mesh.geometry.dispose(); alt.mesh.material.dispose();
+    }
+    baumOrte.length = 0;
+    for (const { b, orte } of neu) { welt.add(b.mesh); batches.push(b); baumBatches.push(b); baumOrte.push(...orte); }
+    schatten?.baeume(neu.filter((x) => x.satz).flatMap((x) => x.baeume.map((tt) => ({ t: tt, fuss: lokal(tt.en), bild: x.satz }))));
   }
+  let schatten = null, sonneJetzt = null; // the shadows of houses and trees (schatten3.js), once the houses stand; the sun the weather last set
+  await kleideBaeume(null);
   // ---- the drawn grounds, as in the CesiumJS world (Schritt 3 of docs/UMZUG-THREE.md, boden3.js): the pixel ground
   // round the court with the court's lines, and the drawn ground of streets, pavements, yards and lawns over it
   let bodenGezeichnet = null;
@@ -334,6 +365,10 @@ async function main() {
     const zeichen = { sun: '☀️', partly: '🌤️', clouds: '☁️', rain: '🌧️', snow: '❄️', fog: '🌫️' }[st.look] ?? '⛅', grad = st.air?.temp, wx = $('wxBtn'), echt = (st.mode ?? 'live') === 'live';
     wx.textContent = Number.isFinite(grad) ? `${zeichen} ${Math.round(grad)}°` : zeichen; wx.classList.toggle('an', !echt);
     wx.title = `${belag.label}${echt ? '' : ' (gewähltes Wetter, nicht das echte)'}`;
+    sonneJetzt = hausLicht(v); schatten?.sonne(sonneJetzt); // the sun's shadows follow the hour and the weather
+    // the trees in the dress of this day of the year
+    const tagImJahr = Math.round(v.season?.tag);
+    if (Number.isFinite(tagImJahr) && tagImJahr !== baumTag) { baumTag = tagImJahr; kleideBaeume(tagImJahr).catch((e) => console.error('Bäume:', e)); }
     // wet asphalt and puddles, leaves, snow on the drawn ground (bodenzier.js): a new state paints its tiles afresh
     const z = Q.get('bodenwetter') === '0' ? {} : bodenZustand(v), schluessel = JSON.stringify(z);
     if (schluessel !== bodenStand) { bodenStand = schluessel; bodenGezeichnet?.zustand(z); }
@@ -396,6 +431,12 @@ async function main() {
   // this device, never stored. ?google=0 leaves them out; the button switches them.
   const token = tokenAufGeraet(Q), knopf = $('googleZeile');
   const rechteck = ausschnitt(frame, haeuser.liste.map((h) => h.ring));
+  // ---- the shadows of houses and trees on the ground (schatten3.js); ?schatten=0 leaves them out
+  if (Q.get('schatten') !== '0') {
+    schatten = starteSchatten3({ THREE, renderer, welt, rechteck, haeuser, konvergenz: frame.meridiankonvergenz_grad ?? 0 });
+    if (sonneJetzt) schatten.sonne(sonneJetzt);
+    baumKleid = ''; await kleideBaeume(baumTag); // the casting faces of the trees in their present dress
+  }
   function googleAn(ja) {
     kacheln?.an(ja);
     bodenAuf(ja ? rechteck : null);
@@ -421,7 +462,7 @@ async function main() {
   setInterval(() => { const q = kacheln?.istAn ? kacheln.quellen() : []; $('quellenGoogle').textContent = q.length ? ' · ' + q.join(' · ') : kacheln?.istAn ? ' · Google' : ''; }, 1000);
   window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
     get lage() { return { imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
-    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); bedienung.markiere();
   requestAnimationFrame(bild);

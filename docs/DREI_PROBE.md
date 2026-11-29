@@ -43,7 +43,7 @@ Wir brauchen ein Viertel von etwa 1 km.
 
 ## Was fehlt (bewusst, für die Probe)
 Es fehlen:
-- Schatten (Häuser, Bäume, Wolken), Bäume im Kleid der Jahreszeit, Laternen in der Nacht
+- Wolkenschatten, Schatten der Leute, Laternen in der Nacht
 - Passanten und Verkehr
 - Nachmittag
 - Anflug
@@ -139,3 +139,17 @@ Dasselbe Handy (Mali-G610, Querformat, mit Google-Kacheln), 40 s durch Fahren, I
 | Wechsel der Ansicht | 89 | 8,4 ms | 25,1 ms | 41,7 ms | 17,8 % |
 
 Kein Hänger über 100 ms. Beim Wechsel der Ansicht wollten alle Bodenkacheln zugleich eine andere Feinheit; seit Stand 93 wird während des Wechsels nicht gemalt.
+
+## Messung mit Licht und Wetter (Stand 94)
+
+Dasselbe Handy (Mali-G610, Querformat, mit Google-Kacheln, gezeichnetem Boden und dem Farbfilter als eigenem Durchgang), 50 s:
+
+| Abschnitt | Bilder/s | Median | 95 % unter | 99 % unter | Ruckler |
+|---|---|---|---|---|---|
+| gesamt | 104 | 8,4 ms | 16,7 ms | 25,1 ms | 12,5 % |
+| Spiel | 100 | 8,4 ms | 16,7 ms | 25 ms | 16,8 % |
+| Iso | 117 | 8,3 ms | 8,4 ms | 16,7 ms | 1,8 % |
+| Wechsel der Ansicht | 100 | 8,4 ms | 16,7 ms | 25,1 ms | 15,1 % |
+| Fahren | 95–98 | 8,4 ms | 16,8 ms | 25,1 ms | 18–22 % |
+
+Kein Hänger über 100 ms. Der Farbfilter kostet etwas: Die „Ruckler“ (Bilder, die die 120 Hz des Bildschirms verpassen) stiegen von 5 auf 12 %. Die 60 Bilder/s, das Ziel des Umzugs, hält die Probe überall mindestens in 95 von 100 Bildern. Der Wechsel der Ansicht ist ruhiger als vorher (längstes Bild 42 statt 92 ms).
