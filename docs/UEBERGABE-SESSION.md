@@ -103,8 +103,8 @@ Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 - **Sprites in Metern:** CesiumJS schneidet bei `sizeInMeters` die Höhe auf ganze Zahlen ab. Immer `tafelmass()` aus `src/welt/bild.js` nehmen.
 - **Eigene Shader:** CesiumJS erkennt Normalen-Variablen am Namensteil `v_normal`. Für Schattenempfang braucht ein Shader `v_normalEC` und `v_positionEC`.
 - **`streuung(text)`** (stabiler Zufall): Namen, die sich nur im letzten Zeichen unterscheiden, liefern ähnliche Werte. Das Wechselnde nach vorn stellen.
-- **Kleines Fenster:** Unter 640 Pixeln ist die Tafel eingeklappt. Browser-Tests dürfen versteckte Bedienelemente nicht anklicken.
-- **Gemerkte Szene:** Die Wahl in der Tafel steht im `localStorage` (`boni.szene`). `?szene=` geht vor.
+- **Menü und Werkstatt (seit Stand 78):** Die alte Tafel gibt es nicht mehr. Selten Gebrauchtes liegt im Menü ☰ oben rechts, Macher-Dinge in der Werkstatt (`?werkstatt`). Browser-Tests dürfen versteckte Bedienelemente nicht anklicken.
+- **Gemerkte Szene:** Die Wahl im Menü steht im `localStorage` (`boni.szene`). `?szene=` geht vor.
 
 ## SpriteCook
 

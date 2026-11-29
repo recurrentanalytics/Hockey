@@ -1,0 +1,159 @@
+// The frame of the world view's controls: one place for messages, one menu for what is needed less often, one line
+// of help for the device in the hand. The rules are in docs/OBERFLAECHE-BEFUNDE.md ("aufgeräumt"): fixed places,
+// one main action, nothing of the world on screen during a match.
+// The upper part is pure (tests/rahmen.test.mjs), the lower part works the page.
+
+/** How long a message stays, in milliseconds. An error stays until it is answered. */
+export const MELDUNG = { dauer: 4500 };
+
+/**
+ * What kind of message a status text is: 'still' (nothing to show: the world is simply ready), 'fehler' (something
+ * did not work: it stays, with a way to reload), 'lang' (loading: it stays until the next one), 'hinweis' (goes by itself).
+ */
+export function meldungArt(text) {
+  const t = String(text ?? '').trim();
+  if (!t || t === 'bereit' || t === '…' || /^LGLN-Dienst antwortet nicht/.test(t)) return 'still'; // (the aerial service is down: the own copy shows, nothing to do)
+  if (/^Fehler|nicht geladen|nicht möglich|nicht verfügbar|nicht erzeugt|antwortet nicht|^Szene: |^Schmuck: |^Autos: |^Passanten: /.test(t)) return 'fehler';
+  if (/^Lade |^Wechsel |^Keine 3D-Ansicht/.test(t)) return 'lang'; // (the last one leads on to the hall version by itself)
+  return 'hinweis';
+}
+
+/** The names of a pad's buttons as they are printed on it: Nintendo letters, Xbox letters or PlayStation signs. */
+export function padNamen(stil = 'xbox') {
+  if (stil === 'nintendo') return { ok: 'A', nord: 'X', r: 'R', l: 'L', zr: 'ZR', zl: 'ZL', start: 'START' };
+  if (stil === 'playstation') return { ok: 'Kreuz', nord: 'Dreieck', r: 'R1', l: 'L1', zr: 'R2', zl: 'L2', start: 'OPTIONS' };
+  return { ok: 'A', nord: 'Y', r: 'RB', l: 'LB', zr: 'RT', zl: 'LT', start: 'MENÜ' };
+}
+
+/**
+ * The one line of help for the device in the hand. `geraet`: 'tastatur' | 'controller' | 'touch'; `aufPlatz`: the
+ * figure stands on the court (then the line says how the match starts). A touch screen gets none: its controls show.
+ */
+export function hinweisText({ geraet = 'tastatur', ansicht = 'fahren', aufPlatz = false, namen = padNamen() } = {}) {
+  if (geraet === 'touch') return '';
+  const pad = geraet === 'controller';
+  if (aufPlatz && (ansicht === 'fahren' || ansicht === 'iso')) return pad ? `${namen.ok}: Spiel starten` : 'Enter: Spiel starten';
+  if (ansicht === 'fahren' || ansicht === 'iso') return pad ? `Stick: fahren · ${namen.nord}: Ansicht · ${namen.start}: Menü` : 'Pfeiltasten: fahren · V: Ansicht · Esc: Menü';
+  return pad ? `Stick: losfahren · ${namen.start}: Menü` : 'Ziehen: drehen · Pfeiltasten: losfahren · Esc: Menü';
+}
+
+/** The next row of a list of n, d steps on, round the ends. */
+export const naechsteZeile = (i, n, d) => (n > 0 ? (((i + d) % n) + n) % n : 0);
+
+/** The short line of sources that stays on screen; the full texts open behind it. */
+export const QUELLEN_KURZ = '© GeoBasis-DE / LGLN · OpenStreetMap · EOX';
+
+// ------------------------------------------------------------------ the page (browser)
+
+/** The one place for messages. Returns melde(text): shows a status text by its kind (meldungArt). */
+export function starteMeldung() {
+  const feld = document.getElementById('meldung');
+  let weg = null;
+  return function melde(text) {
+    const art = meldungArt(text);
+    clearTimeout(weg);
+    if (art === 'still') { if (!feld.classList.contains('fehler')) feld.hidden = true; return; }
+    feld.classList.toggle('fehler', art === 'fehler');
+    feld.textContent = text;
+    if (art === 'fehler') {
+      const neu = feld.appendChild(Object.assign(document.createElement('button'), { type: 'button', textContent: 'Neu laden' }));
+      neu.onclick = () => location.reload();
+      const zu = feld.appendChild(Object.assign(document.createElement('button'), { type: 'button', textContent: '✕' }));
+      zu.setAttribute('aria-label', 'Meldung schließen');
+      zu.onclick = () => { feld.classList.remove('fehler'); feld.hidden = true; };
+    }
+    feld.hidden = false;
+    if (art === 'hinweis') weg = setTimeout(() => { feld.hidden = true; }, MELDUNG.dauer);
+  };
+}
+
+/**
+ * Wire the frame. `ton`: { an(): boolean, setze(an) }; `anflug()`: show the approach again; `zeigeHilfe(an)`: the
+ * help card (bedienung.js); `zustand()`: { ansicht, aufPlatz, imSpiel }.
+ * Returns { menue: { offen, zeige(an), schritt(d), druecke() }, geraet(art, namen?), frisch(), geraetJetzt, namen }.
+ */
+export function starteRahmen({ ton, anflug, zeigeHilfe, zustand }) {
+  const $ = (id) => document.getElementById(id), body = document.body;
+  // ---- the menu
+  const menue = $('menue'), knopf = $('menueKnopf'), wx = $('wx');
+  const zeilen = () => [...menue.querySelectorAll('button.zeile, select, summary, #ebenen input, #werkstattAn')].filter((e) => e.offsetParent !== null && !e.disabled);
+  function zeigeMenue(an, { fokus = false } = {}) {
+    menue.hidden = !an;
+    knopf.setAttribute('aria-expanded', String(an));
+    knopf.classList.toggle('an', an);
+    if (an) { if (wx) wx.hidden = true; zeigeHilfe(false); auffrischen(); if (fokus) zeilen()[0]?.focus(); }
+  }
+  const vollbildGeht = () => !!(document.documentElement.requestFullscreen && document.fullscreenEnabled !== false);
+  function auffrischen() {
+    const an = ton.an();
+    $('tonWert').textContent = an ? 'an' : 'aus';
+    menue.querySelector('[data-menue="ton"]').setAttribute('aria-pressed', String(an));
+    const voll = !!document.fullscreenElement, v = menue.querySelector('[data-menue="vollbild"]');
+    v.hidden = !vollbildGeht();
+    $('vollbildWert').textContent = voll ? 'an' : 'aus';
+    v.setAttribute('aria-pressed', String(voll));
+  }
+  knopf.onclick = () => zeigeMenue(menue.hidden);
+  const tun = {
+    hilfe: () => { zeigeMenue(false); zeigeHilfe(true); },
+    wetter: () => { zeigeMenue(false); if (wx) { wx.hidden = true; $('wxBtn')?.click(); } },
+    ton: () => { ton.setze(!ton.an()); auffrischen(); },
+    vollbild: () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())?.catch?.(() => {}); },
+    anflug: () => anflug(),
+  };
+  for (const b of menue.querySelectorAll('[data-menue]')) b.onclick = () => tun[b.dataset.menue]?.();
+  document.addEventListener('fullscreenchange', auffrischen);
+  // the weather button and the menu share one place: opening one closes the other and the help
+  $('wxBtn')?.addEventListener('click', () => { zeigeMenue(false); zeigeHilfe(false); }, true);
+  // a tap beside an open box closes it; so does Escape (which otherwise opens the menu)
+  const offene = () => [menue, wx, $('hilfe')].filter((e) => e && !e.hidden);
+  document.addEventListener('pointerdown', (ev) => {
+    if (ev.target.closest?.('#menue, #wx, #hilfe, #obenRechts')) return;
+    if (!menue.hidden) zeigeMenue(false);
+    if (wx && !wx.hidden) wx.hidden = true;
+    zeigeHilfe(false);
+  });
+  addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const z = zustand();
+    if (z.imSpiel || body.classList.contains('anflug') || body.classList.contains('gelandet') || body.classList.contains('laedt')) return;
+    if (offene().length) { zeigeMenue(false); if (wx) wx.hidden = true; zeigeHilfe(false); knopf.blur(); document.activeElement?.blur?.(); }
+    else zeigeMenue(true, { fokus: true });
+  });
+  // ---- the line for the device in the hand
+  const zeile = $('hinweis');
+  let art = 'tastatur', namen = padNamen(), aus = null, gezeigt = '';
+  function frisch(dauer = 9000) {
+    const z = zustand(), text = z.imSpiel ? '' : hinweisText({ geraet: art, ansicht: z.ansicht, aufPlatz: z.aufPlatz, namen });
+    if (text === gezeigt && zeile.classList.contains('an')) return;
+    gezeigt = text; zeile.textContent = text;
+    clearTimeout(aus);
+    zeile.classList.toggle('an', !!text);
+    if (text) aus = setTimeout(() => zeile.classList.remove('an'), dauer);
+  }
+  function geraet(neu, neueNamen = null) {
+    const anders = neu !== art || (neueNamen && neueNamen.ok + neueNamen.nord !== namen.ok + namen.nord);
+    art = neu; if (neueNamen) namen = neueNamen;
+    if (anders) { gezeigt = ''; frisch(); }
+  }
+  addEventListener('keydown', (ev) => { if (!ev.repeat && !['Shift', 'Control', 'Alt', 'Meta'].includes(ev.key)) geraet('tastatur'); });
+  addEventListener('touchstart', () => geraet('touch'), { passive: true });
+  auffrischen();
+  return {
+    frisch, geraet,
+    get geraetJetzt() { return art; }, get namen() { return namen; },
+    menue: {
+      get offen() { return !menue.hidden; },
+      zeige: zeigeMenue,
+      /** the controller walks the rows: d = ±1 */
+      schritt(d) { const z = zeilen(); if (!z.length) return; z[naechsteZeile(Math.max(0, z.indexOf(document.activeElement)), z.length, z.includes(document.activeElement) ? d : 0)].focus(); },
+      /** the controller presses the row under the cursor; a choice steps to its next entry */
+      druecke() {
+        const e = document.activeElement;
+        if (!e || !menue.contains(e)) return;
+        if (e.tagName === 'SELECT') { e.selectedIndex = naechsteZeile(e.selectedIndex, e.options.length, 1); e.dispatchEvent(new Event('change', { bubbles: true })); }
+        else e.click();
+      },
+    },
+  };
+}

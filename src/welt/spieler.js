@@ -164,7 +164,7 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
   addEventListener('keydown', (e) => { if (e.key === 'Shift') z.umschalt = true; });
   addEventListener('keyup', (e) => { if (e.key === 'Shift') z.umschalt = false; });
   addEventListener('blur', () => { z.umschalt = false; });
-  addEventListener('keydown', (e) => { if (z.spielt) return; if (/^(Arrow|Key[WASD])/.test(e.code)) { gedrueckt.add(e.code); richtung(); if (z.folgt) e.preventDefault(); } });
+  addEventListener('keydown', (e) => { if (z.spielt || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName ?? '')) return; if (/^(Arrow|Key[WASD])/.test(e.code)) { gedrueckt.add(e.code); richtung(); if (z.folgt) e.preventDefault(); } });
   addEventListener('keyup', (e) => { gedrueckt.delete(e.code); richtung(); });
   const festerBlick = [0, 1]; // the game camera looks along court axis b: for the views that do not follow the figure
   let zuletzt = performance.now();
@@ -223,7 +223,7 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
     z.tasten = [fest.rechts[0] * wahl[0] + fest.vor[0] * wahl[1], fest.rechts[1] * wahl[0] + fest.vor[1] * wahl[1]];
     const vorher = z.ab, sahRechts = z.rechts;
     schritt(z, dt, hain().baeume, welt);
-    const drin = z.folgt && aufDemPlatz(z.ab);
+    const drin = (z.folgt || z.sichtKurs !== null) && aufDemPlatz(z.ab); // in the follow view and in the isometric one
     if (drin !== z.aufPlatz) { z.aufPlatz = drin; aufPlatz(drin); }
     if (z.faehrt || z.ziel) viewer.scene.requestRender(); // the scene draws on demand: a moving figure is a change
     if (!z.folgt && z.sichtKurs === null) { hain().fenster?.(null); hain().zeige(z.ab, festerBlick); return; }

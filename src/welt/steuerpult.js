@@ -63,7 +63,7 @@ export function lies(gp, ruhe = null) {
     irgendein: (gp.buttons ?? []).some((b) => b?.pressed || (b?.value ?? 0) > 0.5),
     name: art.family === '8bitdo' ? '8BitDo' : art.family === 'nintendo' ? 'Switch-Controller' : art.family === 'xbox' ? 'Xbox-Controller' : art.family === 'playstation' ? 'PlayStation-Controller' : 'Controller',
     okName: nintendo ? 'A' : art.style === 'playstation' ? 'Kreuz' : 'A',
-    layout: art.layout, achsen,
+    layout: art.layout, stil: art.style, achsen,
   };
 }
 
@@ -76,7 +76,7 @@ export function waehle(pads, ruheVon = () => null) {
 /**
  * Listen to the pads for as long as the page lives. `bei` gets, once per display frame while a pad is there:
  * bei(stand, flanken, roh) with `stand` as from `lies` and `flanken` the buttons that went down just now
- * ({ ok, zurueck, start, select, irgendein, links, rechts }: the last two are the stick or d-pad flicked sideways);
+ * ({ ok, zurueck, start, select, irgendein, links, rechts, hoch, runter }: the last four are the stick or d-pad flicked that way);
  * `roh` is { gp, ruhe }: the pad as the browser reports it and its axes at rest, for the display of ?pult.
  * Returns { da, fehler }: whether a pad is listened to, and the last fault of a round, if there was one.
  */
@@ -95,7 +95,8 @@ export function hoere(bei, { pads = () => navigator.getGamepads?.() ?? [], naech
         const flanke = (k) => s[k] && !v[k];
         vorher = s; // before the call: a fault in the listener must not make every button look newly pressed
         bei(s, { ok: flanke('ok'), zurueck: flanke('zurueck'), start: flanke('start'), select: flanke('select'), irgendein: flanke('irgendein'), l: flanke('l'), wechsel: flanke('wechsel'),
-          links: s.fahren[0] < -0.6 && !(v.fahren[0] < -0.6), rechts: s.fahren[0] > 0.6 && !(v.fahren[0] > 0.6) }, { gp, ruhe });
+          links: s.fahren[0] < -0.6 && !(v.fahren[0] < -0.6), rechts: s.fahren[0] > 0.6 && !(v.fahren[0] > 0.6),
+          hoch: s.fahren[1] > 0.6 && !(v.fahren[1] > 0.6), runter: s.fahren[1] < -0.6 && !(v.fahren[1] < -0.6) }, { gp, ruhe });
       } else vorher = null;
     } catch (e) { fehler = e; }
     naechstes(runde);

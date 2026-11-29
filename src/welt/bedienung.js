@@ -1,5 +1,5 @@
 // The controls on the picture: three views (Fahren, Iso, Überblick), the isometric view's own zoom and turn, a help
-// card for the view one is in, and on touch screens a pad of direction keys to drive with. Plus the workshop switch,
+// card for the view one is in and the device in the hand, and on touch screens a pad of direction keys. Plus the workshop switch,
 // which shows what only the makers need (all layers, coordinates, the test views).
 // The upper part is pure (tests/bedienung.test.mjs), the lower part works the page.
 
@@ -21,65 +21,72 @@ export function istTouch(q, matchMedia = () => ({ matches: false })) {
   return matchMedia('(pointer: coarse)').matches;
 }
 
+// The help card: what the device in the hand does in the view one is in. `n`: the names printed on the pad's buttons.
 const HILFE = {
   fahren: {
     titel: 'Fahren',
-    tastatur: ['Pfeiltasten oder WASD: fahren (hoch fährt ins Bild)', 'Umschalt: sprinten', 'Ziehen: Kamera drehen · Mausrad: näher oder weiter', 'V: zur isometrischen Ansicht'],
-    controller: ['Linker Stick oder Steuerkreuz: fahren', 'Rechter Stick: Kamera drehen, näher und weiter', 'R: sprinten · L: Kamera hinter die Figur', 'ZL halten: Überblick · ZR halten: umsehen', 'Y (oben): zur isometrischen Ansicht'],
-    touch: ['Steuerkreuz unten links: fahren, je weiter außen, desto schneller', 'Auf den Boden tippen: dorthin fahren', 'Ein Finger ziehen: Kamera drehen · zwei Finger: zoomen'],
+    tastatur: () => ['Pfeiltasten oder WASD: fahren (hoch fährt ins Bild)', 'Umschalt: sprinten', 'Ziehen: Kamera drehen · Mausrad: näher oder weiter', 'V: zur Iso-Ansicht'],
+    controller: (n) => ['Linker Stick oder Steuerkreuz: fahren', 'Rechter Stick: Kamera drehen, näher und weiter', `${n.r}: sprinten · ${n.l}: Kamera hinter die Figur`, `${n.zl} halten: Überblick · ${n.zr} halten: umsehen`, `${n.nord}: zur Iso-Ansicht`],
+    touch: () => ['Steuerkreuz unten links: fahren, je weiter außen, desto schneller', 'Auf den Boden tippen: dorthin fahren', 'Ein Finger ziehen: Kamera drehen · zwei Finger: zoomen'],
   },
   iso: {
-    titel: 'Isometrisch',
-    tastatur: ['Pfeiltasten oder WASD: fahren, in Bildschirmrichtung', 'Q und E: in Vierteln drehen', '+ und − oder Mausrad: zoomen, bis über das ganze Viertel', 'Ziehen: verschieben', 'V: zurück zum Fahren'],
-    controller: ['Linker Stick oder Steuerkreuz: fahren, in Bildschirmrichtung', 'R: sprinten', 'Y (oben): zurück zum Fahren'],
-    touch: ['Steuerkreuz unten links: fahren', '＋ und －: zoomen · ⟲ und ⟳: drehen', 'Ziehen: verschieben'],
+    titel: 'Iso',
+    tastatur: () => ['Pfeiltasten oder WASD: fahren, in Bildschirmrichtung', 'Q und E: in Vierteln drehen', '+ und − oder Mausrad: zoomen, bis über das ganze Viertel', 'Ziehen: verschieben', 'V: zurück zum Fahren'],
+    controller: (n) => ['Linker Stick oder Steuerkreuz: fahren, in Bildschirmrichtung', `${n.r}: sprinten`, `${n.nord}: zurück zum Fahren`],
+    touch: () => ['Steuerkreuz unten links: fahren', '＋ und －: zoomen · ⟲ und ⟳: drehen', 'Ziehen: verschieben'],
   },
   ueberblick: {
     titel: 'Überblick',
-    tastatur: ['Ziehen: drehen und verschieben', 'Mausrad: zoomen · Strg + Ziehen: kippen', 'Pfeiltasten oder V: losfahren'],
-    controller: ['Stick oder Steuerkreuz: losfahren'],
-    touch: ['Ein Finger: drehen und verschieben · zwei Finger: zoomen und kippen', 'Steuerkreuz: losfahren'],
+    tastatur: () => ['Ziehen: drehen und verschieben', 'Mausrad: zoomen · Strg + Ziehen: kippen', 'Pfeiltasten oder V: losfahren'],
+    controller: () => ['Stick oder Steuerkreuz: losfahren'],
+    touch: () => ['Ein Finger: drehen und verschieben · zwei Finger: zoomen und kippen', 'Steuerkreuz: losfahren'],
   },
 };
+/** How a match starts and where the menu is, per device. */
+const UEBERALL = {
+  tastatur: () => ['Spiel starten: auf den Platz fahren, dann Enter', 'Esc: Menü (Wetter, Ton, Vollbild) · H: diese Hilfe'],
+  controller: (n) => [`Spiel starten: auf den Platz fahren, dann ${n.ok}`, `${n.start}: Menü (Wetter, Ton, Vollbild)`],
+  touch: () => ['Spiel starten: auf den Platz fahren, dann den gelben Knopf antippen', '☰ oben rechts: Menü (Wetter, Ton, Vollbild)'],
+};
+const STANDARD_NAMEN = { ok: 'A', nord: 'Y', r: 'RB', l: 'LB', zr: 'RT', zl: 'LT', start: 'MENÜ' };
 /** Which help card a view has. */
 export const hilfeFuer = (ansicht) => HILFE[ansicht === 'fahren' || ansicht === 'iso' ? ansicht : 'ueberblick'];
-/** The help card as HTML: the touch screen's part first on a touch screen. */
-export function hilfeHtml(ansicht, touch = false) {
-  const h = hilfeFuer(ansicht), liste = (t, z) => `<h4>${t}</h4><ul>${z.map((x) => `<li>${x}</li>`).join('')}</ul>`;
-  const teile = [['Tastatur und Maus', h.tastatur], ['Controller', h.controller], ['Touch', h.touch]];
-  if (touch) teile.unshift(teile.pop());
-  return `<h3>${h.titel}</h3>${teile.map(([t, z]) => liste(t, z)).join('')}<h4>Überall</h4><ul><li>H: diese Hilfe · ⚙ oben links: Szene, Google-3D, Schatten</li></ul>`;
+/** The help card as HTML, for one device only ('tastatur' | 'controller' | 'touch'): the one in the hand. */
+export function hilfeHtml(ansicht, geraet = 'tastatur', namen = STANDARD_NAMEN) {
+  const h = hilfeFuer(ansicht), art = HILFE.fahren[geraet] ? geraet : 'tastatur';
+  const liste = (z) => `<ul>${z.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+  return `<h3>${h.titel}<button class="k zu" type="button" aria-label="Hilfe schließen">✕</button></h3>${liste(h[art](namen))}${liste(UEBERALL[art](namen))}`;
 }
 
 // ------------------------------------------------------------------ the page (browser)
 
 /**
  * Wire the controls. `ansicht()` is the view now, `view(name)` changes it, `iso()` and `spieler()` the isometric view
- * and the figure (either may be null), `imSpiel()` whether a match runs. Returns { markiere() }: call it when the view
- * may have changed.
+ * and the figure (either may be null), `imSpiel()` whether a match runs, `geraet()` the device in the hand and the
+ * names on its buttons ({ art, namen }). Returns { markiere() }: call it when the view may have changed.
  */
-export function starteBedienung({ Q, ansicht, view, iso, spieler, imSpiel }) {
+export function starteBedienung({ Q, ansicht, view, iso, spieler, imSpiel, geraet = () => ({ art: 'tastatur', namen: STANDARD_NAMEN }) }) {
   const $ = (id) => document.getElementById(id), body = document.body;
   const touch = istTouch(Q, (m) => window.matchMedia?.(m) ?? { matches: false });
   body.classList.toggle('touch', touch);
-  // the workshop: ?werkstatt, or the switch in the settings (remembered on the device)
+  // the workshop: ?werkstatt, or the switch in the menu (remembered on the device)
   const merke = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* private window */ } return null; };
   const schalter = $('werkstattAn'), werkstatt = (an) => { body.classList.toggle('werkstatt', an); if (schalter) schalter.checked = an; };
   werkstatt(Q.has('werkstatt') ? Q.get('werkstatt') !== '0' : merke('boni.werkstatt') === 'an');
   if (schalter) schalter.onchange = () => { werkstatt(schalter.checked); merke('boni.werkstatt', schalter.checked ? 'an' : 'aus'); };
-  // the help card
-  const hilfe = $('hilfe'), hilfeKnopf = $('hilfeKnopf');
-  const zeigeHilfe = (an) => { hilfe.hidden = !an; hilfeKnopf?.classList.toggle('an', an); hilfeKnopf?.setAttribute('aria-expanded', String(an)); if (an) hilfe.innerHTML = hilfeHtml(ansicht(), touch); };
-  if (hilfeKnopf) hilfeKnopf.onclick = () => zeigeHilfe(hilfe.hidden);
-  hilfe.onclick = () => zeigeHilfe(false);
+  // the help card: for the device in the hand, closed with its own button (or Escape, or a tap beside it: rahmen.js)
+  const hilfe = $('hilfe');
+  const fuelle = () => { const g = geraet(); hilfe.innerHTML = hilfeHtml(ansicht(), touch && g.art === 'tastatur' ? 'touch' : g.art, g.namen); };
+  const zeigeHilfe = (an) => { if (an) fuelle(); hilfe.hidden = !an; };
+  hilfe.onclick = (ev) => { if (ev.target.closest('.zu')) zeigeHilfe(false); };
   // the isometric view's own buttons
   for (const b of document.querySelectorAll('[data-iso]')) b.onclick = () => { const [was, r] = b.dataset.iso.split(':'); iso()?.[was]?.(Number(r)); };
-  // keys: V changes between driving and isometric, H the help
+  // keys: V changes between driving and isometric, H the help. Not while typing in a field, not over the approach or the title.
   addEventListener('keydown', (ev) => {
     if (imSpiel() || ev.ctrlKey || ev.metaKey || ev.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(ev.target?.tagName ?? '')) return;
+    if (['anflug', 'gelandet', 'laedt'].some((k) => body.classList.contains(k))) return;
     if (ev.key === 'v' || ev.key === 'V') view(naechsteAnsicht(ansicht()));
     else if (ev.key === 'h' || ev.key === 'H' || ev.key === '?') zeigeHilfe(hilfe.hidden);
-    else if (ev.key === 'Escape' && !hilfe.hidden) zeigeHilfe(false);
   });
   // the pad: one finger on it drives; from the overview it starts driving
   const pad = $('fahrpad'), knauf = pad?.querySelector('.knauf');
@@ -102,8 +109,8 @@ export function starteBedienung({ Q, ansicht, view, iso, spieler, imSpiel }) {
       const jetzt = ansicht();
       if (jetzt === war) return;
       war = jetzt; body.dataset.ansicht = jetzt;
-      for (const b of document.querySelectorAll('#bedien [data-sicht]')) b.classList.toggle('an', b.dataset.sicht === (jetzt === 'fahren' || jetzt === 'iso' ? jetzt : 'schraeg'));
-      if (!hilfe.hidden) hilfe.innerHTML = hilfeHtml(jetzt, touch);
+      for (const b of document.querySelectorAll('#ansicht [data-sicht]')) { const an = b.dataset.sicht === (jetzt === 'fahren' || jetzt === 'iso' ? jetzt : 'schraeg'); b.classList.toggle('an', an); b.setAttribute('aria-pressed', String(an)); }
+      if (!hilfe.hidden) fuelle();
     },
     zeigeHilfe,
     touch,

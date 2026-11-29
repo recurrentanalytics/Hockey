@@ -35,6 +35,7 @@ export class MainMenuScene extends MenuScene {
         { ...choice('SPIELZEIT', 'periodLength'), value: () => periodLabel(settings.ruleset, settings.periodLength) },
         choice('STUFE', 'difficulty'),
         { label: 'MEHR', value: () => '>', onSelect: () => app.push(new MoreMenuScene(app)) },
+        ...(onBack ? [{ label: 'ZURÜCK INS VIERTEL', onSelect: () => onBack() }] : []), // the world view: the way off the court, for mouse and finger too
       ],
     });
     this.isMainMenu = true;

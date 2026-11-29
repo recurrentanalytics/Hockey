@@ -15,149 +15,162 @@
     Braucht Netz: CesiumJS vom CDN, Luftbild live vom LGLN. Noch kein Spiel, nur die Welt zum Ansehen.
   -->
   <style>
-    html, body { margin: 0; height: 100%; background: #0e0f1a; overflow: hidden; font: 13px/1.4 system-ui, sans-serif; color: #f4f1e8; }
+    /* One world, tidy: every corner has one job (docs/OBERFLAECHE-BEFUNDE.md).
+       top left the view · top right weather and menu · bottom middle the one thing to do now · bottom right the sources.
+       Messages appear under the top row and go by themselves. During a match the screen belongs to the game. */
+    :root { --ol: max(10px, env(safe-area-inset-left)); --or: max(10px, env(safe-area-inset-right)); --ot: max(10px, env(safe-area-inset-top)); --ou: max(8px, env(safe-area-inset-bottom));
+            --tinte: #14151f; --gelb: #ffd23f; --schrift: 'Pixelify Sans', system-ui, sans-serif; }
+    html, body { margin: 0; height: 100%; background: #0e0f1a; overflow: hidden; font: 600 15px/1.35 var(--schrift); color: #f4f1e8; }
     #cesium { position: fixed; inset: 0; }
-    #cesium .cesium-viewer-bottom { left: auto; right: 6px; }
-    #tafel { position: fixed; left: 10px; top: 10px; width: 250px; max-height: calc(100% - 20px); overflow: auto; box-sizing: border-box;
-             background: #14151fdd; border: 1px solid #ffffff22; border-radius: 8px; padding: 10px 12px; z-index: 2; }
-    h1 { font-size: 15px; margin: 0 0 6px; color: #ffd23f; }
-    /* the panel folds to its button (body.tafelzu); the layer list folds on its own (details) */
-    #tafelKnopf { float: right; margin: -2px -4px 4px 8px; padding: 2px 8px; font-size: 15px; line-height: 1.3; }
-    body.tafelzu #tafel { width: auto; padding: 4px; overflow: visible; background: none; border-color: transparent; }
-    #szeneWahl { display: block; margin-top: 8px; font-weight: 600; } #szeneWahl select { margin-left: 4px; font: inherit; }
-    body.tafelzu #tafelKnopf { float: none; margin: 0; padding: 6px 10px; font-size: 18px; border: 2px solid #14151f; }
-    body.tafelzu #tafel h1, body.tafelzu #tafelInhalt { display: none; }
-    #ebenenKlappe > summary { font-size: 11px; margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .06em; color: #a9a7b8; cursor: pointer; }
-    h2 { font-size: 11px; margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .06em; color: #a9a7b8; }
-    label { display: block; padding: 1px 0; cursor: pointer; } small { color: #a9a7b8; }
-    button { font: inherit; color: #14151f; background: #ffd23f; border: 0; border-radius: 5px; padding: 4px 8px; margin: 0 4px 4px 0; cursor: pointer; }
-    #lage, #info { white-space: pre-wrap; word-break: break-word; font-variant-numeric: tabular-nums; }
-    #info { background: #00000055; border-radius: 5px; padding: 5px 7px; min-height: 2.6em; }
-    #status { color: #ffd23f; }
-    /* the approach from space: only the story is on screen until the camera has landed */
-    body.anflug #tafel, body.anflug #wetter, body.gelandet #tafel, body.gelandet #wetter, body.anflug #spielstart, body.gelandet #spielstart { display: none !important; }
-    #untertitel { position: fixed; left: 50%; bottom: 13%; transform: translateX(-50%); width: min(86vw, 760px); text-align: center; z-index: 3; pointer-events: none;
-                  font: 700 clamp(17px, 3vw, 28px)/1.3 'Pixelify Sans', system-ui, sans-serif; color: #fff; text-shadow: 0 2px 0 #000, 0 0 12px #000; opacity: 0; transition: opacity .6s; }
-    #untertitel.an { opacity: 1; }
-    #ueberspringen { display: none; position: fixed; right: 12px; bottom: 12px; z-index: 3; background: #14151fcc; color: #fff; border: 1px solid #ffffff55; }
-    body.anflug #ueberspringen { display: block; }
-    #landung { display: none; position: fixed; inset: 0; z-index: 3; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; padding-bottom: 7vh; pointer-events: none;
-               font: 700 clamp(14px, 2.2vw, 20px) 'Pixelify Sans', system-ui, sans-serif; color: #fff; text-shadow: 0 2px 0 #000, 0 0 10px #000; text-align: center; }
-    body.gelandet #landung { display: flex; }
-    #landung img { width: min(52vw, 420px); image-rendering: pixelated; margin-bottom: auto; margin-top: 6vh; }
-    #landung button { pointer-events: auto; font: 700 clamp(16px, 2.6vw, 22px) 'Pixelify Sans', system-ui, sans-serif; padding: 10px 20px; margin: 0 6px; border: 3px solid #14151f; box-shadow: 0 4px 0 #14151f; }
-    /* weather panel (sun, weather, season: src/intro/environment.js), beside the panel */
+    #cesium .cesium-viewer-bottom { left: 0 !important; right: var(--or) !important; bottom: var(--ou) !important; text-align: right; pointer-events: none; }
+    #cesium .cesium-viewer-bottom * { pointer-events: auto; }
+    #cesium .cesium-credit-expand-link { font-weight: 700; text-decoration: underline; cursor: pointer; }
+    button, select, input { font: inherit; }
+    /* one button style: dark, readable on any ground, at least a finger wide; the main action alone is yellow */
+    .k { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; box-sizing: border-box; margin: 0; padding: 0 12px;
+         color: #fff; background: #14151fe0; border: 2px solid #ffffff44; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+    .k.an, .k[aria-pressed="true"] { border-color: var(--gelb); background: #4a3d14f0; color: var(--gelb); }
+    .k:focus-visible, .haupt:focus-visible, #menue :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    .haupt { color: var(--tinte); background: var(--gelb); border: 3px solid var(--tinte); border-radius: 10px; box-shadow: 0 4px 0 var(--tinte); cursor: pointer;
+             font: 700 20px/1.2 var(--schrift); padding: 10px 22px; min-height: 48px; margin: 0; }
+    /* top left: the view */
+    #obenLinks { position: fixed; left: var(--ol); top: var(--ot); z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+    #ansicht { display: flex; }
+    #ansicht .k { border-radius: 0; margin-left: -2px; } #ansicht .k:first-child { border-radius: 10px 0 0 10px; margin-left: 0; } #ansicht .k:last-child { border-radius: 0 10px 10px 0; }
+    #ansicht .k.an { position: relative; z-index: 1; }
+    .nurIso { display: none; gap: 6px; } body[data-ansicht="iso"] .nurIso { display: flex; }
+    .nurIso .k { font: 700 20px/1 system-ui, sans-serif; padding: 0; }
+    /* top right: the weather now, and the menu with everything that is needed less often */
+    #obenRechts { position: fixed; right: var(--or); top: var(--ot); z-index: 5; display: flex; gap: 6px; }
+    #menue, #wx, #hilfe { position: fixed; right: var(--or); top: calc(var(--ot) + 52px); z-index: 7; box-sizing: border-box; width: min(320px, calc(100vw - var(--ol) - var(--or)));
+             max-height: calc(100% - var(--ot) - var(--ou) - 60px); overflow: auto; background: #14151ff2; border: 2px solid var(--gelb); border-radius: 12px; padding: 8px; }
+    #menue { display: flex; flex-direction: column; gap: 4px; } #menue[hidden], #wx[hidden], #hilfe[hidden] { display: none; }
+    #menue .zeile { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px; margin: 0; width: 100%; text-align: left;
+                    color: #fff; background: #2a2b3d; border: 2px solid transparent; border-radius: 8px; cursor: pointer; }
+    #menue .zeile:hover, #menue .zeile:focus { border-color: var(--gelb); } #menue .zeile b { color: var(--gelb); font-weight: 700; }
+    #menue select { max-width: 60%; min-height: 32px; }
+    #menue small { color: #a9a7b8; font-size: 12px; } #menue .fuss { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 0; }
+    #ebenenKlappe > summary { min-height: 44px; display: flex; align-items: center; padding: 0 12px; background: #2a2b3d; border-radius: 8px; cursor: pointer; }
+    #ebenen { padding: 6px 8px; } #ebenen label { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; } #ebenen input[type=checkbox] { width: 20px; height: 20px; }
+    /* the weather box (sun, weather, season: src/intro/environment.js) and the help card open in the menu's place */
+    #wx { font-size: 14px; } #wx .row { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+    #wx button { color: #fff; background: #2a2b3d; border: 2px solid #4a4b60; border-radius: 8px; min-width: 44px; min-height: 44px; padding: 0 10px; cursor: pointer; }
+    #wx button.on { border-color: var(--gelb); background: #4a3d14; }
+    #wx label { display: block; margin: 4px 0 8px; } #wx input[type=range] { width: 100%; height: 28px; }
+    #wxInfo, #wxSurf { color: var(--gelb); font-size: 13px; } #wxSurf { margin-top: 4px; }
     #weatherFx { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
-    #surface { position: absolute; left: 62px; top: 40px; pointer-events: none; font: 600 13px 'Pixelify Sans', sans-serif; color: #fff; background: rgba(20, 18, 30, 0.72); border-radius: 8px; padding: 4px 8px; text-shadow: 0 1px 0 #000; }
-    #wxSurf { margin-top: 4px; color: #ffd23f; }
-    #wxBtn { position: absolute; left: 10px; top: 34px; pointer-events: auto; font-size: 20px; line-height: 1; padding: 6px 8px; border-radius: 10px;
-             background: rgba(14,15,26,.6); border: 2px solid rgba(255,210,63,.8); cursor: pointer; }
-    #wx { position: absolute; left: 10px; top: 76px; pointer-events: auto; width: min(300px, 80vw); padding: 10px; border-radius: 12px; background: rgba(14,15,26,.9);
-          border: 2px solid #ffd23f; font: 600 14px 'Pixelify Sans', Arial, sans-serif; color: #fff; }
-    #wx .row { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
-    #wx button { font: inherit; font-size: 15px; color: #fff; background: #2a2b3d; border: 2px solid #4a4b60; border-radius: 8px; padding: 4px 9px; cursor: pointer; }
-    #wx .season button { font-size: 13px; padding: 4px 7px; }
-    #wx button.on { border-color: #ffd23f; background: #4a3d14; }
-    #wx label { display: block; margin: 4px 0 8px; } #wx input[type=range] { width: 100%; } #wx input[type=date] { font: inherit; }
-    #wxInfo { color: #ffd23f; font-size: 13px; }
-    #wetter { position: fixed; left: 258px; top: -26px; width: min(340px, 60vw); z-index: 5; pointer-events: none; font-family: system-ui, sans-serif; color: #fff; }
-    #wetter #surface { white-space: nowrap; }
-    body.imspiel #wetter { left: 0; }
-    @media (max-width: 640px) { #wetter { left: 196px; } }
-    body.tafelzu:not(.imspiel) #wetter { left: 50px; }
-    #spielstart { display: none; position: fixed; left: 50%; bottom: 9%; transform: translateX(-50%); z-index: 3; text-align: center; margin: 0; cursor: pointer;
-                  font: 700 20px/1.3 system-ui, sans-serif; color: #14151f; background: #ffd23f; border: 3px solid #14151f; border-radius: 10px; padding: 10px 22px; box-shadow: 0 4px 0 #14151f; }
-    /* the match runs in this same scene: the game's canvas lies over the 3D view, the panel steps aside */
-    #screen { display: none; z-index: 4; background: transparent !important; }
-    body.imspiel #screen { display: block; }
-    body.imspiel #tafel, body.imspiel #spielstart { display: none !important; }
-    #verlassen { display: none; position: fixed; right: 10px; top: 10px; z-index: 6; font: 700 15px system-ui, sans-serif; padding: 8px 12px; border: 2px solid #14151f; }
-    body.imspiel #verlassen { display: block; }
-    @media (max-width: 640px) { #tafel { width: 190px; font-size: 12px; } }
-    /* the workshop: what only the makers need (all layers, coordinates, the test views); ?werkstatt or the switch */
-    body:not(.werkstatt) .werkstatt { display: none !important; }
-    .werkstattSchalter { margin-top: 10px; font-size: 11px; color: #a9a7b8; }
-    /* the views, the help: on the picture, bottom right */
-    #bedien { position: fixed; right: 10px; bottom: 34px; z-index: 3; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: 6px; max-width: calc(100vw - 20px); }
-    #bedien button { display: flex; flex-direction: column; align-items: center; min-width: 58px; min-height: 52px; margin: 0; padding: 4px 8px; justify-content: center;
-                     font: 700 12px 'Pixelify Sans', system-ui, sans-serif; color: #fff; background: #14151fcc; border: 2px solid #ffffff44; border-radius: 10px; }
-    #bedien button b { font-size: 20px; line-height: 1.1; }
-    #bedien button.an { border-color: #ffd23f; background: #4a3d14e6; }
-    #bedien .nurIso { display: none; gap: 6px; }
-    #bedien .nurIso button { min-width: 44px; min-height: 44px; font-size: 20px; }
-    body[data-ansicht="iso"] #bedien .nurIso { display: flex; }
-    #hilfe { position: fixed; right: 10px; bottom: 100px; z-index: 6; width: min(380px, calc(100vw - 20px)); max-height: calc(100% - 140px); overflow: auto; box-sizing: border-box;
-             background: #14151fef; border: 2px solid #ffd23f; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
-    #hilfe h3 { margin: 0 0 6px; color: #ffd23f; font-size: 15px; } #hilfe h4 { margin: 8px 0 2px; font-size: 12px; color: #a9a7b8; text-transform: uppercase; letter-spacing: .05em; }
-    #hilfe ul { margin: 0; padding-left: 18px; } #hilfe li { margin: 1px 0; }
-    /* the pad of direction keys: on touch screens (body.touch), bottom left */
-    #fahrpad { display: none; position: fixed; left: 14px; bottom: 56px; z-index: 3; width: 150px; height: 150px; border-radius: 50%; touch-action: none; user-select: none; -webkit-user-select: none;
+    #surface { display: none; } /* the court's surface is told in the weather box (wxSurf) */
+    #hilfe h3 { margin: 0 0 6px; color: var(--gelb); font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
+    #hilfe ul { margin: 0 0 6px; padding-left: 18px; } #hilfe li { margin: 3px 0; } #hilfe .zu { min-height: 36px; min-width: 36px; padding: 0 8px; }
+    /* one place for messages: under the top row, in the middle; an error stays until it is answered */
+    #meldung { position: fixed; left: 50%; top: calc(var(--ot) + 54px); transform: translateX(-50%); z-index: 8; box-sizing: border-box; max-width: min(560px, calc(100vw - 24px));
+               padding: 8px 14px; border-radius: 10px; background: #f4f1e8f5; color: var(--tinte); border: 2px solid var(--tinte); text-align: center; }
+    #meldung[hidden] { display: none; } #meldung.fehler { background: #ffe1dc; border-color: #b3261e; }
+    #meldung button { margin-left: 10px; min-height: 36px; padding: 0 12px; border-radius: 8px; border: 2px solid var(--tinte); background: var(--gelb); color: var(--tinte); cursor: pointer; }
+    body.laedt #meldung, body.anflug #meldung { top: auto; bottom: calc(var(--ou) + 40px); }
+    /* bottom middle: the one thing to do now */
+    #spielstart { display: none; position: fixed; left: 50%; bottom: calc(var(--ou) + 44px); transform: translateX(-50%); z-index: 3; white-space: nowrap; }
+    /* bottom left: one line for the device in the hand, for the first seconds; on a touch screen the pad of direction keys */
+    #hinweis { position: fixed; left: var(--ol); bottom: calc(var(--ou) + 30px); z-index: 3; max-width: calc(50vw - 110px); padding: 6px 10px; border-radius: 8px; background: #14151fcc; color: #fff; font-size: 13px;
+               pointer-events: none; opacity: 0; transition: opacity .5s; } #hinweis.an { opacity: 1; }
+    #fahrpad { display: none; position: fixed; left: calc(var(--ol) + 4px); bottom: calc(var(--ou) + 40px); z-index: 3; width: 150px; height: 150px; border-radius: 50%; touch-action: none; user-select: none; -webkit-user-select: none;
                background: radial-gradient(circle, #14151f99 0 55%, #14151fcc 56%); border: 2px solid #ffffff44; }
     #fahrpad .pfeil { position: absolute; color: #ffffffcc; font-size: 22px; line-height: 1; pointer-events: none; }
     #fahrpad .hoch { left: 50%; top: 8px; transform: translateX(-50%); } #fahrpad .runter { left: 50%; bottom: 8px; transform: translateX(-50%); }
     #fahrpad .links { left: 10px; top: 50%; transform: translateY(-50%); } #fahrpad .rechts { right: 10px; top: 50%; transform: translateY(-50%); }
-    #fahrpad .knauf { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: #ffd23f; border: 3px solid #14151f; pointer-events: none; }
-    body.touch #fahrpad { display: block; }
-    /* on a touch screen: the views in a column at the right, the isometric buttons two by two above them, never
-       over the pad; pad and buttons above the map credits (which stay readable) */
-    body.touch #bedien { flex-direction: column; flex-wrap: nowrap; align-items: flex-end; bottom: 100px; max-width: calc(100vw - 190px); }
-    body.touch #bedien .nurIso { flex-wrap: wrap; justify-content: flex-end; width: 100px; }
-    body.touch #fahrpad { bottom: 100px; }
-    @media (max-width: 640px) { body.touch #fahrpad { width: 132px; height: 132px; } }
-    body.touch.keinPad #pultMarke { display: none !important; }
-    body.touch #spielstart { bottom: 260px; }
-    body.touch #hilfe { bottom: auto; top: 70px; right: 10px; max-height: calc(100% - 90px); }
-    body.anflug #bedien, body.gelandet #bedien, body.imspiel #bedien, body.anflug #fahrpad, body.gelandet #fahrpad, body.imspiel #fahrpad, body.imspiel #hilfe { display: none !important; }
+    #fahrpad .knauf { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: var(--gelb); border: 3px solid var(--tinte); pointer-events: none; }
+    body.touch #fahrpad { display: block; } body.touch #hinweis { display: none; }
+    @media (max-width: 640px) { body.touch #fahrpad { width: 124px; height: 124px; } }
+    /* a narrow screen: the top row stays one row (the menu is its sign alone), the match button stands above the pad */
+    @media (max-width: 480px) { .k { padding: 0 9px; } #menueKnopf .wort { display: none; } body.touch #spielstart { bottom: calc(var(--ou) + 184px); } }
+    @media (max-height: 420px) { body.touch #fahrpad { width: 112px; height: 112px; bottom: calc(var(--ou) + 28px); } #spielstart { bottom: calc(var(--ou) + 30px); } }
+    /* the approach from space, the title, loading, a match: only what belongs to that moment is on screen */
+    body.anflug :is(#obenLinks, #obenRechts, #menue, #wx, #hilfe, #spielstart, #hinweis, #fahrpad, #tafel),
+    body.gelandet :is(#obenLinks, #obenRechts, #menue, #wx, #hilfe, #spielstart, #hinweis, #fahrpad, #tafel),
+    body.laedt :is(#obenLinks, #obenRechts, #menue, #wx, #hilfe, #spielstart, #hinweis, #fahrpad, #tafel),
+    body.imspiel :is(#obenLinks, #obenRechts, #menue, #wx, #hilfe, #spielstart, #hinweis, #fahrpad, #tafel) { display: none !important; }
+    #untertitel { position: fixed; left: 50%; bottom: 13%; transform: translateX(-50%); width: min(86vw, 760px); text-align: center; z-index: 3; pointer-events: none;
+                  font: 700 clamp(17px, 3vw, 28px)/1.3 var(--schrift); color: #fff; text-shadow: 0 2px 0 #000, 0 0 12px #000; opacity: 0; transition: opacity .6s; }
+    #untertitel.an { opacity: 1; }
+    #ueberspringen { display: none; position: fixed; right: var(--or); top: var(--ot); z-index: 3; }
+    body.anflug #ueberspringen { display: inline-flex; }
+    #landung { display: none; position: fixed; inset: 0; z-index: 3; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; padding-bottom: max(9vh, 56px); pointer-events: none;
+               font: 700 clamp(14px, 2.2vw, 20px) var(--schrift); color: #fff; text-shadow: 0 2px 0 #000, 0 0 10px #000; text-align: center; }
+    body.gelandet #landung { display: flex; }
+    #landung img { width: min(44vw, 360px, 46vh); image-rendering: pixelated; margin-bottom: auto; margin-top: max(4vh, var(--ot)); }
+    #landung span { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
+    #landung button { pointer-events: auto; text-shadow: none; }
+    /* the match runs in this same scene: the game's canvas lies over the 3D view */
+    #screen { display: none; z-index: 4; background: transparent !important; }
+    body.imspiel #screen { display: block; }
+    /* the workshop: what only the makers need (all layers, coordinates, the test views); ?werkstatt or the switch in the menu */
+    body:not(.werkstatt) .werkstatt { display: none !important; }
+    #tafel { position: fixed; left: var(--ol); top: calc(var(--ot) + 108px); width: 250px; max-height: calc(100% - var(--ot) - var(--ou) - 150px); overflow: auto; box-sizing: border-box; z-index: 2;
+             background: #14151fdd; border: 1px solid #ffffff22; border-radius: 8px; padding: 10px 12px; font: 13px/1.4 system-ui, sans-serif; }
+    #tafel h1 { font-size: 15px; margin: 0 0 6px; color: var(--gelb); } #tafel h2 { font-size: 11px; margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .06em; color: #a9a7b8; }
+    #tafel button { color: var(--tinte); background: var(--gelb); border: 0; border-radius: 5px; padding: 4px 8px; margin: 0 4px 4px 0; cursor: pointer; }
+    #lage, #info { white-space: pre-wrap; word-break: break-word; font-variant-numeric: tabular-nums; }
+    #info { background: #00000055; border-radius: 5px; padding: 5px 7px; min-height: 2.6em; } #status { color: var(--gelb); }
+    #pultRoh { margin: 6px 0 0; white-space: pre-wrap; font: 11px/1.35 ui-monospace, Menlo, monospace; color: var(--gelb); }
+    @media (prefers-reduced-motion: reduce) { #hinweis, #untertitel { transition: none; } }
   </style>
 </head>
-<body>
+<body class="laedt">
   <div id="cesium"></div>
-  <div id="tafel">
-    <button id="tafelKnopf" type="button" aria-expanded="true" aria-controls="tafelInhalt" title="Einstellungen ein- und ausklappen">⚙</button>
-    <h1>Einstellungen</h1>
-    <div id="tafelInhalt">
-    <small>Stand 77 · 29.11.</small>
-    <div id="status">…</div>
-    <label id="szeneWahl">Szene <select id="szene" aria-label="Szene"></select></label>
-    <small id="szeneText"></small>
+  <!-- top left: the view (src/welt/bedienung.js) -->
+  <div id="obenLinks">
+    <div id="ansicht" role="toolbar" aria-label="Ansicht">
+      <button class="k" type="button" data-sicht="fahren" title="Fahren: hinter der Figur">Fahren</button><button class="k" type="button" data-sicht="iso" title="Iso: die Welt von schräg oben">Iso</button><button class="k" type="button" data-sicht="schraeg" title="Überblick: frei drehen, verschieben und zoomen">Überblick</button>
+    </div>
+    <span class="nurIso"><button class="k" type="button" data-iso="zoom:1" title="Näher (+)">＋</button><button class="k" type="button" data-iso="zoom:-1" title="Weiter weg (−)">－</button><button class="k" type="button" data-iso="dreh:-1" title="Drehen (Q)">↺</button><button class="k" type="button" data-iso="dreh:1" title="Drehen (E)">↻</button></span>
+  </div>
+  <!-- top right: the weather now, and the menu (src/welt/rahmen.js) -->
+  <div id="obenRechts">
+    <button class="k" id="wxBtn" type="button" hidden aria-label="Wetter und Uhrzeit" title="Wetter und Uhrzeit">⛅</button>
+    <button class="k" id="menueKnopf" type="button" aria-expanded="false" aria-controls="menue" aria-label="Menü">☰<span class="wort"> Menü</span></button>
+  </div>
+  <div id="menue" hidden aria-label="Menü">
+    <button class="zeile" type="button" data-menue="hilfe">Hilfe <b>?</b></button>
+    <button class="zeile" type="button" data-menue="wetter">Wetter und Uhrzeit <b>⛅</b></button>
+    <button class="zeile" type="button" data-menue="ton" aria-pressed="true">Ton <b id="tonWert">an</b></button>
+    <button class="zeile" type="button" data-menue="vollbild" aria-pressed="false">Vollbild <b id="vollbildWert">aus</b></button>
+    <label class="zeile" id="szeneWahl">Szene <select id="szene" aria-label="Szene"></select></label>
     <details id="ebenenKlappe">
-      <summary>Ebenen</summary>
+      <summary>Bild</summary>
       <div id="ebenen"></div>
-      <small id="bibliothek"></small>
+      <small id="bibliothek" class="werkstatt"></small>
     </details>
-    <div class="werkstatt">
-    <h2>Werkstatt: weitere Ansichten</h2>
+    <button class="zeile" type="button" data-menue="anflug">Anflug noch einmal ansehen <b>▶</b></button>
+    <div class="fuss"><small>Stand 78 · 29.11.</small><label><small><input type="checkbox" id="werkstattAn"> Werkstatt</small></label></div>
+  </div>
+  <div id="hilfe" hidden></div>
+  <div id="meldung" role="status" aria-live="polite" hidden></div>
+  <!-- the workshop: only with ?werkstatt or the switch in the menu -->
+  <div id="tafel" class="werkstatt">
+    <h1>Werkstatt</h1>
+    <div id="status">…</div>
+    <small id="szeneText"></small>
+    <h2>Weitere Ansichten</h2>
     <button data-sicht="oben">Von oben</button><button data-sicht="platz">Platz</button><button data-sicht="spiel">Spielkamera</button>
     <h2>Zeiger</h2>
     <div id="lage">–</div>
     <h2>Objekt (Klick)</h2>
     <div id="info">Auf ein Gebäude, einen Weg oder Baum klicken.</div>
-    </div>
-    <label class="werkstattSchalter"><input type="checkbox" id="werkstattAn"> Werkstatt (Ebenen, Koordinaten, Prüfansichten)</label>
-    </div>
+    <h2>Controller</h2>
+    <pre id="pultRoh">Noch keiner gemeldet.</pre>
   </div>
-  <!-- the views and the help, on the picture itself (src/welt/bedienung.js) -->
-  <div id="bedien" role="toolbar" aria-label="Ansicht">
-    <span class="nurIso"><button type="button" data-iso="zoom:1" title="Näher (+)">＋</button><button type="button" data-iso="zoom:-1" title="Weiter weg (−)">－</button><button type="button" data-iso="dreh:-1" title="Drehen (Q)">⟲</button><button type="button" data-iso="dreh:1" title="Drehen (E)">⟳</button></span>
-    <button type="button" data-sicht="fahren" title="Fahren: hinter der Figur (V wechselt mit Iso)"><b>🛼</b>Fahren</button>
-    <button type="button" data-sicht="iso" title="Isometrisch: die Welt von schräg oben, ohne Fluchtpunkte (V)"><b>◆</b>Iso</button>
-    <button type="button" data-sicht="schraeg" title="Überblick: frei drehen, verschieben und zoomen"><b>🗺</b>Überblick</button>
-    <button type="button" id="hilfeKnopf" title="Steuerung (H)" aria-expanded="false" aria-controls="hilfe"><b>?</b>Hilfe</button>
-  </div>
-  <div id="hilfe" hidden></div>
   <!-- driving on a touch screen: a pad of direction keys; how far from its middle is how fast -->
   <div id="fahrpad" aria-label="Steuerkreuz">
     <span class="pfeil hoch">▲</span><span class="pfeil runter">▼</span><span class="pfeil links">◀</span><span class="pfeil rechts">▶</span><span class="knauf"></span>
   </div>
+  <div id="hinweis" aria-hidden="true"></div>
   <div id="untertitel"></div>
-  <button id="ueberspringen" type="button">Überspringen ›</button>
+  <button class="k" id="ueberspringen" type="button">Überspringen ›</button>
   <div id="landung"><img src="assets/pixel/logo.png" alt="BORSTENBOOM!" /><div>Ein Inlinehockey-Abenteuer der Boni Borstentiere</div>
-    <span><button id="los" type="button">Losfahren ▶</button><button id="losSpiel" type="button">Spiel starten</button></span></div>
+    <span><button class="haupt" id="los" type="button">Losfahren ▶</button><button class="k" id="losSpiel" type="button">Gleich ein Spiel</button></span></div>
   <canvas id="screen" tabindex="0"></canvas>
   <canvas id="weatherFx"></canvas>
-  <div id="wetter">
-    <button id="wxBtn" type="button" hidden title="Wetter und Uhrzeit">⛅</button>
-    <div id="surface" hidden></div>
+  <div id="surface" hidden></div>
     <div id="wx" hidden>
       <div class="row"><button data-mode="live">Live</button><button data-mode="pick">Wählen</button><button data-mode="hist">Damals</button></div>
       <div id="wxPick"><div class="row"><button data-look="sun">☀️</button><button data-look="partly">🌤️</button><button data-look="clouds">☁️</button><button data-look="rain">🌧️</button><button data-look="snow">❄️</button><button data-look="fog">🌫️</button></div>
@@ -170,13 +183,11 @@
       <div id="wxInfo"></div>
       <div id="wxSurf"></div>
     </div>
-  </div>
-  <button id="spielstart" type="button">Spiel starten ▶</button>
-  <button id="verlassen" type="button">◀ Platz verlassen</button>
+  <button class="haupt" id="spielstart" type="button">Spiel starten ▶</button>
   <!-- passen die Skripte nach einem Update nicht zusammen, holt dieses sie frisch und lädt einmal neu -->
   <script src="src/app/heile.js"></script>
   <script src="src/native/pads.js"></script>
-  <script type="module" src="src/welt/welt.js?v=77"></script>
+  <script type="module" src="src/welt/welt.js?v=78"></script>
   <!-- Leistungsanzeige nur mit ?fps in der Adresse (docs/PERFORMANCE_TEST.md) -->
   <script type="module">if (new URLSearchParams(location.search).has('fps')) import('./src/diag/fps.js');</script>
 </body>
