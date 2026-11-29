@@ -1,4 +1,4 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 68“)
+# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 69“)
 
 Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
 
@@ -41,6 +41,8 @@ Mit Stand 67 liest das Spiel Controller so vorsichtig wie die Welt (`docs/BONI_O
 
 Mit Stand 68 heilt sich eine Seite selbst, wenn nach einem Update alte und neue Skripte nicht zusammenpassen (`src/app/heile.js`, `docs/BONI_ORT.md`, letzter Abschnitt). **Lehre:** Der Besitzer probiert sofort nach jedem Push. Wer einem Modul einen neuen Export gibt, den ein anderes sofort braucht, muss damit rechnen, dass beim Besitzer zehn Minuten lang Alt und Neu gemischt laufen.
 
+Mit Stand 69 zeigt der Anflug echte Satellitenbilder bis kurz vor der Ankunft, die Figuren laden vor dem Spielstart, und unten links steht eine Controller-Marke (`docs/BONI_ORT.md`, letzter Abschnitt). **Nach Prüfungen mit simuliertem Controller in der Browser-Ansicht der App immer auf eine frisch geladene Seite stellen**, sonst verdrängt die Simulation den echten Controller des Besitzers.
+
 Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 
 - Hecken mit Höhe an den Vorgärten (heute ein flacher dunkler Saum).
@@ -67,7 +69,7 @@ Frag den Besitzer, was als Nächstes kommt. Naheliegend:
   - Einheitlich und so niedlich wie möglich, aber deutlich erkennbar, nicht überdetailliert. Bei der Auswahl zählt zuerst, dass es zu dem passt, was schon im Spiel ist.
   - **Keine Figur darf im Spiel zweimal vorkommen.** Dieselbe Zeichnung braucht andere Farben (`varianten` im Manifest), oder Zeichnungen werden gemischt.
   - Ein Hockeyschläger hat einen geraden Schaft und nur unten eine Kelle, nie eine Biegung an beiden Enden.
-- **Quellenangaben:** „© GeoBasis-DE / LGLN, CC BY 4.0“ (Luftbild, ALKIS), „© GeoBasis-DE / LGLN, dl-de/by-2-0“ (LoD2-Dächer), „© OpenStreetMap-Mitwirkende, ODbL“.
+- **Quellenangaben:** „© GeoBasis-DE / LGLN, CC BY 4.0“ (Luftbild, ALKIS), „© GeoBasis-DE / LGLN, dl-de/by-2-0“ (LoD2-Dächer), „© OpenStreetMap-Mitwirkende, ODbL“, „EOxCloudless (cloudless.eox.at) von EOX IT Services GmbH, enthält veränderte Copernicus-Sentinel-Daten 2016, CC BY 4.0“ (Satellitenbild im Anflug).
 - **Commits:** Erst committen und pushen, wenn alles geprüft ist. Geprüftes ohne Rückfrage pushen.
   - `node --test tests/*.test.mjs` (heute 192 bestanden; auch mit `TZ=UTC` laufen lassen, die CI rechnet in Weltzeit)
   - `npm run -s assets:check` (0 Fehler)

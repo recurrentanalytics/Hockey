@@ -170,7 +170,7 @@ export function createEnvironment({ Cesium, viewer, ground, onChange }) {
       uniform sampler2D colorTexture; uniform sampler2D depthTexture; in vec2 v_textureCoordinates;
       // wet ground mirrors the lamps (u_nass); cloud shadows drift over the ground: strength, cloud cover, drift in
       // metres, and the place's origin, east and north in eye coordinates
-      uniform float u_nass; uniform float u_wolken; uniform float u_wolkendecke; uniform vec2 u_wolkenzug; uniform vec3 u_wolkenOrt; uniform vec3 u_wolkenOst; uniform vec3 u_wolkenNord;
+      uniform float u_roh; uniform float u_nass; uniform float u_wolken; uniform float u_wolkendecke; uniform vec2 u_wolkenzug; uniform vec3 u_wolkenOrt; uniform vec3 u_wolkenOst; uniform vec3 u_wolkenNord;
       float wz(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float wrausch(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wz(i), wz(i + vec2(1.0, 0.0)), f.x), mix(wz(i + vec2(0.0, 1.0)), wz(i + vec2(1.0, 1.0)), f.x), f.y); }
       uniform float u_exposure; uniform vec3 u_tint; uniform float u_sat; uniform float u_fog; uniform vec3 u_fogColor; uniform float u_vignette; uniform float u_leucht;
@@ -212,10 +212,12 @@ export function createEnvironment({ Cesium, viewer, ground, onChange }) {
           schein = min(1.0, floor(schein * 5.0 + korn) / 5.0);
           col = mix(col, max(col, c.rgb * vec3(1.1, 0.95, 0.72)), schein * (1.0 - leucht));
         }
+        // seen from far out (the approach) the Earth is shown as the satellite saw it: no night, no weather
+        col = mix(col, c.rgb, u_roh);
         out_FragColor = vec4(col, c.a);
       }`,
     uniforms: { u_exposure: 1, u_tint: new Cesium.Cartesian3(1, 1, 1), u_sat: 1, u_fog: 0, u_fogColor: new Cesium.Cartesian3(0.8, 0.8, 0.8), u_vignette: 0.12, u_leucht: 0,
-      u_nass: 0, u_wolken: 0, u_wolkendecke: 0.6,
+      u_roh: 0, u_nass: 0, u_wolken: 0, u_wolkendecke: 0.6,
       u_wolkenzug: () => { const t = performance.now() / 1000; wolkenZug.x = t * WOLKENSCHATTEN.zug[0]; wolkenZug.y = t * WOLKENSCHATTEN.zug[1]; return wolkenZug; },
       u_wolkenOrt: () => (wolkenOrt ? Cesium.Matrix4.multiplyByPoint(scene.camera.viewMatrix, wolkenOrt.ort, wolkenAuge[0]) : wolkenAuge[0]),
       u_wolkenOst: () => (wolkenOrt ? Cesium.Matrix4.multiplyByPointAsVector(scene.camera.viewMatrix, wolkenOrt.ost, wolkenAuge[1]) : wolkenAuge[1]),
@@ -363,6 +365,8 @@ export function createEnvironment({ Cesium, viewer, ground, onChange }) {
      * world coordinates (Cartesian3); null switches them off. On sunny and fair days only.
      */
     wolkenschatten(platz) { wolkenOrt = platz; grade.uniforms.u_wolken = platz ? wolkenStaerke : 0; },
+    /** How much of the picture is shown ungraded (0 … 1): the approach from space sees the Earth by day, whatever the hour. */
+    roh(anteil) { grade.uniforms.u_roh = Math.max(0, Math.min(1, anteil)); },
     /** Are cloud shadows moving right now (a reason to draw again a few times a second)? */
     get wolkenschattenAn() { return !!wolkenOrt && wolkenStaerke > 0; },
     lichter(liste, seiten = 1.6, flach = 0.5) {

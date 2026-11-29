@@ -12,22 +12,28 @@ export function asset(id) {
   return loaded.get(id) ?? null;
 }
 
+let manifestDa = null;
+/** The manifest, asked for at the server once per page (it carries measures the code relies on: hands, colours). */
+const holeManifest = (base) => (manifestDa ??= fetch(`${base}manifest.json`, { cache: 'no-cache' }).then((res) => (res.ok ? res.json() : null)).catch(() => null));
+const darf = (entry) => entry.approved || new URLSearchParams(globalThis.location?.search ?? '').get('preview') === 'art';
+const ladeBild = (entry, base) => (loaded.has(entry.id) ? Promise.resolve() : new Promise((done) => {
+  const img = new Image();
+  img.onload = () => { loaded.set(entry.id, { ...entry, img }); done(); };
+  img.onerror = done; // a missing file just leaves the built-in sprite in place
+  img.src = base + entry.file;
+}));
+
+/**
+ * Load these assets now and say when they are there (or cannot be had): the match waits for its figures with
+ * this, so the code-drawn ones never flash up first.
+ */
+export async function loadFirst(ids, base = 'assets/') {
+  const manifest = await holeManifest(base);
+  await Promise.all((manifest?.assets ?? []).filter((entry) => ids.includes(entry.id) && darf(entry)).map((entry) => ladeBild(entry, base)));
+}
+
 export async function loadAssets(base = 'assets/') {
-  try {
-    // always ask the server: the manifest carries measures the code relies on (hands, colours), and a copy from
-    // before an update would not fit the new code
-    const res = await fetch(`${base}manifest.json`, { cache: 'no-cache' });
-    if (!res.ok) return;
-    const manifest = await res.json();
-    const preview = new URLSearchParams(globalThis.location?.search ?? '').get('preview') === 'art';
-    const usable = manifest.assets.filter((entry) => entry.approved || preview);
-    await Promise.all(usable.map((entry) => new Promise((done) => {
-      const img = new Image();
-      img.onload = () => { loaded.set(entry.id, { ...entry, img }); done(); };
-      img.onerror = done; // a missing file just leaves the built-in sprite in place
-      img.src = base + entry.file;
-    })));
-  } catch {
-    /* no asset library: built-in sprites only */
-  }
+  const manifest = await holeManifest(base);
+  if (!manifest) return; // no asset library: built-in sprites only
+  await Promise.all(manifest.assets.filter(darf).map((entry) => ladeBild(entry, base)));
 }

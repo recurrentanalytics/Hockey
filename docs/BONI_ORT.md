@@ -481,3 +481,17 @@ Drei Sicherungen:
 
 Geprüft: `tests/heile.test.mjs`; im Browser löst ein absichtlich unpassendes Skript genau ein Neuladen aus, danach läuft das Spiel.
 
+## Anflug mit echten Satellitenbildern, Figuren ohne Aufblitzen, Controller-Marke (2026-11-29, Stand 69)
+
+Wünsche des Besitzers: „ich wünschte dass wir die ganze zeit echte satellitendaten sehen würden bis wir dann zu unseren pixeln kommen“, und: „anfangs werden ganz kurz noch die anderen figuren geladen“.
+
+- **Satellitenbild für den ganzen Anflug:** Der Globus trägt jetzt Sentinel-2 ohne Wolken (EOxCloudless, Jahrgang 2016, bis 10 m), darunter als Rückfall das Natural-Earth-Bild von CesiumJS. Quelle und Lizenz: „EOxCloudless (cloudless.eox.at) von EOX IT Services GmbH, enthält veränderte Copernicus-Sentinel-Daten 2016“, CC BY 4.0; die Angabe steht in der Quellenzeile. Laut FAQ des Anbieters darf der freie Dienst für den Jahrgang 2016 bei maßvollem Verkehr eingebunden werden, ohne Zusage zur Verfügbarkeit. Dass die Kachelschicht `s2cloudless_3857` dieser Jahrgang ist, ist die übliche Zuordnung, auf den gelesenen Seiten aber nicht wörtlich genannt. Abschaltbar mit `?satellit=0`.
+- **Erst nah kommen die Pixel:** Der gezeichnete Boden und die gebauten Häuser erscheinen erst zwischen 1800 m und 500 m Abstand (`ANKUNFT` in `welt.js`); bis dahin sieht man Satellitenbild und das eigene Luftbild. Aus der Ferne lag vorher ein beiges Quadrat auf einer einfarbigen Kugel.
+- **Tageslicht von oben:** Bis 5 km Abstand zeigt die Farbstimmung das Bild so, wie der Satellit es sah (`umwelt.roh()`), darunter übernehmen Uhrzeit und Wetter. Vorher war der Anflug nachts fast schwarz.
+- **Figuren zuerst:** Das Spiel wartet vor dem Start auf die beiden Figurenbilder (`loadFirst` in `src/engine/assets.js`, höchstens 2,5 Sekunden). Die im Programm gezeichneten Figuren blitzen nicht mehr auf. Im Test: 0 Bilder mit alten Figuren.
+- **Controller-Marke:** Unten links steht immer, ob der Browser einen Controller meldet („🎮 8BitDo“ oder „🎮 kein Controller“). Ein Tipp darauf zeigt die Rohwerte (wie `?pult`). Meldet der Browser keinen, kann nichts im Spiel ihn lesen.
+
+**Zur Meldung „Controller wird nicht mehr erkannt“:** Der Code für den Controller in der Welt ist seit Stand 66 unverändert, und mit simuliertem Controller laufen Welt und Spiel auf der öffentlichen Seite. Eine mögliche Ursache lag bei den Prüfungen selbst: In der Browser-Ansicht der App war nach den Tests ein simulierter Controller eingesetzt geblieben, der einen echten verdrängt. Nach jeder solchen Prüfung wird die Ansicht jetzt auf eine frisch geladene Seite gestellt. **Am echten Controller weiter unbestätigt.**
+
+**Nicht geprüft:** Ladezeit auf dem Gerät des Besitzers (hier startet der Anflug 1,3 Sekunden nach dem Aufruf, mit vollem Zwischenspeicher), Anflug am Tag im Zusammenhang, der Kacheldienst unter Last.
+

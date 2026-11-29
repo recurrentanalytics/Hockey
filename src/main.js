@@ -12,7 +12,7 @@ import { Toasts } from './ui/hud.js';
 import { Backdrop } from './scenes/backdrop.js';
 import { Audio } from './engine/audio.js';
 import { TitleScene } from './scenes/title.js';
-import { loadAssets } from './engine/assets.js';
+import { loadAssets, loadFirst } from './engine/assets.js';
 
 // the game's fonts must be ready before the first text is measured
 await Promise.all(['700 10px "Pixelify Sans"', '600 10px "Pixelify Sans"'].map((f) => document.fonts?.load(f).catch(() => null)));
@@ -69,6 +69,9 @@ input.keyboard.onKeyDown = (code) => {
   if (code === 'KeyF' && !bound && canFullscreen()) { autoTried = true; toggleFullscreen(); return; }
   autoFullscreen();
 };
+// the players and goalies from the art library first (two small pictures): the code-drawn figures must not flash
+// up before them (the owner saw that); after two and a half seconds the game starts with what it has
+await Promise.race([loadFirst(['character.hockey.feld', 'character.hockey.torwart']), new Promise((r) => setTimeout(r, 2500))]);
 // the world view (welt.html) starts the match itself, straight on the court, without title and menus
 if (globalThis.BONI_3D?.start) globalThis.BONI_3D.start(app);
 else app.push(new TitleScene(app));

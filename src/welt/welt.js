@@ -222,6 +222,14 @@ async function main() {
   const { scene, camera } = viewer;
   // the whole planet for the approach: the Natural Earth picture that ships with CesiumJS (needs no account)
   Cesium.TileMapServiceImageryProvider.fromUrl(Cesium.buildModuleUrl('Assets/Textures/NaturalEarthII')).then((p) => viewer.imageryLayers.addImageryProvider(p, 0)).catch(() => {});
+  // Real satellite pictures all the way down: Sentinel-2 without clouds, the whole planet at up to 10 m, so the
+  // approach shows the real Earth, the real country and the real city until the quarter's own pictures take over.
+  // The 2016 mosaic is free to use with its source named (CC BY 4.0, docs/BONI_ORT.md). Without it (?satellit=0,
+  // or the service not answering) the Natural Earth picture above stays.
+  if (Q.get('satellit') !== '0') {
+    viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({ url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg', maximumLevel: 14,
+      credit: new Cesium.Credit('Satellitenbild: EOxCloudless (cloudless.eox.at) von EOX IT Services GmbH, enthält veränderte Copernicus-Sentinel-Daten 2016, CC BY 4.0', true) }));
+  }
   // a short burst of frames after loading or any input, and until the houses are built in the background
   let bisWann = performance.now() + 8000;
   const anstossen = (ms = 1500) => { bisWann = Math.max(bisWann, performance.now() + ms); };
@@ -1050,8 +1058,19 @@ async function main() {
     let gemeldet = null, titelWahl = 0, titelFokus = false;
     // ?pult shows what the pad really reports (name, layout, every axis now and at rest, the buttons held): for
     // finding out why a pad behaves oddly, without tools. A photo of it tells everything.
-    const anzeige = Q.has('pult') ? document.body.appendChild(Object.assign(document.createElement('pre'), { id: 'pultRoh', textContent: 'Controller: noch keiner gemeldet.\nEinmal einen Knopf darauf drücken.' })) : null;
-    if (anzeige) anzeige.style.cssText = 'position:fixed;left:8px;bottom:28px;z-index:9;margin:0;padding:8px 10px;background:#14151fe6;color:#ffd23f;font:12px/1.35 ui-monospace,Menlo,monospace;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none';
+    // What the browser reports about controllers, readable without a special address: a small mark in the corner says
+    // at any moment whether one is heard ("kein Controller" means the browser shows none: then nothing in the game can
+    // read one); a tap on it opens the raw values (also with ?pult).
+    let anzeige = null;
+    const zeigeRoh = (an) => {
+      if (!an) { anzeige?.remove(); anzeige = null; return; }
+      anzeige = document.body.appendChild(Object.assign(document.createElement('pre'), { id: 'pultRoh', textContent: 'Controller: noch keiner gemeldet.\nEinmal einen Knopf darauf drücken.' }));
+      anzeige.style.cssText = 'position:fixed;left:8px;bottom:52px;z-index:9;margin:0;padding:8px 10px;background:#14151fe6;color:#ffd23f;font:12px/1.35 ui-monospace,Menlo,monospace;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none';
+    };
+    if (Q.has('pult')) zeigeRoh(true);
+    const marke = document.body.appendChild(Object.assign(document.createElement('button'), { id: 'pultMarke', type: 'button', title: 'Controller: antippen zeigt, was der Browser meldet', textContent: '🎮 kein Controller' }));
+    marke.style.cssText = 'position:fixed;left:8px;bottom:26px;z-index:9;padding:3px 8px;border:0;border-radius:6px;background:#14151fcc;color:#9aa0a6;font:12px/1.3 ui-monospace,Menlo,monospace;cursor:pointer';
+    marke.onclick = () => zeigeRoh(!anzeige);
     let rohText = '';
     const ohr = hoere((s, f, roh) => {
       if (anzeige) {
@@ -1084,9 +1103,14 @@ async function main() {
     // (it shows one only after a button on it was pressed while this page had the focus), and a fault in the reading is named
     addEventListener('gamepadconnected', (e) => { if (!document.body.classList.contains('anflug')) status(`Controller erkannt: ${e.gamepad?.id ?? ''}`); });
     addEventListener('gamepaddisconnected', () => status('Controller getrennt'));
-    if (anzeige) setInterval(() => {
+    setInterval(() => {
       let liste = [], kann = typeof navigator.getGamepads === 'function';
       try { liste = [...(navigator.getGamepads?.() ?? [])].filter(Boolean); } catch (e) { liste = []; kann = false; }
+      const kurz = (id) => (/8bitdo|2dc8/i.test(id) ? '8BitDo' : id.replace(/\s*\(.*$/, '').slice(0, 24) || 'Controller');
+      marke.textContent = !kann ? '🎮 Browser kann keine Controller' : ohr.fehler ? '🎮 Lesefehler' : liste.length ? `🎮 ${kurz(liste[0].id ?? '')}${liste.length > 1 ? ` +${liste.length - 1}` : ''}` : '🎮 kein Controller';
+      marke.style.color = liste.length && !ohr.fehler ? '#ffd23f' : '#9aa0a6';
+      marke.style.display = document.body.classList.contains('anflug') ? 'none' : '';
+      if (!anzeige) return;
       // every listing with its axes: a pad listed twice, or a thing that is no gamepad, shows here
       const alle = liste.length > 1 ? '\n' + liste.map((p) => `  [${p.index}] ${p.id} · ${p.mapping || 'ohne Belegung'} · Achsen ${[...(p.axes ?? [])].map((v) => v.toFixed(2)).join(' ')}`).join('\n') : '';
       const kopf = !kann ? 'Dieser Browser kennt keine Controller (Gamepad API fehlt).'
@@ -1101,14 +1125,27 @@ async function main() {
     document.body.classList.add('anflug');
     scene.skyAtmosphere.show = true; scene.atmosphere.dynamicLighting = Cesium.DynamicAtmosphereLightingType.NONE;
     scene.skyAtmosphere.saturationShift = 0; scene.skyAtmosphere.brightnessShift = 0; if (scene.skyBox) scene.skyBox.show = true;
+    // Coming down, the real satellite picture stays until the quarter is near: only then the drawn ground and the
+    // built houses come in (ANKUNFT: from where to where, in metres from the court), and the hour and the weather
+    // take over from the plain satellite colours.
+    const ANKUNFT = { pixelAb: 1800, pixelDa: 500, lichtAb: 5000, lichtDa: 700 };
+    const anteil = (weite, ab, da) => Math.max(0, Math.min(1, (ab - weite) / (ab - da)));
+    function ankunft(weite) {
+      const pixel = anteil(weite, ANKUNFT.pixelAb, ANKUNFT.pixelDa);
+      if (bodenLayer) bodenLayer.alpha = pixel;
+      if (pixelLayer) pixelLayer.alpha = pixel;
+      viertelHaeuser?.deckung(pixel * (google.on && !rundum ? 0.45 : 1));
+      umwelt?.roh?.(1 - anteil(weite, ANKUNFT.lichtAb, ANKUNFT.lichtDa));
+    }
     flug = starteAnflug({
       setze: (k) => {
         anstossen(400); // drawing on demand: the flight asks for the next frame itself
         camera.lookAt(pos([E0, N0], 0), new Cesium.HeadingPitchRange(Cesium.Math.toRadians(k.richtung), Cesium.Math.toRadians(k.neigung - 90), k.weite));
         camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+        ankunft(k.weite);
       },
       untertitel: $('untertitel'), stimmen: new URL('voice/', ASSETS), renderEreignis: scene.preUpdate,
-      amEnde: () => { document.body.classList.remove('anflug'); document.body.classList.add('gelandet'); himmel(); current = 'spiel'; status('bereit'); },
+      amEnde: () => { ankunft(0); document.body.classList.remove('anflug'); document.body.classList.add('gelandet'); himmel(); current = 'spiel'; status('bereit'); },
     });
     // "a country … a city": Germany's outline and Hannover light up while the story names them (as in the intro)
     const marken = new Cesium.CustomDataSource('anflug');
