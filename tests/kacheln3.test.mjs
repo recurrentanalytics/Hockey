@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fromUtm32, toUtm32 } from '../src/welt/utm.js';
-import { geoZuEcef, gitterZuEcef, umkehren, durch, ausschnitt, imAusschnitt, dunstBei, quellenText, KACHELN, BIBLIOTHEK, GOOGLE_3D_TILES, TOKEN_KEY } from '../src/drei/kacheln3.js';
+import { geoZuEcef, gitterZuEcef, umkehren, durch, ausschnitt, imAusschnitt, dunstBei, quellenText, quellenBilder, KACHELN, BIBLIOTHEK, GOOGLE_3D_TILES, TOKEN_KEY } from '../src/drei/kacheln3.js';
 
 const frame = JSON.parse(readFileSync(new URL('../locations/boni/geo/rahmen.json', import.meta.url), 'utf8'));
 const [E0, N0] = frame.ursprung_utm32;
@@ -63,10 +63,14 @@ test('the cut covers the drawn quarter and every house in it; the haze grows wit
 test('the sources are told as plain text', () => {
   assert.deepEqual(quellenText([{ type: 'html', value: '<span>Daten <a href="x">Google</a></span><img src="logo.png">' }, { type: 'string', value: '  Landsat  ' }, { type: 'image', value: 'x.png' }]), ['Daten Google', 'Landsat']);
   assert.deepEqual(quellenText(), []);
+  // the logo: pictures in the html attributions, only https or data (no script, no other scheme)
+  assert.deepEqual(quellenBilder([{ type: 'html', value: '<a href="x"><img alt="G" src="https://assets.ion.cesium.com/google-credit.png"></a>' }, { type: 'html', value: "<img src='javascript:alert(1)'><img src='data:image/png;base64,AA'>" }, { type: 'string', value: '<img src="https://x/y.png">' }]),
+    ['https://assets.ion.cesium.com/google-credit.png', 'data:image/png;base64,AA']);
+  assert.deepEqual(quellenBilder(), []);
 });
 
 test('the page names the library, the asset and the token key the world uses; no token in the code', () => {
-  const html = readFileSync(new URL('../welt-three.html', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../welt.html', import.meta.url), 'utf8');
   assert.ok(html.includes(`${BIBLIOTHEK}/build/index.three.js`) && html.includes(`${BIBLIOTHEK}/build/index.three-plugins.js`), 'the import map names the fixed version');
   const welt = readFileSync(new URL('../src/welt/welt.js', import.meta.url), 'utf8');
   assert.ok(welt.includes(`GOOGLE_3D_TILES = ${GOOGLE_3D_TILES}`) && welt.includes(`TOKEN_KEY = '${TOKEN_KEY}'`), 'the same asset and token key as the world');

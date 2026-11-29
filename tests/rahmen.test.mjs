@@ -39,7 +39,7 @@ test('the menu rows go round', () => {
 });
 
 test('the page keeps its fixed places: one main button outside the title, no loose controls, the sources short', () => {
-  const html = readFileSync(new URL('../welt.html', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../welt-cesium.html', import.meta.url), 'utf8');
   const body = html.slice(html.indexOf('<body'));
   for (const id of ['obenLinks', 'obenRechts', 'menue', 'meldung', 'hinweis', 'spielstart', 'hilfe', 'tafel', 'status', 'ebenen', 'szene', 'wxBtn', 'wx', 'surface']) assert.ok(body.includes(`id="${id}"`), `#${id}`);
   assert.equal((body.match(/class="haupt"/g) ?? []).length, 2, 'two yellow buttons in all: the title has one, the world has one');
@@ -59,7 +59,7 @@ test('the page keeps its fixed places: one main button outside the title, no loo
 });
 
 test('the Three.js probe has the same frame: the shared look, the same places, the same menu', () => {
-  const html = readFileSync(new URL('../welt-three.html', import.meta.url), 'utf8'), body = html.slice(html.indexOf('<body'));
+  const html = readFileSync(new URL('../welt.html', import.meta.url), 'utf8'), body = html.slice(html.indexOf('<body'));
   assert.ok(html.includes('href="css/rahmen.css"'), 'the shared look');
   for (const id of ['obenLinks', 'ansicht', 'obenRechts', 'menueKnopf', 'menue', 'hilfe', 'meldung', 'hinweis', 'fahrpad', 'spielstart', 'quellen', 'screen']) assert.ok(body.includes(`id="${id}"`), `#${id}`);
   for (const s of ['fahren', 'iso', 'schraeg']) assert.ok(body.includes(`data-sicht="${s}"`), `view ${s}`);

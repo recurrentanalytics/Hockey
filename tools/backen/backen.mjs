@@ -3,7 +3,7 @@
 // assets/welt/gebacken/ mit dem Fingerabdruck ihrer Eingaben. Danach: node tools/app/precache.cjs ist nicht nötig
 // (gebackene Dateien werden nicht vorab zwischengespeichert), aber die Tests prüfen, dass nichts veraltet ist.
 //
-//   node tools/backen/backen.mjs [--seite http://localhost:8141/welt-three.html]
+//   node tools/backen/backen.mjs [--seite http://localhost:8141/welt.html]
 //
 // Die Seite muss über einen Server laufen, der Anfragen nebeneinander bedient (python3 -m http.server).
 import { spawn } from 'node:child_process';
@@ -16,7 +16,7 @@ import { fingerabdruck } from './fingerabdruck.mjs';
 
 const WURZEL = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const arg = (n, std) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : std; };
-const SEITE = arg('seite', 'http://localhost:8141/welt-three.html'), PORT = Number(arg('port', 9361));
+const SEITE = arg('seite', 'http://localhost:8141/welt.html'), PORT = Number(arg('port', 9361));
 const CHROME = arg('chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 

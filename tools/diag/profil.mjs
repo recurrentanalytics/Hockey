@@ -4,7 +4,7 @@
 // bestand und welche Funktionen darin die Zeit brauchten. Das ersetzt keine Messung auf dem Gerät: Die Grafikkarte ist
 // die des Macs. Es zeigt, *was* lange dauert, nicht wie lange genau auf dem Telefon.
 //
-//   node tools/diag/profil.mjs --szenario anpfiff [--drossel 4] [--sekunden 12] [--seite http://localhost:8141/welt-three.html]
+//   node tools/diag/profil.mjs --szenario anpfiff [--drossel 4] [--sekunden 12] [--seite http://localhost:8141/welt.html]
 //
 // Szenarien: fahren, iso, menue (vom Platz ins Spielmenü), anpfiff (vom Spielmenü bis 12 s nach dem Anpfiff), spiel (laufende Partie), tor (ein Tor mit
 // Jubel und Konfetti), start (Seite laden bis zum Titel, Live-Anflug), startvideo (dasselbe mit dem Video), flug und
@@ -16,7 +16,7 @@ import { join } from 'node:path';
 
 const arg = (n, std) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : std; };
 const SZENARIO = arg('szenario', 'anpfiff'), DROSSEL = Number(arg('drossel', 4)), SEKUNDEN = Number(arg('sekunden', 12));
-const SEITE = arg('seite', 'http://localhost:8141/welt-three.html'), PORT = Number(arg('port', 9351)), AUS = arg('aus', null);
+const SEITE = arg('seite', 'http://localhost:8141/welt.html'), PORT = Number(arg('port', 9351)), AUS = arg('aus', null);
 const [BREITE, HOEHE] = arg('format', '919x413').split('x').map(Number), DPR = Number(arg('dpr', 2.625));
 const CHROME = arg('chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
 const LANG = Number(arg('lang', 50)); // ms: what counts as a long task

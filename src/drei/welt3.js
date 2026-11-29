@@ -739,7 +739,15 @@ async function main() {
     if (Q.get('google') !== '0') ladeGoogle();
   }
   // the sources of what is on screen: Google's own line while its tiles show
-  setInterval(() => { const q = kacheln?.istAn ? kacheln.quellen() : []; $('quellenGoogle').textContent = q.length ? ' · ' + q.join(' · ') : kacheln?.istAn ? ' · Google' : ''; }, 1000);
+  // the tiles' sources, and the pictures among them (Google's logo, as the old world showed it through CesiumJS)
+  let quellenStand = '';
+  setInterval(() => {
+    const q = kacheln?.istAn ? kacheln.quellen() : [], b = kacheln?.istAn ? kacheln.quellenBilder?.() ?? [] : [];
+    const text = q.length ? ' · ' + q.join(' · ') : kacheln?.istAn ? ' · Google' : '', stand = text + b.join();
+    if (stand === quellenStand) return; quellenStand = stand;
+    const ziel = $('quellenGoogle'); ziel.textContent = text;
+    for (const src of b) ziel.append(Object.assign(document.createElement('img'), { src, alt: 'Google', style: 'height:1em;vertical-align:middle;margin-left:.4em' }));
+  }, 1000);
   // ---- the afternoon (src/welt/nachmittag.js), as in the world: the kid at the court who challenges, a ball to bring
   // back, waving people, the pirouette at the climbing frame, experiences and jerseys. The kid and the ball are drawn
   // here, the bubbles follow this camera.

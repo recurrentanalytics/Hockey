@@ -1,4 +1,4 @@
-// Leistung der Weltansicht (welt.html?haeuser=neu): feste Kamerafahrt um den Platz, Bilddauer je Variante.
+// Leistung der alten Weltansicht mit CesiumJS (welt-cesium.html?haeuser=neu): feste Kamerafahrt um den Platz, Bilddauer je Variante.
 // Misst, welcher Teil der Welt wie viel kostet. Unter Software-Rendering (Headless ohne Grafikkarte) sagen
 // die absoluten Zahlen wenig, die Verhältnisse zwischen den Varianten schon.
 //
@@ -28,7 +28,7 @@ const VARIANTEN = [
   if (process.env.CESIUM_DIR) {
     await page.route((u) => u.pathname.startsWith('/_cesium/'), (r) => r.fulfill({ path: path.join(process.env.CESIUM_DIR, decodeURIComponent(new URL(r.request().url()).pathname.replace(/^.*\/_cesium\//, ''))) }));
   }
-  await page.goto(`http://127.0.0.1:${port}/welt.html?sicht=schraeg&haeuser=neu${process.env.CESIUM_DIR ? '&cesiumBase=/_cesium/' : ''}`);
+  await page.goto(`http://127.0.0.1:${port}/welt-cesium.html?sicht=schraeg&haeuser=neu${process.env.CESIUM_DIR ? '&cesiumBase=/_cesium/' : ''}`);
   await page.waitForFunction(() => window.welt?.viewer && window.welt.haeuser?.primitive?.ready, null, { timeout: 300000 });
   await page.waitForTimeout(15000); // sprites, ground and trees load in the background
 

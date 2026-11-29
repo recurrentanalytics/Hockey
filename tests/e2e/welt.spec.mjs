@@ -1,4 +1,4 @@
-// Smoke test of the 3D world view (welt.html). One shared page, run in order, because starting Cesium in
+// Smoke test of the old 3D world view with CesiumJS (welt-cesium.html; since Stand 123 welt.html is the Three.js world). One shared page, run in order, because starting Cesium in
 // software rendering is the expensive part:
 //   1. initialisation, 2. geodata and art loaded, 3. camera presets, 4. weather and surface physics,
 //   5. driving the player, 6. the hockey match inside the same scene, 7. no uncaught errors anywhere.
@@ -24,7 +24,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
   page = await context.newPage();
   watched = await watch(page, new URL(baseURL).origin);
   page.on('response', (r) => { if (r.ok()) loaded.add(new URL(r.url()).pathname); });
-  await page.goto(`/welt.html?cesiumBase=${encodeURIComponent(CESIUM)}&sicht=schraeg`);
+  await page.goto(`/welt-cesium.html?cesiumBase=${encodeURIComponent(CESIUM)}&sicht=schraeg`);
   await expect(page.locator('#status')).toHaveText('bereit', { timeout: 240_000 });
   await page.waitForFunction(() => !!window.welt, null, { timeout: 30_000 });
 });

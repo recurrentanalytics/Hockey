@@ -5,43 +5,43 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0e0f1a" />
   <title>Borstenboom! – Der Boni als Welt</title>
-  <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="assets/fonts/fonts.css" />
   <link rel="icon" href="assets/app/icon-192.png" />
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <!-- the game reads this when its modules load (config.js, projection.js): it plays on the real court, through the world's camera -->
+  <script>globalThis.BONI_3D = { pausiert: true };</script>
   <!--
-    Weltansicht des Bonifatiusplatzes: amtliches Luftbild, echte Gebäudegrundrisse als Volumen, Straßen,
-    Wege, Bäume und der Bolzplatz (Daten: locations/boni/geo, erzeugt von tools/ort/geodaten.py).
-    Start: python3 serve.py, dann http://localhost:8000/welt.html   (?sicht=oben|schraeg|spiel|platz)
-    Braucht Netz: CesiumJS vom CDN, Luftbild live vom LGLN. Noch kein Spiel, nur die Welt zum Ansehen.
+    Die Welt mit Three.js (seit Stand 123; davor die Probe welt-three.html, die jetzt hierher weiterleitet).
+    Die alte Fassung mit CesiumJS: welt-cesium.html (dort in der Werkstatt lässt sich auch der Cesium-Token eingeben).
+    welt.html?fps            Leistung anzeigen
+    welt.html?sicht=iso      in der Iso-Ansicht beginnen
+    welt.html?aufl=0.5       mit halber Auflösung zeichnen (harte Pixel)
+    welt.html?szene=volksfest
+    Auf dem Platz: „Spiel starten“ oder Enter öffnet das Spielmenü (Schritt 1 des Umzugs, docs/UMZUG-THREE.md)
+    welt.html?ohneanflug     ohne den Anflug aus dem All (?anflug=1: ihn auch nach dem ersten Mal zeigen)
+    welt.html?google=0       ohne Google-3D-Kacheln (sonst an, wenn ein Cesium-Token auf dem Gerät liegt)
+    welt.html?kachelfehler=30  gröbere Google-Kacheln (Bildpunkte Fehler, Standard 20)
   -->
+  <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/rahmen.css" />
   <style>
-    /* what only this page has: CesiumJS, the workshop (the frame, the approach and the title: css/rahmen.css) */
-    #cesium { position: fixed; inset: 0; }
-    #cesium .cesium-viewer-bottom { left: 0 !important; right: var(--or) !important; bottom: var(--ou) !important; text-align: right; pointer-events: none; }
-    #cesium .cesium-viewer-bottom * { pointer-events: auto; }
-    #cesium .cesium-credit-expand-link { font-weight: 700; text-decoration: underline; cursor: pointer; }
-    #tafel { position: fixed; left: var(--ol); top: calc(var(--ot) + 108px); width: 250px; max-height: calc(100% - var(--ot) - var(--ou) - 150px); overflow: auto; box-sizing: border-box; z-index: 2;
-             background: #14151fdd; border: 1px solid #ffffff22; border-radius: 8px; padding: 10px 12px; font: 13px/1.4 system-ui, sans-serif; }
-    #tafel h1 { font-size: 15px; margin: 0 0 6px; color: var(--gelb); } #tafel h2 { font-size: 11px; margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .06em; color: #a9a7b8; }
-    #tafel button { color: var(--tinte); background: var(--gelb); border: 0; border-radius: 5px; padding: 4px 8px; margin: 0 4px 4px 0; cursor: pointer; }
-    #lage, #info { white-space: pre-wrap; word-break: break-word; font-variant-numeric: tabular-nums; }
-    #info { background: #00000055; border-radius: 5px; padding: 5px 7px; min-height: 2.6em; } #status { color: var(--gelb); }
-    #pultRoh { margin: 6px 0 0; white-space: pre-wrap; font: 11px/1.35 ui-monospace, Menlo, monospace; color: var(--gelb); }
+    /* what only this page has (the frame of the controls: css/rahmen.css, the same as in welt-cesium.html) */
+    #drei { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; display: block; }
+    /* bottom right: the sources of what is on screen */
+    #quellen { position: fixed; right: var(--or); bottom: var(--ou); z-index: 3; max-width: calc(100vw - 20px); text-align: right; font: 11px/1.3 system-ui, sans-serif; color: #ffffffd0; text-shadow: 0 1px 1px #000; pointer-events: none; }
   </style>
 </head>
 <body class="laedt">
-  <div id="cesium"></div>
+  <canvas id="drei"></canvas>
   <!-- top left: the view (src/welt/bedienung.js) -->
   <div id="obenLinks">
     <div id="ansicht" role="toolbar" aria-label="Ansicht">
-      <button class="k" type="button" data-sicht="fahren" title="Fahren: hinter der Figur">Fahren</button><button class="k" type="button" data-sicht="iso" title="Iso: die Welt von schräg oben">Iso</button><button class="k" type="button" data-sicht="schraeg" title="Überblick: frei drehen, verschieben und zoomen">Überblick</button>
+      <button class="k" type="button" data-sicht="fahren" title="Fahren: hinter der Figur">Fahren</button><button class="k" type="button" data-sicht="iso" title="Iso: die Welt von schräg oben">Iso</button><button class="k" type="button" data-sicht="schraeg" title="Überblick: frei drehen und zoomen">Überblick</button>
     </div>
     <span class="nurIso"><button class="k" type="button" data-iso="zoom:1" title="Näher (+)">＋</button><button class="k" type="button" data-iso="zoom:-1" title="Weiter weg (−)">－</button><button class="k" type="button" data-iso="dreh:-1" title="Drehen (Q)">↺</button><button class="k" type="button" data-iso="dreh:1" title="Drehen (E)">↻</button></span>
   </div>
-  <!-- top right: the weather now, and the menu (src/welt/rahmen.js) -->
+  <!-- top right: the weather now and the menu (src/welt/rahmen.js, src/drei/umwelt3.js) -->
   <div id="obenRechts">
-    <button class="k" id="wxBtn" type="button" hidden aria-label="Wetter und Uhrzeit" title="Wetter und Uhrzeit">⛅</button>
+    <button class="k" id="wxBtn" type="button" hidden aria-label="Wetter und Uhrzeit">⛅</button>
     <button class="k" id="menueKnopf" type="button" aria-expanded="false" aria-controls="menue" aria-label="Menü">☰<span class="wort"> Menü</span></button>
   </div>
   <div id="menue" hidden aria-label="Menü">
@@ -51,14 +51,9 @@
     <button class="zeile" type="button" data-menue="ton" aria-pressed="true">Ton <b id="tonWert">an</b></button>
     <button class="zeile" type="button" data-menue="vollbild" aria-pressed="false">Vollbild <b id="vollbildWert">aus</b></button>
     <label class="zeile" id="szeneWahl">Szene <select id="szene" aria-label="Szene"></select></label>
-    <label class="zeile" id="bildWahlZeile">Bildqualität <select id="bildWahl" aria-label="Bildqualität"><option value="automatisch">automatisch</option><option value="schoen">schön</option><option value="fluessig">flüssig</option></select></label>
-    <details id="ebenenKlappe">
-      <summary>Bild</summary>
-      <div id="ebenen"></div>
-      <small id="bibliothek" class="werkstatt"></small>
-    </details>
+    <button class="zeile" type="button" id="googleZeile" hidden aria-pressed="false">Google-3D-Kacheln <b id="googleWert">aus</b></button>
     <button class="zeile" type="button" data-menue="anflug">Anflug noch einmal ansehen <b>▶</b></button>
-    <div class="fuss"><small>Stand 122 · 29.11.</small><label><small><input type="checkbox" id="werkstattAn"> Werkstatt</small></label></div>
+    <div class="fuss"><small>Stand 123 · 29.11.</small></div>
   </div>
   <div id="hilfe" hidden></div>
   <!-- what happened this afternoon, and the jerseys it brought (src/welt/nachmittag.js) -->
@@ -68,30 +63,19 @@
     <button class="zu" type="button">Weiterfahren ▶</button>
   </div>
   <div id="meldung" role="status" aria-live="polite" hidden></div>
-  <!-- the workshop: only with ?werkstatt or the switch in the menu -->
-  <div id="tafel" class="werkstatt">
-    <h1>Werkstatt</h1>
-    <div id="status">…</div>
-    <small id="szeneText"></small>
-    <h2>Weitere Ansichten</h2>
-    <button data-sicht="oben">Von oben</button><button data-sicht="platz">Platz</button><button data-sicht="spiel">Spielkamera</button>
-    <h2>Zeiger</h2>
-    <div id="lage">–</div>
-    <h2>Objekt (Klick)</h2>
-    <div id="info">Auf ein Gebäude, einen Weg oder Baum klicken.</div>
-    <h2>Controller</h2>
-    <pre id="pultRoh">Noch keiner gemeldet.</pre>
-  </div>
   <!-- driving on a touch screen: a pad of direction keys; how far from its middle is how fast -->
   <div id="fahrpad" aria-label="Steuerkreuz">
     <span class="pfeil hoch">▲</span><span class="pfeil runter">▼</span><span class="pfeil links">◀</span><span class="pfeil rechts">▶</span><span class="knauf"></span>
   </div>
   <div id="hinweis" aria-hidden="true"></div>
+  <!-- the approach from space and the title after it (src/welt/anflug.js, src/drei/erde3.js) -->
   <div id="untertitel"></div>
   <button class="k" id="ueberspringen" type="button">Überspringen ›</button>
   <div id="landung"><img src="assets/pixel/logo.png" alt="BORSTENBOOM!" /><div>Ein Inlinehockey-Abenteuer der Boni Borstentiere</div>
     <span><button class="haupt" id="los" type="button">Losfahren ▶</button><button class="k" id="losSpiel" type="button">Gleich ein Spiel</button></span></div>
+  <button class="haupt" id="spielstart" type="button">Spiel starten ▶</button>
   <canvas id="screen" tabindex="0"></canvas>
+  <!-- the weather: rain or snow over everything, and its box (the same as in welt-cesium.html: src/intro/environment.js) -->
   <canvas id="weatherFx"></canvas>
   <div id="surface" hidden></div>
     <div id="wx" hidden>
@@ -106,12 +90,18 @@
       <div id="wxInfo"></div>
       <div id="wxSurf"></div>
     </div>
-  <button class="haupt" id="spielstart" type="button">Spiel starten ▶</button>
-  <!-- passen die Skripte nach einem Update nicht zusammen, holt dieses sie frisch und lädt einmal neu -->
+  <div id="quellen">© GeoBasis-DE / LGLN · OpenStreetMap-Mitwirkende<span id="quellenEox" hidden> · Satellitenbild EOX (Copernicus Sentinel-2, CC BY 4.0)</span><span id="quellenSchnee" hidden> · Schnee: NASA EOSDIS GIBS</span><span id="quellenGoogle"></span></div>
+  <!-- Three.js and 3DTilesRendererJS (for the Google 3D tiles, src/drei/kacheln3.js, loaded only when a token is there):
+       our own copies of fixed versions in vendor/ (licences there), no CDN: the page starts without one (offline, CI) -->
+  <script type="importmap">{ "imports": {
+    "three": "./vendor/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "./vendor/three@0.170.0/examples/jsm/",
+    "3d-tiles-renderer/three": "./vendor/3d-tiles-renderer@0.5.4/build/index.three.js",
+    "3d-tiles-renderer/three/plugins": "./vendor/3d-tiles-renderer@0.5.4/build/index.three-plugins.js"
+  } }</script>
   <script src="src/app/heile.js"></script>
   <script src="src/native/pads.js"></script>
-  <script type="module" src="src/welt/welt.js?v=122"></script>
-  <!-- Leistungsanzeige nur mit ?fps in der Adresse (docs/PERFORMANCE_TEST.md) -->
-  <script type="module">{ const q = new URLSearchParams(location.search); if (q.has('fps')) import('./src/diag/fps.js').then(() => { if (q.has('messfahrt')) import('./src/diag/messfahrt.js'); }); if (q.has('spieltest')) import('./src/diag/spieltest.js'); }</script>
+  <script type="module" src="src/drei/welt3.js?v=123"></script>
+  <script type="module">if (new URLSearchParams(location.search).has('fps')) import('./src/diag/fps.js');</script>
 </body>
 </html>

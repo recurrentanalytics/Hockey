@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0e0f1a" />
+  <title>Borstenboom! – Der Boni als Welt (alte Fassung, CesiumJS)</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <link rel="icon" href="assets/app/icon-192.png" />
+  <!--
+    Weltansicht des Bonifatiusplatzes: amtliches Luftbild, echte Gebäudegrundrisse als Volumen, Straßen,
+    Wege, Bäume und der Bolzplatz (Daten: locations/boni/geo, erzeugt von tools/ort/geodaten.py).
+    Start: python3 serve.py, dann http://localhost:8000/welt-cesium.html   (?sicht=oben|schraeg|spiel|platz)
+    Braucht Netz: CesiumJS vom CDN, Luftbild live vom LGLN. Noch kein Spiel, nur die Welt zum Ansehen.
+  -->
+  <link rel="stylesheet" href="css/rahmen.css" />
+  <style>
+    /* what only this page has: CesiumJS, the workshop (the frame, the approach and the title: css/rahmen.css) */
+    #cesium { position: fixed; inset: 0; }
+    #cesium .cesium-viewer-bottom { left: 0 !important; right: var(--or) !important; bottom: var(--ou) !important; text-align: right; pointer-events: none; }
+    #cesium .cesium-viewer-bottom * { pointer-events: auto; }
+    #cesium .cesium-credit-expand-link { font-weight: 700; text-decoration: underline; cursor: pointer; }
+    #tafel { position: fixed; left: var(--ol); top: calc(var(--ot) + 108px); width: 250px; max-height: calc(100% - var(--ot) - var(--ou) - 150px); overflow: auto; box-sizing: border-box; z-index: 2;
+             background: #14151fdd; border: 1px solid #ffffff22; border-radius: 8px; padding: 10px 12px; font: 13px/1.4 system-ui, sans-serif; }
+    #tafel h1 { font-size: 15px; margin: 0 0 6px; color: var(--gelb); } #tafel h2 { font-size: 11px; margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .06em; color: #a9a7b8; }
+    #tafel button { color: var(--tinte); background: var(--gelb); border: 0; border-radius: 5px; padding: 4px 8px; margin: 0 4px 4px 0; cursor: pointer; }
+    #lage, #info { white-space: pre-wrap; word-break: break-word; font-variant-numeric: tabular-nums; }
+    #info { background: #00000055; border-radius: 5px; padding: 5px 7px; min-height: 2.6em; } #status { color: var(--gelb); }
+    #pultRoh { margin: 6px 0 0; white-space: pre-wrap; font: 11px/1.35 ui-monospace, Menlo, monospace; color: var(--gelb); }
+  </style>
+</head>
+<body class="laedt">
+  <div id="cesium"></div>
+  <!-- top left: the view (src/welt/bedienung.js) -->
+  <div id="obenLinks">
+    <div id="ansicht" role="toolbar" aria-label="Ansicht">
+      <button class="k" type="button" data-sicht="fahren" title="Fahren: hinter der Figur">Fahren</button><button class="k" type="button" data-sicht="iso" title="Iso: die Welt von schräg oben">Iso</button><button class="k" type="button" data-sicht="schraeg" title="Überblick: frei drehen, verschieben und zoomen">Überblick</button>
+    </div>
+    <span class="nurIso"><button class="k" type="button" data-iso="zoom:1" title="Näher (+)">＋</button><button class="k" type="button" data-iso="zoom:-1" title="Weiter weg (−)">－</button><button class="k" type="button" data-iso="dreh:-1" title="Drehen (Q)">↺</button><button class="k" type="button" data-iso="dreh:1" title="Drehen (E)">↻</button></span>
+  </div>
+  <!-- top right: the weather now, and the menu (src/welt/rahmen.js) -->
+  <div id="obenRechts">
+    <button class="k" id="wxBtn" type="button" hidden aria-label="Wetter und Uhrzeit" title="Wetter und Uhrzeit">⛅</button>
+    <button class="k" id="menueKnopf" type="button" aria-expanded="false" aria-controls="menue" aria-label="Menü">☰<span class="wort"> Menü</span></button>
+  </div>
+  <div id="menue" hidden aria-label="Menü">
+    <button class="zeile" type="button" id="erlebnisseKnopf">Erlebnisse und Trikots <b>★</b></button>
+    <button class="zeile" type="button" data-menue="hilfe">Hilfe <b>?</b></button>
+    <button class="zeile" type="button" data-menue="wetter">Wetter und Uhrzeit <b>⛅</b></button>
+    <button class="zeile" type="button" data-menue="ton" aria-pressed="true">Ton <b id="tonWert">an</b></button>
+    <button class="zeile" type="button" data-menue="vollbild" aria-pressed="false">Vollbild <b id="vollbildWert">aus</b></button>
+    <label class="zeile" id="szeneWahl">Szene <select id="szene" aria-label="Szene"></select></label>
+    <label class="zeile" id="bildWahlZeile">Bildqualität <select id="bildWahl" aria-label="Bildqualität"><option value="automatisch">automatisch</option><option value="schoen">schön</option><option value="fluessig">flüssig</option></select></label>
+    <details id="ebenenKlappe">
+      <summary>Bild</summary>
+      <div id="ebenen"></div>
+      <small id="bibliothek" class="werkstatt"></small>
+    </details>
+    <button class="zeile" type="button" data-menue="anflug">Anflug noch einmal ansehen <b>▶</b></button>
+    <div class="fuss"><small>Stand 123 · 29.11. · alte Welt (CesiumJS)</small><label><small><input type="checkbox" id="werkstattAn"> Werkstatt</small></label></div>
+  </div>
+  <div id="hilfe" hidden></div>
+  <!-- what happened this afternoon, and the jerseys it brought (src/welt/nachmittag.js) -->
+  <div id="erlebnisse" hidden aria-label="Erlebnisse und Trikots">
+    <h3>Erlebnisse</h3><ul class="liste"></ul>
+    <h3>Trikots</h3><div class="trikots"></div>
+    <button class="zu" type="button">Weiterfahren ▶</button>
+  </div>
+  <div id="meldung" role="status" aria-live="polite" hidden></div>
+  <!-- the workshop: only with ?werkstatt or the switch in the menu -->
+  <div id="tafel" class="werkstatt">
+    <h1>Werkstatt</h1>
+    <div id="status">…</div>
+    <small id="szeneText"></small>
+    <h2>Weitere Ansichten</h2>
+    <button data-sicht="oben">Von oben</button><button data-sicht="platz">Platz</button><button data-sicht="spiel">Spielkamera</button>
+    <h2>Zeiger</h2>
+    <div id="lage">–</div>
+    <h2>Objekt (Klick)</h2>
+    <div id="info">Auf ein Gebäude, einen Weg oder Baum klicken.</div>
+    <h2>Controller</h2>
+    <pre id="pultRoh">Noch keiner gemeldet.</pre>
+  </div>
+  <!-- driving on a touch screen: a pad of direction keys; how far from its middle is how fast -->
+  <div id="fahrpad" aria-label="Steuerkreuz">
+    <span class="pfeil hoch">▲</span><span class="pfeil runter">▼</span><span class="pfeil links">◀</span><span class="pfeil rechts">▶</span><span class="knauf"></span>
+  </div>
+  <div id="hinweis" aria-hidden="true"></div>
+  <div id="untertitel"></div>
+  <button class="k" id="ueberspringen" type="button">Überspringen ›</button>
+  <div id="landung"><img src="assets/pixel/logo.png" alt="BORSTENBOOM!" /><div>Ein Inlinehockey-Abenteuer der Boni Borstentiere</div>
+    <span><button class="haupt" id="los" type="button">Losfahren ▶</button><button class="k" id="losSpiel" type="button">Gleich ein Spiel</button></span></div>
+  <canvas id="screen" tabindex="0"></canvas>
+  <canvas id="weatherFx"></canvas>
+  <div id="surface" hidden></div>
+    <div id="wx" hidden>
+      <div class="row"><button data-mode="live">Live</button><button data-mode="pick">Wählen</button><button data-mode="hist">Damals</button></div>
+      <div id="wxPick"><div class="row"><button data-look="sun">☀️</button><button data-look="partly">🌤️</button><button data-look="clouds">☁️</button><button data-look="rain">🌧️</button><button data-look="snow">❄️</button><button data-look="fog">🌫️</button></div>
+        <div class="row season"><button data-season="fruehling">Frühling</button><button data-season="sommer">Sommer</button><button data-season="herbst">Herbst</button><button data-season="winter">Winter</button></div>
+        <label>Uhrzeit <span id="wxHourLbl"></span><input id="wxHour" type="range" min="0" max="24" step="0.25" /></label>
+        <label>Temperatur <span id="wxTempLbl"></span><input id="wxTemp" type="range" min="-10" max="36" step="1" /></label>
+        <label>Wind <span id="wxWindLbl"></span><input id="wxWind" type="range" min="0" max="20" step="1" /></label></div>
+      <div id="wxHist"><label>Datum <input id="wxDate" type="date" min="1940-01-01" /></label>
+        <label>Uhrzeit <span id="wxHourLbl2"></span><input id="wxHour2" type="range" min="0" max="23" step="1" /></label></div>
+      <div id="wxInfo"></div>
+      <div id="wxSurf"></div>
+    </div>
+  <button class="haupt" id="spielstart" type="button">Spiel starten ▶</button>
+  <!-- passen die Skripte nach einem Update nicht zusammen, holt dieses sie frisch und lädt einmal neu -->
+  <script src="src/app/heile.js"></script>
+  <script src="src/native/pads.js"></script>
+  <script type="module" src="src/welt/welt.js?v=123"></script>
+  <!-- Leistungsanzeige nur mit ?fps in der Adresse (docs/PERFORMANCE_TEST.md) -->
+  <script type="module">{ const q = new URLSearchParams(location.search); if (q.has('fps')) import('./src/diag/fps.js').then(() => { if (q.has('messfahrt')) import('./src/diag/messfahrt.js'); }); if (q.has('spieltest')) import('./src/diag/spieltest.js'); }</script>
+</body>
+</html>

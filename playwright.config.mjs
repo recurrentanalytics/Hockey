@@ -1,5 +1,5 @@
 // Browser smoke tests (tests/e2e): the hall (index.html), the flat Boni court (test.html) and the
-// 3D world view (welt.html). Run with `npm run test:e2e`; the static server starts by itself.
+// 3D world (welt.html, Three.js; the old CesiumJS one: welt-cesium.html). Run with `npm run test:e2e`; the static server starts by itself.
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = Number(process.env.E2E_PORT ?? 4173);

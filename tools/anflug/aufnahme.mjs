@@ -18,7 +18,7 @@ import { join } from 'node:path';
 
 const arg = (name, std) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : std; };
 const VON = Number(arg('von', 0)), BIS = Number(arg('bis', 10)), BREITE = Number(arg('breite', 1920)), HOEHE = Number(arg('hoehe', 1080)), FPS = Number(arg('fps', 60));
-const AUS = arg('aus', `anflug-${HOEHE}.mp4`), SEITE = arg('seite', 'http://localhost:8141/welt-three.html'), PORT = Number(arg('port', 9333));
+const AUS = arg('aus', `anflug-${HOEHE}.mp4`), SEITE = arg('seite', 'http://localhost:8141/welt.html'), PORT = Number(arg('port', 9333));
 const UEBER = Number(arg('ueber', 2)), CSS = arg('css', '1920x1080').split('x').map(Number); // (--css 1080x1920: upright, for phones held upright)
 const CHROME = arg('chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
 

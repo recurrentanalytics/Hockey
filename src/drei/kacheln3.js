@@ -83,6 +83,13 @@ export function quellenText(attributionen = []) {
   return attributionen.map((a) => (a.type === 'html' ? String(a.value).replace(/<[^>]*>/g, ' ') : a.type === 'string' ? String(a.value) : '')).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
 }
 
+/** The pictures in the attributions (Google's logo comes so, from Cesium ion): their addresses, only https or data. */
+export function quellenBilder(attributionen = []) {
+  const bilder = [];
+  for (const a of attributionen) if (a.type === 'html') for (const [, src] of String(a.value).matchAll(/<img[^>]*\ssrc\s*=\s*["']([^"']+)["']/gi)) if (/^(https:|data:image\/)/.test(src) && !bilder.includes(src)) bilder.push(src);
+  return bilder;
+}
+
 // ------------------------------------------------------------------ the page (browser)
 
 /** Der Token: ?token=…, die Android-App, oder was welt.html auf diesem Gerät gespeichert hat. Nie im Repository. */
@@ -163,6 +170,7 @@ export async function starteKacheln({ THREE, welt, scene, renderer, frame, recht
       tiles.update();
     },
     quellen: () => quellenText(tiles.getAttributions?.() ?? []),
+    quellenBilder: () => quellenBilder(tiles.getAttributions?.() ?? []), // (the logo the tiles' terms ask for)
     info: () => ({ geladen: tiles.stats?.loaded ?? null, sichtbar: tiles.visibleTiles?.size ?? null, laden: tiles.stats?.downloading ?? null, boden }),
   };
 }

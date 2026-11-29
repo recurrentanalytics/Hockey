@@ -1,4 +1,4 @@
-// Leistungsprüfung der Three.js-Probe (welt-three.html), Schritt 3 von docs/LEISTUNG.md. CI zeichnet in Software
+// Leistungsprüfung der Welt (welt.html, Three.js), Schritt 3 von docs/LEISTUNG.md. CI zeichnet in Software
 // (SwiftShader): Bildraten sagen dort nichts. Geprüft wird darum nur, was unser eigenes JavaScript kostet:
 //   1. der Start: die eigene Zeit aller Funktionen aus src/ im CPU-Profil, bis die Welt steht
 //   2. das Fahren: je Bild die Teile ohne das Zeichnen (welt3.zaehler.teile), im Mittel und im längsten
@@ -59,7 +59,7 @@ test('start: our own JavaScript until the world stands stays within its limit', 
   await page.goto('/sw-files.js'); // (a page to time the test task on, before the world)
   const ms = await eiche(page);
   await cdp.send('Profiler.start');
-  await page.goto('/welt-three.html?sicht=fahren&google=0&ton=0');
+  await page.goto('/welt.html?sicht=fahren&google=0&ton=0');
   await page.waitForFunction(() => !!window.welt3 && !document.body.classList.contains('laedt'), null, { timeout: 240_000 });
   await page.waitForTimeout(2000); // what follows the first frames (pictures put on, the first tiles)
   const { profile } = await cdp.send('Profiler.stop');
@@ -91,7 +91,7 @@ test('driving: every frame\'s own parts (all but drawing) stay within their limi
 
 // (Stand 118's black flight, compileAsync, did not happen here in software rendering: this checks the flight starts at all)
 test('the approach starts: the pictures go up in slices and the flight runs', async ({}, info) => {
-  await page.goto('/welt-three.html?anflug=1&video=0&ton=0&google=0');
+  await page.goto('/welt.html?anflug=1&video=0&ton=0&google=0');
   await page.waitForFunction(() => document.body.classList.contains('anflug') && !document.body.classList.contains('laedt') && !!window.welt3, null, { timeout: 240_000 });
   const nebenher = await page.evaluate(() => window.welt3.zaehler.nebenher);
   await info.attach('nebenher.json', { body: JSON.stringify(nebenher), contentType: 'application/json' });

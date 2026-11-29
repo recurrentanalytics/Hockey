@@ -56,7 +56,7 @@ Aufwand: **S** etwa ein Stand, **M** zwei bis drei Stände, **L** vier und mehr.
 | 5 ✅ (Stand 98–101) | **Leben** | Passanten, Verkehr und parkende Autos, Schmuck (Lichterketten, Kürbisse), die Menge am Zaun antwortet auf Tore | M | durch ein belebtes Viertel fahren |
 | 6 ✅ (Stand 105) | **Nachmittag** | Begegnungen, Herausforderung am Platz, Erlebnisse und Trikots (`nachmittag.js`) | S | den ganzen Nachmittag spielen |
 | 7 ✅ (Stand 106) | **Anflug** | Aus dem All bis zum Platz mit den Google-Kacheln; ohne Token mit dem Satellitenbild von EOX; Titel mit „Losfahren“ und „Spiel starten“ | M | den Einstieg wie heute erleben |
-| 8 | **Umschalten** | `welt.html` wird die Three.js-Fassung, die alte heißt `welt-cesium.html`; Browser-Tests umgestellt; Android-App neu gebaut | M | — |
+| 8 ✅ (Stand 123) | **Umschalten** | `welt.html` wird die Three.js-Fassung, die alte heißt `welt-cesium.html`; Browser-Tests umgestellt; Android-App neu gebaut | M | — |
 | 9 | **Aufräumen** | Werkstatt (Ebenen, Zeiger, Objektinfo), alte CesiumJS-Teile entfernen, wenn sie einige Wochen niemand vermisst hat | S | — |
 
 **Reihenfolge:** Erst spielen (1, 2), dann schön (3, 4), dann lebendig (5, 6), zuletzt der Einstieg (7). Nach Schritt 2 hat die Probe alles, was ein Kind braucht, um am Boni Hockey zu spielen; ab dann lohnt sich ein Spieltest mit Kindern auf dem Handy.
@@ -99,3 +99,12 @@ Aufwand: **S** etwa ein Stand, **M** zwei bis drei Stände, **L** vier und mehr.
     - **Schnee** (`src/drei/schnee3.js`): wo heute Schnee liegt, nach der freien täglichen Schneekarte der NASA (MODIS Terra, NDSI ab 40, die letzten drei Tage übereinander, Einzelpunkte gefiltert), eine grobe Hülle für die Welt und eine feine für Deutschland, die Alpen und Südskandinavien. Rund um Hannover entscheidet das Wetter der Welt. Die 8-Tage-Karte taugte nicht: Sie machte Ende November Benelux und Norddeutschland weiß (Wolken).
     - **Wolkendecke** (`wolkenSchleier`): Bei trübem Wetter fliegt man zwischen 3,2 und 1,3 km durch einen Schleier (bei Tag hellgrau, nachts dunkel); in ihm übergibt das Video an die Live-Welt. Regen und Schnee fallen erst darunter.
     Die Videos (`assets/intro/anflug-*.mp4`) sind ohne Jahreszeit aufgenommen (`?roh`); Quelle: EOX, Untertitel und Knöpfe liegen beim Abspielen darüber. `?video=0` fliegt live, `?schnee=0` ohne Schnee.
+
+- **Schritt 8 (Stand 123), auf Wunsch des Besitzers sofort:** `welt.html` ist jetzt die Three.js-Welt, die alte heißt
+  `welt-cesium.html` und bleibt erreichbar. `welt-three.html` leitet mit allen Zusätzen (`?fps` …) nach `welt.html`.
+  Browser-Tests: die alte Welt unter `welt-cesium.html`, die Leistungsprüfung unter `welt.html`; alle 18 grün.
+  Die Google-Kacheln zeigen jetzt die Bilder aus ihren Quellen (Googles Logo von Cesium ion), wie die alte Welt.
+  Offen: Mit Token nicht geprüft (kein Token auf dem Prüfrechner). Den Cesium-Token eingeben geht weiter nur in der
+  alten Welt (Werkstatt); ein gespeicherter Token gilt für beide. Die Android-App muss der Besitzer neu bauen
+  (Signaturschlüssel); `tools/android/build.sh` packt dafür jetzt `vendor/` mit ein. Spiel mit Anpfiff und Tor ist
+  auf dem Telefon in der Three.js-Welt noch nicht gemessen.

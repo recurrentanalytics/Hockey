@@ -51,7 +51,7 @@ test('the bridge turns clip space into CSS pixels; what stands before the court 
 });
 
 test('the probe page sets the bridge before the game\'s modules load and has the game\'s canvas', () => {
-  const html = readFileSync(new URL('../welt-three.html', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../welt.html', import.meta.url), 'utf8');
   const bruecke = html.indexOf('globalThis.BONI_3D = { pausiert: true }'), modul = html.indexOf('type="module"');
   assert.ok(bruecke > 0 && bruecke < modul, 'a plain script before the first module');
   assert.match(html, /<canvas id="screen" tabindex="0"><\/canvas>/);
