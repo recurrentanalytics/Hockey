@@ -33,3 +33,18 @@ test('the colour grade takes the world\'s values; lit windows only after dusk', 
   assert.equal(filterWerte(visuals('fog', tag)).fog > 0, true, 'fog greys the picture');
   for (const k of ['exposure', 'tint', 'sat', 'fog', 'fogColor', 'vignette', 'leucht']) assert.ok(k in t, k);
 });
+
+test('the street lamps at night: the nearest eight, none by day, each pool also as a place on the ground', async () => {
+  const { lichtFlecken, LAMPEN3 } = await import('../src/drei/umwelt3.js');
+  const lampen = Array.from({ length: 12 }, (_, i) => ({ ndc: [0, 0], abstand: 10 + i * 10, ort: [i, -i] }));
+  assert.deepEqual(lichtFlecken(lampen, { nacht: 0.2, hoehePx: 720, brennPx: 800 }), [], 'not by day');
+  const n = lichtFlecken(lampen, { nacht: 1, hoehePx: 720, brennPx: 800 });
+  assert.equal(n.length, 8, 'at most eight');
+  assert.deepEqual(n.map((l) => l[4]), [0, 1, 2, 3, 4, 5, 6, 7], 'the nearest first');
+  assert.ok(n[0][2] > n[7][2], 'a near pool reaches further on the screen');
+  assert.ok(lichtFlecken([{ ndc: [0, 0], abstand: LAMPEN3.sicht + 1 }], { nacht: 1, hoehePx: 720, brennPx: 800 }).length === 0, 'too far: none');
+  assert.ok(lichtFlecken([{ ndc: [3, 0], abstand: 20 }], { nacht: 1, hoehePx: 720, brennPx: 800 }).length === 0, 'far off the screen: none');
+  const o = lichtFlecken([{ ndc: [0, 0], abstand: 20 }], { nacht: 1, hoehePx: 720, ortho: true, pxJeM: 10 });
+  assert.equal(o[0][2], (LAMPEN3.weite * 10) / 720, 'straight down: the same size at every distance');
+  assert.deepEqual(n[0].slice(0, 2), [0.5, 0.5], 'the middle of the picture');
+});

@@ -9,7 +9,7 @@ import { baueHaeuser3 } from './haeuser3.js';
 import { spriteBatch } from './figuren3.js';
 import { ladeLuftbild } from '../welt/luftbild.js';
 import { hain, haltAbstand, kronenkarte, KAMERA, baumbilder, baumstand, standName } from '../welt/baeume.js';
-import { usable } from '../welt/bibliothek.js';
+import { usable, fahrbahnen, vomFahrdamm } from '../welt/bibliothek.js';
 import { ladeSzenen, aufgeloest, besetzung } from '../welt/szene.js';
 import { baueHindernisse } from '../welt/hindernisse.js';
 import { schritt, neigungBei } from '../welt/spieler.js';
@@ -25,7 +25,8 @@ import { starteSpiel3 } from './spiel3.js';
 import { aufDemPlatz, PLATZ_EINGAENGE } from '../welt/hindernisse.js';
 import { bodenplan, bodenMaler } from '../welt/boden.js';
 import { kleinteile, bodenZier, bodenZustand } from '../welt/bodenzier.js';
-import { starteUmwelt3, hausLicht } from './umwelt3.js';
+import { starteUmwelt3, hausLicht, lichtFlecken, LAMPEN3 } from './umwelt3.js';
+import { LEUCHT_FARBE } from '../intro/environment.js';
 import { starteSchatten3 } from './schatten3.js';
 import { fensterWerte } from './fenster3.js';
 import { surfaceFor, setSurface } from '../game/surface.js';
@@ -160,6 +161,28 @@ async function main() {
     pixelboden({ frame, foto, baeume: baumListe, linien: umrisse, platzRing: platzFlaeche ? inMetern(platzFlaeche.geometry.coordinates[0]) : null })
       .then((b) => pixelboden3({ THREE, welt, b, ursprung: [E0, N0] }))
       .catch((e) => { console.error(e); melde('Pixelboden nicht erzeugt: ' + e.message); });
+  }
+  // ---- the street lamps: the poles, the glow round their lanterns at night, and their pools of light on the ground (in
+  // the colour grade, umwelt3.js), as in the world. Until the art library comes to the probe (step 5 of
+  // docs/UMZUG-THREE.md) the probe puts the poles up itself, by the world's rule for where they stand (vomFahrdamm).
+  const lampenFuesse = [];
+  let lampenSchein = null;
+  {
+    const lampe = manifest.assets.find((x) => x.id === 'prop.street-lamp' && x.approved), fahrdamm = fahrbahnen(nutzung);
+    for (const f of ausstattung.features) if (f.properties.highway === 'street_lamp' && f.geometry.type === 'Point') { const en = vomFahrdamm(f.geometry.coordinates, fahrdamm, hausRinge); if (en) lampenFuesse.push(lokal(en)); }
+    if (lampe && lampenFuesse.length) {
+      const hoch = lampe.worldHeight ?? 4.5, b = spriteBatch(THREE, await ladeBild(new URL(lampe.file, ASSETS).href), { bilder: lampe.frames ?? 1, anzahl: lampenFuesse.length, fenster });
+      lampenFuesse.forEach((q, i) => b.setze(i, { ort: [q[0], q[1], 0], w: hoch * (lampe.frame.w / lampe.frame.h), h: hoch }));
+      welt.add(b.mesh);
+      // the glow: 16 × 16 pixels in the key colour the grade keeps bright at night, dithered to its edge, at the lantern
+      const c = Object.assign(document.createElement('canvas'), { width: 16, height: 16 }), g = c.getContext('2d'), BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+      g.fillStyle = `rgb(${LEUCHT_FARBE.map((x) => Math.round(x * 255)).join(',')})`;
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5) / 8; if (d < 1 && (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16 < (1 - d) * 1.3) g.fillRect(x, y, 1, 1); }
+      lampenSchein = spriteBatch(THREE, c, { anzahl: lampenFuesse.length });
+      lampenFuesse.forEach((q, i) => lampenSchein.setze(i, { ort: [q[0], q[1], hoch * LAMPEN3.kopf - 0.75], w: 1.5, h: 1.5 }));
+      lampenSchein.mesh.visible = false;
+      welt.add(lampenSchein.mesh);
+    }
   }
   // ---- the people of the scene: one batch per figure, their flipbooks run in the shader
   const szenen = await ladeSzenen(new URL('../../locations/boni/szenen/', import.meta.url)).catch(() => null);
@@ -369,6 +392,7 @@ async function main() {
     wx.textContent = Number.isFinite(grad) ? `${zeichen} ${Math.round(grad)}°` : zeichen; wx.classList.toggle('an', !echt);
     wx.title = `${belag.label}${echt ? '' : ' (gewähltes Wetter, nicht das echte)'}`;
     sonneJetzt = hausLicht(v); schatten?.sonne(sonneJetzt); // the sun's shadows follow the hour and the weather
+    if (lampenSchein) lampenSchein.mesh.visible = sonneJetzt.nacht > 0.3; // the lanterns glow at night
     // the trees in the dress of this day of the year
     const tagImJahr = Math.round(v.season?.tag);
     if (Number.isFinite(tagImJahr) && tagImJahr !== baumTag) { baumTag = tagImJahr; kleideBaeume(tagImJahr).catch((e) => console.error('Bäume:', e)); }
@@ -384,7 +408,19 @@ async function main() {
   const start = zuletzt;
   const startKnopf = $('spielstart');
   startKnopf.onclick = starteSpiel;
-  let amPlatzWar = null;
+  let amPlatzWar = null, lichterAn = false;
+  const lampeQ = new THREE.Vector3();
+  /** The pools of light of the nearest street lamps at night, in the colour grade, for this camera (`neigung`: its tilt below the horizon). */
+  function lampenLicht(kam, f, neigung) {
+    const nacht = sonneJetzt?.nacht ?? 0;
+    if (!(nacht > 0.3) || !lampenFuesse.length) { if (lichterAn) { licht.lichter([]); lichterAn = false; } return; }
+    const ortho = !!kam.isOrthographicCamera, auge = kam.position;
+    const lampen = lampenFuesse.map((lf) => { lampeQ.copy(inSzene([lf[0], lf[1], 0])); const d = ortho ? Math.hypot(lf[0] - f[0], lf[1] - f[1]) : lampeQ.distanceTo(auge); lampeQ.project(kam); return { ndc: [lampeQ.x, lampeQ.y], abstand: d, ort: [lf[0], -lf[1]] }; }); // (ort: the foot in the scene's x and z)
+    renderer.getDrawingBufferSize(puffer);
+    licht.lichter(lichtFlecken(lampen, { nacht, hoehePx: puffer.y, ortho, brennPx: ortho ? 0 : puffer.y / 2 / Math.tan((((kam.fov ?? 50) / 2) * Math.PI) / 180), pxJeM: ortho ? puffer.x / (kam.right - kam.left) : 0 }),
+      puffer.x / puffer.y, Math.sin(Math.max(0.2, (neigung * Math.PI) / 180)));
+    lichterAn = true;
+  }
   const puffer = new THREE.Vector2();
   function bild(jetzt) {
     const dt = Math.min(0.1, (jetzt - zuletzt) / 1000); zuletzt = jetzt;
@@ -393,6 +429,7 @@ async function main() {
       for (const b of batches) b.zeit((jetzt - start) / 1000);
       fenster.value.set(0, 0, 0, 0); // the match clears the way itself (spiel3.js)
       spiel.takt(); kacheln?.takt(spiel.kamera); bodenGezeichnet?.takt(spiel.kamera);
+      lampenLicht(spiel.kamera, [0, 0], 90 - ORT.blick.neigung);
       licht.zeichne(scene, spiel.kamera);
       requestAnimationFrame(bild);
       return;
@@ -432,7 +469,8 @@ async function main() {
       fenster.value.set(...fensterWerte({ ndc: [ndc.x, ndc.y], tiefe, ortho: !!kam.isOrthographicCamera, fov: kam.fov ?? 50, breiteM: kam.isOrthographicCamera ? kam.right - kam.left : 1, breitePx: puffer.x, hoehePx: puffer.y }));
     }
     kacheln?.takt(kam);
-    if (!fahrt.laeuft) bodenGezeichnet?.takt(kam); // not while the view changes: every tile would want another fineness at once (measured: 18 % of frames late)
+    if (!fahrt.laeuft) bodenGezeichnet?.takt(kam);
+    lampenLicht(kam, f, fahrt.laeuft && wechselZustand ? wechselZustand.neigung : ansicht === 'iso' ? ISO.neigung : ansicht === 'schraeg' ? ueber.neigung : neigungBei(abstand)); // not while the view changes: every tile would want another fineness at once (measured: 18 % of frames late)
     licht.zeichne(scene, kam);
     requestAnimationFrame(bild);
   }
