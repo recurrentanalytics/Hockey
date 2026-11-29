@@ -1,0 +1,76 @@
+# Plan: die Welt zieht auf Three.js um
+
+Stand 88 · 29.11. · Vorschlag, noch nicht beschlossen.
+
+## Warum
+
+Gemessen auf dem Handy des Besitzers (Mali-G610, 120 Hz), Einzelheiten in `docs/DREI_PROBE.md`:
+
+| | CesiumJS-Welt (`welt.html`) | Three.js-Probe (`welt-three.html`) |
+|---|---|---|
+| Bilder pro Sekunde | 5,5 | 60 |
+| Hänger über 100 ms in 30–40 s | 187 | 0–5 |
+| Google-Kacheln | aus | an |
+
+Die Welt ist dort also etwa zehnmal zu langsam. Am Zeichnen von Häusern, Bäumen und Figuren liegt das nicht: Dieselben Daten und Bilder laufen in der Probe flüssig. CesiumJS ist für den ganzen Planeten gebaut, wir brauchen ein Viertel von etwa 1 km.
+
+## Grundsätze
+
+1. **Nur das Zeichnen zieht um.** Daten, Regeln, Bilder, Szenen, das Hockeyspiel, die Bedienung und die Steuerung bleiben, wie sie sind. Viele Module enthalten schon heute kein CesiumJS (siehe unten).
+2. **Die jetzige Welt bleibt Startseite**, bis die Three.js-Fassung alles kann, was ein Kind am Boni tut. Danach heißt die alte Fassung `welt-cesium.html` und bleibt eine Weile als Rückfall erreichbar.
+3. **Jeder Schritt wird auf dem Handy gemessen.** Grenze: Median höchstens 16,7 ms (60 Bilder/s), 99 % unter 33 ms. Reißt ein Schritt die Grenze, wird er verschlankt, bevor der nächste kommt.
+4. **Eine Welt, mehrere Blicke** bleibt: Fahren, Iso und Überblick sind Kameras derselben Szene.
+5. **Eine Sitzung baut an der Grafik.** Die andere arbeitet nur an Teilen ohne Grafik (Spiel, Menüs, Controller), damit niemand die Dateien des anderen überschreibt.
+
+## Was schon ohne CesiumJS ist
+
+Diese Module ziehen unverändert mit:
+- `anflug.js` (Geschichte und Kamerabahn)
+- `bedienung.js`, `rahmen.js`, `steuerpult.js` (Bedienung, Menü, Controller)
+- `bodenzier.js`, `pixelboden.js` (Pixelboden)
+- `geraeusche.js` (Ton)
+- `hindernisse.js`
+- `luftbild.js`
+- `szene.js`
+- `utm.js`
+- `verkehr.js` (Fahrregeln)
+- `src/bau/haus.js` (Hausregeln)
+- das ganze Hockeyspiel
+
+Hauptsächlich CesiumJS sind dagegen:
+- `welt.js` (1 373 Zeilen; enthält alles Zusammenspiel)
+- `src/intro/environment.js` (Licht, Himmel, Wetter, Farbfilter)
+- `baeume.js`, `haeuser.js`, `autos.js`
+- `figurenschatten.js`, `spieler.js`, `rig.js`
+
+## Schritte
+
+Aufwand: **S** etwa ein Stand, **M** zwei bis drei Stände, **L** vier und mehr.
+
+| Nr. | Schritt | Was dazukommt | Aufwand | Danach kann man |
+|---|---|---|---|---|
+| 1 | **Spiel auf dem Platz** | Die Brücke `BONI_3D` für Three.js (`toCss` über die Kamera, die feste Spielkamera, Pause beim Verlassen); das Spielmenü über dem Platz | M | in der Probe Hockey spielen |
+| 2 | **Bedienung** | Menü, Meldezeile, Hilfe, Hinweiszeile, Controller, Steuerkreuz aus der Welt übernehmen (`rahmen.js`, `bedienung.js`, `steuerpult.js`); weicher Wechsel Fahren ↔ Iso | M | die Probe wie die Welt bedienen |
+| 3 | **Boden** | Pixelboden und gezeichneter Boden statt des Luftbilds im Viertel (`pixelboden.js`, `bodenzier.js`), Spuren auf dem Platz | M | ohne verschwommene Straßen fahren |
+| 4 | **Licht** | Tageszeit, Sonne, Himmel, Wetter, Regen und Schnee, Farbfilter; Schatten der Häuser und Figuren in einer sparsamen Form (eine Schattenkarte nur ums Viertel, auf schwachen Geräten aus) | L | Tag, Nacht und Wetter sehen |
+| 5 | **Leben** | Passanten, Verkehr und parkende Autos, Schmuck (Lichterketten, Kürbisse), die Menge am Zaun antwortet auf Tore | M | durch ein belebtes Viertel fahren |
+| 6 | **Nachmittag** | Begegnungen, Herausforderung am Platz, Erlebnisse und Trikots (`nachmittag.js`) | S | den ganzen Nachmittag spielen |
+| 7 | **Anflug** | Aus dem All bis zum Platz mit den Google-Kacheln; ohne Token mit dem Satellitenbild von EOX; Titel mit „Losfahren“ und „Spiel starten“ | M | den Einstieg wie heute erleben |
+| 8 | **Umschalten** | `welt.html` wird die Three.js-Fassung, die alte heißt `welt-cesium.html`; Browser-Tests umgestellt; Android-App neu gebaut | M | — |
+| 9 | **Aufräumen** | Werkstatt (Ebenen, Zeiger, Objektinfo), alte CesiumJS-Teile entfernen, wenn sie einige Wochen niemand vermisst hat | S | — |
+
+**Reihenfolge:** Erst spielen (1, 2), dann schön (3, 4), dann lebendig (5, 6), zuletzt der Einstieg (7). Nach Schritt 2 hat die Probe alles, was ein Kind braucht, um am Boni Hockey zu spielen; ab dann lohnt sich ein Spieltest mit Kindern auf dem Handy.
+
+## Risiken
+
+- **Licht und Schatten (Schritt 4)** kosten am meisten Leistung. Schatten in Echtzeit auf dem Handy sind teuer. Notfalls bekommen die Häuser einen fest eingerechneten Schatten je Tageszeit statt einer Schattenkarte.
+- **Google-Logo:** Ob die Nutzungsregeln der Google-Kacheln zusätzlich das Logo im Bild verlangen, ist nicht geklärt. Vor dem Umschalten (Schritt 8) prüfen.
+- **Anflug ohne CesiumJS (Schritt 7):** Die Erdkugel aus dem All ist in CesiumJS eingebaut. Mit 3DTilesRendererJS geht sie über die Google-Kacheln. Wie gut das ohne Token mit dem EOX-Satellitenbild geht, ist offen.
+- **Android-App:** Die App lädt die Seite in einem WebView; dort ist noch nicht gemessen.
+- **Zwei Sitzungen:** Die Cloud-Sitzung hat die Probe gebaut und baut weiter an der Welt. Ohne Absprache überschreiben wir uns.
+
+## Zu entscheiden
+
+1. **Umziehen ja oder nein.**
+2. **Wer baut die Grafik:** diese Sitzung oder die Cloud-Sitzung. Die andere übernimmt in der Zeit Spiel, Menüs und Controller (Etappen B bis E aus `docs/OBERFLAECHE-BEFUNDE.md`, darunter die falsch belegten Controller-Tasten).
+3. **Wo die Grenze liegt:** Ob die Three.js-Fassung schon nach Schritt 2 Startseite wird (spielbar, aber ohne Wetter und Leben) oder erst nach Schritt 7.
