@@ -240,6 +240,8 @@ export class Referee {
   onGoal(scorer) {
     const m = this.m;
     if (this.attempt) { this.endAttempt(true); return false; }
+    // a match to a number of goals (the challenge in the world: src/welt/nachmittag.js) ends with the goal that reaches it
+    if (this.r.torGrenze && m.score[scorer] >= this.r.torGrenze) { this.finish(scorer, ''); return true; }
     // A goal by the side that was fouled cancels the delayed minor.
     if (this.pending && this.pending.side !== scorer) this.pending = null;
     // Power-play goal releases the earliest minor of the short-handed side.

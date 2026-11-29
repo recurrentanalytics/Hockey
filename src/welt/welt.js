@@ -33,6 +33,8 @@ import { starteGeraeusche } from './geraeusche.js';
 import { ISO, istIso, starteIso } from './iso.js';
 import { RIG, breiteBei, fuehrung, kameraAdapter } from './rig.js';
 import { starteBedienung, naechsteAnsicht } from './bedienung.js';
+import { starteNachmittag, HERAUSFORDERUNG, trikotFarben } from './nachmittag.js';
+import { load as ladeSpeicher, save as speichere } from '../engine/storage.js';
 import { starteMeldung, starteRahmen, padNamen, QUELLEN_KURZ } from './rahmen.js';
 import { PLATZ_EINGAENGE } from './hindernisse.js';
 import { ladeBild, tafelmass } from './bild.js';
@@ -149,17 +151,29 @@ async function main() {
   }
   const figur = manifest.assets.find((a) => a.id === 'character.skater.stride' && (a.approved || preview));
   // The roaming figure is the art library's skater (the 32 px chibi in the club's jersey), at stage scale.
-  const figurBilder = figur ? { rechts: await frameImages(figur), links: await frameImages(figur, true), seiten: figur.frame.w / figur.frame.h } : null;
-  // the camera turns with the figure: where there are pictures of it from behind and from the front, it shows them
-  if (figurBilder) for (const [sicht, id] of [['hinten', 'character.skater.stride-hinten'], ['vorn', 'character.skater.stride-vorn']]) {
-    const a = manifest.assets.find((x) => x.id === id && (x.approved || preview));
-    if (a) figurBilder[sicht] = await frameImages(a);
+  // `trikot`: the main colour of a jersey from the afternoon (nachmittag.js); null: the club green as drawn
+  const farbenVon = async (a) => {
+    const img = await ladeBild(new URL(a.file, ASSETS).href), c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }), g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, aus = new Set();
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) aus.add('#' + [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join(''));
+    return [...aus];
+  };
+  async function ladeFigurBilder(trikot = null) {
+    const kleid = async (a) => (trikot ? { ersatz: trikotFarben(await farbenVon(a), trikot) } : {});
+    const b = { rechts: await frameImages(figur, false, await kleid(figur)), links: await frameImages(figur, true, await kleid(figur)), seiten: figur.frame.w / figur.frame.h };
+    // the camera turns with the figure: where there are pictures of it from behind and from the front, it shows them
+    for (const [sicht, id] of [['hinten', 'character.skater.stride-hinten'], ['vorn', 'character.skater.stride-vorn']]) {
+      const a = manifest.assets.find((x) => x.id === id && (x.approved || preview));
+      if (a) b[sicht] = await frameImages(a, false, await kleid(a));
+    }
+    // in the isometric view: pictures drawn from above, from the front and from behind, facing right (mirrored for the left)
+    for (const [sicht, id] of [['isoVorn', 'character.skater.stride-iso-vorn'], ['isoHinten', 'character.skater.stride-iso-hinten']]) {
+      const a = manifest.assets.find((x) => x.id === id && (x.approved || preview));
+      if (a) b[sicht] = { rechts: await frameImages(a, false, await kleid(a)), links: await frameImages(a, true, await kleid(a)) };
+    }
+    return b;
   }
-  // in the isometric view: pictures drawn from above, from the front and from behind, facing right (mirrored for the left)
-  if (figurBilder) for (const [sicht, id] of [['isoVorn', 'character.skater.stride-iso-vorn'], ['isoHinten', 'character.skater.stride-iso-hinten']]) {
-    const a = manifest.assets.find((x) => x.id === id && (x.approved || preview));
-    if (a) figurBilder[sicht] = { rechts: await frameImages(a), links: await frameImages(a, true) };
-  }
+  const figurBilder = figur ? await ladeFigurBilder() : null;
   const einstellungen = await import('../settings.js');
   const foto = await ladeLuftbild(ASSETS).catch(() => null); // the place's own aerial photo; the world stands on it
   let grove = { baeume: baumListe, zeige() {} };
@@ -197,7 +211,7 @@ async function main() {
     anstossen(3000);
   };
   const bodenAn = () => !!bodenLayer?.show;
-  let spieler = null;
+  let spieler = null, nachmittag = null, besetzungJetzt = [];
   status('Lade 3D-Ansicht …');
   // inside the Android app CesiumJS comes from the copy bundled in the APK (tools/android/build.sh)
   const Cesium = await loadCesium(Q.get('cesiumBase') || (location.host === 'appassets.androidplatform.net' ? 'vendor/cesium/' : `https://cdn.jsdelivr.net/npm/cesium@${CESIUM_VERSION}/Build/Cesium/`));
@@ -417,6 +431,7 @@ async function main() {
     try { if (szeneAkt) auftritt = besetzung(szeneAkt, szenenDaten.orte, new Set(manifest.assets.filter((a) => a.approved || preview).map((a) => a.id)), geo, frame); }
     catch (e) { console.error(e); status('Szene: ' + e.message); }
     figurenZahl = auftritt.length;
+    besetzungJetzt = auftritt.filter((x) => x.id.startsWith('character.')); // who can wave (nachmittag.js)
     // the scene's decoration: stalls join the cast like figures, pennants and balloons are drawn (schmuck.js)
     const vomPlatz = (ab) => spots({ place: { court: ab } }, geo, frame)[0];
     // what the calendar hangs up today (fairy lights in Advent, pumpkins in October) lies under the scene's own
@@ -882,6 +897,7 @@ async function main() {
     if (!spielGeladen) {
       status('Lade das Spiel …');
       menueModul = await import('../scenes/mainMenu.js');
+      rinkModul = await import('../scenes/rink.js');
       globalThis.BONI_3D.start = neuesMatch;      // main.js calls this instead of showing the title
       globalThis.BONI_3D.zurWelt = () => { matchVorbei = true; verlasse(); };
       await import('../main.js');
@@ -893,9 +909,16 @@ async function main() {
   // On the court the game menu comes first (opponent, players, length, level, "MEHR" for the rest); its
   // "LOS GEHTS" starts the match, and after the final whistle the game is back in this menu. Leaving the
   // court puts whatever is on screen to sleep; "back" in the menu ends the visit, the next one starts afresh.
-  let menueModul = null, matchVorbei = false;
+  let menueModul = null, rinkModul = null, matchVorbei = false, naechstes = null;
   function neuesMatch(app) {
     app.scenes.length = 0;
+    if (naechstes === 'herausforderung' && rinkModul) { // the challenge of the afternoon: straight into a short match, back into the world after it
+      naechstes = null; matchVorbei = false;
+      app.push(new rinkModul.RinkScene(app, { title: HERAUSFORDERUNG.titel, mode: 'ai', humans: [{ controller: 'any', side: 'home' }], regeln: HERAUSFORDERUNG.regeln, schwierigkeit: HERAUSFORDERUNG.schwierigkeit,
+        onFinish: (ergebnis) => { matchVorbei = true; verlasse(); nachmittag?.spielEnde(ergebnis); } }));
+      return;
+    }
+    naechstes = null;
     app.push(new menueModul.MainMenuScene(app, { onBack: () => globalThis.BONI_3D.zurWelt() }));
     matchVorbei = false;
   }
@@ -1012,6 +1035,10 @@ async function main() {
   window.addEventListener('resize', () => { if (imSpiel) spielkamera(); });
   function starteSpiel() { betrete().catch((err) => { status('Spiel nicht geladen: ' + err.message); verlasse(); if (window.boniHeile?.passt(err.message)) window.boniHeile.heile(); }); }
   $('spielstart').addEventListener('click', starteSpiel);
+  // the page of experiences and jerseys, from the menu
+  $('erlebnisseKnopf')?.addEventListener('click', () => { $('menue').hidden = true; nachmittag?.zeigeAlbum(); });
+  /** The challenge of the afternoon (nachmittag.js): a short match to three goals, without the menu. */
+  function herausfordern() { naechstes = 'herausforderung'; matchVorbei = true; starteSpiel(); }
 
   if (bodenRegeln) try { // the drawn ground: painted tile by tile as the view asks for it
     const bilder = Object.fromEntries(await Promise.all(Object.entries(bodenRegeln.texturen).map(async ([name, t]) => [name, await ladeBild(new URL('welt/boden/' + t.datei, ASSETS).href)])));
@@ -1151,6 +1178,12 @@ async function main() {
     // the roaming figure's own shadow walks with it, and rests while the match has the court
     const wurf = figSchatten?.bewegt(figur, ((figur.worldHeight ?? 1.4) * figur.frame.w) / figur.frame.h, figur.worldHeight ?? 1.4);
     if (wurf) scene.preUpdate.addEventListener(() => { wurf.zeige(!imSpiel); wurf.ort(platzmeterZuGitter(spieler.zustand.ab)); });
+    // the afternoon: encounters in the quarter, the challenge at the court, experiences and jerseys (nachmittag.js)
+    if (Q.get('nachmittag') !== '0') starteNachmittag({
+      Cesium, viewer, entities: eigene.entities, pos, zuGitter: platzmeterZuGitter, zuPlatz: (en) => platzmeter(frame, en), spieler, manifest, frameImages, tafelmass,
+      figuren: () => besetzungJetzt.map((x) => ({ kennung: x.kennung, en: x.en })), stimmung, anstossen, melde, herausfordern, imSpiel: () => imSpiel,
+      trikot: async (farbe) => { Object.assign(figurBilder, await ladeFigurBilder(farbe)); scene.requestRender(); },
+    }, { load: ladeSpeicher, save: speichere }).then((n) => { nachmittag = n; }).catch((e) => console.error('Nachmittag:', e));
   }
   // ---- a gamepad, at any moment (steuerpult.js): skip the approach, choose on the title, drive, turn and zoom the
   // camera, open the menu and walk its rows, start the match on the court. During a match the game reads the pad itself.
@@ -1265,7 +1298,11 @@ async function main() {
       label: { text: 'Hannover', font: "700 20px 'Pixelify Sans', sans-serif", fillColor: css('#ffffff'), outlineColor: css('#000000'), outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -22), show: stadt } });
     $('ueberspringen').onclick = () => flug.ueberspringe();
     addEventListener('keydown', () => { if (flug && !flug.fertig) flug.ueberspringe(); });
-    const los = (spiel) => { document.body.classList.remove('gelandet'); $('los').blur(); $('losSpiel').blur(); view(!spiel && isoGemerkt === 'iso' ? 'iso' : 'fahren'); rahmen.frisch(); if (spiel) starteSpiel(); };
+    const los = (spiel) => {
+      document.body.classList.remove('gelandet'); $('los').blur(); $('losSpiel').blur(); view(!spiel && isoGemerkt === 'iso' ? 'iso' : 'fahren'); rahmen.frisch();
+      if (spiel) starteSpiel();
+      else if (nachmittag && !nachmittag.stand.spiele) setTimeout(() => melde('Fahr los! Am Platz wartet jemand auf dich.'), 1500); // the one word a first afternoon needs
+    };
     $('los').onclick = () => los(false);
     $('losSpiel').onclick = () => los(true);
     // seen before: straight to the title ("Anflug noch einmal ansehen" in the menu, or ?anflug=1, shows it again)
@@ -1276,7 +1313,7 @@ async function main() {
   status('bereit');
   rahmen.frisch();
   window.welt = { get flug() { return flug; }, get baumtafeln() { return buendel.baeume?.length ?? 0; }, // sprites of the grove in the scene: trunk and crown per tree
-    get umwelt() { return umwelt; }, viewer, Cesium, frame, view, LAYERS, sources, pos, fromUtm32, toUtm32, betrete, verlasse, toCss, get imSpiel() { return imSpiel; }, get rahmen() { return rahmen; }, get spieler() { return spieler; }, get kameraFahrt() { return fahrt; }, get iso() { return iso; }, get ansicht() { return current; }, get hain() { return grove; }, get haeuser() { return viertelHaeuser; }, get boden() { return bodenLayer; },
+    get umwelt() { return umwelt; }, viewer, Cesium, frame, view, LAYERS, sources, pos, fromUtm32, toUtm32, betrete, verlasse, toCss, get imSpiel() { return imSpiel; }, get rahmen() { return rahmen; }, get spieler() { return spieler; }, get kameraFahrt() { return fahrt; }, get nachmittag() { return nachmittag; }, get besetzung() { return besetzungJetzt; }, get iso() { return iso; }, get ansicht() { return current; }, get hain() { return grove; }, get haeuser() { return viertelHaeuser; }, get boden() { return bodenLayer; },
     /** The scene: welt.szene.setze('alltag') swaps the people of the quarter; .name, .liste, .figuren, .stimmung for stories and tests. */
     get schatten() { return figSchatten; }, get wolken() { return himmelWolken; }, get spuren() { return kleines; }, // shadows of the sprites, clouds over the horizon
     szene: { get name() { return szeneAkt?.name ?? null; }, get liste() { return Object.keys(szenenDaten.szenen); }, get figuren() { return figurenZahl; }, stimmung, setze: (name) => setzeSzene(name) } }; // for the console and tests

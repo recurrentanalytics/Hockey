@@ -79,6 +79,25 @@
     #fahrpad .hoch { left: 50%; top: 8px; transform: translateX(-50%); } #fahrpad .runter { left: 50%; bottom: 8px; transform: translateX(-50%); }
     #fahrpad .links { left: 10px; top: 50%; transform: translateY(-50%); } #fahrpad .rechts { right: 10px; top: 50%; transform: translateY(-50%); }
     #fahrpad .knauf { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: var(--gelb); border: 3px solid var(--tinte); pointer-events: none; }
+    /* speech bubbles over figures in the world, and the page of experiences (nachmittag.js) */
+    #blasen { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 2; }
+    .blase { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; margin: 0; padding: 5px 10px 7px; border-radius: 12px; border: 3px solid var(--tinte);
+             background: #fffaf0; color: var(--tinte); font: 700 15px var(--schrift); box-shadow: 0 3px 0 var(--tinte); }
+    .blase::after { content: ''; position: absolute; left: 50%; bottom: -10px; margin-left: -7px; border: 7px solid transparent; border-top-color: var(--tinte); border-bottom: 0; }
+    .blase.tippbar { pointer-events: auto; cursor: pointer; background: var(--gelb); font-size: 17px; padding: 8px 14px 10px; animation: wippen 1.2s ease-in-out infinite; }
+    @keyframes wippen { 50% { margin-top: -4px; } }
+    .blase.rand::after { display: none; } /* at the edge of the picture: no tail pointing at a wrong place */
+    body.imspiel #blasen, body.anflug #blasen, body.gelandet #blasen { display: none; }
+    #erlebnisse { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 9; box-sizing: border-box; width: min(420px, calc(100vw - 24px)); max-height: calc(100% - 40px); overflow: auto;
+                  background: #14151ff2; border: 3px solid var(--gelb); border-radius: 12px; padding: 12px 16px; }
+    #erlebnisse h3 { margin: 4px 0 6px; color: var(--gelb); font-size: 17px; }
+    #erlebnisse .liste { list-style: none; margin: 0 0 8px; padding: 0; } #erlebnisse .liste li { padding: 3px 0; color: #9a98a8; } #erlebnisse .liste li.ja { color: #fff; }
+    #erlebnisse .trikots { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    #erlebnisse .trikot { min-height: 48px; border-radius: 10px; border: 3px solid #ffffff44; background: var(--farbe); color: #fff; font: 700 14px var(--schrift); text-shadow: 0 1px 0 #000; cursor: pointer; }
+    #erlebnisse .trikot.an { border-color: var(--gelb); box-shadow: 0 0 0 2px var(--tinte) inset; } #erlebnisse .trikot:disabled { background: #2a2b3d; color: #77758a; cursor: default; }
+    #erlebnisse .zu { width: 100%; min-height: 48px; border-radius: 10px; border: 3px solid var(--tinte); background: var(--gelb); color: var(--tinte); font: 700 17px var(--schrift); cursor: pointer; }
+    body.imspiel #erlebnisse { display: none; }
+    #fahrpad.an { border-color: var(--gelb); } #fahrpad .pfeil.leuchtet { color: var(--gelb); } #fahrpad .knauf { transition: transform .04s linear; }
     body.touch #fahrpad { display: block; } body.touch #hinweis { display: none; }
     @media (max-width: 640px) { body.touch #fahrpad { width: 124px; height: 124px; } }
     /* a narrow screen: the top row stays one row (the menu is its sign alone), the match button stands above the pad */
@@ -130,6 +149,7 @@
     <button class="k" id="menueKnopf" type="button" aria-expanded="false" aria-controls="menue" aria-label="Menü">☰<span class="wort"> Menü</span></button>
   </div>
   <div id="menue" hidden aria-label="Menü">
+    <button class="zeile" type="button" id="erlebnisseKnopf">Erlebnisse und Trikots <b>★</b></button>
     <button class="zeile" type="button" data-menue="hilfe">Hilfe <b>?</b></button>
     <button class="zeile" type="button" data-menue="wetter">Wetter und Uhrzeit <b>⛅</b></button>
     <button class="zeile" type="button" data-menue="ton" aria-pressed="true">Ton <b id="tonWert">an</b></button>
@@ -141,9 +161,15 @@
       <small id="bibliothek" class="werkstatt"></small>
     </details>
     <button class="zeile" type="button" data-menue="anflug">Anflug noch einmal ansehen <b>▶</b></button>
-    <div class="fuss"><small>Stand 79 · 29.11.</small><label><small><input type="checkbox" id="werkstattAn"> Werkstatt</small></label></div>
+    <div class="fuss"><small>Stand 83 · 29.11.</small><label><small><input type="checkbox" id="werkstattAn"> Werkstatt</small></label></div>
   </div>
   <div id="hilfe" hidden></div>
+  <!-- what happened this afternoon, and the jerseys it brought (src/welt/nachmittag.js) -->
+  <div id="erlebnisse" hidden aria-label="Erlebnisse und Trikots">
+    <h3>Erlebnisse</h3><ul class="liste"></ul>
+    <h3>Trikots</h3><div class="trikots"></div>
+    <button class="zu" type="button">Weiterfahren ▶</button>
+  </div>
   <div id="meldung" role="status" aria-live="polite" hidden></div>
   <!-- the workshop: only with ?werkstatt or the switch in the menu -->
   <div id="tafel" class="werkstatt">
@@ -187,8 +213,8 @@
   <!-- passen die Skripte nach einem Update nicht zusammen, holt dieses sie frisch und lädt einmal neu -->
   <script src="src/app/heile.js"></script>
   <script src="src/native/pads.js"></script>
-  <script type="module" src="src/welt/welt.js?v=79"></script>
+  <script type="module" src="src/welt/welt.js?v=83"></script>
   <!-- Leistungsanzeige nur mit ?fps in der Adresse (docs/PERFORMANCE_TEST.md) -->
-  <script type="module">if (new URLSearchParams(location.search).has('fps')) import('./src/diag/fps.js');</script>
+  <script type="module">{ const q = new URLSearchParams(location.search); if (q.has('fps')) import('./src/diag/fps.js').then(() => { if (q.has('messfahrt')) import('./src/diag/messfahrt.js'); }); if (q.has('spieltest')) import('./src/diag/spieltest.js'); }</script>
 </body>
 </html>

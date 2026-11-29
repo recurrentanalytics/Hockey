@@ -127,6 +127,28 @@ E zeigt, was das Spiel ohne Cesium und Google-Kulisse kostet. Der Unterschied zu
 
 In F1 ist der Dunst an. Er liegt nur auf den Google-Kacheln: Das gezeichnete Viertel bleibt völlig klar, ab seiner Kante wird es bis 1,5 km zunehmend dunstig, und der Himmel nimmt die Farbe des Dunsts an, und die Google-Kacheln werden ab etwa 500 m Kameraabstand gröber geladen. F2 schaltet beides aus. Der Unterschied zeigt, was der Dunst an Flüssigkeit bringt. Einstellen lässt er sich mit `?dunst=a,b,s`: klar bis a Meter hinter der Kante des Viertels, volle Stärke s (0 bis 1) ab b Metern, Standard `0,1500,0.8`.
 
+### G – Die Welt auf dem Handy (seit Stand 80)
+
+Die sieben Szenarien des Gerätetests. G2 bis G6 fährt die **Messfahrt** von selbst ab, auf jedem Gerät gleich. G1 und G7 sind Handarbeit.
+
+**Messfahrt starten:** `welt.html?fps&messfahrt` öffnen (die Welt läuft mit Anflug; ohne Anflug: `&ohneanflug=1&sicht=fahren`). Nicht antippen, bis „Messfahrt: fertig“ unten erscheint (etwa 2 Minuten nach dem Laden). Dann **„Bericht kopieren“** und den Text in eine Notiz oder Nachricht einfügen.
+
+| Nr. | Szenario | Wie | Abschnitt im Bericht |
+|---|---|---|---|
+| G1 | Laden und Ankunft am Boni | `welt.html?fps` neu öffnen, nichts tun. Die Anzeige zeigt „Laden … s“, sobald die Welt steht. | `ladezeitSekunden` |
+| G2 | 3D stehend | Messfahrt, 10 s | `3d-steht` |
+| G3 | Fahren durchs Viertel | Messfahrt, 15 s im Kreis | `3d-bewegt` |
+| G4 | Ganz weit hinaus | Messfahrt, Überblick bis gut 2 km Höhe | `3d-weit` |
+| G5 | Iso, nah und ganz weit | Messfahrt, 15 s Iso fahren, 8 s Iso weit | `iso`, `iso-weit` |
+| G6 | Wechsel 3D ↔ Iso | Messfahrt, 4 Wechsel | `wechsel` |
+| G7 | Hockeyspiel mit Menge | Szene „Volksfest“, auf den Platz fahren, „Spiel starten“, nach dem ersten Bully „Neu messen“, 60 s spielen, dann „Kopieren“ | `spiel` |
+
+**Bedingungen für jede Messung festhalten** (der Bericht enthält Gerät, Bildschirm, DPR, GPU, 3D-Auflösung, Schatten, Google-Kacheln und Szene von selbst): Gerät warm oder kalt, Akku/Netz, Energiesparmodus, WLAN, Wetter (für Vergleichbarkeit „Wählen“: Sonne, Sommer, 15 Uhr), Google-3D an oder aus.
+
+**Abschnitte ohne Messfahrt:** Mit `?fps` allein ordnet die Anzeige jedes Bild selbst zu (3D stehend oder bewegt, weit draußen ab 400 m Höhe, Iso, Iso weit ab 600 m Bildbreite, Wechsel, Spiel). „Details“ zeigt die Werte je Abschnitt, „Kopieren“ den ganzen Bericht.
+
+**Software-Referenz:** Werte aus der Entwicklungsumgebung (SwiftShader, ohne Grafikkarte) stehen in `docs/messungen/` nur als Vergleich für spätere Änderungen. Über echte Geräte sagen sie nichts.
+
 ---
 
 ## 4. Tabelle zum Eintragen
@@ -155,6 +177,13 @@ Je Gerät eine Tabelle. Gerätedaten aus „Details“ einmal oben eintragen.
 | D3 Tor bei Regen | | | | | | | |
 | E1 Halle | | | | | | | |
 | E2 Testplatz | | | | | | | |
+| G1 Laden | – | – | – | – | – | | Sekunden: |
+| G2 3D steht | | | | | | | |
+| G3 3D fährt | | | | | | | |
+| G4 3D weit | | | | | | | Google an/aus: |
+| G5 Iso / Iso weit | | | | | | | |
+| G6 Wechsel | | | | | | | |
+| G7 Spiel | | | | | | | Szene: |
 | Gerät nach dem Test warm? | | | | | | | ja / nein |
 
 Ein Foto der ausgefüllten Tabelle oder Bildschirmfotos der Anzeige genügen als Rückmeldung.
@@ -163,6 +192,7 @@ Ein Foto der ausgefüllten Tabelle oder Bildschirmfotos der Anzeige genügen als
 
 ## 5. Wie gemessen wird (technisch)
 
+- **Module:** `src/diag/fps.js` (Anzeige), `src/diag/messung.js` (Auswertung, getestet in `tests/messung.test.mjs`), `src/diag/messfahrt.js` (Messfahrt, nur mit `&messfahrt`).
 - **Modul:** `src/diag/fps.js`. Es wird nur geladen, wenn die Adresse `fps` enthält (je eine Zeile in `index.html`, `test.html`, `intro.html`). Ohne `?fps` existiert es im Spiel nicht. Das ist geprüft: kein Abruf, kein Element, keine Fehler.
 - **Bildabstand:** Ein eigener `requestAnimationFrame`-Takt misst die Zeit zwischen zwei ausgegebenen Bildern. Spiel-Canvas und Cesium zeichnen im selben Takt des Browsers. Der Wert erfasst also die Gesamtlast.
 - **Speicher:** Ringpuffer mit 8 192 Werten (über 60 s bei 120 Hz). Ausgewertet und angezeigt wird einmal pro Sekunde (Sortieren einer Zahlenliste, unter einer Millisekunde).

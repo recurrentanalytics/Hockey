@@ -52,7 +52,7 @@ Phase 4 (neue Orte, Reise), Phase 5 (neue Sportarten und gleichwertige Lebensweg
 |---|---|---|
 | 0.1 | ✅ Android-Assets korrigieren (Ersatzkopie vollständig, Prüfung im Build-Skript, App 0.8); Flugmodus-Test auf dem Gerät steht noch aus | T1 |
 | 0.2 | ✅ Boni-Daten reproduzierbar: `tools/ort/abrufen.py`, Quellen und Prüfergebnis in `docs/BONI_ORT.md` | T3 |
-| 0.3 | 🟡 Tablet- und Handytest: Anzeige `?fps` und App-Kurzbefehl „Leistungstest“ (App 0.9) fertig, Anleitung in `docs/PERFORMANCE_TEST.md`; Messung auf den Geräten steht aus | T4 |
+| 0.3 | 🟡 Tablet- und Handytest: seit Stand 80 mit Abschnitten je Ansicht, Bericht zum Kopieren und der Messfahrt `welt.html?fps&messfahrt` (Protokoll G); Gerätewerte stehen weiter aus. Anzeige `?fps` und App-Kurzbefehl „Leistungstest“ (App 0.9) fertig, Anleitung in `docs/PERFORMANCE_TEST.md`; Messung auf den Geräten steht aus | T4 |
 | 0.4 | Boni-Test automatisieren: Testplatz und 3D-Standbilder ins Repo | T2 |
 | 0.5 | ✅ Signaturschlüssel übergeben (2026-11-28, direkt an den Besitzer, nicht über das Repository) | T17 |
 | 0.6 | ✅ **Ortsbeschreibung für den Boni:** `locations/boni/ort.js` mit Ecken, Blick, Zaun, Spielfläche, Tor und Verweisen auf Geodaten, Dächer, Bausätze, Platzmodell und Quellen. `src/config.js` (Spielfeld, Tor) und die Weltansicht (Blick, Zaun) lesen daraus; Python liest sie mit `tools/ort/ort.py`; `tests/ort.test.mjs` gleicht mit `tools/ort/boni.json` ab. Noch nicht umgestellt: Platzmodell- und Schattenwerkzeuge (`tools/intro/`), siehe T5 | T5, WORLD_ARCHITECTURE 2 |
@@ -124,6 +124,8 @@ Nach dem belebten Viertel: nicht mehr Inhalt, sondern wie man ihn sieht. Beschri
 | Grafik B zum Testen: isometrische Pixel-Optik (`docs/GRAFIK.md`, `welt.html?grafik=iso`) | gebaut (Stand 70) |
 | Kamera-Rig: weicher Wechsel A ↔ B (Dolly-Zoom), Steuerung und Sichtfreiheit in B (`docs/KAMERA_AUDIT.md`, Phasen 0–4) | gebaut (Stand 74) |
 | Bedienung im Bild: drei Ansichten, Hilfe je Ansicht, Steuerkreuz fürs Handy, Werkstatt für Entwickler-Ebenen (`docs/GRAFIK.md`) | gebaut (Stand 76) |
+| Echte Geräte: Messung je Abschnitt und Messfahrt (Stand 80), Steuerkreuz mit sanftem Anfahren und Rückmeldung, Auslieferung und Signatur geregelt (`docs/AUSLIEFERUNG.md`, Stand 81) | gebaut; Gerätewerte und Feinabstimmung des Kreuzes auf echten Geräten offen |
+| Der erste Boni-Nachmittag: Ball, Winken, Trick, Herausforderung bis 3 Tore, Revanche, Erlebnisse und Trikots (`src/welt/nachmittag.js`, Stand 82) | gebaut; Spieltest mit Kindern offen (`docs/SPIELTEST.md`, Stand 83) |
 | Pixelwelt (gebackene 2D-Bühne, `?pixel=1`) | gelöscht (Stand 75): zweite Darstellung neben der einen Welt; Grafik B ist der Weg (`docs/GRAFIK.md`) |
 
 ### Phase 3 – Technische Erweiterbarkeit
