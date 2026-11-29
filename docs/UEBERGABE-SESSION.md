@@ -1,4 +1,4 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 71“)
+# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 72“)
 
 Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
 
@@ -43,7 +43,7 @@ Mit Stand 68 heilt sich eine Seite selbst, wenn nach einem Update alte und neue 
 
 Mit Stand 69 zeigt der Anflug echte Satellitenbilder bis kurz vor der Ankunft, die Figuren laden vor dem Spielstart, und unten links steht eine Controller-Marke (`docs/BONI_ORT.md`, letzter Abschnitt). **Nach Prüfungen mit simuliertem Controller in der Browser-Ansicht der App immer auf eine frisch geladene Seite stellen**, sonst verdrängt die Simulation den echten Controller des Besitzers.
 
-Mit Stand 70 gibt es **Grafik B zum Testen**: die Welt in isometrischer Pixel-Optik (orthografische Kamera mit 2:1-Treppe, grobe Pixel, Farbpass mit Kontur; `docs/GRAFIK.md`, `src/welt/iso.js`, Knopf „Isometrisch (B)“ oder `welt.html?grafik=iso`). Die Entwurfsdatei einer früheren Sitzung dazu kam nie im Repository an; B ist neu aufgesetzt. Der Besitzer hat sich für die **echte 2D-Pixel-Engine mit einer festen Blickrichtung** entschieden. Stufe 1 steht mit Stand 71: `pixelwelt.html`, `src/pixel/`, `docs/PIXELWELT.md` (dort die nächsten Etappen).
+Mit Stand 70 gibt es **Grafik B zum Testen**: die Welt in isometrischer Pixel-Optik (orthografische Kamera mit 2:1-Treppe, grobe Pixel, Farbpass mit Kontur; `docs/GRAFIK.md`, `src/welt/iso.js`, Knopf „Isometrisch (B)“ oder `welt.html?grafik=iso`). Die Entwurfsdatei einer früheren Sitzung dazu kam nie im Repository an; B ist neu aufgesetzt. Der Besitzer hat sich für die **echte 2D-Pixel-Engine mit einer festen Blickrichtung** entschieden. Vorgabe des Besitzers: **nichts neu erzeugen, alles Vorhandene nutzen.** Seit Stand 72 backt die vorhandene 3D-Welt die Kulisse, und eine 2D-Bühne zeichnet darauf Figur, Menge und Passanten mit den vorhandenen Sprites und Regeln (`welt.html?pixel=1`, `src/pixel/`, `docs/PIXELWELT.md`, dort auch, was noch fehlt).
 
 Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 

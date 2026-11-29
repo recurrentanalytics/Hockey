@@ -17,7 +17,7 @@ import { zeichneSchmuck, schmuckAssets } from './schmuck.js';
 import { hain, haltAbstand, kronenkarte, baumbilder, pflanze, schattenwerfer, wiegeMass, baumstand, standName, laubfall, laubtreiben, LICHT } from './baeume.js';
 import { createEnvironment, weatherPanel, LEUCHT_FARBE } from '../intro/environment.js';
 import { surfaceFor, setSurface } from '../game/surface.js';
-import { starte } from './spieler.js';
+import { starte, schritt } from './spieler.js';
 import { pixelboden } from './pixelboden.js';
 import { starteAnflug } from './anflug.js';
 import { baueHindernisse, davor, ersetzeZusatz } from './hindernisse.js';
@@ -27,7 +27,7 @@ import { baueHaeuser } from './haeuser.js';
 import { bodenplan, bodenKacheln } from './boden.js';
 import { kleinteile, bodenZier, bodenZustand } from './bodenzier.js';
 import { stellplaetze, besetze, stelleAutos, grundrisse, fahrraeder } from './autos.js';
-import { gehwege, passanten, zeigePassanten } from './passanten.js';
+import { gehwege, passanten, zeigePassanten, wo as passantWo } from './passanten.js';
 import { strassen, fahrten, fahre, draussen, eiswagenDa, eiswagenFahrt, scheinwerfer } from './verkehr.js';
 import { starteGeraeusche } from './geraeusche.js';
 import { ISO, istIso, starteIso } from './iso.js';
@@ -44,6 +44,10 @@ const GAME_VIEW = { heading: ORT.blick.richtung, tilt: ORT.blick.neigung }; // t
 // SpriteCook façade kits (assets/welt/haeuser/bausaetze.json); without it every footprint stays the plain volume it was.
 
 const Q = new URLSearchParams(location.search);
+// ?pixel=1: the pixel world. The 3D world is built as always, photographed once from the fixed view (pixel/backen.js),
+// and what moves is drawn on that picture in 2D (pixel/buehne.js). What moves is left out of the photograph.
+const PIXELWELT = Q.get('pixel') === '1';
+if (PIXELWELT) for (const [k, v] of [['verkehr', '0'], ['spuren', '0'], ['wolken', '0'], ['figurenschatten', '0'], ['ohneanflug', '1'], ['satellit', '0'], ['grafik', 'a']]) Q.set(k, v);
 // ?fassadenschatten=0 … 1: how strong the shade painted on the façades is (cornices, sills, reveals); 0 shows the flat pictures
 const FASSADENSCHATTEN = Q.has('fassadenschatten') ? Math.min(1, Math.max(0, Number(Q.get('fassadenschatten')) || 0)) : 1;
 // distance haze on the Google tiles and coarser far tiles (see showGoogle). ?dunst=0 off; ?dunst=a,b,s tunes it:
@@ -175,6 +179,7 @@ async function main() {
   const bodenRegeln = hausArt === 'alt' ? null : await fetch(new URL('welt/boden/boden.json', ASSETS)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (bodenRegeln) LAYERS.splice(LAYERS.findIndex((l) => l.id === 'pixelboden') + 1, 0, { id: 'boden', name: 'Gezeichneter Boden im Viertel (SpriteCook)', on: true });
   let verkehrRegelnJetzt = null; // the traffic rules, once loaded
+  let letzterAuftritt = [], passantenStand = null; // for the pixel world: the scene's cast, the passers-by's plans
   let ton = null, hoerer = () => null, umweltJetzt = { v: {}, look: 'sun' }; // the sound of the quarter (geraeusche.js), where one listens from, the light and weather now
   let autosImBild = () => [], bildMitte = () => null; // the moving cars in view and the centre of what is shown (set where the traffic starts): for their headlights
   let verkehrNeu = null, draussenJetzt = 1, eisJetzt = false; // eisJetzt: the ice-cream van is out (verkehr.js) // the moving cars (verkehr.js); how many are out by light and weather
@@ -412,6 +417,7 @@ async function main() {
     try { if (szeneAkt) auftritt = besetzung(szeneAkt, szenenDaten.orte, new Set(manifest.assets.filter((a) => a.approved || preview).map((a) => a.id)), geo, frame); }
     catch (e) { console.error(e); status('Szene: ' + e.message); }
     figurenZahl = auftritt.length;
+    letzterAuftritt = auftritt.slice(); // the scene's cast as it stands (the pixel world draws it itself)
     // the scene's decoration: stalls join the cast like figures, pennants and balloons are drawn (schmuck.js)
     const vomPlatz = (ab) => spots({ place: { court: ab } }, geo, frame)[0];
     // what the calendar hangs up today (fairy lights in Advent, pumpkins in October) lies under the scene's own
@@ -1018,6 +1024,7 @@ async function main() {
         // no figure twice: each walker of a figure in colours of its own
         const kleider = {};
         for (const [id, a] of Object.entries(assets)) { const meine = plaene.map((p, k) => [p, k]).filter(([p]) => p.figur === id); const wahl = varianten(a, meine.length, meine.map(([p]) => p.name)); meine.forEach(([, k], i) => { kleider[k] = wahl[i]; }); }
+        passantenStand = { plaene, kleider, netz, assets };
         const bilder = async (id, k) => {
           const a = assets[id], kleid = (x) => ({ ersatz: kleider[k] ? ersatzfarben(x, kleider[k]) : null, ziel: 128 });
           const saetze = { rechts: await frameImages(a, false, kleid(a)), links: await frameImages(a, true, kleid(a)) };
@@ -1144,6 +1151,72 @@ async function main() {
     }, 300);
   }
   // ---- how the world opens: with the approach from space (the default), or straight in with ?sicht=…
+  /** The pixel world: photograph the quarter once, then let the stage draw what moves on the picture. */
+  async function startePixelwelt() {
+    const warte = async (f, ms) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await new Promise((r) => setTimeout(r, 500)); };
+    status('Pixelwelt: die Welt wird aufgebaut …');
+    await warte(() => viertelHaeuser?.primitive?.ready && $('bibliothek')?.textContent, 240000);
+    await new Promise((r) => setTimeout(r, 1500));
+    const [{ backe }, { starteBuehne }, { FARBPASS, richtung }] = await Promise.all([import('../pixel/backen.js'), import('../pixel/buehne.js'), import('./iso.js')]);
+    const bewegt = [sources.bibliothek, viewer.dataSources.getByName('spieler')[0], viewer.dataSources.getByName('passanten')[0]].filter(Boolean);
+    const gebacken = await backe({ Cesium, viewer, pos, ursprung: [E0, N0], heading: richtung(frame.kompassrichtung_b_grad), pxJeM: 12, radius: Number(Q.get('pixelradius')) || 110, farbpass: FARBPASS,
+      vorher: () => bewegt.forEach((q) => { q.show = false; }), fortschritt: (f) => status(`Pixelwelt: ${Math.round(f * 100)} % fotografiert`) });
+    $('cesium').style.display = 'none'; // the 3D view rests from here; the picture is the scenery
+    const leinwand = Object.assign(document.createElement('canvas'), { id: 'pixelwelt' });
+    Object.assign(leinwand.style, { position: 'fixed', inset: '0', margin: 'auto', imageRendering: 'pixelated', zIndex: '1' });
+    document.body.prepend(leinwand);
+    const b = gebacken.b;
+    // the sprites at their own pixel size, in their own colours (as in the 3D world: varianten, ersatzfarben)
+    const nativ = async (a, spiegel = false, kleid = null) => Promise.all((await frameImages(a, spiegel, { ersatz: kleid ? ersatzfarben(a, kleid) : null, ziel: a.frame.h })).map((u) => ladeBild(u)));
+    const anker = (a) => a.anchor ?? { x: Math.round(a.frame.w / 2), y: a.frame.h - 1 };
+    // the roaming figure: the 3D world's own driving rules (spieler.js, schritt), keys in screen directions
+    const fig = { rechts: await nativ(figur), links: await nativ(figur, true) };
+    const z = { ab: [0, -4], tasten: [0, 0], ziel: null, rechts: true, faehrt: false, phase: 0, gas: 1, sprint: false };
+    const druck = new Set(), richtungNeu = () => {
+      const dx = (druck.has('ArrowRight') || druck.has('KeyD') ? 1 : 0) - (druck.has('ArrowLeft') || druck.has('KeyA') ? 1 : 0), dy = (druck.has('ArrowDown') || druck.has('KeyS') ? 1 : 0) - (druck.has('ArrowUp') || druck.has('KeyW') ? 1 : 0);
+      const e = b.rechts[0] * dx - b.vor[0] * dy, n = b.rechts[1] * dx - b.vor[1] * dy;
+      z.tasten = [e * A[0] + n * A[1], e * B[0] + n * B[1]]; z.sprint = druck.has('ShiftLeft') || druck.has('ShiftRight');
+      if (dx) z.bildRechts = dx > 0;
+    };
+    addEventListener('keydown', (e) => { if (/^(Arrow|Key[WASD]|Shift)/.test(e.code)) { druck.add(e.code); richtungNeu(); e.preventDefault(); } if (e.code === 'Escape') location.search = ''; });
+    addEventListener('keyup', (e) => { druck.delete(e.code); richtungNeu(); });
+    // the scene's cast, where the 3D world stood it, in the same colours
+    const menge = [], jeAsset = new Map();
+    for (const a of letzterAuftritt) if (!String(a.kennung).startsWith('schmuck')) (jeAsset.get(a.id) ?? jeAsset.set(a.id, []).get(a.id)).push(a);
+    for (const [id, liste] of jeAsset) {
+      const asset = manifest.assets.find((x) => x.id === id); if (!asset) continue;
+      const kleider = varianten(asset, liste.length, liste.map((l) => l.kennung));
+      for (let k = 0; k < liste.length; k++) { const en = liste[k].kartiert ? vomFahrdamm(liste[k].en, fahrdamm, hausRinge) : liste[k].en; if (en) menge.push({ asset, en, bilder: await nativ(asset, k % 2 === 1, kleider[k]), k }); }
+    }
+    // the passers-by: their plans of today (passanten.js, wo), in their colours
+    const gehen = [];
+    if (passantenStand) for (let k = 0; k < passantenStand.plaene.length; k++) {
+      const p = passantenStand.plaene[k], a = passantenStand.assets[p.figur]; if (!a) continue;
+      gehen.push({ p, a, rechts: await nativ(a, false, passantenStand.kleider[k]), links: await nativ(a, true, passantenStand.kleider[k]) });
+    }
+    const buehne = starteBuehne({ leinwand, gebacken, ursprung: [E0, N0],
+      takt: (dt) => schritt(z, dt, grove.baeume ?? [], hindernisse),
+      mitte: () => platzmeterZuGitter(z.ab),
+      dinge: () => {
+        const t = performance.now(), liste = [];
+        const fb = z.bildRechts === false ? fig.links : fig.rechts;
+        liste.push({ bild: fb[z.faehrt ? Math.floor(z.phase) % fb.length : 0], en: platzmeterZuGitter(z.ab), anker: anker(figur) });
+        for (const m of menge) liste.push({ bild: m.bilder[(Math.floor(t / (m.asset.frameMs ?? 110)) + m.k * 3) % m.bilder.length], en: m.en, anker: anker(m.asset) });
+        const uhr = (Date.now() / 1000) % 86400;
+        for (const g of gehen) {
+          const l = passantWo(g.p, passantenStand.netz, uhr), satz = l.richtung[0] * b.rechts[0] + l.richtung[1] * b.rechts[1] >= 0 ? g.rechts : g.links;
+          liste.push({ bild: satz[l.geht ? Math.floor(t / (g.a.frameMs ?? 125)) % satz.length : 0], en: l.p, anker: anker(g.a) });
+        }
+        return liste;
+      } });
+    window.weltPixel = { buehne, gebacken, z };
+    const tafel = $('tafel'); if (tafel) tafel.style.display = 'none';
+    const hinweis = Object.assign(document.createElement('div'), { id: 'pixelHinweis' });
+    Object.assign(hinweis.style, { position: 'fixed', left: '8px', top: '8px', zIndex: '2', background: 'rgba(29,24,22,0.75)', color: '#f7efdc', padding: '6px 10px', borderRadius: '6px', font: '13px system-ui, sans-serif' });
+    document.body.append(hinweis);
+    setInterval(() => { hinweis.textContent = `Pixelwelt (Test) · Pfeiltasten oder WASD fahren, Umschalt sprintet, Esc zurück zur Welt · ${buehne.fps.toFixed(0)} Bilder/s · ${buehne.ms.toFixed(1)} ms`; }, 500);
+  }
+  if (PIXELWELT) startePixelwelt().catch((e) => { console.error(e); status('Pixelwelt: ' + e.message); });
   if (isoGewuenscht) view('iso'); // graphics option B opens straight in its own view, without the approach
   else if (Q.has('sicht') || Q.has('ohneanflug')) view(Q.get('sicht') in VIEWS ? Q.get('sicht') : 'schraeg');
   else {

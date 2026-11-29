@@ -1,36 +1,45 @@
-# Pixelwelt: echte 2D-Pixel-Engine (Test, Stufe 1)
+# Pixelwelt: die vorhandene Welt, pixelgenau (Test)
 
-**Worum es geht:** Die 3D-Welt läuft in einer Globus-Engine (CesiumJS) mit Pixelbildern darauf. Dort gibt es kein festes Pixelraster: Pixel sind je nach Abstand und Winkel verschieden groß und flimmern in Bewegung. Der Besitzer hat entschieden (2026-11-29):
-- Das Ziel ist eine echte 2D-Pixel-Engine mit **einer festen Blickrichtung**: pixelgenaues Bild vor mitdrehender Kamera.
-- Weg A, die 3D-Welt mit erzwungenen Pixeln, gibt es als Zwischenschritt in der Welt (`docs/GRAFIK.md`).
+**Worum es geht:** Die 3D-Welt läuft in einer Globus-Engine (CesiumJS) mit Pixelbildern darauf. Dort gibt es kein festes Pixelraster: Pixel sind je nach Abstand und Winkel verschieden groß und flimmern in Bewegung.
 
-**Öffnen:** `pixelwelt.html`, auch über „Pixelwelt (Test)“ in der Tafel der Welt. Code: `src/pixel/`, Test: `tests/pixelwelt.test.mjs`.
+**Entscheidungen des Besitzers (2026-11-29):**
+- Eine feste Blickrichtung; pixelgenaues Bild geht vor mitdrehender Kamera.
+- Nichts neu erzeugen: alles nutzen, was es gibt, also Häuser, Boden, Sprites, Szenen, Physik.
+- Die vorhandene 3D-Welt backt die Kulisse.
 
-## Wie sie funktioniert
+**Öffnen:** `welt.html?pixel=1` oder `pixelwelt.html`, das dorthin weiterleitet. Esc führt zurück zur Welt.
 
-| Was | Wie |
-|---|---|
-| Blick | Eine feste 2:1-Schrägsicht auf die Platzmeter: Achse a nach rechts unten, Achse b nach rechts oben, je zwei Pixel waagerecht auf einen senkrecht (`projektion.js`). 8 Pixel je Meter, ein Meter Höhe sind 9,6 Pixel. |
-| Bild | Ein kleines inneres Bild von 640 × 360 Pixeln, von der Seite ganzzahlig vergrößert. Die Kamera steht auf ganzen Pixeln, es flimmert nichts. |
-| Boden | Der Bodenplan der Welt (`bodenplan` in `src/welt/boden.js`) mit den freigegebenen Texturen. Er wird beim Laden einmal durch die Projektion gemalt, als eine affine Abbildung von UTM über Platzmeter auf den Schirm. |
-| Platz | Asphalt und die echten Linien (`markierung` aus `pixelboden.js`), Zaun mit Pfosten, Holmen und Netz. |
-| Häuser | Jedes Haus als Block aus Grundriss und Höhe, einmal in ein eigenes Bild gebacken. Die sichtbaren Wände sind von links beleuchtet und haben Fensterreihen je Geschoss, darüber ein Ziegeldach. Steht ein Haus zwischen Kamera und Figur, wird es durchsichtig. |
-| Bäume | Die kartierten Bäume als Sprites der Art-Bibliothek in ihrer eigenen Pixelgröße. |
-| Figur | Die laufende Figur, mit Pfeiltasten oder WASD **in Bildschirmrichtung**. Wände, Zäune und Häuser halten sie auf (`hindernisse.js`). |
-| Zeichnen | Jedes Bild von hinten nach vorn nach Tiefe auf dem Schirm, mit `requestAnimationFrame`. |
+## Wie sie entsteht
 
-## Gemessen
+1. **Aufbauen:** Die Welt wird wie immer aufgebaut:
+   - Häuser mit Fassaden, Relief und LoD2-Dächern
+   - der Boden mit Kleinteilen
+   - Bäume, Möbel, geparkte Autos und Fahrräder
+   - Schmuck, Licht und Wetter der Stunde
 
-Im Browser der Testumgebung (Chromium ohne Grafikkarte, 1280 × 720): 60 Bilder je Sekunde bei rund 1 ms Rechenzeit je Bild, 177 Dinge, Laden etwa 1 s.
+   Was sich bewegt, bleibt dabei außen vor: Figur, Menge, Passanten, Verkehr, Wolken, Spuren, Schatten der Figuren.
+2. **Backen** (`src/pixel/backen.js`):
+   - **Kamera:** Die Welt fotografiert sich selbst, Kachel für Kachel, mit einer orthografischen Kamera in der festen Sicht von Grafik B. Diese Sicht ist um 45° zum Platz gedreht und 30° geneigt, mit 12 Pixeln je Meter, dem eigenen Pixelmaß der Häuser.
+   - **Kacheln:** Die Kacheln stoßen pixelgenau aneinander.
+   - **Bildstil:** Der Farbpass von Grafik B (Stufen und Kontur) wird mit eingebacken.
+   - **Tiefe:** Zu jeder Kachel wird auch die Tiefe jedes Pixels aufgenommen.
+3. **Bühne** (`src/pixel/buehne.js`):
+   - **Bild:** Ein kleines inneres Bild, ganzzahlig vergrößert (2 × 2 Bildschirmpunkte je Pixel). Die Kamera steht auf ganzen Pixeln.
+   - **Bewegtes:** Darauf kommt alles, was sich bewegt, als die vorhandenen Sprites in ihrer eigenen Pixelgröße und ihren eigenen Farben (`varianten`, `ersatzfarben`):
+     - die Figur nach den Fahrregeln der Welt (`schritt` in `spieler.js`, Hindernisse, Bäume), Pfeiltasten in Bildschirmrichtung, Umschalt sprintet
+     - die Menge der Szene, dort, wo die Welt sie aufstellt (`besetzung`)
+     - die Passanten nach ihren Tagesplänen (`wo` in `passanten.js`)
+   - **Verdecken:** Jedes Pixel eines Sprites wird mit der gebackenen Tiefe verglichen. So verdecken Häuser und Bäume die Figuren dahinter.
 
-**Nicht gemessen:** Tablet, Handy, der Rechner des Besitzers.
+## Noch nicht drin
 
-## Noch nicht drin (die nächsten Etappen)
+- Fahrende Autos: Sie sind Modelle, keine Sprites. Sie müssten je Richtung einmal gebacken werden.
+- Das Hockeyspiel auf dem Platz der Pixelwelt.
+- Wechsel von Licht und Wetter während des Besuchs: Die Kulisse wird zur Stunde des Ladens gebacken.
+- Controller und Touch.
+- Backen als Werkzeug vorab statt bei jedem Laden.
+- Der Anflug als Überblendung in die Pixelwelt.
 
-1. **Backen als Werkzeug:** Heute wird beim Laden gebacken. Später soll ein Werkzeug Kacheln und Sprite-Atlanten vorab schreiben und mehr als 150 m um den Platz abdecken.
-2. **Häuser schöner:** Fassaden-Bausätze, LoD2-Dächer, Erker und Balkone, wie in der 3D-Welt. Heute sind es schlichte Blöcke mit Flachdach.
-3. **Leben:** Szenen, Menge, Passanten, Autos und Fahrräder, Tauben.
-4. **Licht und Wetter im Pixelstil:** Paletten je Tageszeit, Lichtkegel als Sprites, Regen und Schnee als Schichten, Kleinteile des Bodens.
-5. **Das Hockeyspiel** auf dem Platz der Pixelwelt; es läuft schon in 2D mit festem Takt.
-6. **Anflug:** CesiumJS nur noch vom Weltall bis zum Viertel, dann Überblendung in die Pixelwelt.
-7. **Steuerung:** Controller und Touch.
+## Gemessen und nicht geprüft
+
+Gemessen in der Testumgebung (Software-Grafik), Werte im Commit-Text. Nicht gemessen: Rechner, Tablet und Handy des Besitzers.

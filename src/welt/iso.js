@@ -55,7 +55,7 @@ export function ziehen([dx, dy], heading, pxJeM, aufloesung = ISO.aufloesung, ne
 
 // ------------------------------------------------------------------ the camera and the colour pass (browser)
 
-const FARBPASS = `
+export const FARBPASS = `
 uniform sampler2D colorTexture;
 uniform sampler2D depthTexture;
 uniform vec2 u_pixel;

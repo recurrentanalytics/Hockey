@@ -2,25 +2,10 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Boni Pixelwelt (Test)</title>
-  <style>
-    html, body { margin: 0; height: 100%; background: #1d1816; color: #f7efdc; font: 14px system-ui, sans-serif; overflow: hidden; }
-    #welt { display: block; margin: auto; position: absolute; inset: 0; image-rendering: pixelated; image-rendering: crisp-edges; }
-    #info { position: absolute; left: 8px; top: 8px; background: rgba(29, 24, 22, 0.75); padding: 6px 10px; border-radius: 6px; }
-    #info small { opacity: 0.8; }
-  </style>
+  <title>Boni Pixelwelt</title>
+  <meta http-equiv="refresh" content="0; url=welt.html?pixel=1">
 </head>
-<body>
-  <canvas id="welt" width="640" height="360"></canvas>
-  <div id="info">Pixelwelt · Test, Stufe 1 <small id="stand">lädt …</small><br><small>Pfeiltasten oder WASD: fahren · <a href="welt.html" style="color:#f2c14e">zurück zur Welt</a></small></div>
-  <script type="module">
-    import { starte } from './src/pixel/pixelwelt.js?v=1';
-    const stand = document.getElementById('stand');
-    starte({ ziel: document.getElementById('welt') }).then((w) => {
-      window.pixelwelt = w;
-      setInterval(() => { stand.textContent = `${w.fps.toFixed(0)} Bilder/s · ${w.ms.toFixed(1)} ms je Bild · ${w.stehen} Dinge`; }, 500);
-    }).catch((e) => { stand.textContent = 'Fehler: ' + e.message; console.error(e); });
-  </script>
+<body style="background:#1d1816;color:#f7efdc;font:14px system-ui,sans-serif">
+  <p>Die Pixelwelt öffnet sich: <a href="welt.html?pixel=1" style="color:#f2c14e">welt.html?pixel=1</a></p>
 </body>
 </html>
