@@ -48,6 +48,7 @@ import { ladeGebacken, ladeBinaer, GEBACKEN } from '../welt/gebacken.js';
 const GEBACKEN_ORDNER = GEBACKEN.ordner;
 import { platzmeter } from '../welt/baeume.js';
 import { bodenKacheln3, pixelboden3, BODEN3 } from './boden3.js';
+import { planer } from '../welt/planer.js';
 import ORT from '../../locations/boni/ort.js';
 
 const Q = new URLSearchParams(location.search);
@@ -70,6 +71,8 @@ async function main() {
   // (tools/backen/backen.mjs saves it)
   const backen = Q.has('backen'), gebacken = backen || Q.get('gebacken') === '0' ? {} : await ladeGebacken(ASSETS); // (?gebacken=0: compute it all here, to compare)
   const ausgabe = (globalThis.welt3gebacken = backen ? {} : null);
+  // all work besides the frame, with a fixed budget per frame (planer.js; ?planbudget=ms to try another)
+  const nebenher = planer({ budget: Number(Q.get('planbudget')) || 2 });
   // the baked results that are plain data (gebacken.js: name.json, and a picture name.png where there is one), all
   // fetched at once, side by side; ofen(name, rechne) takes one, or computes it here (and hands it out when baking)
   const vorrat = Object.fromEntries(Object.entries(gebacken).filter(([, x]) => x.datei?.endsWith('.json')).map(([k, x]) => [k, Promise.all([
@@ -195,7 +198,7 @@ async function main() {
       bodenTeile = teile;
       const zier = (zuBild, fahrbahnPfad) => bodenZier({ teile, baeume: baumListe, zuBild, pxJeM: bodenRegeln.px_je_m, fahrbahnPfad });
       const maler = bodenMaler({ plan, frame, bilder, pxJeM: bodenRegeln.px_je_m, zier });
-      bodenGezeichnet = bodenKacheln3({ THREE, welt, maler, ursprung: [E0, N0], renderer });
+      bodenGezeichnet = bodenKacheln3({ THREE, welt, maler, ursprung: [E0, N0], renderer, planer: nebenher });
     } catch (e) { console.error(e); melde('Gezeichneter Boden nicht geladen: ' + e.message); }
   }
   if (Q.get('pixelboden') !== '0') {
@@ -627,7 +630,8 @@ async function main() {
   /** One frame, and how long its JavaScript took (for the report). */
   function bild(jetzt) {
     const a = performance.now();
-    marke('anfang'); for (const fn of vorBild) fn(); bildInnen(jetzt); marke('danach'); for (const fn of nachBild) fn(); marke(null);
+    nebenher.bild();
+    marke('anfang'); for (const fn of vorBild) fn(); bildInnen(jetzt); marke('danach'); for (const fn of nachBild) fn(); marke('nebenher'); nebenher.takt(); marke(null);
     const d = performance.now() - a;
     if (d > 8) zaehler.bilderLang++;
     if (d > zaehler.jsMax) zaehler.jsMax = Math.round(d);
@@ -784,7 +788,7 @@ async function main() {
   $('erlebnisseKnopf')?.addEventListener('click', () => { $('menue').hidden = true; nachmittag?.zeigeAlbum(); });
   window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
     get lage() { return { anflug: document.body.classList.contains('anflug'), titel: document.body.classList.contains('gelandet'), imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
-    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get flug() { return flug; }, get erde() { return erde; }, get nachmittag() { return nachmittag; }, get zaehler() { return { ...zaehler, video: videoStand, teile: Object.fromEntries(Object.entries(zaehler.teile).map(([k, x]) => [k, [Math.round((x.summe / x.n) * 100) / 100, Math.round(x.max)]])), shader: renderer.info.programs?.length ?? null }; }, zaehlerNeu() { for (const k of Object.keys(zaehler)) zaehler[k] = Array.isArray(zaehler[k]) ? [] : typeof zaehler[k] === 'object' ? {} : 0; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get flug() { return flug; }, get erde() { return erde; }, get nachmittag() { return nachmittag; }, get zaehler() { return { ...zaehler, video: videoStand, nebenher: nebenher.stand(), teile: Object.fromEntries(Object.entries(zaehler.teile).map(([k, x]) => [k, [Math.round((x.summe / x.n) * 100) / 100, Math.round(x.max)]])), shader: renderer.info.programs?.length ?? null }; }, zaehlerNeu() { nebenher.neu(); for (const k of Object.keys(zaehler)) zaehler[k] = Array.isArray(zaehler[k]) ? [] : typeof zaehler[k] === 'object' ? {} : 0; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   // ---- the approach (src/welt/anflug.js, erde3.js), as in the world: from the whole planet down onto the Boni, told in
   // the words of the intro, ending over the court; then the title with „Losfahren“ and „Gleich ein Spiel“. Seen
   // before: straight to the title (the menu or ?anflug=1 shows it again); ?sicht=… or ?ohneanflug opens without it.
@@ -827,9 +831,14 @@ async function main() {
     // on landing, in one frame (measured with tools/diag/profil.mjs, CPU slowed 4×: 210–220 ms, texSubImage2D, image
     // decoding and shader compiling)
     {
-      const kam = stelleKamera(); renderer.compile(scene, kam);
-      const vorbereitet = new Set(), bereite = (t) => { if (t?.isTexture && !vorbereitet.has(t)) { vorbereitet.add(t); renderer.initTexture(t); } };
-      scene.traverse((o) => { for (const m of [].concat(o.material ?? [])) { for (const k of ['map', 'alphaMap', 'normalMap']) bereite(m[k]); for (const u of Object.values(m.uniforms ?? {})) bereite(u?.value); } });
+      // (Stand 118: the shaders compiled side by side where the browser can, the pictures one at a time with the
+      // planner, in slices: one task of 170 ms at the start before)
+      const kam = stelleKamera();
+      if (renderer.compileAsync) await renderer.compileAsync(scene, kam).catch(() => renderer.compile(scene, kam)); else renderer.compile(scene, kam);
+      const texturen = new Set(), sammle = (t) => { if (t?.isTexture) texturen.add(t); };
+      scene.traverse((o) => { for (const m of [].concat(o.material ?? [])) { for (const k of ['map', 'alphaMap', 'normalMap']) sammle(m[k]); for (const u of Object.values(m.uniforms ?? {})) sammle(u?.value); } });
+      const hoch = nebenher.auftrag('hochladen', (function* () { for (const t of texturen) { renderer.initTexture(t); yield; } })());
+      await nebenher.leeren({ budget: 12 }); await hoch;
       licht.zeichne(scene, kam); // and drawn once (its geometry goes up to the graphics card), still under the loading screen
     }
     flug = starteAnflug({

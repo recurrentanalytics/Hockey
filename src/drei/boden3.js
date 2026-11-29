@@ -79,7 +79,7 @@ export async function pixelboden3({ THREE, welt, b, ursprung }) {
  * Der gezeichnete Boden in Kacheln. `maler`: bodenMaler (boden.js); `ursprung`: UTM des Platzes.
  * Gibt { takt(kamera), zustand(z) (Wetter: alles neu malen), gruppe, info() }.
  */
-export function bodenKacheln3({ THREE, welt, maler, ursprung, renderer }) {
+export function bodenKacheln3({ THREE, welt, maler, ursprung, renderer, planer = null }) {
   const n = BODEN3.teile, groesse = maler.seite / n; // finest pixels per tile
   const meter = Math.abs(toUtm32(maler.east, maler.north)[0] - toUtm32(maler.west, maler.north)[0]) / n; // metres per tile
   const gruppe = new THREE.Group(); welt.add(gruppe);
@@ -101,14 +101,15 @@ export function bodenKacheln3({ THREE, welt, maler, ursprung, renderer }) {
   };
   // at the start every tile once, coarse, so the whole ground stands at once
   for (const k of kacheln) male(k);
-  const auge = new THREE.Vector3(), sicht = new THREE.Frustum(), pv = new THREE.Matrix4(), kugel = new THREE.Sphere();
+  const auge = new THREE.Vector3(), sicht = new THREE.Frustum(), pv = new THREE.Matrix4(), kugel = new THREE.Sphere(), puffer = new THREE.Vector2();
   return {
     gruppe,
     /** Je Bild: wie fein jede Kachel sein soll, und die dringendsten (nah, sichtbar) neu malen. */
     takt(kamera) {
       kamera.getWorldPosition(auge);
       const ex = auge.x, ey = -auge.z, eh = Math.max(0.5, auge.y); // the scene's x/y/z → east/north/up
-      const hoehePx = innerHeight * renderer.getPixelRatio(), breitePx = innerWidth * renderer.getPixelRatio();
+      renderer.getDrawingBufferSize(puffer); // (not innerWidth: reading it in the frame can make the browser lay out the page)
+      const hoehePx = puffer.y, breitePx = puffer.x;
       const ortho = !!kamera.isOrthographicCamera, breiteM = ortho ? kamera.right - kamera.left : 0;
       kamera.updateMatrixWorld(); gruppe.updateMatrixWorld();
       sicht.setFromProjectionMatrix(pv.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse));
@@ -123,7 +124,8 @@ export function bodenKacheln3({ THREE, welt, maler, ursprung, renderer }) {
       }
       // finer ones first (what is seen gets sharp), the nearest first; making a tile coarse can wait
       offen.sort((a, b) => (b[1].will > b[1].r) - (a[1].will > a[1].r) || a[0] - b[0]);
-      for (const [, k] of offen.slice(0, BODEN3.jeBild)) male(k);
+      // at most jeBild, and with the planner only while the frame's budget lasts (planer.js)
+      for (const [, k] of offen.slice(0, BODEN3.jeBild)) { if (!planer) male(k); else if (planer.darf()) planer.miss('boden', () => male(k)); else break; }
     },
     /** A new state of the weather (bodenzier.js): every tile is painted afresh. */
     zustand(z) { zustand = z; for (const k of kacheln) k.r = 0; },

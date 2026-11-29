@@ -7,7 +7,7 @@ bevor `welt.html` umgestellt wird (Schritt 8 in `UMZUG-THREE.md`).
 | Schritt | Was | Stand |
 |---|---|---|
 | 1 | **Vorbacken:** Teures, das nur an Dateien im Repository hängt, einmal vorab rechnen und als Datei liefern | erledigt (Stand 117) |
-| 2 | **Ein Planer** für alle Hintergrundarbeit: festes Budget je Bild (etwa 2 ms), Schweres in Workern | offen |
+| 2 | **Ein Planer** für alle Hintergrundarbeit: festes Budget je Bild (etwa 2 ms), Schweres in Workern | begonnen (Stand 118) |
 | 3 | **Leistungsprüfung in CI:** `tools/diag/profil.mjs` mit Grenzen, ein Rückschritt lässt CI scheitern | offen |
 | 4 | **Spiel in der 3D-Szene** statt als 2D-Leinwand darüber | offen |
 | 5 | **Zeichnen in eigenem Thread** (OffscreenCanvas im Worker) | offen |
@@ -47,4 +47,29 @@ und Punkte prüfen Fahrbahnen erst gegen deren Kasten (`imRing`, 57 ms).
 | längste | 759 ms | 170 ms (Texturen hochladen) |
 
 Was bleibt, ist das Hochladen der Texturen vor dem Flug: das verteilt Schritt 2 auf mehrere Bilder.
+
+## Schritt 2: ein Planer
+
+`src/welt/planer.js` (Tests: `tests/planer.test.mjs`). Jedes Bild hat ein Budget, Standard 2 ms (`?planbudget=ms` zum
+Ausprobieren). Ein Takt fragt `darf()` und misst mit `miss(name, fn)`; ein Auftrag über viele Bilder ist ein Generator
+(`auftrag(name, it)`), jedes `yield` eine Pause. Ein Schritt läuft immer zu Ende, mindestens einer je Bild.
+Im Messbericht steht unter `nebenher` je Name: Schritte, Millisekunden gesamt, längster Schritt.
+
+Schon über den Planer (Stand 118):
+- **Bodenkacheln malen** (`boden3.js`): höchstens zwei je Bild wie bisher, aber nur, solange das Budget reicht.
+- **Vor dem Flug:** Shader nebeneinander übersetzen (`compileAsync`), Texturen einzeln hochladen, in Scheiben von
+  12 ms unter dem Ladebild.
+- Die Kachelgröße liest `boden3.js` aus dem Zeichenpuffer statt aus `innerWidth`.
+
+Noch nicht über den Planer: was das Wetter nach sich zieht (Schatten, Verkehr, Passanten, Bäume neu einkleiden).
+Diese laufen noch in einem Stück; der Messbericht zeigt sie unter `arbeiten`.
+
+**Profile** (`profil.mjs --drossel 3`, Mac; ohne den Eintrag bei 0,0 s, der vom Start der Aufzeichnung kommt):
+
+| Szene | lange Aufgaben vorher | Stand 118 |
+|---|---|---|
+| start | 11, längste 759 ms | 2, längste 82 ms (eine große Textur, nicht teilbar) |
+| flug | 2 (bis 56 ms, Kachel malen) | 0 |
+| fahren, iso | 0 | 0 |
+
 Auf dem Telefon noch nicht gemessen.
