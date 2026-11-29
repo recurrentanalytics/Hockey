@@ -27,7 +27,7 @@ Option B ist dieselbe Welt in der typischen isometrischen Ansicht, nur anders au
   - Handy und Tablet, Touch-Gesten in B.
   - Controller in B.
 - **Offen, falls B weitergeht:**
-  - Figuren und Bäume in eigener isometrischer Zeichnung (heute drehen sich die Sprites zur Kamera).
+  - Passanten, Zuschauer und Bäume in eigener isometrischer Zeichnung (die Spielfigur hat sie seit Stand 79).
 
 ## Kamera-Rig und Wechsel (Stand 74)
 
@@ -64,3 +64,7 @@ Code: `src/welt/bedienung.js`, Test: `tests/bedienung.test.mjs`.
   - Die Kamera drehen und zoomen weiterhin mit den Fingern im Bild.
 - **☰ Menü oben rechts (seit Stand 78):** Hilfe, Wetter, Ton, Vollbild, Szene, Bild (Google-3D-Kacheln, Schlagschatten), Anflug noch einmal, Stand. Die Ansichten stehen oben links. Was nur die Macher brauchen, zeigt die Werkstatt (`?werkstatt` oder der Schalter im Menü).
 - **Werkstatt:** alle Ebenen, Koordinaten, Objekt-Info und die Prüfansichten (Von oben, Platz, Spielkamera). Nur mit `?werkstatt` oder dem Schalter in den Einstellungen.
+
+**Seit Stand 78:** „Spiel starten“ erscheint auch in Iso, sobald die Figur auf dem Platz steht (auch mit dem Steuerkreuz). Nach dem Spiel geht es weich zurück nach Iso.
+
+**Stand 79:** Die Spielfigur hat in Iso eigene Bilder, schräg von oben gezeichnet: von vorn, wenn sie im Bild nach unten fährt, von hinten, wenn nach oben, nach links gespiegelt (`docs/art/prompts/niedlich.md`). Passanten und Zuschauer haben noch die bisherigen Bilder.

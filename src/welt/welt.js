@@ -155,6 +155,11 @@ async function main() {
     const a = manifest.assets.find((x) => x.id === id && (x.approved || preview));
     if (a) figurBilder[sicht] = await frameImages(a);
   }
+  // in the isometric view: pictures drawn from above, from the front and from behind, facing right (mirrored for the left)
+  if (figurBilder) for (const [sicht, id] of [['isoVorn', 'character.skater.stride-iso-vorn'], ['isoHinten', 'character.skater.stride-iso-hinten']]) {
+    const a = manifest.assets.find((x) => x.id === id && (x.approved || preview));
+    if (a) figurBilder[sicht] = { rechts: await frameImages(a), links: await frameImages(a, true) };
+  }
   const einstellungen = await import('../settings.js');
   const foto = await ladeLuftbild(ASSETS).catch(() => null); // the place's own aerial photo; the world stands on it
   let grove = { baeume: baumListe, zeige() {} };

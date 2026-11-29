@@ -91,6 +91,18 @@ export const SCHULTER = { sprint: 1.6, ueberblick: 320, umsehenRate: 75, hoch: 5
  * figure it is seen from (`sichtKurs`: the isometric view, a change of view in progress); else the game camera's.
  */
 export const bezugsKurs = (z) => (z.folgt ? z.kurs : z.sichtKurs ?? KAMERA.richtung);
+/**
+ * Which pictures of the figure show. In the isometric view (seen from a view of its own, not followed) the pictures
+ * drawn from above, where they exist: from behind when it drives up the screen, from the front otherwise, turned the
+ * way it drives (the pictures face right; to the left they are mirrored). Elsewhere: from behind into the picture,
+ * from the front out of it, from the side otherwise.
+ */
+export function bildSatz(z, b) {
+  if (!z.folgt && z.sichtKurs !== null && b.isoVorn && b.isoHinten) { const s = z.oben ? b.isoHinten : b.isoVorn; return z.rechts ? s.rechts : s.links; }
+  return (z.sicht === 'hinten' && b.hinten) || (z.sicht === 'vorn' && b.vorn) || (z.rechts ? b.rechts : b.links);
+}
+/** Is the figure on the court in a view that shows it (the follow camera, or the isometric view): then the match can start. */
+export const amPlatzSichtbar = (z) => (z.folgt || z.sichtKurs !== null) && aufDemPlatz(z.ab);
 /** The compass bearing a camera has when it looks along `v` (court metres): the inverse of blickBei. */
 export const kursEntlang = (v) => (KAMERA.richtung + (Math.atan2(v[0], v[1]) * 180) / Math.PI + 360) % 360;
 /**
@@ -134,7 +146,7 @@ export function schritt(z, dt, baeume, welt = null) {
 }
 
 export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, hain, bodenpunkt, welt = null, zeigeHaeuser = () => {}, aufPlatz = () => {}, wind = () => 3 }) {
-  const z = { ab: [0, 0], tasten: [0, 0], ziel: null, rechts: true, faehrt: false, phase: 0, folgt: false, wunsch: { viertel: FAHRT.viertel, platz: FAHRT.platz }, abstand: FAHRT.viertel, gesetzt: 0, voraus: [0, 0], weiter: 1, kurs: KAMERA.richtung, kursGesetzt: null, roh: [0, 0], bezug: null, sicht: 'seite', pult: { fahren: [0, 0], kamera: [0, 0] }, gas: 1, hoch: 0, hochGesetzt: 0, sprint: false, sichtKurs: null, sichtNeigung: 30, basisZuletzt: null, beruehrt: [0, 0], umschalt: false, umsehen: 0, neigGesetzt: null, kursZiel: null, letzte: [0, 1] };
+  const z = { ab: [0, 0], tasten: [0, 0], ziel: null, rechts: true, faehrt: false, phase: 0, folgt: false, wunsch: { viertel: FAHRT.viertel, platz: FAHRT.platz }, abstand: FAHRT.viertel, gesetzt: 0, voraus: [0, 0], weiter: 1, kurs: KAMERA.richtung, kursGesetzt: null, roh: [0, 0], bezug: null, sicht: 'seite', pult: { fahren: [0, 0], kamera: [0, 0] }, gas: 1, hoch: 0, hochGesetzt: 0, sprint: false, sichtKurs: null, sichtNeigung: 30, basisZuletzt: null, oben: false, beruehrt: [0, 0], umschalt: false, umsehen: 0, neigGesetzt: null, kursZiel: null, letzte: [0, 1] };
   try { const w = JSON.parse(localStorage.getItem('boni.zoom') ?? 'null'); if (w) for (const k of ['viertel', 'platz']) if (w[k] > 0) z.wunsch[k] = Math.min(FAHRT.ferne[0][0], inGrenzen(w[k])); } catch { /* private window, or nothing stored */ }
   const kameraZiel = new Cesium.Cartesian3();
   const zuGitter = ([a, b]) => [frame.ursprung_utm32[0] + a * frame.achse_a[0] + b * frame.achse_b[0], frame.ursprung_utm32[1] + a * frame.achse_a[1] + b * frame.achse_b[1]];
@@ -144,7 +156,7 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
     // the picture of the way it drives on the screen: from behind into the picture, from the front out of it (where
     // those pictures exist), from the side otherwise; at rest the first picture of the view it last drove in
     billboard: { image: new Cesium.CallbackProperty(() => {
-      const satz = (z.sicht === 'hinten' && bilder.hinten) || (z.sicht === 'vorn' && bilder.vorn) || (z.rechts ? bilder.rechts : bilder.links);
+      const satz = bildSatz(z, bilder);
       if (z.faehrt) return satz[Math.floor(z.phase) % satz.length];
       return satz === bilder.rechts ? bilder.stehenRechts ?? satz[0] : satz === bilder.links ? bilder.stehenLinks ?? satz[0] : satz[0];
     }, false),
@@ -223,7 +235,7 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
     z.tasten = [fest.rechts[0] * wahl[0] + fest.vor[0] * wahl[1], fest.rechts[1] * wahl[0] + fest.vor[1] * wahl[1]];
     const vorher = z.ab, sahRechts = z.rechts;
     schritt(z, dt, hain().baeume, welt);
-    const drin = (z.folgt || z.sichtKurs !== null) && aufDemPlatz(z.ab); // in the follow view and in the isometric one
+    const drin = amPlatzSichtbar(z);
     if (drin !== z.aufPlatz) { z.aufPlatz = drin; aufPlatz(drin); }
     if (z.faehrt || z.ziel) viewer.scene.requestRender(); // the scene draws on demand: a moving figure is a change
     if (!z.folgt && z.sichtKurs === null) { hain().fenster?.(null); hain().zeige(z.ab, festerBlick); return; }
@@ -232,7 +244,10 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
     const r = faehrt ? [weg[0] / lang, weg[1] / lang] : [0, 0], seitlich = r[0] * rechts[0] + r[1] * rechts[1];
     z.rechts = Math.abs(seitlich) > 0.08 ? seitlich > 0 : sahRechts; // the sprite looks the way it drives on the screen
     if (faehrt) z.letzte = r;
-    if (faehrt) { const hinein = r[0] * blick[0] + r[1] * blick[1]; z.sicht = hinein > SICHT.grenze ? 'hinten' : hinein < -SICHT.grenze ? 'vorn' : 'seite'; }
+    if (faehrt) {
+      const hinein = r[0] * blick[0] + r[1] * blick[1]; z.sicht = hinein > SICHT.grenze ? 'hinten' : hinein < -SICHT.grenze ? 'vorn' : 'seite';
+      if (Math.abs(hinein) > 0.05) z.oben = hinein > 0; // the isometric view: up the screen shows the figure from behind
+    }
     if (!z.folgt) { // seen from a view that does not follow (graphics B): houses step aside, crowns open a window, as for the follow camera
       if (welt) zeigeHaeuser(davor(z.ab, welt, blick, 90 - z.sichtNeigung));
       fenster(z.ab, [z.ab[0] - blick[0] * 60, z.ab[1] - blick[1] * 60]);
@@ -304,6 +319,7 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
     blickVon(kurs, neigung = 30) {
       if (kurs === null && z.sichtKurs !== null) { hain().fenster?.(null); zeigeHaeuser(new Set()); }
       z.sichtKurs = kurs; z.sichtNeigung = neigung;
+      if (!amPlatzSichtbar(z) && z.aufPlatz) { z.aufPlatz = false; aufPlatz(false); } // out of view: no button to start the match
     },
     /** Where the follow camera will stand once folge(true, kurs) starts it: { en (UTM), hoehe, kurs, neigung, abstand }. */
     startBlick(kurs = KAMERA.richtung) {

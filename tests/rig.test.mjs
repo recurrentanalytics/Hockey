@@ -179,12 +179,12 @@ test('iso on and off: the camera and input settings come back exactly as they we
   try {
     class OrthographicFrustum { constructor(o) { Object.assign(this, o); } }
     class PostProcessStage { constructor(o) { Object.assign(this, o); } }
-    const Cesium = { OrthographicFrustum, PostProcessStage, Cartesian2: class { constructor(x, y) { this.x = x; this.y = y; } } };
+    const Cesium = { OrthographicFrustum, PostProcessStage, Cartesian2: class { constructor(x, y) { this.x = x; this.y = y; } }, HeadingPitchRange: class { constructor(h, p, r) { Object.assign(this, { h, p, r }); } }, Matrix4: { IDENTITY: {} } };
     const stufen = [];
     const ssc = { enableRotate: true, enableTranslate: false, enableZoom: true, enableTilt: true, enableLook: false };
     const perspektiv = { fov: FREI };
     const canvas = { ...s.leinwand, clientWidth: 1200, clientHeight: 750, style: { imageRendering: 'auto' } };
-    const camera = { frustum: perspektiv, setView: () => { camera.frustum.width = 57076; } };
+    const camera = { frustum: perspektiv, lookAt: () => { camera.frustum.width = 57076; }, lookAtTransform: () => {} };
     const scene = { canvas, camera, screenSpaceCameraController: ssc, drawingBufferWidth: 600, drawingBufferHeight: 375,
       postProcessStages: { add: (p) => { stufen.push(p); return p; }, remove: (p) => { stufen.splice(stufen.indexOf(p), 1); } } };
     const viewer = { scene, camera, resolutionScale: 1.25, useBrowserRecommendedResolution: false };
@@ -192,7 +192,7 @@ test('iso on and off: the camera and input settings come back exactly as they we
     const vorher = s.lauscher.size;
     iso.an();
     assert.ok(camera.frustum instanceof OrthographicFrustum);
-    assert.equal(camera.frustum.width, sichtBreite(1200, ISO.stufen[ISO.start]), 'the width set after setView');
+    assert.equal(camera.frustum.width, sichtBreite(1200, ISO.stufen[ISO.start]), 'the width set after the view');
     assert.equal(viewer.resolutionScale, 1.25, 'the same resolution as the other views'); assert.equal(canvas.style.imageRendering, 'auto');
     assert.equal(stufen.length, 0, 'no colour pass of its own'); assert.equal(ssc.enableRotate, false);
     assert.ok(camera.frustum.far > 900, 'the far plane reaches past the ground in the picture');

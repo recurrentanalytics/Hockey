@@ -2765,6 +2765,62 @@
       "approved": {
         "date": "2026-11-29"
       }
+    },
+    {
+      "id": "character.skater.stride-iso-vorn",
+      "kind": "character",
+      "file": "characters/skater/stride-iso-vorn.png",
+      "frame": {
+        "w": 32,
+        "h": 34
+      },
+      "frames": 8,
+      "density": 2,
+      "anchor": {
+        "x": 16,
+        "y": 33
+      },
+      "worldHeight": 1.44,
+      "source": {
+        "asset_id": "8ecd5d6a-51a6-402c-ac54-983ab9719c40",
+        "model": "pixel-engine-v1.5",
+        "prompt": "docs/art/prompts/niedlich.md",
+        "still_asset_id": "013d20b9-6069-4460-99a8-37b6ddd92b08",
+        "still_model": "gemini-nano-banana-2.1",
+        "vorlage": "94403fa4-3412-479a-a5c2-6c92171fa2de"
+      },
+      "sha12": "58202cdcdd14",
+      "approved": {
+        "date": "2026-11-29"
+      }
+    },
+    {
+      "id": "character.skater.stride-iso-hinten",
+      "kind": "character",
+      "file": "characters/skater/stride-iso-hinten.png",
+      "frame": {
+        "w": 32,
+        "h": 34
+      },
+      "frames": 8,
+      "density": 2,
+      "anchor": {
+        "x": 16,
+        "y": 33
+      },
+      "worldHeight": 1.44,
+      "source": {
+        "asset_id": "5deb5679-4e96-48c5-a8a9-1e713e2bff46",
+        "model": "pixel-engine-v1.5",
+        "prompt": "docs/art/prompts/niedlich.md",
+        "still_asset_id": "ca32ccbe-e1c8-4877-8ad1-12779d66b5f9",
+        "still_model": "gemini-nano-banana-2.1",
+        "vorlage": "94403fa4-3412-479a-a5c2-6c92171fa2de"
+      },
+      "sha12": "99e640fe29f2",
+      "approved": {
+        "date": "2026-11-29"
+      }
     }
   ]
 }
