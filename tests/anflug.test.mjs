@@ -18,7 +18,7 @@ test('approach: starts above the whole planet, never backs off, and lands in the
 });
 
 test('approach: every line of the story is told once, in order, and the flight outlasts the last one', () => {
-  assert.equal(GESCHICHTE.length, 6);
+  assert.equal(GESCHICHTE.length, 10);
   for (let i = 0; i < GESCHICHTE.length; i++) {
     assert.equal(zeile((GESCHICHTE[i].at + GESCHICHTE[i].until) / 2), i);
     if (i) assert.ok(GESCHICHTE[i].at >= GESCHICHTE[i - 1].until);

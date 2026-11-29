@@ -27,7 +27,8 @@ def main():
     e0, n0 = rahmen['ursprung_utm32']
     vw, vs, ve, vn = rahmen['ausschnitt_utm32']
     w, s, o, n = e0 - a.radius, n0 - a.radius, e0 + a.radius, n0 + a.radius
-    drin = lambda x, y: math.hypot(x - e0, y - n0) < a.radius and not (vw < x < ve and vs < y < vn)
+    drin = lambda x, y: math.hypot(x - e0, y - n0) < a.radius
+    im_viertel = lambda x, y: vw < x < ve and vs < y < vn  # (those as their own file: the quarter while it is still white)
     zufall = random.Random(61)
     baeume = []
     # the mapped trees
@@ -74,17 +75,22 @@ def main():
                for i in (-1, 0, 1) for j in (-1, 0, 1) for c in gitter.get((z[0] + i, z[1] + j), [])):
             continue
         gitter.setdefault(z, []).append(b); frei.append(b)
-    pos = b''.join(struct.pack('<hh', round((x - e0) * 10), round((y - n0) * 10)) for x, y, _, _ in frei)
-    groesse = bytes(v for _, _, kr, h in frei for v in (min(255, round(kr * 10)), min(255, round(h * 4))))
-    kopf = [{'name': 'lage', 'typ': 'Int16Array', 'laenge': len(frei) * 2, 'versatz': 0},
-            {'name': 'groesse', 'typ': 'Uint8Array', 'laenge': len(frei) * 2, 'versatz': (len(pos) + 7) // 8 * 8}]
-    daten = pos + b'\0' * (kopf[1]['versatz'] - len(pos)) + groesse
-    open(os.path.join(a.ziel, 'baeume.bin.gz'), 'wb').write(gzip.compress(daten, 9, mtime=0))
+    def schreibe(liste_b, datei):
+        pos = b''.join(struct.pack('<hh', round((x - e0) * 10), round((y - n0) * 10)) for x, y, _, _ in liste_b)
+        groesse = bytes(v for _, _, kr, h in liste_b for v in (min(255, round(kr * 10)), min(255, round(h * 4))))
+        kopf = [{'name': 'lage', 'typ': 'Int16Array', 'laenge': len(liste_b) * 2, 'versatz': 0},
+                {'name': 'groesse', 'typ': 'Uint8Array', 'laenge': len(liste_b) * 2, 'versatz': (len(pos) + 7) // 8 * 8}]
+        open(os.path.join(a.ziel, datei), 'wb').write(gzip.compress(pos + b'\0' * (kopf[1]['versatz'] - len(pos)) + groesse, 9, mtime=0))
+        return kopf
+    aussen = [b for b in frei if not im_viertel(b[0], b[1])]
+    innen = [b for b in frei if im_viertel(b[0], b[1])]
     liste_datei = os.path.join(a.ziel, 'stadt.json')
     liste = json.load(open(liste_datei))
-    liste['baeume'] = {'datei': 'baeume.bin.gz', 'anzahl': len(frei), 'kartiert': kartiert, 'kopf': kopf,
+    liste['baeume'] = {'datei': 'baeume.bin.gz', 'anzahl': len(aussen), 'kartiert': kartiert, 'kopf': schreibe(aussen, 'baeume.bin.gz'),
                        'quelle': 'Bäume © OpenStreetMap-Mitwirkende (ODbL) und Flächen ALKIS © GeoBasis-DE / LGLN; Datei unter ODbL'}
+    liste['viertel_baeume'] = {'datei': 'baeume_viertel.bin.gz', 'anzahl': len(innen), 'kopf': schreibe(innen, 'baeume_viertel.bin.gz')}
     json.dump(liste, open(liste_datei, 'w'), indent=1)
+    frei = aussen
     print(f'{len(frei)} Bäume ({kartiert} kartiert), {os.path.getsize(os.path.join(a.ziel, "baeume.bin.gz")) / 1024:.0f} KB')
 
 

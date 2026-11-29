@@ -298,8 +298,27 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
   // the buildings: one mesh per tile, positions in 2 cm steps round the tile's middle
   const material = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: HAUS_VS, fragmentShader: HAUS_FS, uniforms: u, side: THREE.DoubleSide });
   let dreiecke = 0;
-  // the trees (baeume.py): near ones an icosahedron, far ones an octahedron, all in two draws
   const baumMaterial = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: BAUM_VS, fragmentShader: BAUM_FS, uniforms: u });
+  // the quarter itself as white model (Akt 0 of the story: everything white, the Boni too); hidden until asked for
+  const viertelGruppe = new THREE.Group(); viertelGruppe.visible = false; gruppe.add(viertelGruppe);
+  const viertelFertig = Promise.all([
+    ...(liste.viertel?.kacheln ?? []).map(async (k) => {
+      const t = await ladeBinaer(new URL(k.datei, ordner).href, k.kopf); if (!t) return;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(t.position, 3)); g.setAttribute('info', new THREE.BufferAttribute(t.info, 4));
+      g.setIndex(new THREE.BufferAttribute(t.index, 1)); g.computeBoundingSphere();
+      const m = new THREE.Mesh(g, material); m.userData.mat = material; m.position.set(k.mitte[0], k.mitte[1], 0); m.scale.setScalar(liste.quant_m);
+      viertelGruppe.add(m);
+    }),
+    liste.viertel_baeume ? ladeBinaer(new URL(liste.viertel_baeume.datei, ordner).href, liste.viertel_baeume.kopf).then((t) => {
+      if (!t) return;
+      const n = t.lage.length / 2, f = new THREE.IcosahedronGeometry(1, 1); f.rotateX(Math.PI / 2); f.setAttribute('normal', f.attributes.position.clone());
+      const im = new THREE.InstancedMesh(f, baumMaterial, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sk = new THREE.Vector3(), ort = new THREE.Vector3();
+      for (let i = 0; i < n; i++) { const r = t.groesse[2 * i] / 10, h = t.groesse[2 * i + 1] / 4; im.setMatrixAt(i, m4.compose(ort.set(t.lage[2 * i] / 10, t.lage[2 * i + 1] / 10, Math.max(r, h - r)), q, sk.set(r, r, Math.min(r * 1.25, h * 0.6)))); }
+      im.computeBoundingSphere(); im.userData.mat = baumMaterial; viertelGruppe.add(im);
+    }) : null,
+  ]);
+  // the trees (baeume.py): near ones an icosahedron, far ones an octahedron, all in two draws
   const baeumeFertig = liste.baeume ? ladeBinaer(new URL(liste.baeume.datei, ordner).href, liste.baeume.kopf).then((t) => {
     if (!t) return;
     const formen = [new THREE.IcosahedronGeometry(1, 0), new THREE.OctahedronGeometry(1, 0)];
@@ -327,7 +346,7 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     const m = new THREE.Mesh(g, material); m.userData.mat = material;
     m.position.set(k.mitte[0], k.mitte[1], 0); m.scale.setScalar(liste.quant_m);
     gruppe.add(m); dreiecke += k.dreiecke;
-  })).then(() => baeumeFertig);
+  })).then(() => baeumeFertig).then(() => viertelFertig);
   // the shadows: the city's depth seen from the sun, into one map over the whole circle. Drawn again only when the
   // sun has moved by more than a little (the day goes slowly): in a normal frame it costs one look-up per pixel
   const ziel = new THREE.WebGLRenderTarget(2048, 2048, { depthTexture: new THREE.DepthTexture(2048, 2048), depthBuffer: true });
@@ -351,9 +370,11 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     const vorher = renderer.getRenderTarget(), sichtbar = grund.visible;
     grund.visible = false;
     const funkenSichtbar = gruppe.children.filter((m) => m.isPoints).map((m) => ((m.visible = false), m));
-    for (const m of gruppe.children) if (m !== grund && !m.isPoints) m.material = tiefe;
+    for (const m of gruppe.children) if (m !== grund && !m.isPoints && !m.isGroup) m.material = tiefe;
+    for (const m of viertelGruppe.children) m.material = tiefe;
     renderer.setRenderTarget(ziel); renderer.clear(); renderer.render(gruppe, sonnenKam); renderer.setRenderTarget(vorher);
-    for (const m of gruppe.children) if (m !== grund && !m.isPoints) m.material = m.userData.mat;
+    for (const m of gruppe.children) if (m !== grund && !m.isPoints && !m.isGroup) m.material = m.userData.mat;
+    for (const m of viertelGruppe.children) m.material = m.userData.mat;
     for (const m of funkenSichtbar) m.visible = true;
     grund.visible = sichtbar; u.u_schattenAn.value = 1; schattenZahl++;
   }
@@ -389,11 +410,13 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     obenKam.position.copy(mitte).addScaledVector(hoch, 800); obenKam.up.copy(nord); obenKam.lookAt(mitte); obenKam.updateMatrixWorld();
     u.u_aoMat.value.multiplyMatrices(obenKam.projectionMatrix, obenKam.matrixWorldInverse).multiply(welt.matrixWorld);
     const vorher = renderer.getRenderTarget(), sichtbar = gruppe.children.map((m) => m.visible), farbe = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
-    gruppe.children.forEach((m) => { m.visible = m.isMesh && !m.isInstancedMesh && !m.isPoints && m !== grund; if (m.visible) m.material = hoeheMat; });
+    gruppe.children.forEach((m) => { m.visible = (m.isMesh && !m.isInstancedMesh && !m.isPoints && m !== grund) || (m === viertelGruppe && m.visible); if (m.visible && !m.isGroup) m.material = hoeheMat; });
+    const viertelVorher = viertelGruppe.children.map((m) => [m.material, m.visible]); viertelGruppe.children.forEach((m) => { if (m.isInstancedMesh) m.visible = false; else m.material = hoeheMat; });
     renderer.setClearColor(0x000000, 1); renderer.setRenderTarget(hoeheRT); renderer.clear(); renderer.render(gruppe, obenKam);
     renderer.setRenderTarget(aoRT); renderer.render(aoSzene, obenKam);
     renderer.setRenderTarget(vorher); renderer.setClearColor(farbe, alpha);
-    gruppe.children.forEach((m, i) => { m.visible = sichtbar[i]; m.material = m === grund ? m.material : m.userData.mat ?? m.material; });
+    gruppe.children.forEach((m, i) => { m.visible = sichtbar[i]; if (!m.isGroup) m.material = m === grund ? m.material : m.userData.mat ?? m.material; });
+    viertelGruppe.children.forEach((m, i) => { [m.material, m.visible] = viertelVorher[i]; });
     u.u_ao.value = aoRT.texture; u.u_aoAn.value = 1; aoFertig = true;
   }
   // ---- the quality steps: when frames get tight (longer than the screen's own rhythm), first the far trees go, then
@@ -421,6 +444,12 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
   if (festeStufe !== null) geladen.then(() => stufeSetzen(Number(festeStufe))); // (?stufe=0…3: fixed, for measuring)
   return {
     gruppe, geladen,
+    /** Akt 0: the quarter white too (its own model shown, the ground over it, no life), and back. Recomputes the shading. */
+    viertelWeiss(ja) {
+      viertelGruppe.visible = ja; grund.material.uniforms.u_viertel.value.set(...(ja ? [0, 0, 0, 0] : viertel));
+      u.u_saum.value = ja ? 0 : saum; aoFertig = false; u.u_schattenAn.value = 0;
+      for (const m of gruppe.children) if (m.isPoints) m.visible = !ja;
+    },
     get stil() { return Object.keys(STILE)[u.u_stil.value]; },
     set stil(x) { if (x in STILE) u.u_stil.value = STILE[x]; },
     /** Each frame: where the camera is (local metres), and the way back from the scene into local metres. */

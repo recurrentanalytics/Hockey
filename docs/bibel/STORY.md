@@ -19,14 +19,19 @@ Gesprochen von Thorsten (Entwurf; die ersten Sätze wie heute, damit der Anfang 
 |---|---|---|
 | 1 | das Weltall, die Erde | „Ganz weit draußen, im großen, dunklen Weltall … schwebt eine kleine blaue Kugel.“ |
 | 2 | Europa, Deutschland | „Auf dieser Kugel gibt es ein Land.“ |
-| 3 | Hannover kommt näher, alles weiß | „In diesem Land eine Stadt. Weiß und still.“ |
-| 4 | Straßen, Ampeln, Bürofenster, alles weiß, niemand zu sehen | „Hier wohnen die Erwachsenen. Sie haben Termine. Sie haben Sitzungen, Formulare und Staus. Und irgendwann hatten sie keine Zeit mehr zum Spielen.“ |
-| 5 | Schnee fällt auf weiße Dächer | „Da wurde ihre Stadt weiß. Erst ein bisschen. Dann ganz.“ |
-| 6 | Schnee fällt durchs Bild | „Jetzt ist Winter. Und es ist so still, als hätte die Stadt vergessen, wie man lacht.“ |
-| 7 | der Platz unter großen, kahlen Bäumen | „Doch mitten in der Stadt liegt ein kleiner Platz unter großen Bäumen. Und unter dem Schnee …“ |
-| 8 | ganz nah: ein rotes Leuchten im Schnee, das pulsiert | „… pulsiert etwas. Ein roter Ball. So groß wie eine Kinderhand.“ |
-| 9 | (Erinnerung, leise) | „Einst haben hier Kinder gespielt. Man hörte sie lachen, bis spät in den Abend.“ |
-| 10 | das Leuchten | „Die Legende sagt: Wenn unerschrockene Kinder den Ball wieder ins Spiel bringen, wacht die Stadt auf.“ |
+| 3 | Hannover kommt näher, alles weiß | „In diesem Land eine Stadt. Weiß wie ein leeres Blatt Papier.“ |
+| 4 | Straßen, Ampeln, Bürofenster, niemand zu sehen | „Hier wohnen die Großen. Sie haben Termine, Sitzungen, Formulare und Staus.“ |
+| 5 | tiefer über weißen Dächern | „Irgendwann hatten sie keine Zeit mehr zum Spielen. Da wurde ihre Stadt weiß. Erst ein Fenster, dann eine Straße, dann alles.“ |
+| 6 | Schnee fällt über dem Platz | „Jetzt ist Winter. Und die Stadt ist so still, als hätte sie vergessen, wie Lachen klingt.“ |
+| 7 | der Platz unter großen, kahlen Bäumen | „Doch mitten in der Stadt liegt ein kleiner Platz unter großen Bäumen. Und tief unter dem Schnee …“ |
+| 8 | ein rotes Leuchten im Schnee, das pocht | „… pocht etwas. Rot und warm, wie ein kleines Herz. Ein Ball, so groß wie eine Kinderhand.“ |
+| 9 | das Leuchten, leise | „Einst haben hier Kinder gespielt. Man hörte sie lachen, bis die Laternen angingen.“ |
+| 10 | das Leuchten | „Die Legende sagt: Wenn unerschrockene Kinder den Ball wieder ins Spiel bringen … wacht die Stadt auf.“ |
+
+Im Spiel seit Stand 128 (`src/welt/anflug.js`): Der Flug bis über den Platz bleibt wie bisher (das Video passt), die
+Sätze 6–10 laufen, während die Kamera über dem Platz steht; 53 s statt 31 s. Gesprochen sind bisher nur die Sätze 1
+und 2; die neuen brauchen die Stimme (Piper mit Thorsten, `tools/voice/make_voice.py`), die auf diesem Rechner nicht
+installiert ist.
 
 Bestätigt am 30.11.: die Legende so, „Kinderhand“. Länge etwa 45 s statt heute 30 s; der Satz über die Erwachsenen
 soll traurig und ein bisschen komisch klingen, nicht anklagend: Sie sind nicht böse, nur festgefahren.
@@ -89,3 +94,13 @@ Jeder Schritt zeigt sich in der Welt: ein Haus wird bunt, eine Figur kehrt zurü
 | Jahreszeit beim Start | live | **Winter, Schnee** |
 
 Werte und Siege: entschieden am 30.11. wie vorgeschlagen (ENTSCHEIDUNGEN.md, E13).
+
+## Im Spiel (Stand 128, zum Ansehen)
+
+- `welt.html?akt=0`: Akt 0. Winter, Schneefall, alles weiß, auch das Viertel (seine 216 Häuser und 87 Bäume als eigenes
+  weißes Modell, `tools/stadt/stadtmodell.py`, `baeume.py`); keine Leute, keine Tiere, keine Autos, kein Schmuck, keine
+  Begegnungen. Mitten auf dem Platz pocht der rote Ball im Schnee (`src/drei/ball3.js`, Doppelschlag wie ein Herz).
+- `welt.html?akt=0&anflug=1`: der neue Anflugtext dazu.
+- Ohne `?akt=0` bleibt die Welt wie bisher. Achtung: `?akt=0` stellt das gewählte Wetter auf Winter und Schnee, und
+  das merkt sich das Gerät (Wetter → Live stellt es zurück).
+- Noch nicht: den Ball ausgraben, das Erwachen des Boni durch Spielen, Spielstand der Akte, Stimme für die neuen Sätze.

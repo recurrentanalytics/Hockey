@@ -1057,6 +1057,128 @@
   }
  ],
  "dreiecke": 313372,
+ "viertel": {
+  "kacheln": [
+   {
+    "datei": "viertel_550000_5804000.bin.gz",
+    "mitte": [
+     -425.45999999996275,
+     -316.23000000044703
+    ],
+    "gebaeude": 10,
+    "dreiecke": 265,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 1485,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 1980,
+      "versatz": 2976
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 795,
+      "versatz": 4960
+     }
+    ]
+   },
+   {
+    "datei": "viertel_550000_5804500.bin.gz",
+    "mitte": [
+     -425.45999999996275,
+     183.76999999955297
+    ],
+    "gebaeude": 23,
+    "dreiecke": 966,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 5202,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 6936,
+      "versatz": 10408
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 2898,
+      "versatz": 17344
+     }
+    ]
+   },
+   {
+    "datei": "viertel_550500_5804000.bin.gz",
+    "mitte": [
+     74.54000000003725,
+     -316.23000000044703
+    ],
+    "gebaeude": 56,
+    "dreiecke": 2526,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 13788,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 18384,
+      "versatz": 27576
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 7578,
+      "versatz": 45960
+     }
+    ]
+   },
+   {
+    "datei": "viertel_550500_5804500.bin.gz",
+    "mitte": [
+     74.54000000003725,
+     183.76999999955297
+    ],
+    "gebaeude": 127,
+    "dreiecke": 6457,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 35013,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 46684,
+      "versatz": 70032
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 19371,
+      "versatz": 116720
+     }
+    ]
+   }
+  ],
+  "dreiecke": 10214,
+  "gebaeude": 216
+ },
  "grund": {
   "datei": "grund.png",
   "seite_m": 3000,
@@ -1068,22 +1190,40 @@
  },
  "baeume": {
   "datei": "baeume.bin.gz",
-  "anzahl": 13230,
-  "kartiert": 3148,
+  "anzahl": 13118,
+  "kartiert": 3230,
   "kopf": [
    {
     "name": "lage",
     "typ": "Int16Array",
-    "laenge": 26460,
+    "laenge": 26236,
     "versatz": 0
    },
    {
     "name": "groesse",
     "typ": "Uint8Array",
-    "laenge": 26460,
-    "versatz": 52920
+    "laenge": 26236,
+    "versatz": 52472
    }
   ],
   "quelle": "B\u00e4ume \u00a9 OpenStreetMap-Mitwirkende (ODbL) und Fl\u00e4chen ALKIS \u00a9 GeoBasis-DE / LGLN; Datei unter ODbL"
+ },
+ "viertel_baeume": {
+  "datei": "baeume_viertel.bin.gz",
+  "anzahl": 87,
+  "kopf": [
+   {
+    "name": "lage",
+    "typ": "Int16Array",
+    "laenge": 174,
+    "versatz": 0
+   },
+   {
+    "name": "groesse",
+    "typ": "Uint8Array",
+    "laenge": 174,
+    "versatz": 352
+   }
+  ]
  }
 }

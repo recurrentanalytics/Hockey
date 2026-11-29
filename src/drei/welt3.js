@@ -49,6 +49,7 @@ const GEBACKEN_ORDNER = GEBACKEN.ordner;
 import { platzmeter } from '../welt/baeume.js';
 import { bodenKacheln3, pixelboden3, BODEN3 } from './boden3.js';
 import { planer } from '../welt/planer.js';
+import { starteBall3 } from './ball3.js';
 import ORT from '../../locations/boni/ort.js';
 
 const Q = new URLSearchParams(location.search);
@@ -699,6 +700,7 @@ async function main() {
     }
     marke('kacheln'); if (!flugJetzt || (ankunftJetzt?.google && !anflugVideo?.verdeckt)) kacheln?.takt(kam);
     stadt?.takt(kam, renderer);
+    if (akt === 0) { for (const c of welt.children) if (!bleibt(c)) c.visible = false; ball?.takt((jetzt - start) / 1000, kam.position.distanceTo(inSzene([0, 0, 0]))); }
     if (flugJetzt) { if (anflugVideo?.verdeckt) erde?.schnee?.takt(flugWeite); else erde?.takt(kam, flugWeite); }
     marke('boden'); if (!fahrt.laeuft && (!flugJetzt || ankunftJetzt?.viertel)) bodenGezeichnet?.takt(kam);
     marke('lampen'); lampenLicht(kam, f, fahrt.laeuft && wechselZustand ? wechselZustand.neigung : ansicht === 'iso' ? ISO.neigung : ansicht === 'schraeg' ? ueber.neigung : neigungBei(abstand)); // not while the view changes: every tile would want another fineness at once (measured: 18 % of frames late)
@@ -746,7 +748,10 @@ async function main() {
   }
   // ---- the white city round the quarter (stadt3.js, docs/ARCHITEKTURWELT.md): the adults' world, white and still;
   // ?stadt=b|c the other treatments (M switches them), ?stadt=0 the photo instead
-  let stadt = null;
+  let stadt = null, ball = null;
+  const akt = Q.has('akt') ? Number(Q.get('akt')) : null; // (the story's acts; ?akt=0 shows the white start)
+  // in act 0 only these stay in the world: the white model, the figure, the ball, the earth of the approach
+  const bleibt = (c) => c === stadt?.gruppe || c === figur.mesh || c === ball?.gruppe || c === erde?.gruppe;
   if (mitStadt) {
     ladeSchritt('stadt');
     const [vw, vs, ve, vn] = frame.ausschnitt_utm32, viertelM = [vw - E0, vs - N0, ve - E0, vn - N0];
@@ -756,7 +761,14 @@ async function main() {
     stadt = await import('./stadt3.js').then((m) => m.starteStadt3({ THREE, welt, assets: ASSETS, licht: haeuser.material.uniforms, viertel: viertelM, utm0: [E0, N0], stil: stadtStil, saum }))
       .catch((e) => { console.error(e); melde('Stadtmodell nicht geladen: ' + e.message); return null; });
     if (stadt) {
-      bodenAuf(viertelM); await stadt.geladen; $('quellenStadt').hidden = false; // (the LGLN asks for its note right at the picture)
+      bodenAuf(viertelM); await stadt.geladen;
+      // ---- the story's start (docs/bibel/STORY.md), so far only to look at with ?akt=0: winter, everything white, the
+      // Boni too, nobody about; only the red ball beats under the snow in the middle of the court
+      if (akt === 0) {
+        stadt.viertelWeiss(true);
+        ball = starteBall3({ THREE }); welt.add(ball.gruppe);
+        licht.umwelt.set({ mode: 'pick', look: 'snow', season: 'winter', hour: 15 });
+      } $('quellenStadt').hidden = false; // (the LGLN asks for its note right at the picture)
       addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) stadt.stil = { a: 'b', b: 'c', c: 'a' }[stadt.stil]; });
     }
   }
@@ -783,7 +795,7 @@ async function main() {
   const zuPlatzmeter = ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]];
   const projiziert = new THREE.Vector3();
   ladeSchritt('nachmittag');
-  if (Q.get('nachmittag') !== '0') arbeit('nachmittag', () => starteNachmittag({
+  if (Q.get('nachmittag') !== '0' && akt !== 0) arbeit('nachmittag', () => starteNachmittag({
     ab: () => z.ab, zuGitter: vonPlatz, zuPlatz: zuPlatzmeter, manifest, frameImages, stimmung, melde, anstossen: () => {}, imSpiel: () => spiel.imSpiel,
     figuren: () => besetzungJetzt.map((x) => ({ kennung: x.kennung, en: x.en })),
     zumBild: (en, hoehe) => {
