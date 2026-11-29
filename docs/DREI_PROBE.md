@@ -94,4 +94,10 @@ Android 10, Mali-G610 MC4, 120-Hz-Bildschirm, `welt-three.html?fps`, 74 s:
 |---|---|---|---|---|
 | 16,6 ms | 16,8 ms | 25,1 ms | 1,3 % | 5 (längster 0,9 s) |
 
-Die Probe hält dort also stabil 60 Bilder/s. Offen sind noch zwei Punkte. Ob die Google-Kacheln an waren, lässt sich aus diesem Bericht nicht ablesen: Bis Stand 87 las das Messwerkzeug den Zustand nur aus der Cesium-Welt; seit Stand 88 meldet es ihn auch für die Probe und trennt die Ansichten (`3d-bewegt`, `iso`, `iso-weit`). Und der Vergleich mit `welt.html?fps` auf demselben Gerät fehlt noch.
+Zweite Messung, mit Google-Kacheln (laut Bildschirmfoto des Besitzers: Knopf „Google“ an, Quelle „Google“ im Bild), 34 s:
+
+| Bildzeit Median | 99 % unter | Schnitt | Ruckler | Hänger über 100 ms |
+|---|---|---|---|---|
+| 16,6 ms | 25,0 ms | 76 Bilder/s | 1,7 % | 1 |
+
+Die Probe hält dort also stabil 60 Bilder/s, auch mit der Google-Stadt rund um das Viertel. Aus der Nähe ist der Boden auf den Straßen unscharf: Dort liegt nur das Luftbild, der gezeichnete Pixelboden fehlt der Probe noch. Offen sind noch zwei Punkte. Ob die Google-Kacheln an waren, lässt sich aus diesem Bericht nicht ablesen: Bis Stand 87 las das Messwerkzeug den Zustand nur aus der Cesium-Welt; seit Stand 88 meldet es ihn auch für die Probe und trennt die Ansichten (`3d-bewegt`, `iso`, `iso-weit`). Und der Vergleich mit `welt.html?fps` auf demselben Gerät fehlt noch.
