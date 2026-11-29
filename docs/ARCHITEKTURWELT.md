@@ -1,6 +1,13 @@
 # Versuch: die Architekturwelt
 
-Stand 124 · 29.11. · Ein Versuch, nicht die Welt des Spiels. Ohne `?stadt=…` in der Adresse ändert sich nichts.
+Stand 125 · 29.11. · **Seit Stand 125 ist die weiße Stadt (Stil A) die Welt um das Viertel** (Entscheidung E1 in
+`docs/bibel/ENTSCHEIDUNGEN.md`: steriles Architektenweiß in hoher Detailtiefe; der Planet von außen lebt; der Boni
+haucht der Welt über die Kinder das Leben ein). `?stadt=b` und `?stadt=c` zeigen die anderen Stile, `?stadt=0` das
+Luftbild und, mit Token, Googles Stadt wie bis Stand 124.
+
+Stand 125: 1,5 km Umkreis, 7766 Gebäude, 13 230 Modellbäume (3148 aus OSM kartiert, der Rest in Parks und Wald aus
+ALKIS verteilt; Datei unter ODbL getrennt), zusammen etwa 429 000 Dreiecke, 3,3 MB. Weiße Fassaden mit Fensterlaibungen
+und Geschossdecken, die in der Ferne ausblenden; warmes Sonnenlicht, kühle Schatten; der Grund ohne Grün.
 
 Die Idee: Das bunte Pixel-Viertel am Bonifatiusplatz liegt in einem großen, genauen, hellen Architekturmodell der
 echten Stadt, wie in einem Wettbewerbsbeitrag. Das Viertel bleibt, wie es ist; nur die Welt drumherum ist neu.

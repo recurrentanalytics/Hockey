@@ -736,18 +736,21 @@ async function main() {
       melde('bereit');
     } catch (e) { console.error(e); melde('Google-3D-Kacheln nicht geladen: ' + e.message); }
   }
-  if (token && knopf) {
+  // the city round the quarter is the white architectural model (docs/bibel/ENTSCHEIDUNGEN.md, E1): Google's
+  // photographed city only with ?stadt=0
+  const stadtStil = Q.get('stadt') || 'a', mitStadt = stadtStil !== '0';
+  if (token && knopf && !mitStadt) {
     knopf.hidden = false;
     knopf.onclick = () => { if (!kacheln) ladeGoogle(); else googleAn(!kacheln.istAn); };
-    if (Q.get('google') !== '0' && !Q.has('stadt')) ladeGoogle();
+    if (Q.get('google') !== '0') ladeGoogle();
   }
-  // ---- the architectural world round the quarter (experiment, stadt3.js, docs/ARCHITEKTURWELT.md): only with
-  // ?stadt=a|b|c (the treatment; M switches it), instead of the photo and Google's city round the quarter
+  // ---- the white city round the quarter (stadt3.js, docs/ARCHITEKTURWELT.md): the adults' world, white and still;
+  // ?stadt=b|c the other treatments (M switches them), ?stadt=0 the photo instead
   let stadt = null;
-  if (Q.has('stadt')) {
+  if (mitStadt) {
     ladeSchritt('stadt');
     const [vw, vs, ve, vn] = frame.ausschnitt_utm32, viertelM = [vw - E0, vs - N0, ve - E0, vn - N0];
-    stadt = await import('./stadt3.js').then((m) => m.starteStadt3({ THREE, welt, assets: ASSETS, licht: haeuser.material.uniforms, viertel: viertelM, utm0: [E0, N0], stil: Q.get('stadt') || 'a' }))
+    stadt = await import('./stadt3.js').then((m) => m.starteStadt3({ THREE, welt, assets: ASSETS, licht: haeuser.material.uniforms, viertel: viertelM, utm0: [E0, N0], stil: stadtStil }))
       .catch((e) => { console.error(e); melde('Stadtmodell nicht geladen: ' + e.message); return null; });
     if (stadt) {
       bodenAuf(viertelM); await stadt.geladen; $('quellenStadt').hidden = false; // (the LGLN asks for its note right at the picture)

@@ -65,6 +65,23 @@ void main() {
   if (u_stil == 0) {
     c = mix(vec3(0.925, 0.92, 0.905), vec3(0.975, 0.972, 0.962), dach);
     if (klasse > 1.5) c *= vec3(1.02, 0.995, 0.955);
+    // the detail of a competition model, still all white: window reveals and slabs on the walls, courses on pitched
+    // roofs. It fades where a cell would be smaller than a few pixels (no shimmer far away)
+    vec2 t = normalize(vec2(-n.y, n.x) + 1e-5);
+    float u = dot(vL.xy, t), stock = 3.1, achse = 2.6 + floor(zufall * 3.0) * 0.45;
+    float fein = 1.0 - smoothstep(0.08, 0.3, max(fwidth(u) / achse, fwidth(h) / stock));
+    if (dach < 0.5 && fein > 0.0) {
+      float g = fract(h / stock), b = fract(u / achse);
+      float oben = step(h, max(3.5, vInfo.w * 3.0 - 1.2)); // no windows in the gable's top
+      float fenster = step(0.3, g) * step(g, 0.8) * step(0.24, b) * step(b, 0.76) * step(1.2, h) * oben;
+      float laibung = fenster * (step(g, 0.36) + step(b, 0.3)); // the reveal's shaded inner edge
+      float decke = 1.0 - smoothstep(0.0, 0.035, abs(g - 0.04)); // the slab line
+      c = mix(c, c * vec3(0.86, 0.88, 0.91), fenster * 0.55 * fein);
+      c *= 1.0 - (laibung * 0.12 + decke * 0.05) * fein;
+    } else if (n.z < 0.95 && fein > 0.0) {
+      vec2 r = normalize(n.xy + 1e-5);
+      c *= 1.0 - 0.05 * fein * (1.0 - smoothstep(0.0, 0.08, abs(fract(dot(vL.xy, r) / 0.35 + vL.z / 0.35) - 0.5) - 0.42));
+    }
   } else if (u_stil == 1) {
     vec2 t = normalize(vec2(-n.y, n.x) + 1e-5);
     float u = dot(vL.xy, t), v = h, art = floor(zufall * 4.0);
@@ -98,9 +115,34 @@ void main() {
     if (dach < 0.5) c *= 1.0 - 0.18 * raster(h / 3.0, 1.0) * step(1.5, h); // the storeys
     else c = mix(c, vec3(1.0), 0.35);
   }
-  vec3 licht = vec3(himmel * kontakt + sonne * 0.62);
+  vec3 licht = u_stil == 0 ? vec3(0.9, 0.93, 1.0) * himmel * kontakt + vec3(1.0, 0.97, 0.92) * sonne * 0.66
+                          : vec3(himmel * kontakt + sonne * 0.62);
   float d = length(u_auge - vL);
   farbe = vec4(dunst(c * licht * mix(1.0, 0.35, u_nacht), d), 1.0);
+}`;
+
+// the trees: white spheres as in an architectural model (instanced; near ones rounder than far ones)
+const BAUM_VS = /* glsl */ `
+uniform mat4 u_inLokal, u_sonnenMat;
+out vec3 vL; out vec3 vN; out vec4 vS; out float vUnten;
+void main() {
+  vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+  vL = (u_inLokal * w).xyz; vS = u_sonnenMat * w; vUnten = position.z;
+  vN = normalize((u_inLokal * modelMatrix * instanceMatrix * vec4(normal, 0.0)).xyz);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const BAUM_FS = /* glsl */ `
+precision highp float;
+${GEMEIN}
+in vec3 vL; in vec3 vN; in vec4 vS; in float vUnten;
+out vec4 farbe;
+void main() {
+  vec3 n = normalize(vN);
+  float zur = dot(n, u_licht), sonne = max(zur, 0.0) * (1.0 - u_nacht) * schatten(vS), himmel = 0.55 + 0.25 * n.z;
+  vec3 c = u_stil == 0 ? vec3(0.95, 0.948, 0.94) : u_stil == 1 ? vec3(0.74, 0.76, 0.72) : vec3(0.8, 0.9, 0.84);
+  float unten = mix(0.78, 1.0, smoothstep(-1.0, 0.2, vUnten)); // the crown's underside in its own shade
+  vec3 licht = vec3(0.9, 0.93, 1.0) * himmel * unten + vec3(1.0, 0.97, 0.92) * sonne * 0.62;
+  farbe = vec4(dunst(c * licht * mix(1.0, 0.35, u_nacht), length(u_auge - vL)), 1.0);
 }`;
 
 const GRUND_VS = /* glsl */ `
@@ -130,11 +172,13 @@ void main() {
   vec3 c;
   bool gruen = art > 4.5 && art < 6.5, wasser = art > 6.5 && art < 7.5, strasse = art > 0.5 && art < 2.5;
   if (u_stil == 0) {
-    c = vec3(0.885, 0.878, 0.862);
-    if (strasse) c = vec3(0.965, 0.962, 0.955);
-    if (gruen) c = vec3(0.865, 0.875, 0.845);
-    if (wasser) c = vec3(0.8, 0.84, 0.86);
-    if (art > 7.5) c = vec3(0.86, 0.85, 0.83);
+    // sterile: the adults' city has no green; parks only a finer grain, water a cooler white
+    c = vec3(0.895, 0.89, 0.878);
+    if (strasse) c = vec3(0.958, 0.956, 0.95);
+    if (art > 1.5 && art < 2.5) c = vec3(0.935, 0.932, 0.925); // pavements and squares
+    if (gruen) c = vec3(0.905, 0.903, 0.895) - 0.012 * raster(vL.x / 1.6 + raster(vL.y / 1.6, 1.0) * 0.5, 1.0);
+    if (wasser) c = vec3(0.86, 0.885, 0.9);
+    if (art > 7.5) c = vec3(0.87, 0.865, 0.855) - 0.04 * raster(vL.x / 1.435, 1.0);
   } else if (u_stil == 1) {
     c = vec3(0.72, 0.715, 0.7);
     if (strasse) c = vec3(0.56, 0.565, 0.57);
@@ -193,6 +237,25 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
   // the buildings: one mesh per tile, positions in 2 cm steps round the tile's middle
   const material = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: HAUS_VS, fragmentShader: HAUS_FS, uniforms: u, side: THREE.DoubleSide });
   let dreiecke = 0;
+  // the trees (baeume.py): near ones an icosahedron, far ones an octahedron, all in two draws
+  const baumMaterial = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: BAUM_VS, fragmentShader: BAUM_FS, uniforms: u });
+  const baeumeFertig = liste.baeume ? ladeBinaer(new URL(liste.baeume.datei, ordner).href, liste.baeume.kopf).then((t) => {
+    if (!t) return;
+    const formen = [new THREE.IcosahedronGeometry(1, 0), new THREE.OctahedronGeometry(1, 0)];
+    for (const f of formen) { f.rotateX(Math.PI / 2); const p = f.attributes.position; f.setAttribute('normal', p.clone()); } // (unit spheres: the normal is the position)
+    const nahFern = [[], []], NAH = 650;
+    for (let i = 0; i < t.lage.length / 2; i++) {
+      const x = t.lage[2 * i] / 10, y = t.lage[2 * i + 1] / 10, r = t.groesse[2 * i] / 10, h = t.groesse[2 * i + 1] / 4;
+      nahFern[Math.hypot(x, y) < NAH ? 0 : 1].push([x, y, r, h]);
+    }
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sk = new THREE.Vector3(), ort = new THREE.Vector3();
+    nahFern.forEach((reihe, k) => {
+      if (!reihe.length) return;
+      const im = new THREE.InstancedMesh(formen[k], baumMaterial, reihe.length);
+      reihe.forEach(([x, y, r, h], i) => { im.setMatrixAt(i, m4.compose(ort.set(x, y, Math.max(r, h - r)), q, sk.set(r, r, Math.min(r * 1.25, h * 0.6)))); });
+      im.computeBoundingSphere(); im.userData.mat = baumMaterial; gruppe.add(im); dreiecke += reihe.length * (k ? 8 : 20);
+    });
+  }) : Promise.resolve();
   const geladen = Promise.all(liste.kacheln.map(async (k) => {
     const t = await ladeBinaer(new URL(k.datei, ordner).href, k.kopf); if (!t) return;
     const g = new THREE.BufferGeometry();
@@ -200,10 +263,10 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     g.setAttribute('info', new THREE.BufferAttribute(t.info, 4));
     g.setIndex(new THREE.BufferAttribute(t.index, 1));
     g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, material);
+    const m = new THREE.Mesh(g, material); m.userData.mat = material;
     m.position.set(k.mitte[0], k.mitte[1], 0); m.scale.setScalar(liste.quant_m);
     gruppe.add(m); dreiecke += k.dreiecke;
-  }));
+  })).then(() => baeumeFertig);
   // the shadows: the city's depth seen from the sun, into one map over the whole circle. Drawn again only when the
   // sun has moved by more than a little (the day goes slowly): in a normal frame it costs one look-up per pixel
   const ziel = new THREE.WebGLRenderTarget(2048, 2048, { depthTexture: new THREE.DepthTexture(2048, 2048), depthBuffer: true });
@@ -228,7 +291,7 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     grund.visible = false;
     for (const m of gruppe.children) if (m !== grund) m.material = tiefe;
     renderer.setRenderTarget(ziel); renderer.clear(); renderer.render(gruppe, sonnenKam); renderer.setRenderTarget(vorher);
-    for (const m of gruppe.children) if (m !== grund) m.material = material;
+    for (const m of gruppe.children) if (m !== grund) m.material = m.userData.mat;
     grund.visible = sichtbar; u.u_schattenAn.value = 1; schattenZahl++;
   }
   return {
