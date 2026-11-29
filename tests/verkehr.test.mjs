@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { strassen, fahrten, wo, auf, draussen } from '../src/welt/verkehr.js';
+import { strassen, fahrten, wo, auf, draussen, scheinwerfer, SCHEINWERFER } from '../src/welt/verkehr.js';
+import { visuals, wolkenschatten, WOLKENSCHATTEN, LEUCHT_FARBE, FERNSEH_FARBE } from '../src/intro/environment.js';
 import { aufgeloest } from '../src/welt/szene.js';
 
 const json = (p) => JSON.parse(fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8'));
@@ -62,4 +63,27 @@ test('traffic: the ice-cream van comes on warm summer afternoons and drives the 
   assert.ok(e.eiswagen && e.typ === 'liefer' && e.tempo < regeln.tempo, 'a slow van');
   assert.ok(netz.every((s) => d(netz[e.strasse]) <= d(s)), 'on the street nearest the square');
   assert.ok([...Array(400).keys()].some((t) => wo(e, netz, t, regeln)), 'it drives');
+});
+
+test('light, second round: headlights fall on the road ahead of the nearest cars; cloud shadows only where the sun shines', () => {
+  const autos = [{ name: 'a', p: [100, 0], achse: [1, 0], faehrt: true }, { name: 'b', p: [10, 0], achse: [0, 1], faehrt: true }, { name: 'c', p: [300, 0], achse: [-1, 0], faehrt: true }, { name: 'd', p: [20, 5], achse: [1, 0], faehrt: true }];
+  const l = scheinwerfer(autos, [0, 0]);
+  assert.equal(l.length, SCHEINWERFER.hoechstens, 'the street lamps keep their places');
+  assert.deepEqual(l[0].p, [10, SCHEINWERFER.vor], 'the nearest car first, its light ahead of it');
+  assert.deepEqual(l.map((x) => x.weite), Array(l.length).fill(SCHEINWERFER.weite));
+  assert.ok(!l.some((x) => x.p[0] < 300 && x.p[0] > 290), 'the farthest car is left out');
+  assert.deepEqual(scheinwerfer([]), []);
+  assert.equal(scheinwerfer(autos.slice(0, 1))[0].p[0], 100 + SCHEINWERFER.vor);
+  // cloud shadows: on sunny and fair days by the direct light, none under a grey sky, in rain or at night
+  const mittag = new Date(Date.UTC(2026, 6, 15, 11)), nacht = new Date(Date.UTC(2026, 6, 15, 23));
+  const an = (look, d) => wolkenschatten(look, visuals(look, d).sunlit);
+  assert.ok(an('sun', mittag) > 0.2 && an('partly', mittag) > 0.1 && an('partly', mittag) < an('sun', mittag));
+  for (const look of ['clouds', 'rain', 'snow', 'fog']) assert.equal(an(look, mittag), 0, look);
+  assert.equal(an('sun', nacht), 0);
+  assert.ok(WOLKENSCHATTEN.decke.partly < WOLKENSCHATTEN.decke.sun, 'a fair day has more cloud than a sunny one');
+  assert.ok(WOLKENSCHATTEN.staerke < 0.35, 'a shade, not a blackout');
+  // rain makes the ground mirror the lamps
+  assert.equal(visuals('rain', nacht).wet, 1); assert.equal(visuals('sun', nacht).wet, 0);
+  // the television's blue is told apart from the lamp light by the colour grade
+  assert.ok(Math.hypot(...LEUCHT_FARBE.map((v, i) => v - FERNSEH_FARBE[i])) > 0.3);
 });

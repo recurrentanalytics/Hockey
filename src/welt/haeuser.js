@@ -5,7 +5,7 @@
 // The shader draws edges, corners and ridges on a grid of PX art pixels per metre of wall or roof: the
 // coarse scale of the scenery, the same as the façade kits and the ground (assets/welt/massstab.json, px_je_m).
 import { ladeBild } from './bild.js';
-import { LEUCHT_FARBE } from '../intro/environment.js';
+import { LEUCHT_FARBE, FERNSEH_FARBE } from '../intro/environment.js';
 import { viertel, kleideViertel, packe, netz, relief, anbauten, steckbrief, wandmaske, schattenkarte, tiefenkarte, lichtvektor, rgb, ACHSE, DURCHFAHRT, KONTUR } from '../bau/haus.js';
 export * from '../bau/haus.js'; // the rules stay importable from here, as before
 
@@ -51,6 +51,7 @@ void main() {
 // Far away the fine lines go first and the windows last, so nothing flickers.
 const FS = `
 const vec3 LEUCHT = vec3(${LEUCHT_FARBE.join(', ')});
+const vec3 FERNSEHER = vec3(${FERNSEH_FARBE.join(', ')});
 in vec3 v_normale;
 in vec4 v_wand;
 in vec4 v_bau;
@@ -70,6 +71,7 @@ uniform sampler2D u_tiefe;   // laid out like the atlas: r how far a façade pix
 uniform float u_wandern;     // 1: the shade of a façade's parts follows the sun
 uniform float u_nacht;       // 0 by day … 1 at night: some windows are lit
 uniform float u_tag;         // the day of the year: other windows are lit on another evening
+uniform float u_zeit;        // seconds: behind some lit windows a television flickers
 uniform vec2 u_atlasMass;    // size of the atlas in pixels
 uniform vec2 u_ziegelMass;   // metres one repeat of the tiles covers
 uniform vec2 u_putzMass;
@@ -117,6 +119,7 @@ void main() {
 
   vec3 grund = v_farbe.rgb, fein = grund, grob = grund, mittel = grund;
   float licht = 0.0;                                       // 1 on the glass of a window lit tonight
+  float tv = 0.0;                                          // above 0: a television runs behind it (the number tells the sets apart)
   vec2 t = floor(v_wand.xy * PX);
   vec3 nn = normalize(v_normale);
   float d = dot(nn, u_licht), stufe = 0.8;
@@ -209,7 +212,8 @@ void main() {
           if (typ < 1.5) {
             if (innen) {
               fein = fenster(p, g, strasse ? PAPIER : hell, h1); grob = mix(GLAS, GLANZ, 0.25);
-              if (u_nacht > 0.0 && !rand && zufall(vec2(i * 3.17 + hh * 91.0, k * 5.3 + u_tag)) < 0.42) licht = 1.0; // about four windows in ten are lit
+              if (u_nacht > 0.0 && !rand && zufall(vec2(i * 3.17 + hh * 91.0, k * 5.3 + u_tag)) < 0.42) { licht = 1.0; // about four windows in ten are lit
+                float nr = zufall(vec2(i * 1.71 + hh * 13.0, k * 9.1 + u_tag)); if (nr < 0.16) tv = 1.0 + nr * 400.0; }  // and in one of six of those the television is on
             }
             else if (um) fein = strich;
             else if (quer && p.y == -2.0) fein = strasse ? PAPIER : hell;                                    // sill
@@ -287,7 +291,11 @@ void main() {
   // a lit window shines on its own: warm, and the brighter the glass was, the brighter now (the glint stays a glint)
   // a lit window shines by itself: the key colour the colour grade keeps bright at night (environment.js, LEUCHT_FARBE);
   // at dusk only some of its pixels, dithered, so the windows come on softly
-  if (licht > 0.5 && raster4(gl_FragCoord.xy) < u_nacht) { out_FragColor = vec4(LEUCHT, 1.0); return; }
+  if (licht > 0.5 && raster4(gl_FragCoord.xy) < u_nacht) {
+    // the television: bright blue or dim, changing a few times a second, each set to its own beat
+    if (tv > 0.5) { float hell = zufall(vec2(floor(u_zeit * 2.5 + tv), tv)); out_FragColor = vec4(hell > 0.42 ? FERNSEHER : FERNSEHER * 0.5, 1.0); return; }
+    out_FragColor = vec4(LEUCHT, 1.0); return;
+  }
   out_FragColor = czm_gammaCorrect(vec4(c * v_ton.rgb, 1.0));
 }`;
 
@@ -350,7 +358,7 @@ export function baueHaeuser({ Cesium, scene, gebaeude, wege = null, daecher = nu
   lg.fillStyle = '#00ffff'; lg.fillRect(0, 0, 2, 2); // nothing stands out, nothing is shaded
   const karte = (quelle) => new Cesium.Texture({ context: scene.context, source: quelle, sampler: new Cesium.Sampler({ minificationFilter: Cesium.TextureMinificationFilter.NEAREST, magnificationFilter: Cesium.TextureMagnificationFilter.NEAREST }) });
   const ohneTiefe = karte(leer);
-  erscheinung.uniforms = { u_licht: new Cesium.Cartesian3(...lichtvektor(73, 45, konvergenz)), u_staerke: 1, u_nacht: 0, u_tag: 0, u_deckung: 1, u_wurf: 0, u_wandern: wandern ? 1 : 0, u_tiefe: ohneTiefe,
+  erscheinung.uniforms = { u_licht: new Cesium.Cartesian3(...lichtvektor(73, 45, konvergenz)), u_staerke: 1, u_nacht: 0, u_tag: 0, u_zeit: 0, u_deckung: 1, u_wurf: 0, u_wandern: wandern ? 1 : 0, u_tiefe: ohneTiefe,
     u_atlas: platzhalter, u_ziegel: platzhalter, u_putz: platzhalter, u_atlasMass: new Cesium.Cartesian2(2, 2), u_ziegelMass: new Cesium.Cartesian2(1, 1), u_putzMass: new Cesium.Cartesian2(1, 1) };
   const primitive = instanzen.length ? scene.primitives.add(new Cesium.Primitive({ geometryInstances: instanzen, appearance: erscheinung, asynchronous: false, compressVertices: false, shadows: wurfAn ? Cesium.ShadowMode.ENABLED : Cesium.ShadowMode.DISABLED })) : null;
   // the shader knows whether the shadow map is at work this frame (it is off under clouds and at night)
@@ -436,6 +444,8 @@ export function baueHaeuser({ Cesium, scene, gebaeude, wege = null, daecher = nu
     deckung(anteil) { erscheinung.uniforms.u_deckung = anteil; },
     /** The sun: compass bearing it shines from, elevation, strength 0..1. Changes three numbers, no geometry. */
     licht({ azimut, hoehe, staerke = 1, nacht = 0, tag = 0 }) { erscheinung.uniforms.u_licht = new Cesium.Cartesian3(...lichtvektor(azimut, hoehe, konvergenz)); erscheinung.uniforms.u_staerke = staerke; erscheinung.uniforms.u_nacht = nacht; erscheinung.uniforms.u_tag = tag; },
+    /** The clock for what flickers behind the windows (seconds). */
+    flimmern(sekunden) { erscheinung.uniforms.u_zeit = sekunden % 1000; },
     sichtbar(an) { if (primitive) primitive.show = an; if (reliefPrimitive) reliefPrimitive.show = an && reliefAn; },
     /**
      * Cast shadows on or off: the houses throw them on the ground and on each other and receive them. The relief

@@ -111,6 +111,19 @@ export function fahre({ werkstatt, plaene, netz, regeln, mitte, figur, uhr = () 
   };
 }
 
+/** Headlights: how far ahead of a car its light falls on the road and how wide the pool is, in metres. */
+export const SCHEINWERFER = { vor: 5, weite: 5.5, hoechstens: 3 };
+
+/**
+ * Where the headlights of the cars in view fall: [{ p (UTM), weite }], the cars nearest to `mitte` first, at most
+ * SCHEINWERFER.hoechstens (the colour grade has eight places for lights, the street lamps want theirs too).
+ */
+export function scheinwerfer(sichtbar, mitte = null) {
+  const nah = (a) => (mitte ? Math.hypot(a.p[0] - mitte[0], a.p[1] - mitte[1]) : 0);
+  return [...sichtbar].filter((a) => a.faehrt !== false).sort((a, b) => nah(a) - nah(b)).slice(0, SCHEINWERFER.hoechstens)
+    .map((a) => ({ p: [a.p[0] + a.achse[0] * SCHEINWERFER.vor, a.p[1] + a.achse[1] * SCHEINWERFER.vor], weite: SCHEINWERFER.weite }));
+}
+
 /**
  * How many of the scene's people and cars are out, by the light and the weather (0 … 1, in quarters): fewer at
  * night, in rain and snow. `v` is the environment's visuals, `look` its weather.

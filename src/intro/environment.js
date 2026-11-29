@@ -41,6 +41,12 @@ function guessTemp(season, look, hour) {
 
 /** The colour of what shines by itself at night (lit windows, the glow of street lamps): the colour grade keeps it bright. */
 export const LEUCHT_FARBE = [1.0, 0.862, 0.553];
+/** A television behind a window: a second key colour the grade keeps bright (it flickers in haeuser.js). */
+export const FERNSEH_FARBE = [0.553, 0.78, 1.0];
+/** Cloud shadows drifting over the ground: strength and how much of the sky the clouds cover, by weather. */
+export const WOLKENSCHATTEN = { staerke: 0.34, decke: { sun: 0.64, partly: 0.52 }, zug: [3.2, 1.1], zelle: 3 };
+/** How strong cloud shadows are for a weather and its direct sunlight (0: none: grey sky, night). */
+export const wolkenschatten = (look, sunlit) => (look in WOLKENSCHATTEN.decke ? WOLKENSCHATTEN.staerke * Math.max(0, Math.min(1, sunlit)) : 0);
 
 /** Seasons to pick by hand: a typical day of each. */
 export const SEASONS = {
@@ -155,20 +161,44 @@ async function fetchWeather(date = null) {
 // ------------------------------------------------------------------ the environment
 export function createEnvironment({ Cesium, viewer, ground, onChange }) {
   const { scene } = viewer;
+  // cloud shadows need the place: its origin and its east and north in world coordinates (wolkenschatten() below)
+  let wolkenOrt = null, wolkenStaerke = 0;
+  const wolkenZug = new Cesium.Cartesian2(), wolkenAuge = [new Cesium.Cartesian3(), new Cesium.Cartesian3(1, 0, 0), new Cesium.Cartesian3(0, 1, 0)];
   // colour grade of the whole 3D view
   const grade = scene.postProcessStages.add(new Cesium.PostProcessStage({
     fragmentShader: `
-      uniform sampler2D colorTexture; in vec2 v_textureCoordinates;
+      uniform sampler2D colorTexture; uniform sampler2D depthTexture; in vec2 v_textureCoordinates;
+      // wet ground mirrors the lamps (u_nass); cloud shadows drift over the ground: strength, cloud cover, drift in
+      // metres, and the place's origin, east and north in eye coordinates
+      uniform float u_nass; uniform float u_wolken; uniform float u_wolkendecke; uniform vec2 u_wolkenzug; uniform vec3 u_wolkenOrt; uniform vec3 u_wolkenOst; uniform vec3 u_wolkenNord;
+      float wz(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float wrausch(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wz(i), wz(i + vec2(1.0, 0.0)), f.x), mix(wz(i + vec2(0.0, 1.0)), wz(i + vec2(1.0, 1.0)), f.x), f.y); }
       uniform float u_exposure; uniform vec3 u_tint; uniform float u_sat; uniform float u_fog; uniform vec3 u_fogColor; uniform float u_vignette; uniform float u_leucht;
       // pools of light at night (street lamps): where on the screen (0 … 1, from the bottom left), how far they reach
       // (in screen heights) and how strong; u_lichtform: the picture's width by height, and how flat a circle on the ground looks from this camera
       uniform vec4 u_licht0; uniform vec4 u_licht1; uniform vec4 u_licht2; uniform vec4 u_licht3; uniform vec4 u_licht4; uniform vec4 u_licht5; uniform vec4 u_licht6; uniform vec4 u_licht7; uniform vec2 u_lichtform;
       float pfuetze(vec4 l) { if (l.w <= 0.0) return 0.0; vec2 q = (v_textureCoordinates - l.xy) * vec2(u_lichtform.x, 1.0 / u_lichtform.y); return l.w * (1.0 - smoothstep(0.2, 1.0, length(q) / l.z)); }
+      // on wet ground a lamp's light runs towards the viewer as a narrow streak
+      float streifen(vec4 l) { if (l.w <= 0.0 || u_nass <= 0.0) return 0.0; vec2 q = (v_textureCoordinates - l.xy) * vec2(u_lichtform.x, 1.0); if (q.y > 0.0) return 0.0;
+        return l.w * u_nass * 0.6 * (1.0 - smoothstep(0.3, 1.0, abs(q.x) / (l.z * 0.2))) * (1.0 - smoothstep(0.05, 1.0, -q.y / (l.z * 2.4))); }
+      float schimmer(vec4 l) { return max(pfuetze(l), streifen(l)); }
       void main() {
         vec4 c = texture(colorTexture, v_textureCoordinates);
         vec3 col = c.rgb * u_exposure * u_tint;
+        if (u_wolken > 0.0) {
+          // the depth as it is stored: czm_windowToEyeCoordinates undoes the logarithmic depth itself (czm_readDepth
+          // would undo it a second time)
+          float tiefe = texture(depthTexture, v_textureCoordinates).r;
+          if (tiefe > 0.0 && tiefe < 1.0) {
+            vec4 ec = czm_windowToEyeCoordinates(gl_FragCoord.xy, tiefe); vec3 p = ec.xyz / ec.w - u_wolkenOrt;
+            vec2 m = floor((vec2(dot(p, u_wolkenOst), dot(p, u_wolkenNord)) + u_wolkenzug) / ${WOLKENSCHATTEN.zelle}.0) * ${WOLKENSCHATTEN.zelle}.0;
+            float n = 0.6 * wrausch(m / 110.0) + 0.3 * wrausch(m / 47.0 + 7.3) + 0.1 * wrausch(m / 19.0);
+            float schatten = u_wolken * smoothstep(u_wolkendecke, u_wolkendecke + 0.06, n) * (1.0 - smoothstep(900.0, 1800.0, length(p)));
+            if (schatten > 0.0 && schatten < 1.0) col *= 1.0 - schatten;   // (a pixel whose depth cannot be read stays as it is)
+          }
+        }
         // what shines by itself (lit windows, street lamps) is drawn in one key colour (LEUCHT_FARBE): it stays bright in the night
-        float leucht = u_leucht * (1.0 - smoothstep(0.02, 0.07, distance(c.rgb, vec3(${LEUCHT_FARBE.join(', ')}))));
+        float leucht = u_leucht * (1.0 - smoothstep(0.02, 0.07, min(distance(c.rgb, vec3(${LEUCHT_FARBE.join(', ')})), distance(c.rgb, vec3(${FERNSEH_FARBE.join(', ')})))));
         float l = dot(col, vec3(0.299, 0.587, 0.114));
         col = mix(vec3(l), col, u_sat);
         col = mix(col, u_fogColor, u_fog);
@@ -176,7 +206,7 @@ export function createEnvironment({ Cesium, viewer, ground, onChange }) {
         col *= 1.0 - u_vignette * dot(d, d) * 2.2;
         col = mix(col, c.rgb, leucht);
         // under a lamp the world keeps its own colours, warmed: in steps with a grain, as a pixel picture would shade it
-        float schein = max(max(max(pfuetze(u_licht0), pfuetze(u_licht1)), max(pfuetze(u_licht2), pfuetze(u_licht3))), max(max(pfuetze(u_licht4), pfuetze(u_licht5)), max(pfuetze(u_licht6), pfuetze(u_licht7))));
+        float schein = max(max(max(schimmer(u_licht0), schimmer(u_licht1)), max(schimmer(u_licht2), schimmer(u_licht3))), max(max(schimmer(u_licht4), schimmer(u_licht5)), max(schimmer(u_licht6), schimmer(u_licht7))));
         if (schein > 0.0) {
           float korn = fract(sin(dot(floor(gl_FragCoord.xy / 3.0), vec2(12.9898, 78.233))) * 43758.5453);
           schein = min(1.0, floor(schein * 5.0 + korn) / 5.0);
@@ -185,6 +215,11 @@ export function createEnvironment({ Cesium, viewer, ground, onChange }) {
         out_FragColor = vec4(col, c.a);
       }`,
     uniforms: { u_exposure: 1, u_tint: new Cesium.Cartesian3(1, 1, 1), u_sat: 1, u_fog: 0, u_fogColor: new Cesium.Cartesian3(0.8, 0.8, 0.8), u_vignette: 0.12, u_leucht: 0,
+      u_nass: 0, u_wolken: 0, u_wolkendecke: 0.6,
+      u_wolkenzug: () => { const t = performance.now() / 1000; wolkenZug.x = t * WOLKENSCHATTEN.zug[0]; wolkenZug.y = t * WOLKENSCHATTEN.zug[1]; return wolkenZug; },
+      u_wolkenOrt: () => (wolkenOrt ? Cesium.Matrix4.multiplyByPoint(scene.camera.viewMatrix, wolkenOrt.ort, wolkenAuge[0]) : wolkenAuge[0]),
+      u_wolkenOst: () => (wolkenOrt ? Cesium.Matrix4.multiplyByPointAsVector(scene.camera.viewMatrix, wolkenOrt.ost, wolkenAuge[1]) : wolkenAuge[1]),
+      u_wolkenNord: () => (wolkenOrt ? Cesium.Matrix4.multiplyByPointAsVector(scene.camera.viewMatrix, wolkenOrt.nord, wolkenAuge[2]) : wolkenAuge[2]),
       u_licht0: new Cesium.Cartesian4(), u_licht1: new Cesium.Cartesian4(), u_licht2: new Cesium.Cartesian4(), u_licht3: new Cesium.Cartesian4(), u_licht4: new Cesium.Cartesian4(), u_licht5: new Cesium.Cartesian4(), u_licht6: new Cesium.Cartesian4(), u_licht7: new Cesium.Cartesian4(), u_lichtform: new Cesium.Cartesian2(1.6, 0.5) },
   }));
   // the court floor: dappled light by sun and clouds, wet or snowy
@@ -266,6 +301,8 @@ export function createEnvironment({ Cesium, viewer, ground, onChange }) {
     const u = grade.uniforms;
     u.u_exposure = v.exposure; u.u_tint = new Cesium.Cartesian3(...v.tint); u.u_sat = v.sat;
     u.u_fog = v.fog; u.u_fogColor = new Cesium.Cartesian3(...v.fogColor); u.u_vignette = v.vignette; u.u_leucht = Math.min(1, Math.max(0, (0.6 - v.day) / 0.4));
+    u.u_nass = v.wet;
+    wolkenStaerke = wolkenschatten(look, v.sunlit); u.u_wolken = wolkenOrt ? wolkenStaerke : 0; u.u_wolkendecke = WOLKENSCHATTEN.decke[look] ?? 1;
     floor.setUniform('u_sun', v.sunlit);
     floor.setUniform('u_leaves', v.snow ? 0 : Math.min(1, v.season.autumn * 0.7 + v.season.bare * v.season.autumn * 2));
     floor.setUniform('u_warm', v.golden);
@@ -321,6 +358,13 @@ export function createEnvironment({ Cesium, viewer, ground, onChange }) {
      * 0 … 1 from the bottom left, reach in screen heights. `seiten`: the picture's width by height; `flach`: how flat a
      * circle on the ground looks from the camera (1 from straight above). The world view sets them before each picture.
      */
+    /**
+     * Cloud shadows drift over the ground of this place: `ort` its origin, `ost` and `nord` unit directions, all in
+     * world coordinates (Cartesian3); null switches them off. On sunny and fair days only.
+     */
+    wolkenschatten(platz) { wolkenOrt = platz; grade.uniforms.u_wolken = platz ? wolkenStaerke : 0; },
+    /** Are cloud shadows moving right now (a reason to draw again a few times a second)? */
+    get wolkenschattenAn() { return !!wolkenOrt && wolkenStaerke > 0; },
     lichter(liste, seiten = 1.6, flach = 0.5) {
       const u = grade.uniforms; u.u_lichtform.x = seiten; u.u_lichtform.y = Math.max(0.2, flach);
       for (let i = 0; i < 8; i++) { const l = liste[i], z = u[`u_licht${i}`]; z.x = l?.[0] ?? 0; z.y = l?.[1] ?? 0; z.z = l?.[2] ?? 1; z.w = l?.[3] ?? 0; }

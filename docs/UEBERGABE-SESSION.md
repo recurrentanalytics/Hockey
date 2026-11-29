@@ -1,4 +1,4 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 62“)
+# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 63“)
 
 Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
 
@@ -27,13 +27,17 @@ Mit Stand 61 gibt es die **Hockeyfiguren aus der Bibliothek**: Feldspieler und T
 
 Mit Stand 62 haben die **Passanten Ansichten von hinten und vorn** (`docs/art/prompts/passanten.md`, `ansicht()` in `src/welt/passanten.js`). Auch hier steht die Freigabe aus: sechs Einträge `character.passant.<eltern|oma|jugend>-<hinten|vorn>`; bis dahin nur mit `?preview=art`.
 
+Mit Stand 63 kam die zweite Lichtrunde: Wolkenschatten, Scheinwerfer der fahrenden Autos, Spiegelstreifen bei Regen, Fernsehlicht hinter Fenstern (`docs/BONI_ORT.md`, letzter Abschnitt).
+
+**Zum Prüfen des Wetters von Hand:** `welt.umwelt.set({ mode: 'pick', look: 'rain', season: 'sommer', hour: 23 })`. Die Jahreszeiten heißen deutsch (`SEASONS` in `environment.js`), die Wetterlagen `sun, partly, clouds, rain, snow, fog`. Ein falscher Schlüssel fällt still auf „Sonne, 15 Uhr“ zurück.
+
 Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 
 - Hecken mit Höhe an den Vorgärten (heute ein flacher dunkler Saum).
 - Im Spiel eine Kamera, die dem Geschehen leicht folgt; größere Figuren.
 - Seit Stand 51 dreht die Fahrkamera mit der Figur (`DREHEN` in `src/welt/spieler.js`). Die Figur zeigt sich dabei von hinten, vorn oder der Seite (freigegeben mit Stand 52). Offen: ein weicher Übergang von der gedrehten Fahrsicht in die Spielkamera.
 - Roadmap 0.4: Bildvergleich an festen Kameras.
-- Scheinwerfer der fahrenden Autos als Lichtkegel (die Farbstimmung hat acht Plätze, `umwelt.lichter()`).
+- Kalenderschmuck (Lichterketten im Dezember, Kürbisse im Oktober) und Leben im Erdgeschoss (Läden, Markisen, Blumenkästen): vom Besitzer gewünscht, noch nicht gebaut.
 
 - Müllabfuhr als Ereignis. Der Eiswagen (Stand 45) ist noch der rosa Lieferwagen; er ist nicht im Bild geprüft und seine Melodie nicht angehört.
 - Autos biegen ab, statt an Straßenenden auf- und abzutauchen.

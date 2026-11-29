@@ -442,3 +442,16 @@ Die Welt antwortet auf die Figur und steht nie ganz still (`src/welt/spuren.js`)
 - Höchstens 150 Teilchen. Abschaltbar mit `?spuren=0`.
 - **Nicht gebaut:** größere Spritzer genau an den Pfützen, flatternde Wimpel.
 
+## Licht, zweite Runde (2026-11-29, Stand 63)
+
+Vier Dinge, die sich von selbst bewegen. Alle laufen in vorhandenen Shadern mit, es gibt keine neuen Bilder.
+
+- **Wolkenschatten:** An sonnigen und heiteren Tagen ziehen Schattenflecken über Boden, Dächer und Fassaden (`WOLKENSCHATTEN` in `src/intro/environment.js`). Die Farbstimmung liest dazu die Tiefe jedes Bildpunkts, rechnet ihn in Meter des Orts zurück und legt ein Rauschmuster in 3-Meter-Stufen darüber, das mit 3,4 m/s zieht. Stärke nach dem direkten Sonnenlicht, höchstens 34 %; bei bedecktem Himmel, Regen, Schnee, Nebel und nachts keine. Sprites (Figuren, Bäume) schreiben keine Tiefe: Sie nehmen den Schatten des Bodens hinter sich an. Abschaltbar mit `?wolkenschatten=0`.
+- **Scheinwerfer:** Nachts werfen die fahrenden Autos einen Lichtfleck 5 m vor sich auf die Straße (`scheinwerfer()` in `src/welt/verkehr.js`). Sie bekommen bis zu drei der acht Lichtplätze der Farbstimmung, vor den Laternen.
+- **Nasse Straße:** Bei Regen läuft das Licht jeder Laterne und jedes Scheinwerfers als schmaler Streifen auf den Betrachter zu (`streifen()` im selben Shader, Stärke nach `wet`).
+- **Fernsehlicht:** Hinter etwa jedem sechsten erleuchteten Fenster läuft ein Fernseher: Das Fenster wechselt ein paar Mal je Sekunde zwischen hellem und mattem Blau, jedes in seinem eigenen Takt (`FERNSEH_FARBE`, `flimmern()` in `src/welt/haeuser.js`).
+
+Weil die Szene nur bei Bedarf zeichnet, fordert `welt.js` viermal je Sekunde ein Bild an, solange Wolkenschatten ziehen oder es Nacht ist.
+
+**Geprüft** im Browser: Wolkenschatten am Tag (mit verstärkter Stärke eindeutig, liegt auf Boden und Häusern), Regennacht mit Laternenkegeln, Lichtfleck vor einem fahrenden Auto und hellen Fenstern. **Nicht einzeln geprüft:** das Flimmern über mehrere Sekunden (nur Standbilder), die Streifen aus der Nähe, Wolkenschatten über den Google-Kacheln, Kosten auf schwachen Geräten (ein Tiefenzugriff und drei Rauschwerte je Bildpunkt).
+

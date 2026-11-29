@@ -28,7 +28,7 @@ import { bodenplan, bodenKacheln } from './boden.js';
 import { kleinteile, bodenZier, bodenZustand } from './bodenzier.js';
 import { stellplaetze, besetze, stelleAutos, grundrisse, fahrraeder } from './autos.js';
 import { gehwege, passanten, zeigePassanten } from './passanten.js';
-import { strassen, fahrten, fahre, draussen, eiswagenDa, eiswagenFahrt } from './verkehr.js';
+import { strassen, fahrten, fahre, draussen, eiswagenDa, eiswagenFahrt, scheinwerfer } from './verkehr.js';
 import { starteGeraeusche } from './geraeusche.js';
 import { PLATZ_EINGAENGE } from './hindernisse.js';
 import { ladeBild, tafelmass } from './bild.js';
@@ -175,6 +175,7 @@ async function main() {
   if (bodenRegeln) LAYERS.splice(LAYERS.findIndex((l) => l.id === 'pixelboden') + 1, 0, { id: 'boden', name: 'Gezeichneter Boden im Viertel (SpriteCook)', on: true });
   let verkehrRegelnJetzt = null; // the traffic rules, once loaded
   let ton = null, hoerer = () => null, umweltJetzt = { v: {}, look: 'sun' }; // the sound of the quarter (geraeusche.js), where one listens from, the light and weather now
+  let autosImBild = () => [], bildMitte = () => null; // the moving cars in view and the centre of what is shown (set where the traffic starts): for their headlights
   let verkehrNeu = null, draussenJetzt = 1, eisJetzt = false; // eisJetzt: the ice-cream van is out (verkehr.js) // the moving cars (verkehr.js); how many are out by light and weather
   let passantenNeu = null, passantenTag = null; // the passers-by (passanten.js): put up again for a scene or a day
   let autos = null, autosNeu = null, lampenSchein = null; // lampenSchein: the glow of the street lamps at night // the parked cars (autos.js); autosNeu() puts them up again for the scene
@@ -363,14 +364,17 @@ async function main() {
   scene.preRender.addEventListener(() => {
     const nacht = LICHT.nacht ?? 0;
     if (!umwelt?.lichter) return;
-    if (nacht <= 0.3 || !lampenFuesse.length || document.body.classList.contains('anflug')) { if (lichterAn) { umwelt.lichter([]); lichterAn = false; } return; }
+    // the headlights of the moving cars come first (they move, the eye follows them), then the nearest street lamps
+    const fahrend = nacht > 0.3 ? scheinwerfer(autosImBild(), bildMitte()).map((l) => [pos(l.p, 0), l.weite]) : [];
+    if (nacht <= 0.3 || (!lampenFuesse.length && !fahrend.length) || document.body.classList.contains('anflug')) { if (lichterAn) { umwelt.lichter([]); lichterAn = false; } return; }
     const w = scene.canvas.clientWidth, h = scene.canvas.clientHeight, brenn = h / 2 / Math.tan((camera.frustum.fovy ?? 0.7) / 2), auge = camera.positionWC;
-    const nah = lampenFuesse.map((p) => [Cesium.Cartesian3.distance(p, auge), p]).filter(([d]) => d < LAMPENLICHT.sicht).sort((a, b) => a[0] - b[0]), liste = [];
-    for (const [d, p] of nah) {
+    const nah = [...fahrend.map(([p, weite]) => [Cesium.Cartesian3.distance(p, auge), p, weite]), ...lampenFuesse.map((p) => [Cesium.Cartesian3.distance(p, auge), p, LAMPENLICHT.weite]).filter(([d]) => d < LAMPENLICHT.sicht).sort((a, b) => a[0] - b[0])], liste = [];
+    for (const [d, p, weite] of nah) {
       if (liste.length === 8) break;
+      if (d > LAMPENLICHT.sicht) continue;
       const q = scene.cartesianToCanvasCoordinates(p, lichtPunkt);
       if (!q || q.x < -w * 0.3 || q.x > w * 1.3 || q.y < -h * 0.3 || q.y > h * 1.5) continue;
-      liste.push([q.x / w, 1 - q.y / h, (LAMPENLICHT.weite * brenn) / d / h, Math.min(1, (nacht - 0.3) / 0.4) * Math.min(1, (LAMPENLICHT.sicht - d) / 60)]);
+      liste.push([q.x / w, 1 - q.y / h, (weite * brenn) / d / h, Math.min(1, (nacht - 0.3) / 0.4) * Math.min(1, (LAMPENLICHT.sicht - d) / 60)]);
     }
     umwelt.lichter(liste, w / h, Math.sin(Math.max(0.2, -camera.pitch)));
     lichterAn = true;
@@ -844,6 +848,18 @@ async function main() {
   };
   try {
     umwelt = createEnvironment({ Cesium, viewer, ground: {}, onChange: beiUmwelt });
+    // cloud shadows drift over the quarter on sunny days; behind some lit windows a television flickers at night.
+    // Both move by themselves: a few pictures a second while one of them shows (the scene draws on demand)
+    if (Q.get('wolkenschatten') !== '0') {
+      const o = pos([E0, N0], 0), richtung = (e, n) => Cesium.Cartesian3.normalize(Cesium.Cartesian3.subtract(pos([E0 + e, N0 + n], 0), o, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+      umwelt.wolkenschatten({ ort: o, ost: richtung(100, 0), nord: richtung(0, 100) });
+    }
+    setInterval(() => {
+      if (document.hidden || document.body.classList.contains('anflug')) return;
+      const fern = (LICHT.nacht ?? 0) > 0.3 && viertelHaeuser;
+      if (fern) viertelHaeuser.flimmern(performance.now() / 1000);
+      if (fern || umwelt.wolkenschattenAn) scene.requestRender();
+    }, 250);
     weatherPanel(umwelt);
     $('wxBtn').hidden = false; $('surface').hidden = false;
   } catch (e) { status('Wetter nicht verfügbar: ' + e.message); }
@@ -997,6 +1013,7 @@ async function main() {
         verkehrNeu();
         // the cars move on their own clock, not on the frames: the scene draws on demand, and a car is a reason to draw
         setInterval(() => { if (verkehr?.takt()) scene.requestRender(); }, 50); // about twenty frames a second while one drives in view
+        autosImBild = () => verkehr?.sichtbar ?? []; bildMitte = mitte;
         window.weltVerkehr = { netz: strassenNetz, get verkehr() { return verkehr; } };
       }
     }
