@@ -20,15 +20,16 @@ Gesprochen von Thorsten (Entwurf; die ersten Sätze wie heute, damit der Anfang 
 | 1 | das Weltall, die Erde | „Ganz weit draußen, im großen, dunklen Weltall … schwebt eine kleine blaue Kugel.“ |
 | 2 | Europa, Deutschland | „Auf dieser Kugel gibt es ein Land.“ |
 | 3 | Hannover kommt näher, alles weiß | „In diesem Land eine Stadt. Weiß und still.“ |
-| 4 | Schnee fällt durchs Bild | „Es ist Winter. Und es ist so still, als hätte die Stadt vergessen, wie man lacht.“ |
-| 5 | der Platz unter großen, kahlen Bäumen | „Mitten in der Stadt liegt ein kleiner Platz unter großen Bäumen. Und unter dem Schnee …“ |
-| 6 | ganz nah: ein rotes Leuchten im Schnee, das pulsiert | „… pulsiert etwas. Ein roter Ball. So groß wie eine Kinderhand.“ |
-| 7 | (Erinnerung, leise) | „Einst haben hier Kinder gespielt. Man hörte sie lachen, bis spät in den Abend.“ |
-| 8 | das Leuchten | „Die Legende sagt: Wenn unerschrockene Kinder den Ball wieder ins Spiel bringen, wacht die Stadt auf.“ |
+| 4 | Straßen, Ampeln, Bürofenster, alles weiß, niemand zu sehen | „Hier wohnen die Erwachsenen. Sie haben Termine. Sie haben Sitzungen, Formulare und Staus. Und irgendwann hatten sie keine Zeit mehr zum Spielen.“ |
+| 5 | Schnee fällt auf weiße Dächer | „Da wurde ihre Stadt weiß. Erst ein bisschen. Dann ganz.“ |
+| 6 | Schnee fällt durchs Bild | „Jetzt ist Winter. Und es ist so still, als hätte die Stadt vergessen, wie man lacht.“ |
+| 7 | der Platz unter großen, kahlen Bäumen | „Doch mitten in der Stadt liegt ein kleiner Platz unter großen Bäumen. Und unter dem Schnee …“ |
+| 8 | ganz nah: ein rotes Leuchten im Schnee, das pulsiert | „… pulsiert etwas. Ein roter Ball. So groß wie eine Kinderhand.“ |
+| 9 | (Erinnerung, leise) | „Einst haben hier Kinder gespielt. Man hörte sie lachen, bis spät in den Abend.“ |
+| 10 | das Leuchten | „Die Legende sagt: Wenn unerschrockene Kinder den Ball wieder ins Spiel bringen, wacht die Stadt auf.“ |
 
-Unklar aus der Vorlage: „Die Legende besagt, dass unerschrockene Kinder wieder fdsrsn arbeiten“. Ich habe es als
-„den Ball wieder ins Spiel bringen“ gelesen. Bitte bestätigen oder richtigstellen. Ebenso: „Kinderhand“ (neu) oder
-„Kinderfaust“ (heutiger Text)?
+Bestätigt am 30.11.: die Legende so, „Kinderhand“. Länge etwa 45 s statt heute 30 s; der Satz über die Erwachsenen
+soll traurig und ein bisschen komisch klingen, nicht anklagend: Sie sind nicht böse, nur festgefahren.
 
 ## 2. Die erste Szene: der Ball
 
@@ -41,14 +42,16 @@ Unklar aus der Vorlage: „Die Legende besagt, dass unerschrockene Kinder wieder
 4. **Papa** kommt dazu. Er hat eine Theorie (die erste von vielen) und Inlineskates, die er nicht bremsen kann.
 5. **Mama** schreibt die erste Seite der Chronik: „Tag 1. Ein roter Ball im Schnee. Papa sagt, das ist Physik.“
 6. Das Ende der ersten Szene: Ein einziger Mensch kehrt zurück, **Oma auf ihrer Bank**. Sie sagt: „Na endlich.“
+7. **Der Boni ist danach der einzige pixelige Ort** in einer ganz weißen Stadt: der Platz, seine Bäume, der Spielplatz
+   mit dem Nilpferd. Direkt dahinter beginnt das Weiß, auch die Häuser rings um den Platz sind noch weiß.
 
 ## 3. Der große Ablauf
 
 | Akt | Name | Was erwacht | Woran man es sieht |
 |---|---|---|---|
 | I | **Der Ball** | der Platz | Linien, Tore, Zaun, Bande in Pixel; das erste Tauwetter auf dem Asphalt |
-| II | **Der Boni** | der Platz und seine Bäume, die ersten Zuschauer | Bäume bekommen Laub, Oma, Opa, die Kinder am Zaun, Tauben, Dackel; Lachen ist wieder zu hören |
-| III | **Das Viertel** | Haus für Haus das heutige Pixel-Viertel | weiße Häuser werden die bunten Pixel-Häuser, die es schon gibt; Passanten, Autos, Eiswagen |
+| II | **Der Boni** | der ganze Bonifatiusplatz, **und nur er** | Bäume bekommen Laub, Spielplatz, Oma, Opa, die Kinder am Zaun, Tauben, Dackel; Lachen ist wieder zu hören. Rundherum bleibt alles weiß |
+| III | **Das Viertel** | nur durch Fortschritt: Haus für Haus das heutige Pixel-Viertel | weiße Häuser werden die bunten Pixel-Häuser, die es schon gibt; Passanten, Autos, Eiswagen |
 | IV | **Die List** | Straßen und Plätze rundum | der Saum wächst über die Straßen hinaus, Pixel-Häuser in neuen Blöcken |
 | V | **Hannover** | grüne Bänder zur Eilenriede, zu Parks und Wasser | Stück für Stück die Stadt, mit Festen und Lichtern |
 
@@ -79,9 +82,10 @@ Jeder Schritt zeigt sich in der Welt: ein Haus wird bunt, eine Figur kehrt zurü
 
 | | bisher | jetzt |
 |---|---|---|
-| Der Boni am Anfang | bunt, die einzige Ausnahme | **auch weiß**; nur der rote Ball pulsiert unter dem Schnee |
+| Der Boni am Anfang | bunt, die einzige Ausnahme | **auch weiß**; nur der rote Ball pulsiert unter dem Schnee. Nach dem ersten Akt ist der Boni **der einzige pixelige Ort**; alles andere wird es nur durch Fortschritt |
+| Die Erwachsenen | kamen nicht vor | ihre Welt ist traurig, trist und festgefahren (Termine, Formulare, Staus); deshalb wurde sie weiß |
 | Häuser beim Erwachen (E7) | bleiben weiß, bekommen Leben | **werden pixelig und bunt** („pixeliger und süßer“) |
 | Fortschritt | Fertigkeiten statt Zahlen; Sieg und Niederlage gleich (GAME_DESIGN §3) | **Werte aufbauen, gewonnene Spiele zählen** |
 | Jahreszeit beim Start | live | **Winter, Schnee** |
 
-Die dritte Zeile widerspricht einem früheren Grundsatz (Lebenswege, keine Wertung). Siehe ENTSCHEIDUNGEN.md, E13.
+Werte und Siege: entschieden am 30.11. wie vorgeschlagen (ENTSCHEIDUNGEN.md, E13).

@@ -34,8 +34,8 @@ Stand 29.11.2026. Was gilt, was du entscheiden musst, was offen bleibt.
 | **E11** | Mamas Stimme | erst nur Text; später eine geprüfte Piper-Stimme oder Mama selbst (Aufnahmen nie im öffentlichen Repository) |
 | **E12** | Persönlichkeiten der Viertel-Figuren (FIGUREN.md) | die Vorschläge annehmen, ändern oder streichen |
 
-| **E13** | **Werte und Siege** (STORY.md §4): „Stats-Aufbau“ und „gewonnene Spiele“ erwecken die Stadt. Früher galt: Fertigkeiten statt Zahlen, Sieg und Niederlage gleichwertig (GAME_DESIGN §3) | Werte ja, als sichtbare Fertigkeiten mit Zahl (Schuss, Tempo, Technik, Ausdauer); Siege zählen mehr, aber jedes Spiel zählt etwas, und Verlieren nimmt nichts weg. So bleibt „kein Frust“ erhalten |
-| **E14** | Der Anflugtext (STORY.md §1): die Legende („unerschrockene Kinder …“) und „Kinderhand“ oder „Kinderfaust“ | Entwurf in STORY.md; deine Worte entscheiden |
+| **E13** ✅ | **Werte und Siege** (entschieden 30.11. wie vorgeschlagen) (STORY.md §4): „Stats-Aufbau“ und „gewonnene Spiele“ erwecken die Stadt. Früher galt: Fertigkeiten statt Zahlen, Sieg und Niederlage gleichwertig (GAME_DESIGN §3) | Werte ja, als sichtbare Fertigkeiten mit Zahl (Schuss, Tempo, Technik, Ausdauer); Siege zählen mehr, aber jedes Spiel zählt etwas, und Verlieren nimmt nichts weg. So bleibt „kein Frust“ erhalten |
+| **E14** ✅ | Der Anflugtext (STORY.md §1) | **30.11.:** die Legende „Wenn unerschrockene Kinder den Ball wieder ins Spiel bringen, wacht die Stadt auf“, „Kinderhand“; dazu die traurige, festgefahrene Welt der Erwachsenen. Der Boni ist nach dem ersten Akt der einzige pixelige Ort |
 
 ## Offene kreative Fragen
 
