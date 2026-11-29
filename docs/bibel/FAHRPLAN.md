@@ -46,3 +46,11 @@ Jeder Schritt: Tests, Leistungsprüfung in CI (eigene JavaScript-Zeit), Messung 
 - **Datenschutz:** keine Kinderdaten auf Servern, keine Namen im Repository, Chronik „unsere Seiten“ nur auf dem Gerät.
 - **Lizenzen:** LGLN „© GeoBasis-DE/LGLN <Jahr>, Daten geändert“ sichtbar; OSM-Ableitungen unter ODbL getrennt.
 - **Bilder:** jedes neue Bild über SpriteCook, Vergleichsblatt, deine Wahl.
+
+## Stand
+
+- **Schritt 1 (weiße Stadt als Grundlage):** Stand 125–126. Stil A ist die Welt; Umgebungsverdeckung, Qualitätsstufen.
+- **Schritt 4 (Gemeinschaftsstand), begonnen in Stand 127:** `locations/boni/erwachen.json` mit sechs Stufen und dem
+  Saum je Stufe (0, 45, 140, 320, 650, 1500 m); heute Stufe 2. Im Saum sickert Leben ins Weiß: Pixel-Gras und Blumen
+  auf dem Grund, Efeu an den Wandfüßen, grüne Baumkronen; über dem Platz steigt Pixel-Energie auf (260 Funken, ein
+  Zeichenaufruf). `?erwachen=1…6` zeigt eine Stufe zum Ansehen. Die Häuser bleiben weiß (E7).

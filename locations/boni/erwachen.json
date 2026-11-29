@@ -1,0 +1,15 @@
+{
+  "beschreibung": "Der gemeinsame Stand des Pixel-Erwachens (docs/bibel/WELTBIBEL.md §4, FAHRPLAN Schritt 4). Der Verein trägt hier nach echten Ereignissen ein, wie weit der Boni die Stadt schon geweckt hat; alle Geräte sehen dieselbe Stadt. Keine Namen, keine Daten von Kindern.",
+  "stufen": [
+    { "nr": 1, "name": "Die weiße Stadt", "saum_m": 0 },
+    { "nr": 2, "name": "Der Boni erwacht", "saum_m": 45 },
+    { "nr": 3, "name": "Die ersten Pixelgärten", "saum_m": 140 },
+    { "nr": 4, "name": "Das lebendige Viertel", "saum_m": 320 },
+    { "nr": 5, "name": "Verbundene Biotope", "saum_m": 650 },
+    { "nr": 6, "name": "Die lebendige Stadt", "saum_m": 1500 }
+  ],
+  "stufe": 2,
+  "chronik": [
+    { "datum": "2026-11-29", "text": "Die Stadt ist weiß und still. Nur auf dem Boni pulsiert etwas unter dem Asphalt." }
+  ]
+}

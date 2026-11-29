@@ -750,7 +750,10 @@ async function main() {
   if (mitStadt) {
     ladeSchritt('stadt');
     const [vw, vs, ve, vn] = frame.ausschnitt_utm32, viertelM = [vw - E0, vs - N0, ve - E0, vn - N0];
-    stadt = await import('./stadt3.js').then((m) => m.starteStadt3({ THREE, welt, assets: ASSETS, licht: haeuser.material.uniforms, viertel: viertelM, utm0: [E0, N0], stil: stadtStil }))
+    // how far the Boni has woken the city (locations/boni/erwachen.json, kept by the club; ?erwachen=1…6 to look at a stage)
+    const erwachen = await json(new URL('erwachen.json', new URL('../../locations/boni/', import.meta.url))).catch(() => null);
+    const stufeNr = Number(Q.get('erwachen')) || erwachen?.stufe || 1, saum = erwachen?.stufen?.find((x) => x.nr === stufeNr)?.saum_m ?? 0;
+    stadt = await import('./stadt3.js').then((m) => m.starteStadt3({ THREE, welt, assets: ASSETS, licht: haeuser.material.uniforms, viertel: viertelM, utm0: [E0, N0], stil: stadtStil, saum }))
       .catch((e) => { console.error(e); melde('Stadtmodell nicht geladen: ' + e.message); return null; });
     if (stadt) {
       bodenAuf(viertelM); await stadt.geladen; $('quellenStadt').hidden = false; // (the LGLN asks for its note right at the picture)

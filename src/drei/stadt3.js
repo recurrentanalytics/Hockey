@@ -45,6 +45,17 @@ float offen(vec2 lokal) {
   vec4 p = u_aoMat * vec4(lokal, 0.0, 1.0);
   return texture(u_ao, p.xy / p.w * 0.5 + 0.5).r;
 }
+uniform vec4 u_viertelR;   // the drawn quarter (w, s, e, n), local metres
+uniform float u_saum;      // how far round it the city has woken (erwachen.json): life seeps into the white
+uniform float u_zeit;
+float aussen(vec2 p) { vec2 c = (u_viertelR.xy + u_viertelR.zw) * 0.5, g = (u_viertelR.zw - u_viertelR.xy) * 0.5, d = abs(p - c) - g; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
+float hash(vec2 z) { return fract(sin(dot(z, vec2(12.9898, 78.233))) * 43758.5453); }
+/** 1 where life has come (in pixel cells of zelle m, denser near the quarter, dithered at the band's edge), else 0. */
+float leben(vec2 p, float zelle) {
+  if (u_saum <= 0.0) return 0.0;
+  vec2 z = floor(p / zelle);
+  return step(hash(z), (1.0 - aussen((z + 0.5) * zelle) / u_saum) * 1.7);
+}
 float raster(float x, float breite) { float f = abs(fract(x) - 0.5); float w = fwidth(x) * breite; return 1.0 - smoothstep(0.5 - w, 0.5, f); }
 `;
 
@@ -125,6 +136,12 @@ void main() {
     if (dach < 0.5) c *= 1.0 - 0.18 * raster(h / 3.0, 1.0) * step(1.5, h); // the storeys
     else c = mix(c, vec3(1.0), 0.35);
   }
+  // the awakened band: ivy climbs the white walls from below, in pixel cells
+  if (dach < 0.5 && u_saum > 0.0) {
+    vec2 t2 = normalize(vec2(-n.y, n.x) + 1e-5); float uu = dot(vL.xy, t2);
+    float hoch = leben(vL.xy + n.xy * 1.0, 3.0) * (3.0 + 13.0 * hash(floor(vec2(uu, 0.0) / 1.2)));
+    if (h < hoch && hash(floor(vec2(uu, h) / 0.6)) > 0.25) c = mix(vec3(0.24, 0.5, 0.22), vec3(0.36, 0.62, 0.27), hash(floor(vec2(uu, h) / 0.6) + 3.0));
+  }
   vec3 licht = u_stil == 0 ? vec3(0.9, 0.93, 1.0) * (himmel + 0.1) * kontakt + vec3(1.0, 0.97, 0.92) * sonne * 0.6 // (the shade a light cool grey, not dark)
                           : vec3(himmel * kontakt + sonne * 0.62);
   float d = length(u_auge - vL);
@@ -134,9 +151,10 @@ void main() {
 // the trees: white spheres as in an architectural model (instanced; near ones rounder than far ones)
 const BAUM_VS = /* glsl */ `
 uniform mat4 u_inLokal, u_sonnenMat;
-out vec3 vL; out vec3 vN; out vec4 vS; out float vUnten;
+out vec3 vL; out vec3 vN; out vec4 vS; out float vUnten; out vec2 vStamm;
 void main() {
   vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+  vStamm = (u_inLokal * modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xy;
   vL = (u_inLokal * w).xyz; vS = u_sonnenMat * w; vUnten = position.z;
   vN = normalize((u_inLokal * modelMatrix * instanceMatrix * vec4(normal, 0.0)).xyz);
   gl_Position = projectionMatrix * viewMatrix * w;
@@ -144,12 +162,16 @@ void main() {
 const BAUM_FS = /* glsl */ `
 precision highp float;
 ${GEMEIN}
-in vec3 vL; in vec3 vN; in vec4 vS; in float vUnten;
+in vec3 vL; in vec3 vN; in vec4 vS; in float vUnten; in vec2 vStamm;
 out vec4 farbe;
 void main() {
   vec3 n = normalize(vN);
   float zur = dot(n, u_licht), sonne = max(zur, 0.0) * (1.0 - u_nacht) * schatten(vS), himmel = 0.55 + 0.25 * n.z;
   vec3 c = u_stil == 0 ? vec3(0.95, 0.948, 0.94) : u_stil == 1 ? vec3(0.74, 0.76, 0.72) : vec3(0.8, 0.9, 0.84);
+  if (leben(vStamm, 4.0) > 0.5) { // awake: a green crown, its light in a few steps (pixel-like)
+    float stufen = floor((0.5 + 0.5 * dot(n, u_licht)) * 4.0) / 4.0;
+    c = mix(vec3(0.22, 0.45, 0.2), vec3(0.5, 0.75, 0.32), stufen) * 1.15;
+  }
   float unten = mix(0.78, 1.0, smoothstep(-1.0, 0.2, vUnten)) * mix(0.75, 1.0, offen(vL.xy)); // the crown's underside in its own shade
   vec3 licht = vec3(0.9, 0.93, 1.0) * himmel * unten + vec3(1.0, 0.97, 0.92) * sonne * 0.62;
   farbe = vec4(dunst(c * licht * mix(1.0, 0.35, u_nacht), length(u_auge - vL)), 1.0);
@@ -209,6 +231,12 @@ void main() {
     float gitter5 = max(raster(g.x / 500.0 + 0.5, 1.8), raster(g.y / 500.0 + 0.5, 1.8));
     c = mix(c, vec3(0.3, 0.45, 0.6), max(gitter * 0.18, gitter5 * 0.45));
   }
+  // the awakened band: pixel grass and flowers on the land, warm stone on the streets
+  if (leben(vL.xy, 1.6) > 0.5) {
+    float k = hash(floor(vL.xy / 1.6) + 7.0);
+    vec3 gras = k < 0.4 ? vec3(0.36, 0.62, 0.25) : k < 0.8 ? vec3(0.45, 0.7, 0.3) : k < 0.93 ? vec3(0.3, 0.52, 0.22) : k < 0.97 ? vec3(0.98, 0.84, 0.3) : vec3(0.95, 0.55, 0.62);
+    c = strasse ? mix(vec3(0.45, 0.44, 0.43), vec3(0.52, 0.5, 0.47), step(0.5, k)) : gras;
+  }
   // relief: a faint hill shade from the height's slope
   float sx = dFdx(h) / max(1e-3, length(dFdx(vL.xy))), sy = dFdy(h) / max(1e-3, length(dFdy(vL.xy)));
   c *= 1.0 + clamp((sx - sy) * 2.5, -0.06, 0.06);
@@ -223,7 +251,7 @@ void main() {
  * `licht` (die Uniforms der Häuser: u_licht, u_nacht, damit Tageszeit und Nacht stimmen), `viertel` [w, s, e, n] in
  * Metern um den Platz, `utm0` [E0, N0]. Gibt { stil (lesen und setzen: 'a' | 'b' | 'c'), takt(kamera), geladen, info() }.
  */
-export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, stil = 'a' }) {
+export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, stil = 'a', saum = 0 }) {
   const ordner = new URL('welt/stadt/', assets);
   const liste = await (await fetch(new URL('stadt.json', ordner))).json();
   const inLokal = new THREE.Matrix4(), auge = new THREE.Vector3();
@@ -232,6 +260,7 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     u_dunst: { value: DUNST.map((c) => new THREE.Vector3(...c)) }, u_weite: { value: liste.radius_m * 1.35 }, u_inLokal: { value: inLokal },
     u_schatten: { value: null }, u_schattenAn: { value: 0 }, u_sonnenMat: { value: new THREE.Matrix4() },
     u_ao: { value: null }, u_aoMat: { value: new THREE.Matrix4() }, u_aoAn: { value: 0 }, u_fein: { value: 1 },
+    u_viertelR: { value: new THREE.Vector4(...viertel) }, u_saum: { value: saum }, u_zeit: { value: 0 },
   };
   const gruppe = new THREE.Group(); welt.add(gruppe);
   // the ground: the whole circle in one plane, under everything, drawn first (as the other grounds: boden3.js)
@@ -246,6 +275,26 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
   }));
   grund.position.set(gw + s / 2, gs + s / 2, 0); grund.renderOrder = -40; grund.frustumCulled = false;
   gruppe.add(grund);
+  // ---- the pixel energy (docs/bibel/WELTBIBEL.md): small glowing pixels in the club's colours rising slowly over the
+  // court and round the quarter, more of them the more the city has woken. One draw, the motion in the shader
+  if (saum > 0) {
+    const N = 260, lage = new Float32Array(N * 3), art = new Float32Array(N * 2), [vw, vs, ve, vn] = viertel, zz = (i) => (Math.sin(i * 127.1) * 43758.5453) % 1;
+    for (let i = 0; i < N; i++) {
+      const a = Math.abs(zz(i)), b = Math.abs(zz(i + 0.5)), amPlatz = i < N * 0.45;
+      if (amPlatz) { lage[3 * i] = (a - 0.5) * 34; lage[3 * i + 1] = (b - 0.5) * 24; } // over the court (round the origin)
+      else { const t = a * 4, kante = Math.floor(t), f = t - kante; lage[3 * i] = [vw + f * (ve - vw), ve, ve - f * (ve - vw), vw][kante] + (b - 0.5) * 30; lage[3 * i + 1] = [vs, vs + f * (vn - vs), vn, vn - f * (vn - vs)][kante] + (b - 0.5) * 30; }
+      lage[3 * i + 2] = b * 14; art[2 * i] = Math.abs(zz(i + 0.25)); art[2 * i + 1] = 0.6 + Math.abs(zz(i + 0.75)) * 0.8;
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(lage, 3)); g.setAttribute('art', new THREE.BufferAttribute(art, 2));
+    const funken = new THREE.Points(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, uniforms: u,
+      vertexShader: `uniform float u_zeit; in vec2 art; out vec3 vF; out float vA;
+        void main() { vec3 p = position; float t = fract(art.x + u_zeit * 0.045 * art.y); p.z = mod(p.z + t * 16.0, 16.0) + 0.3;
+          vA = smoothstep(0.0, 2.0, p.z) * (1.0 - smoothstep(9.0, 16.0, p.z)) * (0.6 + 0.4 * sin(u_zeit * 3.0 + art.x * 40.0));
+          vF = art.x < 0.4 ? vec3(0.62, 0.95, 0.3) : art.x < 0.75 ? vec3(1.0, 0.62, 0.18) : vec3(1.0, 0.95, 0.7);
+          vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = clamp(260.0 / -mv.z, 2.0, 7.0); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: 'precision highp float; uniform float u_nacht; in vec3 vF; in float vA; out vec4 f; void main() { f = vec4(vF * (1.0 + u_nacht * 0.6), vA * 0.9); }' }));
+    funken.frustumCulled = false; funken.renderOrder = 5; gruppe.add(funken);
+  }
   // the buildings: one mesh per tile, positions in 2 cm steps round the tile's middle
   const material = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: HAUS_VS, fragmentShader: HAUS_FS, uniforms: u, side: THREE.DoubleSide });
   let dreiecke = 0;
@@ -301,9 +350,11 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     u.u_sonnenMat.value.multiplyMatrices(bias, sonnenKam.projectionMatrix).multiply(sonnenKam.matrixWorldInverse);
     const vorher = renderer.getRenderTarget(), sichtbar = grund.visible;
     grund.visible = false;
-    for (const m of gruppe.children) if (m !== grund) m.material = tiefe;
+    const funkenSichtbar = gruppe.children.filter((m) => m.isPoints).map((m) => ((m.visible = false), m));
+    for (const m of gruppe.children) if (m !== grund && !m.isPoints) m.material = tiefe;
     renderer.setRenderTarget(ziel); renderer.clear(); renderer.render(gruppe, sonnenKam); renderer.setRenderTarget(vorher);
-    for (const m of gruppe.children) if (m !== grund) m.material = m.userData.mat;
+    for (const m of gruppe.children) if (m !== grund && !m.isPoints) m.material = m.userData.mat;
+    for (const m of funkenSichtbar) m.visible = true;
     grund.visible = sichtbar; u.u_schattenAn.value = 1; schattenZahl++;
   }
   // ---- the open sky (ambient occlusion), worked out once: the buildings' heights seen from above into a picture,
@@ -338,7 +389,7 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     obenKam.position.copy(mitte).addScaledVector(hoch, 800); obenKam.up.copy(nord); obenKam.lookAt(mitte); obenKam.updateMatrixWorld();
     u.u_aoMat.value.multiplyMatrices(obenKam.projectionMatrix, obenKam.matrixWorldInverse).multiply(welt.matrixWorld);
     const vorher = renderer.getRenderTarget(), sichtbar = gruppe.children.map((m) => m.visible), farbe = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
-    gruppe.children.forEach((m) => { m.visible = m.isMesh && !m.isInstancedMesh && m !== grund; if (m.visible) m.material = hoeheMat; });
+    gruppe.children.forEach((m) => { m.visible = m.isMesh && !m.isInstancedMesh && !m.isPoints && m !== grund; if (m.visible) m.material = hoeheMat; });
     renderer.setClearColor(0x000000, 1); renderer.setRenderTarget(hoeheRT); renderer.clear(); renderer.render(gruppe, obenKam);
     renderer.setRenderTarget(aoRT); renderer.render(aoSzene, obenKam);
     renderer.setRenderTarget(vorher); renderer.setClearColor(farbe, alpha);
@@ -374,6 +425,7 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     set stil(x) { if (x in STILE) u.u_stil.value = STILE[x]; },
     /** Each frame: where the camera is (local metres), and the way back from the scene into local metres. */
     takt(kamera, renderer) {
+      u.u_zeit.value = performance.now() / 1000;
       if (renderer) { if (!aoFertig) aoRechnen(renderer); schattenNeu(renderer); }
       if (festeStufe === null) stufeTakt();
       welt.updateMatrixWorld(); inLokal.copy(welt.matrixWorld).invert();
