@@ -34,6 +34,7 @@ import { ISO, istIso, starteIso } from './iso.js';
 import { RIG, breiteBei, fuehrung, kameraAdapter } from './rig.js';
 import { starteBedienung, naechsteAnsicht } from './bedienung.js';
 import { starteNachmittag, HERAUSFORDERUNG, trikotFarben } from './nachmittag.js';
+import { STUFEN, WAHLEN, startStufe, neuerRegler, regle, p95, dauernd } from './leistung.js';
 import { load as ladeSpeicher, save as speichere } from '../engine/storage.js';
 import { starteMeldung, starteRahmen, padNamen, QUELLEN_KURZ } from './rahmen.js';
 import { PLATZ_EINGAENGE } from './hindernisse.js';
@@ -286,20 +287,65 @@ async function main() {
   // façade relief, which the game camera cannot make out, is not drawn meanwhile. The rules are the same everywhere;
   // the match only spends more on them.
   const KLEIN = Math.min(screen.width, screen.height) <= 820 || (navigator.deviceMemory ?? 8) < 4; // a phone: the shadow map stays at 2048
+  let imSpiel = false; // a match runs on the court
+  let tiles = null; // the Google photorealistic tiles, once switched on (showGoogle below); the picture level sets their detail
+  // ---- smooth before pretty (leistung.js): the picture level, chosen by the measured frame time or fixed in the menu
+  const bildWahl = (() => { try { return localStorage.getItem('boni.bild') ?? 'automatisch'; } catch { return 'automatisch'; } })();
+  let stufenNr = Q.has('stufe') ? Math.max(0, Math.min(STUFEN.length - 1, Number(Q.get('stufe')) || 0)) : WAHLEN[bildWahl] ?? startStufe({ klein: KLEIN, touch: matchMedia?.('(pointer: coarse)').matches });
+  let regler = neuerRegler(stufenNr), automatisch = !Q.has('stufe') && (WAHLEN[bildWahl] ?? null) === null;
+  const stufe = () => STUFEN[stufenNr];
+  /** Put a level into effect: resolution, the sun's shadow map (cascades, size), the Google tiles' detail. */
+  function wendeStufeAn(nr) {
+    stufenNr = nr; const s = stufe();
+    viewer.resolutionScale = s.aufloesung;
+    const alt = scene.shadowMap, kaskaden = alt._numberOfCascades ?? 4;
+    if (kaskaden !== s.kaskaden) {
+      // CesiumJS fixes the cascades when the shadow map is made: a new one with the same light and settings
+      const neu = new Cesium.ShadowMap({ context: scene.context, lightCamera: alt._lightCamera, enabled: alt.enabled, numberOfCascades: s.kaskaden, maximumDistance: alt.maximumDistance, size: s.schattenGroesse, softShadows: false, darkness: alt.darkness, normalOffset: alt.normalOffset, fadingEnabled: alt.fadingEnabled });
+      scene.shadowMap = neu; alt.destroy();
+    } else if (!imSpiel) scene.shadowMap.size = s.schattenGroesse;
+    if (tiles) tiles.maximumScreenSpaceError = s.gse;
+    if (!s.laub) { laub?.zeige(false); kleines?.zeige(false); }
+    scene.requestRender();
+  }
+  // the frame clock: every frame drawn outside a match, and the last two seconds of frame times for the controller
+  { const zeiten = []; let vorher = 0, zuletztGeregelt = 0;
+    const tick = (jetzt) => {
+      const laedt = ['laedt', 'anflug', 'gelandet'].some((k) => document.body.classList.contains(k));
+      if (!imSpiel && dauernd({ sichtbar: !document.hidden, laedt: document.body.classList.contains('laedt') })) scene.requestRender();
+      if (vorher && !document.hidden && !laedt && !imSpiel) { zeiten.push(jetzt - vorher); if (zeiten.length > 120) zeiten.shift(); } else zeiten.length = 0;
+      vorher = jetzt;
+      if (automatisch && jetzt - zuletztGeregelt > 250) {
+        zuletztGeregelt = jetzt; const neu = regle(regler, p95(zeiten), jetzt);
+        if (neu.stufe !== regler.stufe) { regler = neu; wendeStufeAn(neu.stufe); zeiten.length = 0; } else regler = neu;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  wendeStufeAn(stufenNr); // the level from the start (a phone begins at the middle one)
+  if ($('bildWahl')) { $('bildWahl').value = WAHLEN[bildWahl] === undefined ? 'automatisch' : bildWahl; $('bildWahl').onchange = (ev) => waehleBild(ev.target.value); }
+  /** The choice in the menu: automatic, pretty or smooth (remembered on the device). */
+  function waehleBild(wahl) {
+    try { localStorage.setItem('boni.bild', wahl); } catch { /* private window */ }
+    automatisch = (WAHLEN[wahl] ?? null) === null;
+    const nr = automatisch ? startStufe({ klein: KLEIN, touch: matchMedia?.('(pointer: coarse)').matches }) : WAHLEN[wahl];
+    regler = neuerRegler(nr); wendeStufeAn(nr);
+  }
   const BEWEGT = { seit: performance.now(), luecken: 0.14, takt: 0, abstand: 50, dauer: 0, beginn: 0, zuletzt: 0, windVon: 240 };
   const wind = () => umwelt?.air?.wind ?? 3;
   let gitter = null; // the court model's shader: lets the mesh and the nets cast where the shadow map is fine enough
   scene.preRender.addEventListener(() => {
     BEWEGT.beginn = performance.now();
     const mitte = pos([E0, N0], 0), hoch = camera.positionCartographic.height - ground;
-    scene.shadowMap.maximumDistance = imSpiel ? Cesium.Cartesian3.distance(camera.positionWC, mitte) + 35 : Math.min(1500, Math.max(120, 4 * hoch));
+    scene.shadowMap.maximumDistance = imSpiel ? Cesium.Cartesian3.distance(camera.positionWC, mitte) + 35 : Math.min(stufe().schattenWeite, Math.max(120, 4 * hoch));
     const fein = scene.shadowMap.maximumDistance < 220, zeit = (BEWEGT.beginn - BEWEGT.seit) / 1000;
     gitter?.setUniform('u_gitter', fein ? 1 : 0);
     if (document.body.classList.contains('anflug')) return;
     grove.wiege?.(zeit, wind());
     if (!laub) { laub = laubtreiben({ Cesium, scene, pos }); if (baumTag != null) laub.setze(laubSpender(baumTag)); }
     { // falling leaves, where the world is lived in: a match, or walking through the quarter
-      const lebt = imSpiel || current === 'fahren' || current === 'iso';
+      const lebt = (imSpiel || current === 'fahren' || current === 'iso') && stufe().laub; // (the thriftiest level leaves the leaves out)
       laub.zeige(lebt);
       if (lebt) { const hin = ((BEWEGT.windVon + 180) * Math.PI) / 180, ab = imSpiel ? [0, 0] : spieler?.zustand?.ab ?? [0, 0]; laub.takt(zeit - BEWEGT.zuletzt, wind(), [Math.sin(hin), Math.cos(hin)], platzmeterZuGitter(ab)); }
       // traces and small movement (spuren.js): what the figure stirs up, its track in the snow, breath, smoke, birds
@@ -324,14 +370,16 @@ async function main() {
   });
   // The beat of the living world: 20 pictures a second during a match (slower where they cost too much), 10 while
   // walking through the quarter (crowns sway, leaves fall even when the figure stands still), none in the overviews.
+  // Outside a match the world draws every frame of the screen (leistung.js, dauernd): at a fixed beat of 10 or 20 a
+  // second, as before Stand 84, cars, people and leaves moved in uneven steps, and that read as stutter.
   function takte() {
     clearInterval(BEWEGT.takt);
-    const abstand = imSpiel ? BEWEGT.abstand : (current === 'fahren' || current === 'iso') && !document.body.classList.contains('anflug') ? Math.max(100, BEWEGT.abstand) : 0;
+    const abstand = imSpiel ? BEWEGT.abstand : 0;
     BEWEGT.takt = abstand ? setInterval(() => { if (!document.hidden) scene.requestRender(); }, abstand) : 0;
   }
   function spielgrafik(an) {
-    scene.shadowMap.softShadows = an;
-    scene.shadowMap.size = an && !KLEIN ? 4096 : 2048;
+    scene.shadowMap.softShadows = an && stufenNr === 0;
+    scene.shadowMap.size = an && !KLEIN && stufenNr === 0 ? 4096 : stufe().schattenGroesse;
     viertelHaeuser?.relief(an ? false : LAYERS.find((l) => l.id === 'relief').on);
     BEWEGT.abstand = 50; BEWEGT.dauer = 0;
     takte();
@@ -573,7 +621,6 @@ async function main() {
 
   // ---- Google photorealistic 3D tiles (the intro's 3D context), only with the club's token
   const google = LAYERS.find((l) => l.id === 'google');
-  let tiles = null;
   // the Android app keeps the token itself (shared by its live and bundled copy)
   let token = Q.get('token') || window.BoniAndroid?.token?.() || (() => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } })();
   google.available = !!token;
@@ -643,9 +690,9 @@ async function main() {
       // is Cesium's own distance fog for detail: full detail near the camera, ever coarser tiles further off.
       // Its default only bites after kilometres; with DUNST it bites at our scale (from about 500 m on).
       tiles = await Cesium.Cesium3DTileset.fromUrl(ep.options.url, {
-        showCreditsOnScreen: true, maximumScreenSpaceError: 20, dynamicScreenSpaceError: true,
+        showCreditsOnScreen: true, maximumScreenSpaceError: stufe().gse, dynamicScreenSpaceError: true,
         ...(DUNST ? { dynamicScreenSpaceErrorDensity: 1.5e-3, dynamicScreenSpaceErrorFactor: 24 } : {}),
-        foveatedScreenSpaceError: true, cullRequestsWhileMoving: true, cacheBytes: 256 * 1024 * 1024,
+        foveatedScreenSpaceError: true, cullRequestsWhileMoving: true, cacheBytes: (KLEIN ? 128 : 256) * 1024 * 1024,
         customShader: dunstShader,
       });
       scene.primitives.add(tiles);
@@ -854,7 +901,7 @@ async function main() {
   // ---- the match on the court, in this same scene (no page change): the game draws its figures through this
   // camera onto a see-through canvas, exactly as it does at the end of the intro (globalThis.BONI_3D.toCss).
   const SPIELFOV = Cesium.Math.toRadians(20), FREIFOV = camera.frustum.fov, platzEcken = [[-12.6, -9], [12.6, -9], [12.6, 9], [-12.6, 9], [0, 0]];
-  let imSpiel = false, spielGeladen = false, spielMatrix = null;
+  let spielGeladen = false, spielMatrix = null; // (imSpiel: declared further up, the frame clock reads it from the start)
   scene.postRender.addEventListener(() => {
     if (!imSpiel) return;
     const enu = Cesium.Transforms.eastNorthUpToFixedFrame(pos([E0, N0], 0)), inv = Cesium.Matrix4.inverse(enu, new Cesium.Matrix4());
@@ -1133,7 +1180,6 @@ async function main() {
         laeuft?.weg(); laeuft = neu;
       };
       passantenNeu().catch((e) => { console.error(e); status('Passanten: ' + e.message); });
-      setInterval(() => { if (laeuft?.aktiv) scene.requestRender(); }, 80); // walking is a change: about twelve frames a second while someone walks in view
       hoerer = mitte; // one listens from where the passers-by live: at the figure, or under the camera
       window.weltPassanten = { netz, get laeuft() { return laeuft; }, neu: () => passantenNeu() };
       // a few cars driving slowly: in the bubble of the passers-by, as many as the scene says, fewer at night and in rain
@@ -1153,7 +1199,7 @@ async function main() {
         };
         verkehrNeu();
         // the cars move on their own clock, not on the frames: the scene draws on demand, and a car is a reason to draw
-        setInterval(() => { if (verkehr?.takt()) scene.requestRender(); }, 50); // about twenty frames a second while one drives in view
+        scene.preUpdate.addEventListener(() => verkehr?.takt()); // the cars move on every frame drawn (the world draws every frame: leistung.js)
         autosImBild = () => verkehr?.sichtbar ?? []; bildMitte = mitte;
         window.weltVerkehr = { netz: strassenNetz, get verkehr() { return verkehr; } };
       }
@@ -1313,7 +1359,7 @@ async function main() {
   status('bereit');
   rahmen.frisch();
   window.welt = { get flug() { return flug; }, get baumtafeln() { return buendel.baeume?.length ?? 0; }, // sprites of the grove in the scene: trunk and crown per tree
-    get umwelt() { return umwelt; }, viewer, Cesium, frame, view, LAYERS, sources, pos, fromUtm32, toUtm32, betrete, verlasse, toCss, get imSpiel() { return imSpiel; }, get rahmen() { return rahmen; }, get spieler() { return spieler; }, get kameraFahrt() { return fahrt; }, get nachmittag() { return nachmittag; }, get besetzung() { return besetzungJetzt; }, get iso() { return iso; }, get ansicht() { return current; }, get hain() { return grove; }, get haeuser() { return viertelHaeuser; }, get boden() { return bodenLayer; },
+    get umwelt() { return umwelt; }, viewer, Cesium, frame, view, LAYERS, sources, pos, fromUtm32, toUtm32, betrete, verlasse, toCss, get imSpiel() { return imSpiel; }, get rahmen() { return rahmen; }, get spieler() { return spieler; }, get kameraFahrt() { return fahrt; }, get nachmittag() { return nachmittag; }, get leistung() { return { stufe: stufe().name, automatisch, rueckfaelle: regler.rueckfaelle }; }, setzeStufe: (nr) => { automatisch = false; wendeStufeAn(nr); }, get besetzung() { return besetzungJetzt; }, get iso() { return iso; }, get ansicht() { return current; }, get hain() { return grove; }, get haeuser() { return viertelHaeuser; }, get boden() { return bodenLayer; },
     /** The scene: welt.szene.setze('alltag') swaps the people of the quarter; .name, .liste, .figuren, .stimmung for stories and tests. */
     get schatten() { return figSchatten; }, get wolken() { return himmelWolken; }, get spuren() { return kleines; }, // shadows of the sprites, clouds over the horizon
     szene: { get name() { return szeneAkt?.name ?? null; }, get liste() { return Object.keys(szenenDaten.szenen); }, get figuren() { return figurenZahl; }, stimmung, setze: (name) => setzeSzene(name) } }; // for the console and tests

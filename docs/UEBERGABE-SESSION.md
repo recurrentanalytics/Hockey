@@ -54,6 +54,8 @@ Mit Stand 74/75 laufen die Wechsel zwischen der 3D-Welt und Grafik B weich über
 - **Der Nachmittag:** `src/welt/nachmittag.js`. Herausforderung über `RinkScene({ regeln, schwierigkeit })` und `torGrenze` im Schiedsrichter. Spielstand im localStorage (`inline-hockey:nachmittag`).
 - **Spieltest:** `docs/SPIELTEST.md`; `welt.html?spieltest` schreibt lokal eine Zeitleiste mit (📝).
 
+**Stand 84, Leistung:** Außerhalb eines Spiels zeichnet die Welt jetzt jedes Bild; die alten Takte von 50/80/100 ms waren eingebautes Ruckeln. Die Bildstufen `voll`, `mittel` und `sparsam` stehen in `src/welt/leistung.js` und werden automatisch nach der Bildzeit gewählt; Handys beginnen bei `mittel`. Fest wählen kann man im Menü unter „Bildqualität“ oder mit `?stufe=`. Die Engpass-Suche läuft mit `?fps&messfahrt=engpass` (`docs/PERFORMANCE_TEST.md`, H). Gerätewerte stehen aus.
+
 Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 
 - Hecken mit Höhe an den Vorgärten (heute ein flacher dunkler Saum).

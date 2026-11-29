@@ -89,7 +89,7 @@ function berichtJetzt() {
   const google = window.welt?.LAYERS?.find?.((l) => l.id === 'google')?.on;
   return bericht({
     geraet: { ua: navigator.userAgent, bildschirm: `${screen.width}×${screen.height}`, fenster: `${innerWidth}×${innerHeight}`, dpr: devicePixelRatio || 1, gpu: gpuName(), hz: stats()?.hz ?? null },
-    einstellungen: { seite: location.pathname.split('/').pop(), adresse: location.search, aufloesung3d: ce?.size ?? null, faktor: v?.resolutionScale ?? null, schatten: ce?.shadows ?? null, msaa: ce?.msaa ?? null, google: !!google, szene: window.welt?.szene?.name ?? null },
+    einstellungen: { seite: location.pathname.split('/').pop(), adresse: location.search, aufloesung3d: ce?.size ?? null, faktor: v?.resolutionScale ?? null, schatten: ce?.shadows ?? null, msaa: ce?.msaa ?? null, google: !!google, szene: window.welt?.szene?.name ?? null, bildstufe: window.welt?.leistung?.stufe ?? null, automatisch: window.welt?.leistung?.automatisch ?? null },
     ladezeit,
     abschnitte: { gesamt: auswerten(dts.subarray(0, Math.min(n, BUF))), ...je.auswertung() },
   });

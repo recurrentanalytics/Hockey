@@ -19,6 +19,19 @@ export const RUNDE = [
   { name: 'wechsel', anzahl: 4 },
 ];
 
+/**
+ * Die Engpass-Suche (`?fps&messfahrt=engpass`): dieselbe Fahrt je 12 s, einmal mit allem, dann jeweils ohne einen
+ * Posten. Was am meisten Zeit spart, ist der Engpass auf diesem Gerät. Die Bildstufe bleibt dabei fest.
+ */
+export const ENGPASS = [
+  { name: 'alles', an: () => () => {} },
+  { name: 'ohne-schatten', an: (w) => { const v = w.viewer.shadows; w.viewer.shadows = false; return () => { w.viewer.shadows = v; }; } },
+  { name: 'ohne-google', an: (w) => { const t = []; const p = w.viewer.scene.primitives; for (let i = 0; i < p.length; i++) { const x = p.get(i); if (x && 'tilesLoaded' in x && x.show) { x.show = false; t.push(x); } } return () => { for (const x of t) x.show = true; }; } },
+  { name: 'ohne-leute', an: (w) => { const s = w.sources?.bibliothek; const v = s?.show; if (s) s.show = false; return () => { if (s) s.show = v; }; } },
+  { name: 'ohne-farbkorrektur', an: (w) => { const st = w.viewer.scene.postProcessStages, aus = []; for (let i = 0; i < st.length; i++) { const x = st.get(i); if (x.enabled) { x.enabled = false; aus.push(x); } } return () => { for (const x of aus) x.enabled = true; }; } },
+  { name: 'halbe-aufloesung', an: (w) => { const v = w.viewer.resolutionScale; w.viewer.resolutionScale = v * 0.5; return () => { w.viewer.resolutionScale = v; }; } },
+];
+
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 const bis = async (f, ms = 120000) => { const t = performance.now(); while (!f()) { if (performance.now() - t > ms) throw new Error('Zeit überschritten'); await warte(200); } };
 
@@ -35,6 +48,7 @@ async function fahre() {
   const fertig = () => bis(() => !w.kameraFahrt?.laeuft, 60000);
   const kreis = async (sekunden) => { const t0 = performance.now(); while (performance.now() - t0 < sekunden * 1000) { const a = ((performance.now() - t0) / 1000) * 0.9; sp.beruehre([Math.sin(a), Math.cos(a)]); await warte(50); } sp.beruehre([0, 0]); };
   M().neu();
+  if (new URLSearchParams(location.search).get('messfahrt') === 'engpass') return engpass(w, kreis, fertig, meldung);
   meldung('stehen'); w.view('fahren'); await fertig(); M().zwinge('3d-steht'); await warte(RUNDE[0].sekunden * 1000);
   meldung('fahren'); M().zwinge('3d-bewegt'); await kreis(RUNDE[1].sekunden);
   meldung('weit hinaus'); M().zwinge('zwischen'); w.view('schraeg'); await fertig(); await warte(500);
@@ -53,6 +67,23 @@ async function fahre() {
   window.boniMessfahrt = b;
   zeige(b);
   meldung('fertig – Bericht kopieren');
+}
+
+async function engpass(w, kreis, fertig, meldung) {
+  const M = window.boniMessung, stufe = w.leistung?.stufe;
+  w.setzeStufe?.(['voll', 'mittel', 'sparsam'].indexOf(stufe)); // the level held still while measuring
+  w.view('fahren'); await fertig();
+  for (const v of ENGPASS) {
+    meldung(`Engpass: ${v.name}`);
+    const zurueck = v.an(w); w.viewer.scene.requestRender();
+    M.zwinge('zwischen'); await warte(1500);
+    M.zwinge(v.name); await kreis(12);
+    M.zwinge('zwischen'); zurueck();
+  }
+  M.zwinge(null);
+  const b = M.bericht(); delete b.abschnitte.zwischen;
+  b.notiz = `Engpass-Suche (src/diag/messfahrt.js), Bildstufe ${stufe}`;
+  window.boniMessfahrt = b; zeige(b); meldung('fertig – Bericht kopieren');
 }
 
 function zeige(b) {
