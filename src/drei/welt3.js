@@ -346,7 +346,7 @@ async function main() {
     if (flugJetzt) { // the approach: from space down to the court; deep enough for the whole earth behind it
       const k = perspektive(kameraW, flugJetzt), t = flugTiefe(stand(flugJetzt, aspekt()).abstand);
       k.near = t.near; k.far = t.far; k.updateProjectionMatrix();
-      k.layers.mask = anflugVideo?.verdeckt ? 2 : 3; // under the video only its own layer (the video, the snow); then the whole world
+      k.layers.mask = anflugVideo?.verdeckt ? (anflugVideo.dom ? 0 : 2) : 3; // under the video only its own layer (the video, the snow); then the whole world (as a page element: nothing under it)
       return k;
     }
     const w = innerWidth, h = innerHeight, f = zuLokal(z.ab);

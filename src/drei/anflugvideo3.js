@@ -42,6 +42,9 @@ export function ladeAnflugVideo(url) {
  */
 export function spieleAnflugVideo3({ THREE, url, video = null, flug, szene, jahreszeitU, jedesBild, beiErgebnis = () => {}, regeln = ANFLUG_VIDEO }) {
   const v = video ?? ladeAnflugVideo(url); // (loaded since the page started, ladeAnflugVideo)
+  // ?videodom (for measuring): the video as a page element over the world, without copying every frame into the 3D
+  // scene, and so without season and snow; to find out whether that copy is what stutters on a phone
+  const dom = new URLSearchParams(globalThis.location?.search ?? '').has('videodom');
   const textur = new THREE.VideoTexture(v); textur.colorSpace = THREE.NoColorSpace;
   const u = { u_video: { value: textur }, u_deckung: { value: 1 }, u_ausschnitt: { value: new THREE.Vector4(0, 0, 1, 1) }, u_jahreszeit: jahreszeitU };
   const bild = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, transparent: true, depthTest: false, depthWrite: false }));
@@ -62,7 +65,9 @@ export function spieleAnflugVideo3({ THREE, url, video = null, flug, szene, jahr
       if (an || vorbei) return;
       clearTimeout(uhr);
       try { await v.play(); } catch { aufgeben('Abspielen verweigert'); return; }
-      an = true; szene.add(bild); document.body.classList.add('video'); beiErgebnis('lief'); fertig(true);
+      an = true; document.body.classList.add('video'); beiErgebnis(dom ? 'lief (als Seitenelement)' : 'lief'); fertig(true);
+      if (dom) Object.assign(v.style, { left: '0', top: '0', width: '100%', height: '100%', objectFit: 'cover', opacity: '1', zIndex: '2', background: '#000' });
+      else szene.add(bild);
     };
     if (v.readyState >= 4) los(); else v.addEventListener('canplaythrough', los, { once: true }); // (it may be ready already: loaded since the page started)
   });
@@ -72,8 +77,9 @@ export function spieleAnflugVideo3({ THREE, url, video = null, flug, szene, jahr
     t = v.currentTime;
     if (t >= regeln.bis || v.ended) { weg(); flug.laufe(regeln.bis); return; } // the rest of the way live, on the approach's own clock
     flug.setze(t);
+    if (dom) { v.style.opacity = String(deckung(t, regeln)); return; }
     u.u_deckung.value = deckung(t, regeln);
     if (v.videoWidth) u.u_ausschnitt.value.set(...ausschnitt(v.videoWidth / v.videoHeight, innerWidth / Math.max(1, innerHeight)));
   });
-  return { bereit, get verdeckt() { return an && !vorbei && !zeichnetMit(t, regeln); }, get t() { return t; }, get laeuft() { return an && !vorbei; } };
+  return { bereit, get verdeckt() { return an && !vorbei && !zeichnetMit(t, regeln); }, get t() { return t; }, get laeuft() { return an && !vorbei; }, dom };
 }
