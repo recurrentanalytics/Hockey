@@ -169,8 +169,11 @@ export class RinkScene {
         if (weiter) { this.app.audio.stopSong(); this.restart(); return; }
       }
     }
-    // Finish baking the less common player frames a few at a time.
-    if (!this.warmed) {
+    // Finish baking the less common player frames a few at a time: one per drawn frame at most, also when a late frame
+    // makes the loop catch up several steps at once (on a phone that stacked up to frames of 50 ms and more)
+    const jetzt = performance.now();
+    if (!this.warmed && jetzt - (this.warmZeit ?? 0) > 12) {
+      this.warmZeit = jetzt;
       let left = false;
       for (const sk of this.match.roster) if (sk.sprites.warmStep(1)) { left = true; break; }
       this.warmed = !left;

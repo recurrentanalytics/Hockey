@@ -18,7 +18,9 @@ const holeManifest = (base) => (manifestDa ??= fetch(`${base}manifest.json`, { c
 const darf = (entry) => entry.approved || new URLSearchParams(globalThis.location?.search ?? '').get('preview') === 'art';
 const ladeBild = (entry, base) => (loaded.has(entry.id) ? Promise.resolve() : new Promise((done) => {
   const img = new Image();
-  img.onload = () => { loaded.set(entry.id, { ...entry, img }); done(); };
+  // unpacked in the background before it counts as there: else the first frame that draws it unpacks it, on a phone
+  // a frame of 100 ms and more (measured at the first face-off in the Three.js probe)
+  img.onload = () => { (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => { loaded.set(entry.id, { ...entry, img }); done(); }); };
   img.onerror = done; // a missing file just leaves the built-in sprite in place
   img.src = base + entry.file;
 }));
