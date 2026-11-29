@@ -18,6 +18,9 @@ import { ISO, richtung, sichtBreite } from '../welt/iso.js';
 import { padRichtung, glaette } from '../welt/bedienung.js';
 import { ladeBild } from '../welt/bild.js';
 import { ausschnitt, tokenAufGeraet, KACHELN } from './kacheln3.js';
+import { starteSpiel3 } from './spiel3.js';
+import { aufDemPlatz } from '../welt/hindernisse.js';
+import ORT from '../../locations/boni/ort.js';
 
 const Q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -78,12 +81,12 @@ async function main() {
   const hausRinge = gebaeude.features.flatMap((f) => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []).map((v) => v[0]));
   const baumListe = haltAbstand(hain(baeume.features, frame, baumArten, krKarte, { sperre: (a, b) => Math.abs(a) < 13.4 && Math.abs(b) < 9.8 }), hausRinge,
     (art) => { const a = baumArten.find((x) => x.id === art); return a ? a.frame.w / a.frame.h : 0.8; }, frame);
-  const batches = [];
+  const batches = [], baumOrte = []; // baumOrte: each tree's batch and place, so the match can move it out of the way
   for (const a of baumArten) {
     const meine = baumListe.filter((t) => t.art === a.id);
     if (!meine.length) continue;
     const b = spriteBatch(THREE, await ladeBild(new URL(a.file, ASSETS).href), { bilder: a.frames ?? 1, anzahl: meine.length });
-    meine.forEach((t, i) => b.setze(i, { ort: [...lokal(t.en), 0], w: t.hoehe * (a.frame.w / a.frame.h), h: t.hoehe, spiegel: t.spiegeln }));
+    meine.forEach((t, i) => { const args = { ort: [...lokal(t.en), 0], w: t.hoehe * (a.frame.w / a.frame.h), h: t.hoehe, spiegel: t.spiegeln }; b.setze(i, args); baumOrte.push({ batch: b, i, args }); });
     welt.add(b.mesh); batches.push(b);
   }
   // ---- the people of the scene: one batch per figure, their flipbooks run in the shader
@@ -137,11 +140,17 @@ async function main() {
     return kameraO;
   }
   let breiteJetzt = 0;
+  // ---- the match on the court (spiel3.js): the game's own see-through canvas over this scene, its fixed camera
+  let kacheln = null; // the Google tiles, once loaded (further down)
+  const spiel = starteSpiel3({ THREE, ort: ORT, A, B, zuLokal, inSzene, baeume: baumOrte, fern: () => (kacheln?.istAn ? KACHELN.fern : 4000),
+    beiWechsel: (an) => { document.body.classList.toggle('imspiel', an); gedrueckt.clear(); padZiel = [0, 0]; } });
   const bildKurs = () => (ansicht === 'fahren' ? kurs : richtung(frame.kompassrichtung_b_grad, dreh));
 
   // ---- input: keys, the touch pad, dragging to turn, the wheel to zoom
   const gedrueckt = new Set();
   addEventListener('keydown', (e) => {
+    if (spiel.imSpiel) return; // the game reads the keys itself
+    if (e.key === 'Enter' && !e.repeat && aufDemPlatz(z.ab) && !e.target?.closest?.('button')) { spiel.betrete(); return; }
     gedrueckt.add(e.code);
     if (e.key === 'v' || e.key === 'V') ansicht = ansicht === 'fahren' ? 'iso' : 'fahren';
     if (ansicht === 'iso' && (e.key === 'q' || e.key === 'Q')) dreh -= 1;
@@ -173,8 +182,19 @@ async function main() {
   addEventListener('resize', groesse); groesse();
   let zuletzt = performance.now();
   const start = zuletzt;
+  const startKnopf = $('spielstart');
+  if (startKnopf) startKnopf.onclick = () => spiel.betrete();
   function bild(jetzt) {
     const dt = Math.min(0.1, (jetzt - zuletzt) / 1000); zuletzt = jetzt;
+    if (spiel.imSpiel) { // the match has the court: the world stands, seen through the game camera
+      figur.setze(0, { ort: [0, 0, 0], w: 0, h: 0 });
+      for (const b of batches) b.zeit((jetzt - start) / 1000);
+      spiel.takt(); kacheln?.takt(spiel.kamera);
+      renderer.render(scene, spiel.kamera);
+      requestAnimationFrame(bild);
+      return;
+    }
+    if (startKnopf) startKnopf.hidden = !aufDemPlatz(z.ab);
     padWert = glaette(padWert, padZiel, dt);
     const k = taste(), wahl = padWert[0] || padWert[1] ? padWert : k;
     z.gas = padWert[0] || padWert[1] ? Math.min(1, Math.hypot(...padWert)) : 1;
@@ -197,7 +217,6 @@ async function main() {
 
   // ---- the Google 3D tiles round the quarter (kacheln3.js, 3DTilesRendererJS): only with the club's Cesium token on
   // this device, never stored. ?google=0 leaves them out; the button switches them.
-  let kacheln = null;
   const token = tokenAufGeraet(Q), knopf = $('googleKnopf'), himmel = scene.background.clone(), dunst = new THREE.Color(...KACHELN.farbe.map((v) => v / 255));
   const rechteck = ausschnitt(frame, haeuser.liste.map((h) => h.ring));
   function googleAn(ja) {
@@ -223,7 +242,7 @@ async function main() {
   }
   // the sources of what is on screen: Google's own line while its tiles show
   setInterval(() => { const q = kacheln?.istAn ? kacheln.quellen() : []; $('quellenGoogle').textContent = q.length ? ' · ' + q.join(' · ') : kacheln?.istAn ? ' · Google' : ''; }, 1000);
-  window.welt3 = { THREE, renderer, scene, z, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
+  window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
     get lage() { return { ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : abstand > 60 }; },
     get kacheln() { return kacheln; }, googleAn, get ansicht() { return ansicht; }, set ansicht(a) { ansicht = a; }, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   document.body.classList.remove('laedt');

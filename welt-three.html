@@ -6,12 +6,15 @@
   <meta name="theme-color" content="#0e0f1a" />
   <title>Borstenboom! – Probe: der Boni mit Three.js</title>
   <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <!-- the game reads this when its modules load (config.js, projection.js): it plays on the real court, through the world's camera -->
+  <script>globalThis.BONI_3D = { pausiert: true };</script>
   <!--
     Probe (Stand 85, Google-Kacheln Stand 87): dieselbe Welt mit Three.js statt CesiumJS, zum Messen auf dem Handy (?fps).
     welt-three.html?fps            Leistung anzeigen
     welt-three.html?sicht=iso      in der Iso-Ansicht beginnen
     welt-three.html?aufl=0.5       mit halber Auflösung zeichnen (harte Pixel)
     welt-three.html?szene=volksfest
+    Auf dem Platz: „Spiel starten“ oder Enter öffnet das Spielmenü (Schritt 1 des Umzugs, docs/UMZUG-THREE.md)
     welt-three.html?google=0       ohne Google-3D-Kacheln (sonst an, wenn ein Cesium-Token auf dem Gerät liegt)
     welt-three.html?kachelfehler=30  gröbere Google-Kacheln (Bildpunkte Fehler, Standard 20)
   -->
@@ -28,6 +31,14 @@
     #ansicht button[aria-pressed="true"] { border-color: var(--gelb); color: var(--gelb); }
     #hinweis { position: fixed; right: 10px; bottom: 22px; z-index: 3; font-size: 12px; color: #ffffffcc; text-shadow: 0 1px 0 #000; }
     #fahrpad { display: none; position: fixed; left: 14px; bottom: 40px; z-index: 3; width: 140px; height: 140px; border-radius: 50%; touch-action: none; background: radial-gradient(circle, #14151f99 0 55%, #14151fcc 56%); border: 2px solid #ffffff44; }
+    /* the match: the game's own see-through canvas over the scene (src/drei/spiel3.js) */
+    #screen { display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 4; background: transparent; touch-action: none; user-select: none; -webkit-user-select: none; image-rendering: pixelated; outline: none; }
+    body.imspiel #screen { display: block; }
+    body.imspiel :is(#ansicht, #hinweis, #fahrpad, #spielstart, #meldung) { display: none !important; }
+    #spielstart { position: fixed; left: 50%; bottom: max(44px, calc(env(safe-area-inset-bottom) + 36px)); transform: translateX(-50%); z-index: 3; font: 700 20px/1.2 'Pixelify Sans', system-ui, sans-serif;
+                  color: var(--tinte); background: var(--gelb); border: 3px solid var(--tinte); border-radius: 10px; box-shadow: 0 4px 0 var(--tinte); padding: 10px 22px; cursor: pointer; white-space: nowrap; }
+    #spielstart[hidden] { display: none; }
+    @media (pointer: coarse) { #spielstart { bottom: 196px; } }
     @media (pointer: coarse) { #fahrpad { display: block; } #hinweis { display: none; } }
   </style>
 </head>
@@ -35,6 +46,8 @@
   <canvas id="drei"></canvas>
   <div id="ansicht"><button type="button" data-sicht="fahren">Fahren</button><button type="button" data-sicht="iso">Iso</button><button type="button" id="googleKnopf" hidden aria-pressed="false" title="Google-3D-Kacheln rund um das Viertel">Google</button></div>
   <div id="meldung">Lade …</div>
+  <button id="spielstart" type="button" hidden>Spiel starten ▶</button>
+  <canvas id="screen" tabindex="0"></canvas>
   <div id="fahrpad" aria-label="Steuerkreuz"></div>
   <div id="quellen">© GeoBasis-DE / LGLN · OpenStreetMap-Mitwirkende<span id="quellenGoogle"></span></div>
   <div id="hinweis">Probe mit Three.js · Pfeiltasten fahren · V Ansicht · Q/E drehen · Mausrad zoomt</div>
@@ -46,7 +59,7 @@
     "3d-tiles-renderer/three": "https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.three.js",
     "3d-tiles-renderer/three/plugins": "https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.three-plugins.js"
   } }</script>
-  <script type="module" src="src/drei/welt3.js?v=88"></script>
+  <script type="module" src="src/drei/welt3.js?v=89"></script>
   <script type="module">if (new URLSearchParams(location.search).has('fps')) import('./src/diag/fps.js');</script>
 </body>
 </html>

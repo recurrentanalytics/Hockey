@@ -46,7 +46,7 @@ Es fehlen:
 - Pixelboden und gezeichneter Boden
 - Wetter, Tageszeit, Schatten
 - Passanten und Verkehr
-- Nachmittag und Spiel
+- Nachmittag
 - Anflug
 - weicher Wechsel der Ansichten
 
@@ -111,3 +111,7 @@ Die Probe hält dort also stabil 60 Bilder/s, auch mit der Google-Stadt rund um 
 | Laden | 8,7 s | etwa 1 s (Mac) |
 
 **Ergebnis:** Auf diesem Handy ist die Probe etwa zehnmal schneller, und das mit Google-Kacheln gegen die CesiumJS-Welt ohne sie. Ganz gleich waren die Bedingungen nicht (Quer- gegen Hochformat, viel Spiel gegen Fahren), der Abstand ist aber viel größer als jeder solche Unterschied. Die Messung spricht dafür, die Welt Schritt für Schritt auf Three.js umzuziehen.
+
+## Das Hockeyspiel in der Probe (Stand 89)
+
+Auf dem Platz öffnet „Spiel starten“ oder Enter das Spielmenü. Die Partie läuft durch dieselbe feste Spielkamera wie in der CesiumJS-Welt: 20° Bildwinkel quer, 60° von der Senkrechten, der Zaun füllt die Breite (`src/drei/spiel3.js`, getestet in `tests/spiel3.test.mjs`). Das Spiel zeichnet auf seine eigene durchsichtige Leinwand und fragt die Probe nur, wo ein Punkt auf dem Bildschirm liegt (`BONI_3D.toCss`). Bitte auch im Spiel messen: `welt-three.html?fps`, dann eine Partie spielen.

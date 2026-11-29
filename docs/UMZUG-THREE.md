@@ -1,6 +1,6 @@
 # Plan: die Welt zieht auf Three.js um
 
-Stand 88 · 29.11. · Vorschlag, noch nicht beschlossen.
+Stand 89 · 29.11. · Vom Besitzer am 29.11. freigegeben („Ja, Schritt 1“). Die Grafik baut diese Sitzung; die neue Welt wird erst nach Schritt 7 Startseite.
 
 ## Warum
 
@@ -49,7 +49,7 @@ Aufwand: **S** etwa ein Stand, **M** zwei bis drei Stände, **L** vier und mehr.
 
 | Nr. | Schritt | Was dazukommt | Aufwand | Danach kann man |
 |---|---|---|---|---|
-| 1 | **Spiel auf dem Platz** | Die Brücke `BONI_3D` für Three.js (`toCss` über die Kamera, die feste Spielkamera, Pause beim Verlassen); das Spielmenü über dem Platz | M | in der Probe Hockey spielen |
+| 1 ✅ | **Spiel auf dem Platz** (Stand 89) | Die Brücke `BONI_3D` für Three.js (`toCss` über die Kamera, die feste Spielkamera, Pause beim Verlassen); das Spielmenü über dem Platz | M | in der Probe Hockey spielen |
 | 2 | **Bedienung** | Menü, Meldezeile, Hilfe, Hinweiszeile, Controller, Steuerkreuz aus der Welt übernehmen (`rahmen.js`, `bedienung.js`, `steuerpult.js`); weicher Wechsel Fahren ↔ Iso | M | die Probe wie die Welt bedienen |
 | 3 | **Boden** | Pixelboden und gezeichneter Boden statt des Luftbilds im Viertel (`pixelboden.js`, `bodenzier.js`), Spuren auf dem Platz | M | ohne verschwommene Straßen fahren |
 | 4 | **Licht** | Tageszeit, Sonne, Himmel, Wetter, Regen und Schnee, Farbfilter; Schatten der Häuser und Figuren in einer sparsamen Form (eine Schattenkarte nur ums Viertel, auf schwachen Geräten aus) | L | Tag, Nacht und Wetter sehen |
@@ -74,3 +74,7 @@ Aufwand: **S** etwa ein Stand, **M** zwei bis drei Stände, **L** vier und mehr.
 1. **Umziehen ja oder nein.**
 2. **Wer baut die Grafik:** diese Sitzung oder die Cloud-Sitzung. Die andere übernimmt in der Zeit Spiel, Menüs und Controller (Etappen B bis E aus `docs/OBERFLAECHE-BEFUNDE.md`, darunter die falsch belegten Controller-Tasten).
 3. **Wo die Grenze liegt:** Ob die Three.js-Fassung schon nach Schritt 2 Startseite wird (spielbar, aber ohne Wetter und Leben) oder erst nach Schritt 7.
+
+## Erledigt
+
+- **Schritt 1 (Stand 89):** In `welt-three.html` öffnet „Spiel starten“ (oder Enter auf dem Platz) das Spielmenü über dem Platz; die Partie läuft durch die feste Spielkamera der Welt (`src/drei/spiel3.js`). Bäume, die den Platz verdecken, treten für das Spiel beiseite. „Zurück ins Viertel“ führt in die Probe zurück; der nächste Besuch beginnt wieder im Menü. Geprüft im Browser bei 1280 × 720 und 812 × 375, mit und ohne Google-Kacheln. Noch ohne Linien auf dem Platz (die kommen mit dem Pixelboden in Schritt 3), ohne Sonnenschatten der Figuren (Schritt 4) und ohne jubelnde Menge (Schritt 5).
