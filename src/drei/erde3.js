@@ -14,6 +14,9 @@ export const EOX = {
   quelle: 'Satellitenbild: EOxCloudless (cloudless.eox.at) von EOX IT Services GmbH, enthält veränderte Copernicus-Sentinel-Daten 2016, CC BY 4.0',
 };
 
+/** Wie fein die Erde geladen wird: Fehler in Bildpunkten (größer: gröber, weniger Kacheln), wie viele Kacheln zugleich gebaut und eingehängt werden. */
+export const ERDE3 = { fehler: 6, bauen: 1, knoten: 4 };
+
 /**
  * Wie die Welt beim Herunterkommen auftaucht, in Metern vom Platz: unter `viertelAb` steht das gezeichnete Viertel
  * (darüber nur Erde und Google), zwischen `lichtAb` und `lichtDa` kommen Tageszeit und Wetter dazu (oben die rohen
@@ -57,7 +60,11 @@ export async function starteErde3({ THREE, welt, renderer, ursprung, ort, assets
   const [{ TilesRenderer }, { GeneratedSurfacePlugin, XYZTilesOverlay }] = await Promise.all([import('3d-tiles-renderer/three'), import('3d-tiles-renderer/three/plugins')]);
   const tiles = new TilesRenderer();
   tiles.registerPlugin(new GeneratedSurfacePlugin({ overlay: new XYZTilesOverlay({ url: EOX.url, levels: EOX.stufen }), applyOverlayTexture: true }));
-  tiles.errorTarget = 2;
+  tiles.errorTarget = ERDE3.fehler;
+  // a queue of its own, one tile built at a time: on a phone each built tile is a long task (measured: 80–120 ms during
+  // the approach), and the shared queues would hold up Google's tiles too
+  const eigene = (q, n) => { const neu = new q.constructor(); neu.maxJobs = n; neu.priorityCallback = q.priorityCallback; return neu; };
+  tiles.parseQueue = eigene(tiles.parseQueue, ERDE3.bauen); tiles.processNodeQueue = eigene(tiles.processNodeQueue, ERDE3.knoten);
   const gruppe = new THREE.Group(); // in our metres: the earth-fixed globe turned and moved so the court is at the origin
   gruppe.matrixAutoUpdate = false; gruppe.matrix.fromArray(umkehren(gitterZuEcef(ursprung, 0))); gruppe.matrixWorldNeedsUpdate = true;
   gruppe.add(tiles.group); welt.add(gruppe);

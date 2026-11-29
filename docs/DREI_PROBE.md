@@ -177,3 +177,5 @@ Stand 103 auf dem Handy (ohne Google-Kacheln, mit Spiel): Die Teile der Probe bl
 
 Stand 104 auf dem Handy (ohne Google-Kacheln, im Zug, 74 s mit Spiel): Fahren 100 Bilder/s, Iso 111, Wechsel 115, Spiel 87 mit 5 Hängern in 38 s (Stand 103: 13 in 27 s). Der erste Anpfiff kostet weiter einmal etwa 240 ms. Es bleiben etwa 30 lange Aufgaben von 50–60 ms, gleichmäßig verteilt, während die Teile der Probe und der Spielzug kurz bleiben; vermutlich räumt der Browser dabei Speicher auf (nicht nachgewiesen).
 
+Stand 106 auf dem Handy (Hochformat, ohne Google-Kacheln, mit dem ganzen Anflug, 75 s): Nach der Landung Fahren 88 Bilder/s, Wechsel 64 ohne Ruckler, Iso 64 (im Hochformat; frühere Iso-Werte waren quer). Die meisten der 84 Hänger fielen in den Anflug und den Titel, der Bericht zählte sie noch als „steht“. Seit Stand 107 haben Anflug und Titel eigene Abschnitte (`anflug`, `titel`), und die Erde baut ihre Kacheln in einer eigenen Warteschlange, eine zur Zeit und gröber (`ERDE3` in `src/drei/erde3.js`).
+

@@ -42,7 +42,9 @@ export function auswerten(werte) {
  * In welchem Abschnitt die Welt gerade ist, aus dem, was man sieht: im Spiel; mitten in einem Wechsel; Iso (nah,
  * weit); 3D stehend, in Bewegung oder weit draußen. `lage`: { imSpiel, ansicht, wechsel, bewegt, weit }.
  */
-export function abschnitt({ imSpiel = false, ansicht = null, wechsel = false, bewegt = false, weit = false } = {}) {
+export function abschnitt({ imSpiel = false, ansicht = null, wechsel = false, bewegt = false, weit = false, anflug = false, titel = false } = {}) {
+  if (anflug) return 'anflug'; // the approach from space, and the title after it: sections of their own
+  if (titel) return 'titel';
   if (imSpiel) return 'spiel';
   if (wechsel) return 'wechsel';
   if (ansicht === 'iso') return weit ? 'iso-weit' : 'iso';

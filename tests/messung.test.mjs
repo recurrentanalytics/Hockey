@@ -18,6 +18,8 @@ test('messung: a steady 60 Hz is smooth, a few long frames are counted as stutte
 });
 
 test('messung: each frame belongs to the section the world is in', () => {
+  assert.equal(abschnitt({ anflug: true, ansicht: 'fahren' }), 'anflug', 'the approach from space: a section of its own');
+  assert.equal(abschnitt({ titel: true, ansicht: 'iso' }), 'titel', 'and the title after it');
   assert.equal(abschnitt({ imSpiel: true, ansicht: 'iso', wechsel: true }), 'spiel', 'the match first');
   assert.equal(abschnitt({ ansicht: 'iso', wechsel: true }), 'wechsel');
   assert.equal(abschnitt({ ansicht: 'iso' }), 'iso'); assert.equal(abschnitt({ ansicht: 'iso', weit: true }), 'iso-weit');
