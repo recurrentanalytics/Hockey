@@ -1,4 +1,4 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 67“)
+# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 68“)
 
 Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
 
@@ -38,6 +38,8 @@ Mit Stand 65 halten die neuen Torhüter eine Kelle (im Spiel gezeichnet, `docs/a
 **Freigaben:** Mit Stand 66 hat der Besitzer Hockeyfiguren, Passanten-Ansichten und Kürbis freigegeben. Offen sind nur noch `character.skater.skate` und die Fassaden-Bausätze.
 
 Mit Stand 67 liest das Spiel Controller so vorsichtig wie die Welt (`docs/BONI_ORT.md`, „Controller im Spiel“): Achsen mit schiefer Ruhelage, unberührte Meldungen und eine gehaltene Taste steuern nicht mehr mit. **Am echten Controller des Besitzers noch nicht bestätigt.**
+
+Mit Stand 68 heilt sich eine Seite selbst, wenn nach einem Update alte und neue Skripte nicht zusammenpassen (`src/app/heile.js`, `docs/BONI_ORT.md`, letzter Abschnitt). **Lehre:** Der Besitzer probiert sofort nach jedem Push. Wer einem Modul einen neuen Export gibt, den ein anderes sofort braucht, muss damit rechnen, dass beim Besitzer zehn Minuten lang Alt und Neu gemischt laufen.
 
 Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 

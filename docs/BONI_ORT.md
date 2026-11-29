@@ -469,3 +469,15 @@ Der Besitzer meldete: „die steuerung im hockey spiel läuft völlig amok“, w
 
 Außerdem: Das Manifest der Bilder wird jetzt bei jedem Laden beim Server nachgefragt (`cache: 'no-cache'`). Es trägt Maße, auf die der Code baut (Hände, Farben, die Stockhand der Torhüter); eine Kopie von vor einem Update passte nicht zum neuen Code, und die Torhüter standen dann ohne Kelle da. Fehlt das Maß trotzdem, hält der Torhüter die Kelle wie in der Grundstellung.
 
+## Wenn alte und neue Dateien sich mischen (2026-11-29, Stand 68)
+
+Nach Stand 67 meldete der Besitzer: Der Controller werde gar nicht mehr erkannt, das Spiel lasse sich nicht einmal starten. Auf der öffentlichen Seite lief Stand 67 bei frischem Laden mit simuliertem Controller (fahren, mit A ins Spiel). Die wahrscheinliche Ursache, nicht am Gerät des Besitzers bewiesen: GitHub Pages erlaubt dem Browser, jede Datei zehn Minuten zu behalten. Kurz nach einem Update läuft eine Seite deshalb mit einigen Skripten von vorher und einigen von nachher. Stand 67 ließ `steuerpult.js` und `manager.js` Dinge aus `pads.js` holen, die es erst in der neuen Fassung gibt. Trifft ein neues Skript auf die alte `pads.js`, startet der Browser gar nichts: keine Welt, kein Spiel, kein Controller.
+
+Drei Sicherungen:
+
+- **`src/app/heile.js`** steht in allen drei Seiten vor den Modulen. Meldet der Browser, dass ein Skript von einem anderen etwas verlangt, das dieses nicht hat, holt es alle Skripte am Zwischenspeicher vorbei und lädt einmal neu (höchstens einmal je Minute, keine Schleife). Auch wenn das Spiel in der Welt nicht nachlädt.
+- **Service Worker:** Eigene Dateien fragt er jetzt immer beim Server nach (`no-cache`), statt sie zehn Minuten aus dem Browserspeicher zu nehmen. Der Wechsel auf `boni-v4` lässt ihn alles einmal frisch holen.
+- **Manifest** (schon Stand 67): wird bei jedem Laden nachgefragt.
+
+Geprüft: `tests/heile.test.mjs`; im Browser löst ein absichtlich unpassendes Skript genau ein Neuladen aus, danach läuft das Spiel.
+

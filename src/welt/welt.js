@@ -902,7 +902,7 @@ async function main() {
     });
   }
   window.addEventListener('resize', () => { if (imSpiel) spielkamera(); });
-  $('spielstart').addEventListener('click', (e) => { e.preventDefault(); betrete().catch((err) => { status('Spiel nicht geladen: ' + err.message); verlasse(); }); });
+  $('spielstart').addEventListener('click', (e) => { e.preventDefault(); betrete().catch((err) => { status('Spiel nicht geladen: ' + err.message); verlasse(); if (window.boniHeile?.passt(err.message)) window.boniHeile.heile(); }); });
   $('verlassen').addEventListener('click', verlasse);
 
   if (bodenRegeln) try { // the drawn ground: painted tile by tile as the view asks for it
@@ -1078,7 +1078,7 @@ async function main() {
       if (!spieler) return;
       if ((s.fahren[0] || s.fahren[1]) && current !== 'fahren') view('fahren'); // driving wants the view that follows
       spieler.pult(s.fahren, s.kamera, { sprint: s.r, ueberblick: s.zl, umsehen: s.zr, mitte: f.l });
-      if (f.ok && spieler.zustand.aufPlatz) betrete().catch((err) => { status('Spiel nicht geladen: ' + err.message); verlasse(); });
+      if (f.ok && spieler.zustand.aufPlatz) betrete().catch((err) => { status('Spiel nicht geladen: ' + err.message); verlasse(); if (window.boniHeile?.passt(err.message)) window.boniHeile.heile(); });
     });
     // what the browser itself reports, apart from what the world makes of it: a pad the browser does not show cannot be read
     // (it shows one only after a button on it was pressed while this page had the focus), and a fault in the reading is named
@@ -1123,7 +1123,7 @@ async function main() {
       label: { text: 'Hannover', font: "700 20px 'Pixelify Sans', sans-serif", fillColor: css('#ffffff'), outlineColor: css('#000000'), outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -22), show: stadt } });
     $('ueberspringen').onclick = () => flug.ueberspringe();
     addEventListener('keydown', () => { if (flug && !flug.fertig) flug.ueberspringe(); });
-    const los = (spiel) => { document.body.classList.remove('gelandet'); view('fahren'); if (spiel) betrete().catch((err) => { status('Spiel nicht geladen: ' + err.message); verlasse(); }); };
+    const los = (spiel) => { document.body.classList.remove('gelandet'); view('fahren'); if (spiel) betrete().catch((err) => { status('Spiel nicht geladen: ' + err.message); verlasse(); if (window.boniHeile?.passt(err.message)) window.boniHeile.heile(); }); };
     $('los').onclick = () => los(false);
     $('losSpiel').onclick = () => los(true);
   }

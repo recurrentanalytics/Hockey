@@ -1,7 +1,7 @@
 // Service worker: keeps the app's own files and the CesiumJS library on the device so the app
 // starts fast. Google 3D tiles and Cesium ion requests always go to the network: their terms do
 // not allow storing them.
-const CACHE = 'boni-v3';
+const CACHE = 'boni-v4';
 const NEVER = ['tile.googleapis.com', 'api.cesium.com', 'assets.ion.cesium.com'];
 const LIBS = ['cdn.jsdelivr.net/npm/cesium@'];
 // the game itself (generated list: tools/app/precache.cjs) so test.html and index.html run offline
@@ -27,6 +27,9 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok) caches.open(CACHE).then((c) => c.put(req, res.clone())); return res; })));
     return;
   }
-  // own files: network first (updates arrive at once), cache when offline
-  e.respondWith(fetch(req).then((res) => { if (res.ok) caches.open(CACHE).then((c) => c.put(req, res.clone())); return res; }).catch(() => caches.match(req, { ignoreSearch: true })));
+  // own files: network first (updates arrive at once), cache when offline. Each file is asked for at the server
+  // (no-cache: "is my copy still the newest?"), never taken from the browser's ten-minute store: otherwise a page
+  // could run with scripts from before an update next to scripts from after it, and they would not fit together
+  const frisch = req.mode === 'navigate' ? req : new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' });
+  e.respondWith(fetch(frisch).then((res) => { if (res.ok) caches.open(CACHE).then((c) => c.put(req, res.clone())); return res; }).catch(() => caches.match(req, { ignoreSearch: true })));
 });
