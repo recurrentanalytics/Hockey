@@ -126,6 +126,7 @@ Nach dem belebten Viertel: nicht mehr Inhalt, sondern wie man ihn sieht. Beschri
 | Bedienung im Bild: drei Ansichten, Hilfe je Ansicht, Steuerkreuz fürs Handy, Werkstatt für Entwickler-Ebenen (`docs/GRAFIK.md`) | gebaut (Stand 76) |
 | Echte Geräte: Messung je Abschnitt und Messfahrt (Stand 80), Steuerkreuz mit sanftem Anfahren und Rückmeldung, Auslieferung und Signatur geregelt (`docs/AUSLIEFERUNG.md`, Stand 81) | gebaut; Gerätewerte und Feinabstimmung des Kreuzes auf echten Geräten offen |
 | Leistung: jedes Bild zeichnen statt im 50/80/100-ms-Takt, automatische Bildstufen (Schattenkaskaden, Reichweite, Google-Detail, Auflösung), Engpass-Suche auf dem Gerät (`src/welt/leistung.js`, Stand 84) | gebaut; 60 fps auf echten Geräten noch nicht belegt (Bericht von `?fps&messfahrt=engpass` steht aus) |
+| Probe mit Three.js statt CesiumJS: Boden, Häuser mit Fassaden, Platz, Bäume, Leute, Figur, Fahren und Iso (`welt-three.html`, `docs/DREI_PROBE.md`, Stand 85) | gebaut; Vergleich auf dem Gerät steht aus |
 | Der erste Boni-Nachmittag: Ball, Winken, Trick, Herausforderung bis 3 Tore, Revanche, Erlebnisse und Trikots (`src/welt/nachmittag.js`, Stand 82) | gebaut; Spieltest mit Kindern offen (`docs/SPIELTEST.md`, Stand 83) |
 | Pixelwelt (gebackene 2D-Bühne, `?pixel=1`) | gelöscht (Stand 75): zweite Darstellung neben der einen Welt; Grafik B ist der Weg (`docs/GRAFIK.md`) |
 
