@@ -12,7 +12,9 @@ import { watch } from './fixtures.mjs';
 /** Limits. start: in units of the test task (eiche); frames: ms. Measured on a Mac (Stand 118): EICHE_MAC ms the task,
  * start 233 ms baked and 666 ms unbaked, frames 0.45 ms mean, 3 ms the longest part. */
 const EICHE_MAC = 11;
-const GRENZE = { start: 450 / EICHE_MAC, bildMittel: 6, bildLaengstes: 120 };
+// bildMittel also in units of the task: since Stand 120 a ground tile goes up to the graphics card in its planner step,
+// and in software rendering that is the CPU's work (CI, Stand 120: 4.6 ms with the task at 22 ms; the Mac 0.5 ms)
+const GRENZE = { start: 450 / EICHE_MAC, bildMittel: 0.5, bildLaengstes: 120 };
 
 /** A fixed piece of plain JavaScript, timed (the best of five): how fast this machine is. */
 const eiche = (page) => page.evaluate(() => {
@@ -69,6 +71,7 @@ test('start: our own JavaScript until the world stands stays within its limit', 
 });
 
 test('driving: every frame\'s own parts (all but drawing) stay within their limits', async ({}, info) => {
+  const ms = await eiche(page);
   await page.evaluate(() => window.welt3.zaehlerNeu());
   await page.keyboard.down('ArrowUp');
   await page.waitForTimeout(3000);
@@ -79,8 +82,9 @@ test('driving: every frame\'s own parts (all but drawing) stay within their limi
   const ohne = Object.entries(teile).filter(([k]) => k !== 'zeichnen');
   const mittel = ohne.reduce((s, [, [m]]) => s + m, 0), laengstes = Math.max(...ohne.map(([, [, x]]) => x));
   await info.attach('fahren.json', { body: JSON.stringify(teile, null, 1), contentType: 'application/json' });
-  console.log(`Leistung, Fahren: je Bild ${mittel.toFixed(2)} ms im Mittel (Grenze ${GRENZE.bildMittel}), längster Teil ${laengstes} ms (Grenze ${GRENZE.bildLaengstes})`);
-  expect(mittel, JSON.stringify(teile)).toBeLessThan(GRENZE.bildMittel);
+  const grenzeMittel = GRENZE.bildMittel * ms;
+  console.log(`Leistung, Fahren: je Bild ${mittel.toFixed(2)} ms im Mittel (Grenze ${grenzeMittel.toFixed(1)}), längster Teil ${laengstes} ms (Grenze ${GRENZE.bildLaengstes})`);
+  expect(mittel, JSON.stringify(teile)).toBeLessThan(grenzeMittel);
   expect(laengstes, JSON.stringify(teile)).toBeLessThan(GRENZE.bildLaengstes);
   expect(watched.problems).toEqual([]);
 });

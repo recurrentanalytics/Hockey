@@ -83,7 +83,7 @@ Bildraten sagen dort nichts; geprüft wird unser eigenes JavaScript:
 | Prüfung | Stand 119 (Mac) | Grenze |
 |---|---|---|
 | Start: eigene Zeit aller Funktionen aus `src/` (CPU-Profil) | ~240 ms | 41 × Probeaufgabe (~450 ms auf dem Mac) |
-| Fahren: je Bild alle Teile außer Zeichnen, Mittel | 0,4 ms | 6 ms |
+| Fahren: je Bild alle Teile außer Zeichnen, Mittel | 0,4 ms | 0,5 × Probeaufgabe (seit Stand 120; CI 4,6 ms) |
 | Fahren: längster Teil eines Bildes | 3 ms | 120 ms |
 | Anflug läuft an, Texturen über den Planer | 113 Schritte | mehr als 10 |
 
