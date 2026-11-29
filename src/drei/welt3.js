@@ -527,7 +527,7 @@ async function main() {
   };
   globalThis.BONI_3D.gemessen = (d) => { if (!spiel?.imSpiel) return; const x = (zaehler.teile.spielzug ??= { summe: 0, n: 0, max: 0 }); x.summe += d; x.n++; if (d > x.max) x.max = d; };
   // each long task with where it was: during the approach its height (m) and whether the video played (v), else the view
-  const wo = () => { try { return flugJetzt ? `${anflugVideo?.laeuft ? 'v' : ''}${Math.round(flugWeite)}m` : spiel.imSpiel ? 'spiel' : ansichtJetzt(); } catch { return 'laden'; } }; // (laden: before the approach is set up)
+  const wo = () => { try { if (document.body.classList.contains('laedt')) return `laden:${globalThis.BONI_LADEN ?? '?'}`; return flugJetzt ? `${anflugVideo?.laeuft ? 'v' : ''}${Math.round(flugWeite)}m` : spiel.imSpiel ? 'spiel' : ansichtJetzt(); } catch { return 'laden'; } }; // (laden: before the approach is set up)
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { zaehler.langeAufgaben.push(`${Math.round(e.duration)}@${wo()}@${sek(e.startTime)}s`); if (zaehler.langeAufgaben.length > 60) zaehler.langeAufgaben.shift(); } }).observe({ type: 'longtask' }); } catch { /* not every browser */ }
   // the sky: the weather's colour, turning to the black of space on the way up (the approach: ankunftJetzt.all)
   let himmelJetzt = [0.6, 0.7, 0.8], ankunftJetzt = null;
@@ -833,12 +833,17 @@ async function main() {
     {
       // (the pictures one at a time with the planner, in slices: one task of 170 ms at the start before. Not
       // compileAsync: in Three.js 0.170 it threw in its own polling, the promise never came, and the flight stayed black)
-      const kam = stelleKamera(); renderer.compile(scene, kam);
+      ladeSchritt('shader'); const kam = stelleKamera(); renderer.compile(scene, kam);
       const texturen = new Set(), sammle = (t) => { if (t?.isTexture) texturen.add(t); };
       scene.traverse((o) => { for (const m of [].concat(o.material ?? [])) { for (const k of ['map', 'alphaMap', 'normalMap']) sammle(m[k]); for (const u of Object.values(m.uniforms ?? {})) sammle(u?.value); } });
-      const hoch = nebenher.auftrag('hochladen', (function* () { for (const t of texturen) { renderer.initTexture(t); yield; } })());
+      ladeSchritt('hochladen'); const hoch = nebenher.auftrag('hochladen', (function* () { for (const t of texturen) { renderer.initTexture(t); yield; } })());
       await nebenher.leeren({ budget: 12 }); await hoch;
-      licht.zeichne(scene, kam); // and drawn once (its geometry goes up to the graphics card), still under the loading screen
+      // and drawn once, still under the loading screen, with nothing left out for being off the picture: so every
+      // mesh's geometry goes up to the graphics card now (on the phone the quarter's first frame at landing took 134 ms)
+      ladeSchritt('erstesBild');
+      const ausgelassen = []; scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; ausgelassen.push(o); } });
+      licht.zeichne(scene, kam);
+      for (const o of ausgelassen) o.frustumCulled = true;
     }
     flug = starteAnflug({
       setze: (k) => { flugWeite = k.weite; flugJetzt = flugZustand(k, [0, 0, 0], fovRig(aspekt()), aspekt()); landen(k.weite); },
@@ -869,7 +874,7 @@ async function main() {
     else if (videoVorab && erde) {
       {
         flug.setze(0); // held at the start until the video plays or is given up
-        anflugVideo = spieleAnflugVideo3({ THREE, video: videoVorab, flug, szene: scene, jahreszeitU: erde.jahreszeitU, jedesBild: (fn) => vorBild.push(fn), beiErgebnis: (t) => { videoStand = `${t}, ${videoArt}`; } });
+        ladeSchritt('video'); anflugVideo = spieleAnflugVideo3({ THREE, renderer, video: videoVorab, flug, szene: scene, jahreszeitU: erde.jahreszeitU, jedesBild: (fn) => vorBild.push(fn), beiErgebnis: (t) => { videoStand = `${t}, ${videoArt}`; } });
         anflugVideo.bereit.then((laeuft) => { if (!laeuft && !flug.fertig) flug.laufe(0); });
       }
     }

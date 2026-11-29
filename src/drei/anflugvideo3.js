@@ -40,7 +40,7 @@ export function ladeAnflugVideo(url) {
  * Hintergrund hinkommt; `jahreszeitU`: die Uniform der Erde (erde3.js); `jedesBild(fn)`: fn vor jedem Bild.
  * Gibt { bereit (Promise: läuft es?), get verdeckt, get t }.
  */
-export function spieleAnflugVideo3({ THREE, url, video = null, flug, szene, jahreszeitU, jedesBild, beiErgebnis = () => {}, regeln = ANFLUG_VIDEO }) {
+export function spieleAnflugVideo3({ THREE, renderer = null, url, video = null, flug, szene, jahreszeitU, jedesBild, beiErgebnis = () => {}, regeln = ANFLUG_VIDEO }) {
   const v = video ?? ladeAnflugVideo(url); // (loaded since the page started, ladeAnflugVideo)
   // ?videodom (for measuring): the video as a page element over the world, without copying every frame into the 3D
   // scene, and so without season and snow; to find out whether that copy is what stutters on a phone
@@ -50,6 +50,10 @@ export function spieleAnflugVideo3({ THREE, url, video = null, flug, szene, jahr
   const bild = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, transparent: true, depthTest: false, depthWrite: false }));
   bild.frustumCulled = false; bild.renderOrder = 1000; bild.layers.set(1); // over the world while it fades, under the snow
   let an = false, vorbei = false, t = 0;
+  // its shader and its first frame made ready now, under the loading screen: on the phone the video's first frame in
+  // the scene took 261 ms (compiling, and the first upload of a whole frame)
+  const vorbereiten = () => { try { renderer.compile(bild, new THREE.Camera()); if (v.readyState >= 2) { textur.needsUpdate = true; renderer.initTexture(textur); } } catch (e) { console.error(e); } };
+  if (renderer && !dom) vorbereiten();
   const weg = () => {
     if (vorbei) return; vorbei = true;
     szene.remove(bild); bild.material.dispose(); textur.dispose();

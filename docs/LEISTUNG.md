@@ -97,3 +97,17 @@ Three.js 0.170.0 und 3DTilesRendererJS 0.5.4 kamen von einem CDN (jsDelivr). Ohn
 nicht (`main` lief nie an; so auch der gelegentliche Ladehänger in `profil.mjs`), und im Zug lud sie lange. Jetzt liegen
 genau die gebrauchten Dateien unter `vendor/` (byte-gleich mit dem CDN, Lizenzen daneben: MIT, Apache-2.0, Draco
 Apache-2.0). Die Import-Map in `welt-three.html` zeigt dorthin, der Draco-Decoder auch.
+
+## Telefon, Stand 119 (Anflug mit Video, 60 Hz)
+
+55 fps, p99 50 ms, 1%-Low 8,8, 7 Hänger: kaum anders als Stand 114 (54,6 fps, p99 58, 1%-Low 8,4, 6 Hänger).
+Die Gewinne beim Start kommen auf dem Telefon im Anflug nicht an. Die Hänger:
+- 430 und 235 ms beim Laden, noch unter dem Ladebild (8,2 und 9,0 s). Woran genau, sagt die Messung nicht:
+  seit Stand 120 trägt jede lange Aufgabe beim Laden den Ladeschritt (`laden:shader`, `laden:hochladen` …).
+  Das längste einzelne Hochladen einer Textur war 178 ms.
+- 261 ms beim Start des Videos (17 000 km): Shader des Videobilds und das erste ganze Bild kamen erst da.
+  Seit Stand 120 werden beide unter dem Ladebild vorbereitet.
+- 146 ms bei der Landung (726 m), Zeichnen bis 134 ms: das erste Bild des Viertels. Seit Stand 120 wird vor dem
+  Flug einmal alles gezeichnet, auch was außerhalb des Bildes liegt (so ist jede Geometrie schon auf der Grafikkarte),
+  und jede Bodenkachel geht gleich nach dem Malen hoch, im Schritt des Planers.
+Stand 120 auf dem Telefon: noch nicht gemessen.

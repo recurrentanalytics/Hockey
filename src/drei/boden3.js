@@ -96,6 +96,7 @@ export function bodenKacheln3({ THREE, welt, maler, ursprung, renderer, planer =
   const male = (k) => {
     const alt = k.mesh.material.map;
     k.mesh.material.map = textur(THREE, maler.kachelBild(k.i * groesse, k.j * groesse, groesse, k.will, zustand));
+    renderer?.initTexture(k.mesh.material.map); // (up now, in this step: not all at once when the tiles first show, as at landing)
     k.mesh.material.needsUpdate = true; k.mesh.visible = true; k.r = k.will;
     alt?.dispose();
   };
