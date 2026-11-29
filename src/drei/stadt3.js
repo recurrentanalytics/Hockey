@@ -37,6 +37,14 @@ float schatten(vec4 s) {
   }
   return mix(hell * 0.25, 1.0, rand);
 }
+uniform sampler2D u_ao;       // how open the sky is over each spot (1 open … 0 a narrow yard), worked out once at loading
+uniform mat4 u_aoMat;         // local metres → that picture
+uniform float u_aoAn, u_fein;  // the picture is there; details on (the quality steps take them away when frames get tight)
+float offen(vec2 lokal) {
+  if (u_aoAn < 0.5) return 1.0;
+  vec4 p = u_aoMat * vec4(lokal, 0.0, 1.0);
+  return texture(u_ao, p.xy / p.w * 0.5 + 0.5).r;
+}
 float raster(float x, float breite) { float f = abs(fract(x) - 0.5); float w = fwidth(x) * breite; return 1.0 - smoothstep(0.5 - w, 0.5, f); }
 `;
 
@@ -60,7 +68,9 @@ void main() {
   if (dot(n, u_auge - vL) < 0.0) n = -n;
   float dach = vInfo.x, klasse = vInfo.y, zufall = vInfo.z / 255.0, h = vL.z;
   float zur = dot(n, u_licht), sonne = max(zur, 0.0) * (1.0 - u_nacht) * (zur > 0.05 ? schatten(vS) : 1.0), himmel = 0.5 + 0.24 * n.z;
-  float kontakt = dach > 0.5 ? 1.0 : mix(0.58, 1.0, smoothstep(0.0, 9.0, h)); // where the walls meet the ground
+  float kontakt = dach > 0.5 ? 1.0 : mix(0.62, 1.0, smoothstep(0.0, 9.0, h)); // where the walls meet the ground
+  float frei = dach > 0.5 ? mix(1.0, offen(vL.xy), 0.45) : mix(pow(offen(vL.xy + n.xy * 1.6), 1.4), 1.0, smoothstep(0.0, 22.0, h));
+  kontakt *= mix(0.5, 1.0, frei); // the yards and the street canyons darker below
   vec3 c;
   if (u_stil == 0) {
     c = mix(vec3(0.925, 0.92, 0.905), vec3(0.975, 0.972, 0.962), dach);
@@ -69,7 +79,7 @@ void main() {
     // roofs. It fades where a cell would be smaller than a few pixels (no shimmer far away)
     vec2 t = normalize(vec2(-n.y, n.x) + 1e-5);
     float u = dot(vL.xy, t), stock = 3.1, achse = 2.6 + floor(zufall * 3.0) * 0.45;
-    float fein = 1.0 - smoothstep(0.08, 0.3, max(fwidth(u) / achse, fwidth(h) / stock));
+    float fein = u_fein * (1.0 - smoothstep(0.08, 0.3, max(fwidth(u) / achse, fwidth(h) / stock)));
     if (dach < 0.5 && fein > 0.0) {
       float g = fract(h / stock), b = fract(u / achse);
       float oben = step(h, max(3.5, vInfo.w * 3.0 - 1.2)); // no windows in the gable's top
@@ -115,7 +125,7 @@ void main() {
     if (dach < 0.5) c *= 1.0 - 0.18 * raster(h / 3.0, 1.0) * step(1.5, h); // the storeys
     else c = mix(c, vec3(1.0), 0.35);
   }
-  vec3 licht = u_stil == 0 ? vec3(0.9, 0.93, 1.0) * himmel * kontakt + vec3(1.0, 0.97, 0.92) * sonne * 0.66
+  vec3 licht = u_stil == 0 ? vec3(0.9, 0.93, 1.0) * (himmel + 0.1) * kontakt + vec3(1.0, 0.97, 0.92) * sonne * 0.6 // (the shade a light cool grey, not dark)
                           : vec3(himmel * kontakt + sonne * 0.62);
   float d = length(u_auge - vL);
   farbe = vec4(dunst(c * licht * mix(1.0, 0.35, u_nacht), d), 1.0);
@@ -140,7 +150,7 @@ void main() {
   vec3 n = normalize(vN);
   float zur = dot(n, u_licht), sonne = max(zur, 0.0) * (1.0 - u_nacht) * schatten(vS), himmel = 0.55 + 0.25 * n.z;
   vec3 c = u_stil == 0 ? vec3(0.95, 0.948, 0.94) : u_stil == 1 ? vec3(0.74, 0.76, 0.72) : vec3(0.8, 0.9, 0.84);
-  float unten = mix(0.78, 1.0, smoothstep(-1.0, 0.2, vUnten)); // the crown's underside in its own shade
+  float unten = mix(0.78, 1.0, smoothstep(-1.0, 0.2, vUnten)) * mix(0.75, 1.0, offen(vL.xy)); // the crown's underside in its own shade
   vec3 licht = vec3(0.9, 0.93, 1.0) * himmel * unten + vec3(1.0, 0.97, 0.92) * sonne * 0.62;
   farbe = vec4(dunst(c * licht * mix(1.0, 0.35, u_nacht), length(u_auge - vL)), 1.0);
 }`;
@@ -203,6 +213,7 @@ void main() {
   float sx = dFdx(h) / max(1e-3, length(dFdx(vL.xy))), sy = dFdy(h) / max(1e-3, length(dFdy(vL.xy)));
   c *= 1.0 + clamp((sx - sy) * 2.5, -0.06, 0.06);
   float sch = mix(1.0, mix(0.72, 1.0, schatten(vS)), (1.0 - u_nacht) * clamp(u_licht.z * 4.0, 0.0, 1.0));
+  sch *= mix(0.6, 1.0, pow(offen(vL.xy), 1.2)); // the open sky over the street, less in the canyons
   float d = length(u_auge - vL);
   farbe = vec4(dunst(c * sch * mix(1.0, 0.3, u_nacht), d), 1.0);
 }`;
@@ -220,6 +231,7 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     u_stil: { value: STILE[stil] ?? 0 }, u_licht: licht.u_licht, u_nacht: licht.u_nacht, u_auge: { value: auge },
     u_dunst: { value: DUNST.map((c) => new THREE.Vector3(...c)) }, u_weite: { value: liste.radius_m * 1.35 }, u_inLokal: { value: inLokal },
     u_schatten: { value: null }, u_schattenAn: { value: 0 }, u_sonnenMat: { value: new THREE.Matrix4() },
+    u_ao: { value: null }, u_aoMat: { value: new THREE.Matrix4() }, u_aoAn: { value: 0 }, u_fein: { value: 1 },
   };
   const gruppe = new THREE.Group(); welt.add(gruppe);
   // the ground: the whole circle in one plane, under everything, drawn first (as the other grounds: boden3.js)
@@ -294,17 +306,80 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     for (const m of gruppe.children) if (m !== grund) m.material = m.userData.mat;
     grund.visible = sichtbar; u.u_schattenAn.value = 1; schattenZahl++;
   }
+  // ---- the open sky (ambient occlusion), worked out once: the buildings' heights seen from above into a picture,
+  // then for every spot of it how far the sky is hidden in 12 directions out to ~45 m. One look-up per pixel after that
+  const AO_SEITE = /Android|iPhone|iPad|Mobile/i.test(globalThis.navigator?.userAgent ?? '') ? 768 : 1280;
+  const hoeheRT = new THREE.WebGLRenderTarget(AO_SEITE, AO_SEITE), aoRT = new THREE.WebGLRenderTarget(AO_SEITE, AO_SEITE);
+  aoRT.texture.minFilter = aoRT.texture.magFilter = THREE.LinearFilter;
+  const hoeheMat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: { u_inLokal: u.u_inLokal },
+    vertexShader: 'uniform mat4 u_inLokal; out float vH; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vH = (u_inLokal * w).z; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'precision highp float; in float vH; out vec4 f; void main() { f = vec4(clamp(vH / 128.0, 0.0, 1.0), 0.0, 0.0, 1.0); }' });
+  const aoMaterial = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false,
+    uniforms: { u_hoehe: { value: hoeheRT.texture }, u_seite: { value: s } },
+    vertexShader: 'out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `precision highp float; uniform sampler2D u_hoehe; uniform float u_seite; in vec2 vUv; out vec4 f;
+      void main() {
+        float h0 = texture(u_hoehe, vUv).r * 128.0, frei = 0.0;
+        for (int d = 0; d < 12; d++) {
+          float a = float(d) * 0.5236 + 0.26; vec2 r = vec2(cos(a), sin(a)) / u_seite; float steil = 0.0;
+          for (int k = 1; k <= 6; k++) { float m = 1.0 + float(k * k) * 1.2; steil = max(steil, (texture(u_hoehe, vUv + r * m).r * 128.0 - h0) / m); }
+          frei += 1.0 - steil / sqrt(1.0 + steil * steil);
+        }
+        f = vec4(frei / 12.0, 0.0, 0.0, 1.0);
+      }` });
+  const aoQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), aoMaterial); aoQuad.frustumCulled = false;
+  const aoSzene = new THREE.Scene(); aoSzene.add(aoQuad);
+  const obenKam = new THREE.OrthographicCamera(-s / 2, s / 2, s / 2, -s / 2, 1, 2000);
+  let aoFertig = false;
+  function aoRechnen(renderer) {
+    welt.updateMatrixWorld(); inLokal.copy(welt.matrixWorld).invert();
+    const mitte = new THREE.Vector3(gw + s / 2, gs + s / 2, 0).applyMatrix4(welt.matrixWorld);
+    const hoch = new THREE.Vector3(0, 0, 1).transformDirection(welt.matrixWorld), nord = new THREE.Vector3(0, 1, 0).transformDirection(welt.matrixWorld);
+    obenKam.position.copy(mitte).addScaledVector(hoch, 800); obenKam.up.copy(nord); obenKam.lookAt(mitte); obenKam.updateMatrixWorld();
+    u.u_aoMat.value.multiplyMatrices(obenKam.projectionMatrix, obenKam.matrixWorldInverse).multiply(welt.matrixWorld);
+    const vorher = renderer.getRenderTarget(), sichtbar = gruppe.children.map((m) => m.visible), farbe = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
+    gruppe.children.forEach((m) => { m.visible = m.isMesh && !m.isInstancedMesh && m !== grund; if (m.visible) m.material = hoeheMat; });
+    renderer.setClearColor(0x000000, 1); renderer.setRenderTarget(hoeheRT); renderer.clear(); renderer.render(gruppe, obenKam);
+    renderer.setRenderTarget(aoRT); renderer.render(aoSzene, obenKam);
+    renderer.setRenderTarget(vorher); renderer.setClearColor(farbe, alpha);
+    gruppe.children.forEach((m, i) => { m.visible = sichtbar[i]; m.material = m === grund ? m.material : m.userData.mat ?? m.material; });
+    u.u_ao.value = aoRT.texture; u.u_aoAn.value = 1; aoFertig = true;
+  }
+  // ---- the quality steps: when frames get tight (longer than the screen's own rhythm), first the far trees go, then
+  // the far tiles, then the façade details; when there is room again they come back. Each step waits a moment
+  const fern = () => gruppe.children.filter((m) => m.isMesh && !m.isInstancedMesh && m !== grund && m.position.length() > 900); // (the tiles load later)
+  const festeStufe = new URLSearchParams(globalThis.location?.search ?? '').get('stufe');
+  let stufe = 0, zuletzt = 0, wann = performance.now() + 5000; const zeiten = []; // (wann: the first 5 s, loading, do not count)
+  const TAKTE = [8.33, 11.1, 16.67, 33.3]; // the screen's rhythms (120, 90, 60, 30 Hz)
+  function stufeSetzen(neu) {
+    stufe = Math.max(0, Math.min(3, neu));
+    for (const m of gruppe.children) if (m.isInstancedMesh && m.geometry.type === 'OctahedronGeometry') m.visible = stufe < 1;
+    for (const m of fern()) m.visible = stufe < 2;
+    u.u_weite.value = liste.radius_m * (stufe < 2 ? 1.35 : 0.8); u.u_fein.value = stufe < 3 ? 1 : 0;
+  }
+  function stufeTakt() {
+    const jetzt = performance.now(), dt = jetzt - zuletzt; zuletzt = jetzt;
+    if (dt <= 0 || dt > 150 || document.hidden) return;
+    zeiten.push(dt); if (zeiten.length < 90) return;
+    const sortiert = [...zeiten].sort((a, b) => a - b), p90 = sortiert[80], p10 = sortiert[9]; zeiten.length = 0;
+    // the screen's rhythm: the fastest tenth of the frames, on the nearest rhythm a screen has (a page held at 30 Hz is not "slow")
+    const takt = TAKTE.reduce((a, b) => (Math.abs(b - p10) < Math.abs(a - p10) ? b : a));
+    if (jetzt < wann) return;
+    if (p90 > takt * 1.3) { stufeSetzen(stufe + 1); wann = jetzt + 2500; } else if (p90 < takt * 1.08 && stufe > 0) { stufeSetzen(stufe - 1); wann = jetzt + 6000; }
+  }
+  if (festeStufe !== null) geladen.then(() => stufeSetzen(Number(festeStufe))); // (?stufe=0…3: fixed, for measuring)
   return {
     gruppe, geladen,
     get stil() { return Object.keys(STILE)[u.u_stil.value]; },
     set stil(x) { if (x in STILE) u.u_stil.value = STILE[x]; },
     /** Each frame: where the camera is (local metres), and the way back from the scene into local metres. */
     takt(kamera, renderer) {
-      if (renderer) schattenNeu(renderer);
+      if (renderer) { if (!aoFertig) aoRechnen(renderer); schattenNeu(renderer); }
+      if (festeStufe === null) stufeTakt();
       welt.updateMatrixWorld(); inLokal.copy(welt.matrixWorld).invert();
       kamera.getWorldPosition(auge); auge.applyMatrix4(inLokal);
     },
-    info: () => ({ gebaeude: liste.gebaeude, dreiecke, kacheln: liste.kacheln.length, stil: Object.keys(STILE)[u.u_stil.value], schatten: schattenZahl }),
+    info: () => ({ gebaeude: liste.gebaeude, dreiecke, kacheln: liste.kacheln.length, stil: Object.keys(STILE)[u.u_stil.value], schatten: schattenZahl, stufe, ao: aoFertig }),
     quellen: [liste.quelle, liste.grund.quelle],
   };
 }

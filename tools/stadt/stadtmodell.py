@@ -108,18 +108,19 @@ def gebaeude_lesen(datei):
             continue
         f = (el.findtext('bldg:function', default='', namespaces=NS) or '').split('_')[-1]
         attr = {a.get('name'): a.findtext('gen:value', namespaces=NS) for a in el.iter('{%s}stringAttribute' % NS['gen'])}
-        flaechen, boden = [], []
+        flaechen, boden, grund = [], [], []
         for art, tag in ((0, 'WallSurface'), (1, 'RoofSurface'), (2, 'GroundSurface')):
             for s in el.iter(B + tag):
                 for pl in s.iter(G + 'posList'):
                     p = punkte(pl.text)
                     if art == 2:
                         boden += [q[2] for q in p]
+                        if len(p) >= 3: grund.append(p)
                     elif len(p) >= 3:
                         flaechen.append((art, p))
         yield {'id': el.get('{%s}id' % NS['gml']), 'funktion': f, 'dach': el.findtext('bldg:roofType', default='', namespaces=NS),
                'hoehe': float(el.findtext('bldg:measuredHeight', default='0', namespaces=NS) or 0),
-               'boden': min(boden) if boden else float(attr.get('AbsoluteHoehe') or 0), 'flaechen': flaechen}
+               'boden': min(boden) if boden else float(attr.get('AbsoluteHoehe') or 0), 'flaechen': flaechen, 'grund': grund}
         el.clear()
 
 
@@ -129,6 +130,7 @@ def main():
     ap.add_argument('--daten', required=True, help='Ordner für die LoD2-Rohkacheln (nicht einchecken)')
     ap.add_argument('--radius', type=float, default=1000)
     ap.add_argument('--kachel', type=float, default=500)
+    ap.add_argument('--nah', type=float, default=1e9, help='bis hierhin das volle Modell, weiter draußen einfache Blöcke (LoD1). Am Boni bringt das nichts: die LoD2-Häuser sind schlank, die Grundrisse eckig (Stand 126 gemessen: 317 000 statt 313 000 Dreiecke)')
     ap.add_argument('--ziel', default=os.path.join(WURZEL, 'assets', 'welt', 'stadt'))
     a = ap.parse_args()
     geo = os.path.join(WURZEL, 'locations', a.ort, 'geo')
@@ -176,7 +178,18 @@ def main():
             klasse = 2 if g['funktion'] in WAHRZEICHEN or g['hoehe'] > 32 else 1 if g['funktion'] in BESONDERS or g['hoehe'] > 22 else 0
             zufall = random.Random(g['id']).randrange(256)
             geschosse = max(1, min(255, round((g['hoehe'] or 6) / 3.0)))
-            for art, ring in g['flaechen']:
+            flaechen = g['flaechen']
+            if math.hypot(g['mitte'][0] - e0, g['mitte'][1] - n0) > a.nah and g['grund']:
+                # far away: a block from the footprint up to the roof's mean height (the haze hides the roof's shape)
+                oben = sum(q[2] for art, p in g['flaechen'] if art == 1 for q in p) / max(1, sum(len(p) for art, p in g['flaechen'] if art == 1))
+                flaechen = []
+                for ring in g['grund']:
+                    z0 = min(q[2] for q in ring)
+                    for i in range(len(ring)):
+                        (x1, y1, _), (x2, y2, _) = ring[i], ring[(i + 1) % len(ring)]
+                        flaechen.append((0, [(x1, y1, z0), (x2, y2, z0), (x2, y2, oben), (x1, y1, oben)]))
+                    flaechen.append((1, [(x, y, oben) for x, y, _ in ring]))
+            for art, ring in flaechen:
                 tri = dreiecke(ring)
                 if not tri:
                     continue

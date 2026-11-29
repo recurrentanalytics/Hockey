@@ -113,3 +113,18 @@ Gegen die Google-Kacheln: 1,8 MB einmal statt laufend nachgeladener Kacheln, kei
    Christuskirche) hervorheben.
 4. Mehr Umkreis (2–3 km) mit vereinfachten fernen Kacheln (LoD1 statt LoD2), wenn das Telefon Luft hat.
 5. Der Anflug landet heute im Luftbild; mit Stadtmodell sollte er im Modell landen.
+
+## Stand 126: Hochleistung statt Rohleistung
+
+- **Umgebungsverdeckung, einmal gerechnet:** Beim Laden zeichnet die Grafikkarte die Höhen der Stadt von oben in ein
+  Bild und rechnet daraus für jeden Punkt, wie offen der Himmel ist (12 Richtungen, bis ~45 m). Straßenschluchten,
+  Höfe und Wandfüße werden dunkler. Danach kostet es einen Lesezugriff je Bildpunkt. 1280² am Rechner, 768² am Telefon.
+- **Qualitätsstufen, die sich selbst einstellen:** Werden die Bilder länger als der Takt des Bildschirms (gemessen am
+  schnellsten Zehntel, gerundet auf 120/90/60/30 Hz), fallen zuerst die fernen Bäume weg, dann die Kacheln jenseits
+  900 m (der Dunst rückt näher), dann die Fassadendetails; mit Luft kommen sie zurück. `?stufe=0…3` hält eine Stufe fest.
+- **Vereinfachte ferne Häuser (LoD1) geprüft und verworfen:** Sie hatten mehr Dreiecke (317 000 statt 313 000), weil
+  die LoD2-Häuser schlank und die Grundrisse eckig sind. Die Option bleibt im Werkzeug (`--nah`).
+- Die Welt zeichnet ohnehin mit einfacher Pixeldichte (`setPixelRatio(1)`); dynamische Auflösung brächte darum wenig
+  und würde die Pixel-Figuren unscharf machen.
+
+Gemessen (Mac, Playwright): Start 245 ms eigene Zeit (Grenze 446), Fahren 1,8 ms je Bild. **Telefon: nicht gemessen.**
