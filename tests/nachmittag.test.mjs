@@ -51,8 +51,10 @@ test('afternoon: the end of a challenge counts what happened, and the challenger
   let r = spielEnde(neuerStand(), { score: { home: 1, away: 3 }, winner: 'away' });
   assert.deepEqual(r.neu, ['spiel', 'tor', 'gekaempft']); assert.equal(r.gewonnen, false);
   assert.deepEqual(r.trikots.map((t) => t.id).sort(), ['kirsche', 'meer']);
-  assert.match(nachDemSpiel(r), /Revanche/);
+  assert.equal(nachDemSpiel(r), 'Knapp! Revanche?', 'a goal of your own: close, not "next time you will score"');
+  assert.equal(nachDemSpiel(spielEnde(neuerStand(), { score: { home: 3, away: 1 }, winner: 'home' })), 'Du bist echt schnell! Nochmal?', 'a 3:1 is no win to nil');
   r = spielEnde(r.stand, { score: { home: 3, away: 0 }, winner: 'home' });
+  assert.match(nachDemSpiel(r), /zu null/);
   assert.deepEqual(r.neu, ['revanche', 'sieg']); assert.equal(r.stand.spiele, 2); assert.equal(r.stand.siege, 1); assert.equal(r.stand.tore, 4);
   assert.match(nachDemSpiel({ ...r, score: { home: 3, away: 0 } }), /zu null/);
   assert.deepEqual(spielEnde(neuerStand(), { score: { home: 0, away: 0 }, winner: null }).neu, ['spiel', 'gekaempft'], 'a draw is no defeat, but no win either');

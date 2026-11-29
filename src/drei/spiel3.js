@@ -59,12 +59,13 @@ export const verdeckt = (ding, weit, platz, platzWeit) =>
  * Das Spiel an die Probe hängen. `zuLokal`: Platzmeter → Meter Ost/Nord; `inSzene`: [Ost, Nord, hoch] → Szene;
  * `ort`: locations/boni/ort.js; `baeume`: [{ batch, i, args }] der Bäume (versteckt, solange sie den Platz verdecken);
  * `beiWechsel(imSpiel)`: die Probe blendet ihre Bedienung aus und ein.
- * Gibt { betrete(), verlasse(), get imSpiel, kamera, takt() }.
+ * Gibt { betrete(), herausfordern(onFinish), verlasse(), get imSpiel, kamera, takt() }: `herausfordern` beginnt die
+ * Herausforderung des Nachmittags (src/welt/nachmittag.js) ohne Menü, und nach ihr geht es zurück ins Viertel.
  */
 export function starteSpiel3({ THREE, ort, A, B, zuLokal, inSzene, baeume = [], beiWechsel = () => {}, fern = () => 4000 }) {
   const kamera = new THREE.PerspectiveCamera(20, 1, 1, 4000);
   const zuSzene = new THREE.Matrix4().fromArray(spielZuSzene(A, B)), matrix = new THREE.Matrix4();
-  let imSpiel = false, geladen = false, vorbei = false, menue = null;
+  let imSpiel = false, geladen = false, vorbei = false, menue = null, rink = null, naechstes = null; // naechstes: the challenge waiting
   const B3 = (globalThis.BONI_3D ??= { pausiert: true });
 
   function stelle() {
@@ -96,8 +97,15 @@ export function starteSpiel3({ THREE, ort, A, B, zuLokal, inSzene, baeume = [], 
 
   function neuesMatch(app) {
     app.scenes.length = 0;
-    app.push(new menue.MainMenuScene(app, { onBack: () => B3.zurWelt() }));
     vorbei = false;
+    if (naechstes && rink) { // the challenge of the afternoon: straight into a short match, back into the quarter after it (as welt.js)
+      const { regeln, schwierigkeit, titel, onFinish } = naechstes; naechstes = null;
+      app.push(new rink.RinkScene(app, { title: titel, mode: 'ai', humans: [{ controller: 'any', side: 'home' }], regeln, schwierigkeit,
+        onFinish: (ergebnis) => { vorbei = true; verlasse(); onFinish?.(ergebnis); } }));
+      return;
+    }
+    naechstes = null;
+    app.push(new menue.MainMenuScene(app, { onBack: () => B3.zurWelt() }));
   }
   async function betrete() {
     if (imSpiel) return;
@@ -106,7 +114,7 @@ export function starteSpiel3({ THREE, ort, A, B, zuLokal, inSzene, baeume = [], 
     B3.pausiert = false;
     if (!geladen) {
       geladen = true;
-      menue = await import('../scenes/mainMenu.js');
+      [menue, rink] = await Promise.all([import('../scenes/mainMenu.js'), import('../scenes/rink.js')]);
       B3.start = neuesMatch;                     // main.js calls this instead of showing the title
       B3.zurWelt = () => { vorbei = true; verlasse(); };
       await import('../main.js');
@@ -122,6 +130,8 @@ export function starteSpiel3({ THREE, ort, A, B, zuLokal, inSzene, baeume = [], 
   addEventListener('resize', () => { if (imSpiel) { stelle(); raeume(true); } });
   return {
     betrete, verlasse, kamera,
+    /** The challenge (nachmittag.js, HERAUSFORDERUNG and what to do after it): a short match without the menu. */
+    herausfordern(spiel) { naechstes = spiel; vorbei = true; return betrete(); },
     get imSpiel() { return imSpiel; },
     /** Je Bild im Spiel: die Kamera steht fest; nur die Ferne folgt, wenn die Google-Kacheln an- oder ausgehen. */
     takt() { if (kamera.far !== fern()) stelle(); },

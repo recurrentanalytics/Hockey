@@ -13,6 +13,8 @@ import { usable, fahrbahnen, vomFahrdamm, bibliotheksPlan, frameImages, ersatzfa
 import { ladeSzenen, aufgeloest, besetzung, reaktion, kalenderSchmuck } from '../welt/szene.js';
 import { schmuckAssets } from '../welt/schmuck.js';
 import { stelleSchmuck3 } from './schmuck3.js';
+import { starteNachmittag, HERAUSFORDERUNG, trikotFarben, bildFarben } from '../welt/nachmittag.js';
+import { load as ladeSpeicher, save as speichere } from '../engine/storage.js';
 import { baueHindernisse, ersetzeZusatz } from '../welt/hindernisse.js';
 import { schritt, neigungBei } from '../welt/spieler.js';
 import { amBoden, fuehrung, stand, sichtwinkel, breiteBei, RIG } from '../welt/rig.js';
@@ -192,7 +194,7 @@ async function main() {
   }
   // ---- the people of the scene: one batch per figure, their flipbooks run in the shader
   const szenen = await ladeSzenen(new URL('../../locations/boni/szenen/', import.meta.url)).catch(() => null);
-  let leute = 0, szene = null, schmuckJetzt = null; // schmuckJetzt: the scene's pennants, lights and balloons (schmuck3.js)
+  let leute = 0, szene = null, schmuckJetzt = null, besetzungJetzt = []; // besetzungJetzt: the scene's figures, who can wave (nachmittag.js) // schmuckJetzt: the scene's pennants, lights and balloons (schmuck3.js)
   // the crowd cheers a goal as the scene says (szene.js, reaktion): until jubelBis it plays twice as fast and hops
   const stimmung = { jubelBis: 0 };
   let menschenZeit = 0, letzteZeit = performance.now();
@@ -210,6 +212,7 @@ async function main() {
     const frei = new Set(manifest.assets.filter((a) => a.approved).map((a) => a.id));
     const geo = { baeume, ausstattung, einfriedungen, wege, platz };
     const auftritt = besetzung(szene, szenen.orte, frei, geo, frame);
+    besetzungJetzt = auftritt.filter((x) => x.id.startsWith('character.'));
     // the scene's decoration (schmuck.js), with what the calendar hangs up today under it (fairy lights in Advent,
     // pumpkins in October): the stalls join the cast like figures, pennants, lights and balloons are drawn (schmuck3.js).
     // The probe builds its people once: the calendar of the day it was loaded (?tag= for another day of the year)
@@ -534,10 +537,13 @@ async function main() {
     lichterAn = true;
   }
   const puffer = new THREE.Vector2();
+  // what others want done in every frame: before it (things that move), after it (the afternoon's bubbles over the picture)
+  const vorBild = [], nachBild = [];
+  let kameraJetzt = null; // the camera of the last frame drawn
   /** One frame, and how long its JavaScript took (for the report). */
   function bild(jetzt) {
     const a = performance.now();
-    marke('anfang'); bildInnen(jetzt); marke(null);
+    marke('anfang'); for (const fn of vorBild) fn(); bildInnen(jetzt); marke('danach'); for (const fn of nachBild) fn(); marke(null);
     const d = performance.now() - a;
     if (d > 8) zaehler.bilderLang++;
     if (d > zaehler.jsMax) zaehler.jsMax = Math.round(d);
@@ -553,7 +559,7 @@ async function main() {
       fenster.value.set(0, 0, 0, 0); // the match clears the way itself (spiel3.js)
       spiel.takt(); marke('kacheln'); kacheln?.takt(spiel.kamera); marke('boden'); bodenGezeichnet?.takt(spiel.kamera);
       marke('lampen'); lampenLicht(spiel.kamera, [0, 0], 90 - ORT.blick.neigung);
-      marke('zeichnen'); licht.zeichne(scene, spiel.kamera);
+      marke('zeichnen'); kameraJetzt = spiel.kamera; licht.zeichne(scene, spiel.kamera);
       requestAnimationFrame(bild);
       return;
     }
@@ -604,7 +610,7 @@ async function main() {
     marke('kacheln'); kacheln?.takt(kam);
     marke('boden'); if (!fahrt.laeuft) bodenGezeichnet?.takt(kam);
     marke('lampen'); lampenLicht(kam, f, fahrt.laeuft && wechselZustand ? wechselZustand.neigung : ansicht === 'iso' ? ISO.neigung : ansicht === 'schraeg' ? ueber.neigung : neigungBei(abstand)); // not while the view changes: every tile would want another fineness at once (measured: 18 % of frames late)
-    marke('zeichnen'); licht.zeichne(scene, kam);
+    marke('zeichnen'); kameraJetzt = kam; licht.zeichne(scene, kam);
     requestAnimationFrame(bild);
   }
   await haeuser.gemalt;
@@ -643,9 +649,55 @@ async function main() {
   }
   // the sources of what is on screen: Google's own line while its tiles show
   setInterval(() => { const q = kacheln?.istAn ? kacheln.quellen() : []; $('quellenGoogle').textContent = q.length ? ' · ' + q.join(' · ') : kacheln?.istAn ? ' · Google' : ''; }, 1000);
+  // ---- the afternoon (src/welt/nachmittag.js), as in the world: the kid at the court who challenges, a ball to bring
+  // back, waving people, the pirouette at the climbing frame, experiences and jerseys. The kid and the ball are drawn
+  // here, the bubbles follow this camera.
+  let nachmittag = null;
+  const tafel = (bilder, w, h) => { // frames side by side, for a sprite batch
+    const c = Object.assign(document.createElement('canvas'), { width: bilder[0].width * bilder.length, height: bilder[0].height }), g = c.getContext('2d');
+    bilder.forEach((b, i) => g.drawImage(b, i * b.width, 0)); return { c, w, h };
+  };
+  const laden = async (urls) => Promise.all(urls.map((u) => ladeBild(u)));
+  const vonPlatz = ([a, b]) => [E0 + a * A[0] + b * B[0], N0 + a * A[1] + b * B[1]];
+  const zuPlatzmeter = ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]];
+  const projiziert = new THREE.Vector3();
+  if (Q.get('nachmittag') !== '0') starteNachmittag({
+    ab: () => z.ab, zuGitter: vonPlatz, zuPlatz: zuPlatzmeter, manifest, frameImages, stimmung, melde, anstossen: () => {}, imSpiel: () => spiel.imSpiel,
+    figuren: () => besetzungJetzt.map((x) => ({ kennung: x.kennung, en: x.en })),
+    zumBild: (en, hoehe) => {
+      if (!kameraJetzt) return null;
+      const [x, y] = lokal(en); projiziert.copy(inSzene([x, y, hoehe])).project(kameraJetzt);
+      if (projiziert.z > 1 || projiziert.z < -1) return null; // behind the eye
+      return { x: ((projiziert.x + 1) / 2) * innerWidth, y: ((1 - projiziert.y) / 2) * innerHeight };
+    },
+    jedesBild: (fn) => nachBild.push(fn),
+    stelleKind: async ({ bilder, en, asset, tempo }) => {
+      const b = spriteBatch(THREE, tafel(await laden(bilder)).c, { bilder: bilder.length, anzahl: 1, fenster }), h = asset.worldHeight, w = (h * asset.frame.w) / asset.frame.h;
+      welt.add(b.mesh);
+      let fps = null;
+      vorBild.push(() => { const t = tempo(); if (t !== fps) { fps = t; b.setze(0, { ort: [...lokal(en), 0], w, h, fps }); } b.zeit(performance.now() / 1000); });
+    },
+    stelleBall: async ({ bild, ort }) => {
+      const b = spriteBatch(THREE, (await laden([bild]))[0], { anzahl: 1, fenster });
+      welt.add(b.mesh);
+      let war = undefined;
+      vorBild.push(() => { const en = ort(), k = en ? en.join() : ''; if (k === war) return; war = k; b.setze(0, en ? { ort: [...lokal(en), 0.02], w: 0.32, h: 0.25, fest: 0 } : { ort: [0, 0, -100], w: 0, h: 0 }); });
+    },
+    herausfordern: () => { if (!spiel.imSpiel) spiel.herausfordern({ ...HERAUSFORDERUNG, onFinish: (e) => nachmittag?.spielEnde(e) }); },
+    // a jersey from the afternoon: the figure's club green becomes its colour (null: the club green as drawn)
+    trikot: async (farbe) => {
+      const urls = await frameImages(figurAsset, false, farbe ? { ersatz: trikotFarben(bildFarben(await ladeBild(new URL(figurAsset.file, ASSETS).href)), farbe), ziel: figurAsset.frame.h } : { ziel: figurAsset.frame.h });
+      const t = new THREE.Texture(tafel(await laden(urls)).c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true;
+      const u = figur.mesh.material.uniforms.u_streifen; u.value.dispose(); u.value = t;
+    },
+  }, { load: ladeSpeicher, save: speichere }).then((n) => {
+    nachmittag = n;
+    if (!n.stand.spiele) setTimeout(() => melde('Fahr los! Am Platz wartet jemand auf dich.'), 1500); // the one word a first afternoon needs
+  }).catch((e) => console.error('Nachmittag:', e));
+  $('erlebnisseKnopf')?.addEventListener('click', () => { $('menue').hidden = true; nachmittag?.zeigeAlbum(); });
   window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
     get lage() { return { imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
-    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get zaehler() { return { ...zaehler, teile: Object.fromEntries(Object.entries(zaehler.teile).map(([k, x]) => [k, [Math.round((x.summe / x.n) * 100) / 100, Math.round(x.max)]])), shader: renderer.info.programs?.length ?? null }; }, zaehlerNeu() { for (const k of Object.keys(zaehler)) zaehler[k] = Array.isArray(zaehler[k]) ? [] : typeof zaehler[k] === 'object' ? {} : 0; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get nachmittag() { return nachmittag; }, get zaehler() { return { ...zaehler, teile: Object.fromEntries(Object.entries(zaehler.teile).map(([k, x]) => [k, [Math.round((x.summe / x.n) * 100) / 100, Math.round(x.max)]])), shader: renderer.info.programs?.length ?? null }; }, zaehlerNeu() { for (const k of Object.keys(zaehler)) zaehler[k] = Array.isArray(zaehler[k]) ? [] : typeof zaehler[k] === 'object' ? {} : 0; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); bedienung.markiere();
   requestAnimationFrame(bild);

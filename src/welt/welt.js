@@ -33,7 +33,7 @@ import { starteGeraeusche } from './geraeusche.js';
 import { ISO, istIso, starteIso } from './iso.js';
 import { RIG, breiteBei, fuehrung, kameraAdapter } from './rig.js';
 import { starteBedienung, naechsteAnsicht } from './bedienung.js';
-import { starteNachmittag, HERAUSFORDERUNG, trikotFarben } from './nachmittag.js';
+import { starteNachmittag, HERAUSFORDERUNG, trikotFarben, bildFarben } from './nachmittag.js';
 import { STUFEN, WAHLEN, startStufe, neuerRegler, regle, p95, dauernd } from './leistung.js';
 import { load as ladeSpeicher, save as speichere } from '../engine/storage.js';
 import { starteMeldung, starteRahmen, padNamen, QUELLEN_KURZ } from './rahmen.js';
@@ -153,12 +153,7 @@ async function main() {
   const figur = manifest.assets.find((a) => a.id === 'character.skater.stride' && (a.approved || preview));
   // The roaming figure is the art library's skater (the 32 px chibi in the club's jersey), at stage scale.
   // `trikot`: the main colour of a jersey from the afternoon (nachmittag.js); null: the club green as drawn
-  const farbenVon = async (a) => {
-    const img = await ladeBild(new URL(a.file, ASSETS).href), c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }), g = c.getContext('2d', { willReadFrequently: true });
-    g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, aus = new Set();
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) aus.add('#' + [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join(''));
-    return [...aus];
-  };
+  const farbenVon = async (a) => bildFarben(await ladeBild(new URL(a.file, ASSETS).href));
   async function ladeFigurBilder(trikot = null) {
     const kleid = async (a) => (trikot ? { ersatz: trikotFarben(await farbenVon(a), trikot) } : {});
     const b = { rechts: await frameImages(figur, false, await kleid(figur)), links: await frameImages(figur, true, await kleid(figur)), seiten: figur.frame.w / figur.frame.h };
@@ -1225,8 +1220,17 @@ async function main() {
     const wurf = figSchatten?.bewegt(figur, ((figur.worldHeight ?? 1.4) * figur.frame.w) / figur.frame.h, figur.worldHeight ?? 1.4);
     if (wurf) scene.preUpdate.addEventListener(() => { wurf.zeige(!imSpiel); wurf.ort(platzmeterZuGitter(spieler.zustand.ab)); });
     // the afternoon: encounters in the quarter, the challenge at the court, experiences and jerseys (nachmittag.js)
+    // (the kid and the ball as billboards, the bubbles placed after every frame)
+    const kartesisch = new Cesium.Cartesian2();
     if (Q.get('nachmittag') !== '0') starteNachmittag({
-      Cesium, viewer, entities: eigene.entities, pos, zuGitter: platzmeterZuGitter, zuPlatz: (en) => platzmeter(frame, en), spieler, manifest, frameImages, tafelmass,
+      ab: () => spieler.zustand.ab, zuGitter: platzmeterZuGitter, zuPlatz: (en) => platzmeter(frame, en), manifest, frameImages,
+      zumBild: (en, hoehe) => scene.cartesianToCanvasCoordinates(pos(en, hoehe), kartesisch) ?? null,
+      jedesBild: (fn) => scene.postRender.addEventListener(fn),
+      stelleKind: ({ bilder, en, asset, tempo }) => eigene.entities.add({ position: pos(en, 0),
+        billboard: { image: new Cesium.CallbackProperty(() => bilder[Math.floor((performance.now() / 1000) * tempo()) % bilder.length], false),
+          ...tafelmass(asset.worldHeight * (asset.frame.w / asset.frame.h), asset.worldHeight), verticalOrigin: Cesium.VerticalOrigin.BOTTOM } }),
+      stelleBall: ({ bild, ort }) => eigene.entities.add({ position: new Cesium.CallbackProperty(() => { const en = ort(); return en ? pos(en, 0.02) : undefined; }, false),
+        billboard: { image: bild, ...tafelmass(0.32, 0.25), verticalOrigin: Cesium.VerticalOrigin.BOTTOM }, show: new Cesium.CallbackProperty(() => !!ort(), false) }),
       figuren: () => besetzungJetzt.map((x) => ({ kennung: x.kennung, en: x.en })), stimmung, anstossen, melde, herausfordern, imSpiel: () => imSpiel,
       trikot: async (farbe) => { Object.assign(figurBilder, await ladeFigurBilder(farbe)); scene.requestRender(); },
     }, { load: ladeSpeicher, save: speichere }).then((n) => { nachmittag = n; }).catch((e) => console.error('Nachmittag:', e));

@@ -2,7 +2,8 @@
 // Alles freiwillig: Man kann jede Begegnung übergehen und einfach weiterfahren (docs/GAME_DESIGN.md, 3 und 10:
 // Fortschritt als Netz, freigeschaltet durch Erleben, nicht nur durch Siegen). Gespeichert wird nur auf dem Gerät.
 //
-// Der obere Teil ist rein (tests/nachmittag.test.mjs), der untere Teil bespielt die Seite und die 3D-Welt.
+// Der obere Teil ist rein (tests/nachmittag.test.mjs), der untere Teil bespielt die Seite; das Kind und den Ball
+// zeichnet die Welt, in der er läuft (CesiumJS: welt.js, Three.js: src/drei/welt3.js).
 // Orte in Platzmetern (Achse a entlang des Platzes, Achse b quer; der Platz ist |a| < 12,3, |b| < 8,7).
 
 import { aufDemPlatz } from './hindernisse.js';
@@ -78,7 +79,7 @@ export function spielEnde(stand, { score = { home: 0, away: 0 }, winner = null }
   let s = { ...stand, spiele: stand.spiele + 1, siege: stand.siege + (winner === 'home' ? 1 : 0), tore: stand.tore + (score.home ?? 0) };
   const neu = [], trikots = [];
   for (const n of namen) { const r = erlebe(s, n); s = r.stand; if (r.neu) neu.push(n); trikots.push(...r.trikots); }
-  return { stand: s, neu, trikots, gewonnen: winner === 'home' };
+  return { stand: s, neu, trikots, gewonnen: winner === 'home', score }; // (the score: for what the kid says, nachDemSpiel)
 }
 
 /** Was das Kind mit dem Helm nach dem Spiel sagt. */
@@ -172,38 +173,39 @@ export function trikotFarben(farben, ziel, haupt = '#2d5034') {
 
 // ------------------------------------------------------------------ die Seite und die Welt (Browser)
 
+/** Alle Farben eines Bildes (der Spielfigur), als '#rrggbb': die Vorlage für trikotFarben. */
+export function bildFarben(bild) {
+  const c = Object.assign(document.createElement('canvas'), { width: bild.width, height: bild.height }), g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(bild, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, aus = new Set();
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) aus.add('#' + [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join(''));
+  return [...aus];
+}
+
 /**
- * Den Nachmittag starten. `welt`: was er aus der 3D-Welt braucht:
- *   { Cesium, viewer, entities, pos (UTM → Cartesian3), zuGitter (Platzmeter → UTM), zuPlatz (UTM → Platzmeter),
- *     spieler, manifest, frameImages, tafelmass, figuren () → [{ kennung, en }], stimmung, anstossen, melde,
- *     herausfordern (), imSpiel (), trikot (farbe) (die Spielfigur umfärben) }
+ * Den Nachmittag starten, in jeder der beiden Welten (CesiumJS: welt.js, Three.js: src/drei/welt3.js). `welt`: was er
+ * aus der Welt braucht:
+ *   { ab () → Platzmeter der Figur, zuGitter (Platzmeter → UTM), zuPlatz (UTM → Platzmeter), manifest, frameImages,
+ *     zumBild (en, hoehe) → { x, y } in CSS-Pixeln oder null, jedesBild (fn) (fn nach jedem gezeichneten Bild),
+ *     stelleKind ({ bilder, en, asset, tempo () → Bilder je Sekunde }), stelleBall ({ bild, ort () → UTM oder null }),
+ *     figuren () → [{ kennung, en }], stimmung, anstossen, melde, herausfordern (), imSpiel (), trikot (farbe) }
+ * Das Zeichnen von Kind und Ball macht die Welt; Sprechblasen, Regeln, Album und Speicher sind hier.
  * `speicher`: { load, save } (src/engine/storage.js). Gibt { spielEnde(ergebnis), stand, zeigeAlbum() }.
  */
 export async function starteNachmittag(welt, speicher) {
-  const { Cesium, viewer, entities, pos, zuGitter, zuPlatz, spieler, manifest, frameImages, tafelmass } = welt;
-  const scene = viewer.scene, $ = (id) => document.getElementById(id);
+  const { zuGitter, zuPlatz, manifest, frameImages } = welt, $ = (id) => document.getElementById(id);
   let stand = ladeStand(speicher.load('nachmittag', null));
   const merke = () => speicher.save('nachmittag', stand);
-  const ab = () => spieler.zustand.ab;
+  const ab = () => welt.ab();
   const asset = (id) => manifest.assets.find((a) => a.id === id && a.approved);
 
   // ---- die Figuren der Begegnungen: das Kind mit dem Helm, der Ball
   const kind = asset('character.zuschauer.kind-helm'), puck = asset('equipment.puck');
   const kindBilder = kind ? await frameImages(kind, true) : null; // gespiegelt: es schaut zum Platz
   const kindEn = zuGitter(ORTE.herausforderer);
-  const uhr = () => performance.now() / 1000;
-  if (kindBilder) entities.add({
-    position: pos(kindEn, 0),
-    billboard: { image: new Cesium.CallbackProperty(() => kindBilder[Math.floor(uhr() * (performance.now() < welt.stimmung.jubelBis ? 8 : 2)) % kindBilder.length], false), // cheers with the crowd
-      ...tafelmass(kind.worldHeight * (kind.frame.w / kind.frame.h), kind.worldHeight), verticalOrigin: Cesium.VerticalOrigin.BOTTOM },
-  });
+  if (kindBilder) welt.stelleKind({ bilder: kindBilder, en: kindEn, asset: kind, tempo: () => (performance.now() < welt.stimmung.jubelBis ? 8 : 2) }); // cheers with the crowd
   let ball = { ort: ballOrtFuer(Math.floor(Date.now() / 864e5)), getragen: false, abgegeben: false }; // a ball lies there every visit: bringing it again is fun too
   const ballBild = puck ? (await frameImages(puck))[0] : null;
-  if (ballBild) entities.add({
-    position: new Cesium.CallbackProperty(() => pos(zuGitter(ball.getragen ? [ab()[0] + 0.5, ab()[1] + 0.3] : ball.ort), 0.02), false),
-    billboard: { image: ballBild, ...tafelmass(0.32, 0.25), verticalOrigin: Cesium.VerticalOrigin.BOTTOM },
-    show: new Cesium.CallbackProperty(() => !welt.imSpiel() && !ball.abgegeben, false),
-  });
+  if (ballBild) welt.stelleBall({ bild: ballBild, ort: () => (welt.imSpiel() || ball.abgegeben ? null : zuGitter(ball.getragen ? [ab()[0] + 0.5, ab()[1] + 0.3] : ball.ort)) });
 
   // ---- Sprechblasen über Figuren: in Pixelschrift, folgen der Figur auf dem Bildschirm
   const ebene = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'blasen' }));
@@ -218,12 +220,11 @@ export async function starteNachmittag(welt, speicher) {
     welt.anstossen(400);
   };
   const weg = (name) => { const b = blasen.get(name); if (b) { b.el.remove(); blasen.delete(name); } };
-  const punkt = new Cesium.Cartesian2();
-  scene.postRender.addEventListener(() => {
+  welt.jedesBild(() => {
     const jetzt = performance.now(), versteckt = welt.imSpiel() || document.body.classList.contains('anflug') || document.body.classList.contains('gelandet');
     for (const [name, b] of blasen) {
       if (jetzt > b.bis) { weg(name); continue; }
-      const p = versteckt ? null : scene.cartesianToCanvasCoordinates(pos(typeof b.en === 'function' ? b.en() : b.en, b.hoehe), punkt);
+      const p = versteckt ? null : welt.zumBild(typeof b.en === 'function' ? b.en() : b.en, b.hoehe);
       b.el.hidden = !p;
       if (!p) continue;
       // kept inside the picture: a bubble of someone off screen stands at the edge, on the side where they are
