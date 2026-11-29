@@ -1,0 +1,108 @@
+# Versuch: die Architekturwelt
+
+Stand 124 · 29.11. · Ein Versuch, nicht die Welt des Spiels. Ohne `?stadt=…` in der Adresse ändert sich nichts.
+
+Die Idee: Das bunte Pixel-Viertel am Bonifatiusplatz liegt in einem großen, genauen, hellen Architekturmodell der
+echten Stadt, wie in einem Wettbewerbsbeitrag. Das Viertel bleibt, wie es ist; nur die Welt drumherum ist neu.
+
+    welt.html?stadt=a&sicht=schraeg     A  weißes Architekturmodell
+    welt.html?stadt=b&sicht=schraeg     B  rechnerische Stadt (parametrische Fassaden und Dächer)
+    welt.html?stadt=c&sicht=schraeg     C  digitaler Zwilling (Höhen in Farbe, Geschosslinien, Höhenlinien, UTM-Gitter)
+    Taste M wechselt den Stil; welt3.stadt.stil = 'a' | 'b' | 'c' in der Konsole
+
+## 1. Bestand (geprüft, nicht angenommen)
+
+- **Engine:** Seit Stand 123 ist `welt.html` die Three.js-Welt (`src/drei/welt3.js`); die CesiumJS-Welt heißt
+  `welt-cesium.html`. Der Auftrag sagt „CesiumJS erhalten, keine andere Engine“: Er wurde vor dem Umschalten
+  geschrieben. Der Versuch bleibt darum in Three.js, der Engine, die heute läuft. Kein Wechsel, keine neue Abhängigkeit.
+- **Daten im Bestand:** LGLN-LoD2-Dächer (`tools/ort/lod2.py`), ALKIS über WFS und OpenStreetMap (`tools/ort/geodaten.py`),
+  Luftbild (WMS), alles nur für das Viertel (400 m Quadrat).
+- **Vorbacken** (`docs/LEISTUNG.md`): teure Daten werden vorab gerechnet und als Datei geliefert. Das Stadtmodell
+  folgt demselben Muster: gepackte Kacheln, gzip, `ladeBinaer`.
+- **Licht:** Die Häuser des Viertels haben Sonnenrichtung und Nacht als Uniforms; das Stadtmodell teilt sie, so
+  stimmen Tageszeit und Wetter von selbst.
+- **Bedienung:** Der Überblick (`sicht=schraeg`) dreht und zoomt bis 2,5 km; damit geht es vom Stadtmaßstab bis zum
+  Platz, ohne neue Kamera.
+
+## 2. Offene Geodaten (recherchiert am 29.11.2026)
+
+| Datensatz | Abdeckung | Detail | Lizenz, Weitergabe | Eignung |
+|---|---|---|---|---|
+| **LGLN LoD2** | Niedersachsen | echte Dach- und Wandflächen, Funktion, Höhe | CC BY 4.0 (AGNB §7, 01.10.2024) | sehr gut, genutzt |
+| LGLN DGM1 / DOM1 | Niedersachsen | 1 m Raster, Hannover Stand 2016 | CC BY 4.0 | sehr gut, noch nicht genutzt |
+| LGLN DOP10/20 | Niedersachsen | 10/20 cm, Flug 06.03.2025 | CC BY 4.0 | für Farben, noch nicht genutzt |
+| **LGLN ALKIS** | Niedersachsen | Nutzungsflächen, Grundrisse | CC BY 4.0 | genutzt (Grund) |
+| LH Hannover 3D-Modell | Stadt Hannover | LoD2 verallgemeinert, Stand 2010 | CC BY 4.0 | nur Ausweichquelle |
+| GlobalBuildingAtlas | weltweit | nur Klötze (LoD1), Höhenfehler Europa ~4 m | Höhen CC BY-NC 4.0 | grob, nicht kommerziell |
+| Overture Buildings | weltweit | Höhen meist aus OSM | ODbL | gut für „überall“ |
+| **OpenStreetMap** | weltweit | in List: 76 % mit Geschossen und Dachform | ODbL (Teilen unter gleicher Lizenz) | genutzt (Straßenklassen) |
+| Copernicus DEM GLO-30 | weltweit | 30 m | frei mit Pflichthinweis | Gelände in der Ferne |
+| Sentinel-2 / EOX Cloudless | weltweit | 10 m | EOX: nur 2016 CC BY 4.0, später nur nicht kommerziell | Erdball nutzt 2016 |
+
+**Global gegen lokal:** Weltweit gibt es Grundrisse mit geschätzten Höhen (Klötze) und 30-m-Gelände. Echte
+Dachgeometrie gibt es nur aus amtlichem LoD2 (deutsche Länder, Niederlande u. a.) oder aus gut gepflegten OSM-Tags.
+Für Flüge an andere Orte heißt das: Wo es LoD2 gibt, sieht die Stadt aus wie hier; sonst als Klötze aus OSM/Overture.
+
+## 3. Der Versuch
+
+**Daten** (Werkzeuge in `tools/stadt/`, Rohdaten nur lokal, nicht im Repository):
+
+- `stadtmodell.py`: liest die LoD2-Kacheln im Umkreis, zerlegt Dach- und Wandflächen in Dreiecke und schreibt Kacheln
+  von 500 m nach `assets/welt/stadt/`. Lage in 2-cm-Schritten (Int16), je Ecke Art (Wand, Dach), Klasse (gewöhnlich,
+  besonders, Wahrzeichen aus ALKIS-Gebäudefunktion und Höhe), Zufall, Geschosse. Die Häuser des Viertels bleiben
+  draußen (216 Stück): Dort stehen die Pixel-Häuser.
+- `grund.py`: ein Bild 2 × 2 km, 1 m je Pixel: ALKIS-Nutzung (Fahrbahn, Weg, Wohnen, Gewerbe, Grün, Wald, Wasser,
+  Bahn), Straßenklasse aus OSM, Geländehöhe (vorerst geschätzt aus den Bodenhöhen der Gebäude).
+
+| Umkreis 1 km | |
+|---|---|
+| Gebäude | 4018 (216 im Viertel ausgelassen) |
+| Dreiecke | 174 848 (etwa 44 je Gebäude) |
+| Gebäudekacheln | 21, zusammen 1,4 MB gepackt |
+| Grund | 0,4 MB |
+| Backen | 5 s Gebäude, 1 min Grund (davon Netz) |
+
+**Zeichnen** (`src/drei/stadt3.js`): ein Shader für alle Häuser, einer für den Grund, keine Nachbearbeitung.
+Normalen aus den Ableitungen (kein Normalen-Attribut), Kontaktschatten an den Wandfüßen, Dunst in der Ferne.
+Schlagschatten aus einer Tiefenkarte von der Sonne aus (2048², 1,4 km um den Platz), die nur neu gezeichnet wird,
+wenn die Sonne sich um mehr als ein halbes Grad bewegt hat: Im normalen Bild kostet das einen Blick je Bildpunkt.
+
+## 4. Die drei Stile (erste Fassung)
+
+Bilder: Stand 124, Überblick, gewähltes Wetter „Sonne, 13 Uhr“ Ende November (die Sonne steht dann nur ~15° hoch,
+daher die langen Schatten).
+
+- **A, weißes Modell:** am stärksten. Die Stadt wird zur ruhigen weißen Masse, das Viertel leuchtet darin. Die langen
+  Schatten tragen das Bild.
+- **B, rechnerische Stadt:** Fassaden mit Lochfenstern, Lamellen, Fensterbändern, Diagrid auf großen Bauten;
+  Solardächer, Kupferdach auf Wahrzeichen. Von weitem grau und unruhiger; nah besser.
+- **C, digitaler Zwilling:** Höhen als Farbverlauf, Geschosslinien, Höhenlinien alle 0,5 m, UTM-Gitter alle 100 m.
+  In der ersten Fassung zu schwach: Höhenlinien und Gitter sieht man im Überblick kaum (List ist flach, das Gelände
+  ist nur geschätzt).
+
+## 5. Leistung (gemessen)
+
+| Mac, Chrome ohne Fenster, CPU ÷3 (`profil.mjs --zusatz &stadt=…`) | Bilder in der Messzeit | lange Aufgaben |
+|---|---|---|
+| Fahren ohne Stadtmodell | 2172 | nur der Start der Aufzeichnung |
+| Fahren mit A / B / C | 2177 / 2172 / 2175 | ebenso |
+
+Das Modell kostet am Mac nichts Messbares. **Auf dem Telefon nicht gemessen** — das ist die eigentliche Frage.
+Gegen die Google-Kacheln: 1,8 MB einmal statt laufend nachgeladener Kacheln, keine Anfrage nach außen, kein Token.
+
+## 6. Lizenz und Hosting
+
+- LGLN (LoD2, ALKIS): CC BY 4.0. Pflichtvermerk „© GeoBasis-DE/LGLN <Jahr>, Daten geändert“ direkt am Bild: steht
+  in der Quellenzeile, sobald das Stadtmodell zu sehen ist.
+- OSM (Straßenklassen im Blau-Kanal von `grund.png`): ODbL. Abgeleitete Daten müssen unter ODbL stehen; sauberer
+  wäre ein eigenes Bild nur für OSM. Noch offen.
+- Alles liegt als Datei auf GitHub Pages. Keine Google-Abfrage, kein Cesium-ion-Token, keine Geheimnisse.
+
+## 7. Empfehlung und nächste Schritte
+
+1. **Auf dem Telefon messen** (A, B, C). Erst danach entscheiden.
+2. Stil **A als Richtung**; aus B die Fassaden nur in der Nähe, aus C die Höhenlinien und das Gitter für den Flug.
+3. Gelände aus dem **DGM1** statt geschätzt; Bäume als weiße Modellbäume in Grünflächen; Wahrzeichen (Kirchturm,
+   Christuskirche) hervorheben.
+4. Mehr Umkreis (2–3 km) mit vereinfachten fernen Kacheln (LoD1 statt LoD2), wenn das Telefon Luft hat.
+5. Der Anflug landet heute im Luftbild; mit Stadtmodell sollte er im Modell landen.

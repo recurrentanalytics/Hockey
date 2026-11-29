@@ -19,7 +19,7 @@ const SZENARIO = arg('szenario', 'anpfiff'), DROSSEL = Number(arg('drossel', 4))
 const SEITE = arg('seite', 'http://localhost:8141/welt.html'), PORT = Number(arg('port', 9351)), AUS = arg('aus', null);
 const [BREITE, HOEHE] = arg('format', '919x413').split('x').map(Number), DPR = Number(arg('dpr', 2.625));
 const CHROME = arg('chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
-const LANG = Number(arg('lang', 50)); // ms: what counts as a long task
+const LANG = Number(arg('lang', 50)); const ZUSATZ = arg('zusatz', ''); // more of the address, e.g. &stadt=a // ms: what counts as a long task
 
 const profil = mkdtempSync(join(tmpdir(), 'profil-chrome-'));
 const chrome = spawn(CHROME, [`--remote-debugging-port=${PORT}`, `--user-data-dir=${profil}`, '--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist',
@@ -61,20 +61,20 @@ try {
   const zumSpiel = `(async () => { const w = window.welt3; w.z.ab = [0, 0]; await new Promise((r) => setTimeout(r, 600)); await w.spiel.betrete(); for (let i = 0; i < 40 && !globalThis.app?.top; i++) await new Promise((r) => setTimeout(r, 250)); return globalThis.app?.top?.constructor?.name; })()`;
   const anpfiff = `(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true })); return true; })()`;
 
-  const ohneAnflug = `${SEITE}?sicht=fahren&google=0&ton=0`;
+  const ohneAnflug = `${SEITE}?sicht=fahren&google=0&ton=0${ZUSATZ}`;
   if (SZENARIO === 'start' || SZENARIO === 'startvideo') {
     await startSpur();
-    await cdp('Page.navigate', { url: `${SEITE}?anflug=1&google=0&ton=0${SZENARIO === 'start' ? '&video=0' : ''}` });
+    await cdp('Page.navigate', { url: `${SEITE}?anflug=1&google=0&ton=0${ZUSATZ}${SZENARIO === 'start' ? '&video=0' : ''}` });
     await warte(SEKUNDEN * 1000);
   } else if (SZENARIO === 'flug' || SZENARIO === 'flugvideo') {
     // the approach after the page has loaded: live from its start, or the video as it plays (the CPU slowed only now)
-    await cdp('Page.navigate', { url: `${SEITE}?anflug=1&google=0&ton=0${SZENARIO === 'flug' ? '&video=0' : ''}` });
+    await cdp('Page.navigate', { url: `${SEITE}?anflug=1&google=0&ton=0${ZUSATZ}${SZENARIO === 'flug' ? '&video=0' : ''}` });
     await geladen();
     await startSpur();
     if (SZENARIO === 'flug') await rechne('window.welt3.flug.laufe(0), true');
     await warte(SEKUNDEN * 1000);
   } else {
-    await cdp('Page.navigate', { url: SZENARIO === 'iso' ? `${SEITE}?sicht=iso&google=0&ton=0` : ohneAnflug });
+    await cdp('Page.navigate', { url: SZENARIO === 'iso' ? `${SEITE}?sicht=iso&google=0&ton=0${ZUSATZ}` : ohneAnflug });
     await geladen(); await warte(4000);
     if (SZENARIO === 'fahren' || SZENARIO === 'iso') {
       await startSpur();

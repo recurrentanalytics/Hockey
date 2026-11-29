@@ -532,6 +532,8 @@ async function main() {
   // the sky: the weather's colour, turning to the black of space on the way up (the approach: ankunftJetzt.all)
   let himmelJetzt = [0.6, 0.7, 0.8], ankunftJetzt = null;
   const himmelSetze = () => { const a = ankunftJetzt?.all ?? 0, all = [0.01, 0.012, 0.035]; scene.background.setRGB(...himmelJetzt.map((c, i) => c + (all[i] - c) * a)); };
+  // (declared here: the weather may answer while the world still loads, and asks for the earth)
+  let erde = null, flugWeite = 0, viertelAn = true, googleFlug = null, anflugVideo = null; // anflugVideo: the video of the approach while it plays
   let jahrestag = Math.floor((Date.now() - Date.UTC(new Date().getUTCFullYear(), 0, 0)) / 864e5), wetterLook = 'sun', schneeAmBoni = 0; // the weather's day of the year and its look (the approach takes them)
   licht = starteUmwelt3({ THREE, renderer, haeuser, himmelSetzen: (f) => { himmelJetzt = f; himmelSetze(); }, beiWetter: (st) => {
     zaehler.wetter++; zaehler.arbeiten.push(`wetter ${sek()}s`);
@@ -645,7 +647,7 @@ async function main() {
       marke('passanten'); if (passantenLauf) { const k = rad(ORT.blick.richtung); passantenLauf.takt((Date.now() / 1000) % 86400, [E0, N0], null, [Math.cos(k), -Math.sin(k)], (jetzt - start) / 1000); }
       marke('verkehr'); verkehrBlase.mitte = [E0, N0]; verkehrBlase.figur = null; verkehr?.takt();
       fenster.value.set(0, 0, 0, 0); // the match clears the way itself (spiel3.js)
-      spiel.takt(); marke('kacheln'); kacheln?.takt(spiel.kamera); marke('boden'); bodenGezeichnet?.takt(spiel.kamera);
+      spiel.takt(); marke('kacheln'); kacheln?.takt(spiel.kamera); stadt?.takt(spiel.kamera, renderer); marke('boden'); bodenGezeichnet?.takt(spiel.kamera);
       marke('lampen'); lampenLicht(spiel.kamera, [0, 0], 90 - ORT.blick.neigung);
       marke('zeichnen'); kameraJetzt = spiel.kamera; licht.zeichne(scene, spiel.kamera);
       requestAnimationFrame(bild);
@@ -696,6 +698,7 @@ async function main() {
       fenster.value.set(...fensterWerte({ ndc: [ndc.x, ndc.y], tiefe, ortho: !!kam.isOrthographicCamera, fov: kam.fov ?? 50, breiteM: kam.isOrthographicCamera ? kam.right - kam.left : 1, breitePx: puffer.x, hoehePx: puffer.y }));
     }
     marke('kacheln'); if (!flugJetzt || (ankunftJetzt?.google && !anflugVideo?.verdeckt)) kacheln?.takt(kam);
+    stadt?.takt(kam, renderer);
     if (flugJetzt) { if (anflugVideo?.verdeckt) erde?.schnee?.takt(flugWeite); else erde?.takt(kam, flugWeite); }
     marke('boden'); if (!fahrt.laeuft && (!flugJetzt || ankunftJetzt?.viertel)) bodenGezeichnet?.takt(kam);
     marke('lampen'); lampenLicht(kam, f, fahrt.laeuft && wechselZustand ? wechselZustand.neigung : ansicht === 'iso' ? ISO.neigung : ansicht === 'schraeg' ? ueber.neigung : neigungBei(abstand)); // not while the view changes: every tile would want another fineness at once (measured: 18 % of frames late)
@@ -736,7 +739,20 @@ async function main() {
   if (token && knopf) {
     knopf.hidden = false;
     knopf.onclick = () => { if (!kacheln) ladeGoogle(); else googleAn(!kacheln.istAn); };
-    if (Q.get('google') !== '0') ladeGoogle();
+    if (Q.get('google') !== '0' && !Q.has('stadt')) ladeGoogle();
+  }
+  // ---- the architectural world round the quarter (experiment, stadt3.js, docs/ARCHITEKTURWELT.md): only with
+  // ?stadt=a|b|c (the treatment; M switches it), instead of the photo and Google's city round the quarter
+  let stadt = null;
+  if (Q.has('stadt')) {
+    ladeSchritt('stadt');
+    const [vw, vs, ve, vn] = frame.ausschnitt_utm32, viertelM = [vw - E0, vs - N0, ve - E0, vn - N0];
+    stadt = await import('./stadt3.js').then((m) => m.starteStadt3({ THREE, welt, assets: ASSETS, licht: haeuser.material.uniforms, viertel: viertelM, utm0: [E0, N0], stil: Q.get('stadt') || 'a' }))
+      .catch((e) => { console.error(e); melde('Stadtmodell nicht geladen: ' + e.message); return null; });
+    if (stadt) {
+      bodenAuf(viertelM); await stadt.geladen; $('quellenStadt').hidden = false; // (the LGLN asks for its note right at the picture)
+      addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) stadt.stil = { a: 'b', b: 'c', c: 'a' }[stadt.stil]; });
+    }
   }
   // the sources of what is on screen: Google's own line while its tiles show
   // the tiles' sources, and the pictures among them (Google's logo, as the old world showed it through CesiumJS)
@@ -797,11 +813,11 @@ async function main() {
   $('erlebnisseKnopf')?.addEventListener('click', () => { $('menue').hidden = true; nachmittag?.zeigeAlbum(); });
   window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
     get lage() { return { laden: document.body.classList.contains('laedt'), anflug: document.body.classList.contains('anflug'), titel: document.body.classList.contains('gelandet'), imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
-    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get flug() { return flug; }, get erde() { return erde; }, get nachmittag() { return nachmittag; }, get zaehler() { return { ...zaehler, video: videoStand, nebenher: nebenher.stand(), teile: Object.fromEntries(Object.entries(zaehler.teile).map(([k, x]) => [k, [Math.round((x.summe / x.n) * 100) / 100, Math.round(x.max)]])), shader: renderer.info.programs?.length ?? null }; }, zaehlerNeu() { nebenher.neu(); for (const k of Object.keys(zaehler)) zaehler[k] = Array.isArray(zaehler[k]) ? [] : typeof zaehler[k] === 'object' ? {} : 0; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get flug() { return flug; }, get erde() { return erde; }, get nachmittag() { return nachmittag; }, get zaehler() { return { ...zaehler, video: videoStand, nebenher: nebenher.stand(), teile: Object.fromEntries(Object.entries(zaehler.teile).map(([k, x]) => [k, [Math.round((x.summe / x.n) * 100) / 100, Math.round(x.max)]])), shader: renderer.info.programs?.length ?? null }; }, zaehlerNeu() { nebenher.neu(); for (const k of Object.keys(zaehler)) zaehler[k] = Array.isArray(zaehler[k]) ? [] : typeof zaehler[k] === 'object' ? {} : 0; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, get stadt() { return stadt; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   // ---- the approach (src/welt/anflug.js, erde3.js), as in the world: from the whole planet down onto the Boni, told in
   // the words of the intro, ending over the court; then the title with „Losfahren“ and „Gleich ein Spiel“. Seen
   // before: straight to the title (the menu or ?anflug=1 shows it again); ?sicht=… or ?ohneanflug opens without it.
-  let erde = null, flugWeite = 0, viertelAn = true, googleFlug = null, anflugVideo = null; // anflugVideo: the video of the approach while it plays
+  erde = null; flugWeite = 0; viertelAn = true; googleFlug = null; anflugVideo = null; // anflugVideo: the video of the approach while it plays
   /** The quarter (everything drawn round the court) hides while the camera is far up; the earth and Google's tiles stay. */
   const viertelZeigen = (ja) => {
     if (ja === viertelAn) return; viertelAn = ja;
