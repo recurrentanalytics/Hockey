@@ -476,7 +476,13 @@ async function main() {
   let bodenStand = null, licht = null; // (licht is set once starteUmwelt3 returns; a picked weather is applied at once, before that)
   // what happened while measuring (src/diag/fps.js puts it into the report): how often the weather came and what it
   // renewed, how many frames took long in JavaScript, the browser's long tasks, how many shaders were built
-  const zaehler = { wetter: 0, schatten: 0, passanten: 0, verkehr: 0, baeume: 0, boden: 0, bilderLang: 0, jsMax: 0, langeAufgaben: [], teile: {} };
+  const zaehler = { wetter: 0, schatten: 0, passanten: 0, verkehr: 0, baeume: 0, boden: 0, bilderLang: 0, jsMax: 0, langeAufgaben: [], teile: {}, arbeiten: [] };
+  // the jobs the weather sets off, with when they ran (s since the page opened) and how long their synchronous part took:
+  // to tell which of them a long task belongs to (on the phone the first seconds of the approach stuttered, 29.11.2026)
+  const sek = (t = performance.now()) => (t / 1000).toFixed(1);
+  const arbeit = (name, fn) => { const a = performance.now(), r = fn(), d = performance.now() - a;
+    const fertig = () => { zaehler.arbeiten.push(`${name} ${sek(a)}–${sek()}s sync ${Math.round(d)}ms`); if (zaehler.arbeiten.length > 40) zaehler.arbeiten.shift(); };
+    if (r?.then) r.then(fertig, fertig); else fertig(); return r; };
   // how long each part of a frame takes: marke(name) closes the part before it and opens the next (the report: mean and longest, ms)
   let markeName = null, markeZeit = 0;
   const marke = (name) => {
@@ -487,13 +493,13 @@ async function main() {
   globalThis.BONI_3D.gemessen = (d) => { if (!spiel?.imSpiel) return; const x = (zaehler.teile.spielzug ??= { summe: 0, n: 0, max: 0 }); x.summe += d; x.n++; if (d > x.max) x.max = d; };
   // each long task with where it was: during the approach its height (m) and whether the video played (v), else the view
   const wo = () => { try { return flugJetzt ? `${anflugVideo?.laeuft ? 'v' : ''}${Math.round(flugWeite)}m` : spiel.imSpiel ? 'spiel' : ansichtJetzt(); } catch { return 'laden'; } }; // (laden: before the approach is set up)
-  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { zaehler.langeAufgaben.push(`${Math.round(e.duration)}@${wo()}`); if (zaehler.langeAufgaben.length > 60) zaehler.langeAufgaben.shift(); } }).observe({ type: 'longtask' }); } catch { /* not every browser */ }
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { zaehler.langeAufgaben.push(`${Math.round(e.duration)}@${wo()}@${sek(e.startTime)}s`); if (zaehler.langeAufgaben.length > 60) zaehler.langeAufgaben.shift(); } }).observe({ type: 'longtask' }); } catch { /* not every browser */ }
   // the sky: the weather's colour, turning to the black of space on the way up (the approach: ankunftJetzt.all)
   let himmelJetzt = [0.6, 0.7, 0.8], ankunftJetzt = null;
   const himmelSetze = () => { const a = ankunftJetzt?.all ?? 0, all = [0.01, 0.012, 0.035]; scene.background.setRGB(...himmelJetzt.map((c, i) => c + (all[i] - c) * a)); };
   let jahrestag = Math.floor((Date.now() - Date.UTC(new Date().getUTCFullYear(), 0, 0)) / 864e5), wetterLook = 'sun', schneeAmBoni = 0; // the weather's day of the year and its look (the approach takes them)
   licht = starteUmwelt3({ THREE, renderer, haeuser, himmelSetzen: (f) => { himmelJetzt = f; himmelSetze(); }, beiWetter: (st) => {
-    zaehler.wetter++;
+    zaehler.wetter++; zaehler.arbeiten.push(`wetter ${sek()}s`);
     if (Number.isFinite(st.visuals?.season?.tag)) { jahrestag = st.visuals.season.tag; erde?.jahreszeit(jahrestag); }
     schneeAmBoni = bodenZustand(st.visuals).schnee ?? 0; erde?.schnee?.amBoni(schneeAmBoni); // round Hannover the snow of the approach is the world's own
     wetterLook = st.look ?? wetterLook;
@@ -521,7 +527,7 @@ async function main() {
     const zeichen = { sun: '☀️', partly: '🌤️', clouds: '☁️', rain: '🌧️', snow: '❄️', fog: '🌫️' }[st.look] ?? '⛅', grad = st.air?.temp, wx = $('wxBtn'), echt = (st.mode ?? 'live') === 'live';
     wx.textContent = Number.isFinite(grad) ? `${zeichen} ${Math.round(grad)}°` : zeichen; wx.classList.toggle('an', !echt);
     wx.title = `${belag.label}${echt ? '' : ' (gewähltes Wetter, nicht das echte)'}`;
-    sonneJetzt = hausLicht(v); if (schatten) { schatten.sonne(sonneJetzt); zaehler.schatten++; } // the sun's shadows follow the hour and the weather
+    sonneJetzt = hausLicht(v); if (schatten) { arbeit('schatten', () => schatten.sonne(sonneJetzt)); zaehler.schatten++; } // the sun's shadows follow the hour and the weather
     if (lampenSchein) lampenSchein.mesh.visible = sonneJetzt.nacht > 0.3; // the lanterns glow at night
     autos?.sonne(sonneJetzt);
     // the moving cars of this day, as many as the scene says, fewer at night and in rain; on a warm summer afternoon the ice-cream van
@@ -529,19 +535,19 @@ async function main() {
       const tag = Math.floor(v.season?.tag ?? 172), anzahl = Math.round((szene?.fahrzeuge?.fahrend ?? verkehrRegeln.anzahl) * draussen(v, st.look));
       const eis = Q.get('eiswagen') === '1' || (!!st.date && eiswagenDa({ stunde: st.date.getHours() + st.date.getMinutes() / 60, monat: st.date.getMonth(), look: st.look, temp: st.air?.temp ?? 15 }, verkehrRegeln));
       const k = `${tag}|${anzahl}|${eis}`;
-      if (k !== verkehrStand) { verkehrStand = k; verkehrNeu(anzahl, tag, eis); zaehler.verkehr++; }
+      if (k !== verkehrStand) { verkehrStand = k; arbeit('verkehr', () => verkehrNeu(anzahl, tag, eis)); zaehler.verkehr++; }
     }
     // the passers-by of this day, as many as the scene says, fewer at night and in rain (verkehr.js, draussen)
     if (passantenLauf) {
       const tagJetzt = Math.floor(v.season?.tag ?? 172), wieviel = Math.round((szene?.passanten?.anzahl ?? passantenRegeln.anzahl) * draussen(v, st.look)), k = `${tagJetzt}|${wieviel}`;
-      if (k !== passantenStand) { passantenStand = k; zaehler.passanten++; passantenLauf.neu(wieviel, tagJetzt).catch((e) => console.error('Passanten:', e)); }
+      if (k !== passantenStand) { passantenStand = k; zaehler.passanten++; arbeit('passanten', () => passantenLauf.neu(wieviel, tagJetzt)).catch((e) => console.error('Passanten:', e)); }
     }
     // the trees in the dress of this day of the year
     const tagImJahr = Math.round(v.season?.tag);
-    if (Number.isFinite(tagImJahr) && tagImJahr !== baumTag) { baumTag = tagImJahr; zaehler.baeume++; kleideBaeume(tagImJahr).catch((e) => console.error('Bäume:', e)); }
+    if (Number.isFinite(tagImJahr) && tagImJahr !== baumTag) { baumTag = tagImJahr; zaehler.baeume++; arbeit('baeume', () => kleideBaeume(tagImJahr)).catch((e) => console.error('Bäume:', e)); }
     // wet asphalt and puddles, leaves, snow on the drawn ground (bodenzier.js): a new state paints its tiles afresh
     const z = Q.get('bodenwetter') === '0' ? {} : bodenZustand(v), schluessel = JSON.stringify(z);
-    if (schluessel !== bodenStand) { bodenStand = schluessel; zaehler.boden++; bodenGezeichnet?.zustand(z); autos?.wetter(z); }
+    if (schluessel !== bodenStand) { bodenStand = schluessel; zaehler.boden++; arbeit('boden', () => bodenGezeichnet?.zustand(z)); autos?.wetter(z); }
   } });
 
   // ---- the frame: move, place the camera, draw. Nothing else runs per frame.
@@ -709,7 +715,7 @@ async function main() {
   const vonPlatz = ([a, b]) => [E0 + a * A[0] + b * B[0], N0 + a * A[1] + b * B[1]];
   const zuPlatzmeter = ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]];
   const projiziert = new THREE.Vector3();
-  if (Q.get('nachmittag') !== '0') starteNachmittag({
+  if (Q.get('nachmittag') !== '0') arbeit('nachmittag', () => starteNachmittag({
     ab: () => z.ab, zuGitter: vonPlatz, zuPlatz: zuPlatzmeter, manifest, frameImages, stimmung, melde, anstossen: () => {}, imSpiel: () => spiel.imSpiel,
     figuren: () => besetzungJetzt.map((x) => ({ kennung: x.kennung, en: x.en })),
     zumBild: (en, hoehe) => {
@@ -738,7 +744,7 @@ async function main() {
       const t = new THREE.Texture(tafel(await laden(urls)).c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true;
       const u = figur.mesh.material.uniforms.u_streifen; u.value.dispose(); u.value = t;
     },
-  }, { load: ladeSpeicher, save: speichere }).then((n) => {
+  }, { load: ladeSpeicher, save: speichere })).then((n) => {
     nachmittag = n;
     if (!n.stand.spiele && !['anflug', 'gelandet'].some((k) => document.body.classList.contains(k))) setTimeout(() => melde('Fahr los! Am Platz wartet jemand auf dich.'), 1500); // the one word a first afternoon needs (after the approach: at „Losfahren“)
   }).catch((e) => console.error('Nachmittag:', e));
