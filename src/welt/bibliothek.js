@@ -34,7 +34,14 @@ export function spots(asset, geo, frame) {
   return reihe.filter((_, i) => (p.jede ? trifft(p, i) : true) && !(p.ohne && trifft(p.ohne, i)));
 }
 
-const imRing = ([x, y], ring) => { let d = false; for (let i = 0; i < ring.length; i++) { const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % ring.length]; if ((y1 > y) !== (y2 > y) && x < x1 + ((y - y1) * (x2 - x1)) / (y2 - y1)) d = !d; } return d; };
+// each ring's box, kept by ring: most rings are passed by at once (vomFahrdamm asks every carriageway for every point)
+const kisten = new WeakMap();
+const kiste = (ring) => {
+  let b = kisten.get(ring);
+  if (!b) { b = [Infinity, Infinity, -Infinity, -Infinity]; for (const [x, y] of ring) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } kisten.set(ring, b); }
+  return b;
+};
+const imRing = ([x, y], ring) => { const b = kiste(ring); if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) return false; let d = false; for (let i = 0; i < ring.length; i++) { const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % ring.length]; if ((y1 > y) !== (y2 > y) && x < x1 + ((y - y1) * (x2 - x1)) / (y2 - y1)) d = !d; } return d; };
 const imVieleck = (p, [aussen, ...loecher]) => imRing(p, aussen) && !loecher.some((l) => imRing(p, l));
 
 /** The carriageways of a place: the survey's land use "Straßenverkehr" without a closer name (as the drawn ground takes them, boden.js). */

@@ -6,7 +6,7 @@ bevor `welt.html` umgestellt wird (Schritt 8 in `UMZUG-THREE.md`).
 
 | Schritt | Was | Stand |
 |---|---|---|
-| 1 | **Vorbacken:** Teures, das nur an Dateien im Repository hängt, einmal vorab rechnen und als Datei liefern | läuft |
+| 1 | **Vorbacken:** Teures, das nur an Dateien im Repository hängt, einmal vorab rechnen und als Datei liefern | erledigt (Stand 117) |
 | 2 | **Ein Planer** für alle Hintergrundarbeit: festes Budget je Bild (etwa 2 ms), Schweres in Workern | offen |
 | 3 | **Leistungsprüfung in CI:** `tools/diag/profil.mjs` mit Grenzen, ein Rückschritt lässt CI scheitern | offen |
 | 4 | **Spiel in der 3D-Szene** statt als 2D-Leinwand darüber | offen |
@@ -26,8 +26,25 @@ bevor `welt.html` umgestellt wird (Schritt 8 in `UMZUG-THREE.md`).
 |---|---|---|
 | Pixelboden um den Platz | `pixelboden.png`, 82 KB | eine Aufgabe von 759 ms |
 | Häuser: Netze und Fassaden-Atlas | `haeuser.bin.gz`, 3,0 MB (39 MB entpackt) | 419 ms Netze, 2 × 82 ms Atlas |
+| Umrisse der Häuser | `hausliste.json` | 110 ms (`viertel`) |
+| Bäume | `baeume.json` | Teil der Bodenaufgaben |
+| Kleinteile des Bodens | `kleinteile.json` | 2 × 150 ms |
+| Netz der Passanten | `gehwege.json` | 142 ms |
+| Autos: Formen und Atlas | `autos.json`, `autos.png` | 93 ms |
 
-Startprofil danach (Stand 115, `profil.mjs --szenario start --drossel 3`): längste Aufgabe 185 ms (vorher 759),
-5 Aufgaben über 100 ms (vorher 6). Was noch lang ist: Hochladen der Texturen (185 ms), Bodenzier innen (142 ms),
-Kleinteile und Passanten (154 ms), die Umrisse der Häuser (`viertel`, 110 ms), der Autos-Atlas (93 ms).
-Als Nächstes: diese backen.
+Die Daten-Dateien (`.json`) liefert GitHub Pages gepackt aus. In `welt3.js` holt `ofen(name, rechne)` eines oder
+rechnet es selbst. `?gebacken=0` rechnet zum Vergleich alles selbst.
+
+Außerdem (Stand 117): die Fenstergröße wird gemerkt statt in jedem Bild gelesen (`aspekt` lag bei 77 ms eigener Zeit),
+und Punkte prüfen Fahrbahnen erst gegen deren Kasten (`imRing`, 57 ms).
+
+**Startprofil** (`profil.mjs --szenario start --drossel 3`, Mac):
+
+| | Stand 114 | Stand 117 |
+|---|---|---|
+| lange Aufgaben (> 50 ms) | 11 | 3 |
+| davon über 100 ms | 6 | 1 |
+| längste | 759 ms | 170 ms (Texturen hochladen) |
+
+Was bleibt, ist das Hochladen der Texturen vor dem Flug: das verteilt Schritt 2 auf mehrere Bilder.
+Auf dem Telefon noch nicht gemessen.

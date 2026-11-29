@@ -49,6 +49,7 @@ async function lauf() {
         let b = ''; for (let i = 0; i < gz.length; i += 0x8000) b += String.fromCharCode(...gz.subarray(i, i + 0x8000));
         aus.haeuser = { meta: { ...g.haeuser.meta, kopf: p.kopf }, gz: btoa(b), roh: p.daten.length };
       }
+      for (const [k, x] of Object.entries(g)) if (x?.json !== undefined) aus[k] = { json: x.json, png: x.png?.split(',')[1] }; // the plain data (welt3.js, ofen)
       return aus; })()`);
   } finally {
     try { ws?.close(); } catch { /* gone */ }
@@ -57,7 +58,8 @@ async function lauf() {
 }
 
 let ergebnis = null;
-for (let versuch = 1; versuch <= 4 && !(ergebnis?.pixelboden && ergebnis?.haeuser); versuch++) ergebnis = await lauf().catch((e) => { console.error(`Versuch ${versuch}:`, e.message); return null; });
+const vollstaendig = (e) => e && Object.keys(EINGABEN).every((k) => e[k]);
+for (let versuch = 1; versuch <= 4 && !vollstaendig(ergebnis); versuch++) ergebnis = await lauf().catch((e) => { console.error(`Versuch ${versuch}:`, e.message); return null; });
 if (!ergebnis?.pixelboden) { console.error('Nichts gebacken: die Probe gab nichts heraus.'); process.exit(1); }
 
 const ordner = join(WURZEL, 'assets', GEBACKEN.ordner), listeDatei = join(WURZEL, 'assets', GEBACKEN.liste);
@@ -74,4 +76,13 @@ if (ergebnis.haeuser) {
   liste.haeuser = { hash: fingerabdruck(EINGABEN.haeuser, WURZEL), datei: 'haeuser.bin.gz', meta: ergebnis.haeuser.meta };
   console.log(`haeuser: ${(gz.length / 1024).toFixed(0)} KB gepackt (${(ergebnis.haeuser.roh / 1024 / 1024).toFixed(1)} MB entpackt), Fingerabdruck ${liste.haeuser.hash}`);
 }
+for (const [k, x] of Object.entries(ergebnis)) {
+  if (x.json === undefined) continue;
+  writeFileSync(join(ordner, `${k}.json`), JSON.stringify(x.json));
+  if (x.png) writeFileSync(join(ordner, `${k}.png`), Buffer.from(x.png, 'base64'));
+  liste[k] = { hash: fingerabdruck(EINGABEN[k], WURZEL), datei: `${k}.json`, ...(x.png ? { bild: `${k}.png` } : {}) };
+  console.log(`${k}: ${(JSON.stringify(x.json).length / 1024).toFixed(0)} KB${x.png ? ` und ${(Buffer.from(x.png, 'base64').length / 1024).toFixed(0)} KB Bild` : ''}, Fingerabdruck ${liste[k].hash}`);
+}
+const fehlt = Object.keys(EINGABEN).filter((k) => !ergebnis[k]);
+if (fehlt.length) console.error(`Nicht gebacken (die Probe gab es nicht heraus): ${fehlt.join(', ')}`);
 writeFileSync(listeDatei, JSON.stringify(liste, null, 1) + '\n');

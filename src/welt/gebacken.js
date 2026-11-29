@@ -8,9 +8,16 @@
 /** Wo die gebackenen Dateien liegen (unter assets/) und welche Datei sie aufzählt. */
 export const GEBACKEN = { ordner: 'welt/gebacken/', liste: 'welt/gebacken/gebacken.json' };
 
+/** Die Daten des Orts, auf denen fast alles steht (Ordner zählen ganz). */
+const ORT = ['locations/boni/geo/', 'locations/boni/ort.js', 'assets/manifest.json'];
+const BAEUME = [...ORT, 'src/welt/baeume.js', 'src/welt/bibliothek.js', 'src/welt/bild.js', 'src/bau/streuung.js', 'assets/intro/boni_schatten_hoehen.png'];
+const BODEN = [...BAEUME, 'src/welt/boden.js', 'src/welt/bodenzier.js', 'src/welt/utm.js', 'assets/welt/boden/boden.json'];
+
 /**
  * Wovon jedes Gebackene abhängt: Dateien relativ zum Repository. Ändert sich eine, ist das Gebackene veraltet.
+ * Nicht mitgezählt sind die Aufrufe selbst in src/drei/welt3.js (deren Werte): wer dort einen ändert, backt neu.
  * pixelboden: der Pixelboden um den Platz (src/welt/pixelboden.js), aus Luftbild, Umrissen und den Bäumen.
+ * Die übrigen sind Daten (Name.json, dazu ein Bild Name.png, wo es eins gibt; in welt3.js: ofen).
  */
 export const EINGABEN = {
   pixelboden: [
@@ -25,6 +32,16 @@ export const EINGABEN = {
     'locations/boni/geo/rahmen.json', 'locations/boni/geo/gebaeude.geojson', 'locations/boni/geo/wege.geojson', 'locations/boni/geo/daecher.json',
     'assets/welt/haeuser/',
   ],
+  // hausliste: die Umrisse der Häuser ({ ring }), die die Seite neben den gebackenen Netzen braucht
+  hausliste: [
+    'src/bau/haus.js', 'src/bau/streuung.js', 'src/welt/haeuser.js', 'src/drei/haeuser3.js',
+    'locations/boni/geo/rahmen.json', 'locations/boni/geo/gebaeude.geojson', 'locations/boni/geo/wege.geojson', 'locations/boni/geo/daecher.json',
+  ],
+  baeume: BAEUME, // die Liste der Bäume (baeume.js: hain, haltAbstand)
+  kleinteile: [...BODEN, 'src/welt/hindernisse.js'], // Gullys, Baumscheiben, Parkbuchten, Kreide … (bodenzier.js)
+  gehwege: [...BODEN, 'src/welt/passanten.js', 'assets/welt/passanten.json'], // das Netz der Passanten (passanten.js)
+  // autos: die Formen der Autotypen und ihr Atlas (autos.js, autos3.js), für den Stil und die Bilder aus autos.json
+  autos: ['src/welt/autos.js', 'src/welt/bodenzier.js', 'src/bau/streuung.js', 'src/drei/autos3.js', 'assets/welt/autos.json', 'assets/welt/autos/'],
 };
 
 /** Typed arrays by name, packed into one buffer: { kopf [{ name, typ, laenge, versatz }], daten (Uint8Array) }. */

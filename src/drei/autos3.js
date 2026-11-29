@@ -64,12 +64,15 @@ export function autoMatrix(ort, achse) {
  * Gibt { anzahl, fahrzeug(typ, farbe), sonne(licht), wetter(zustand), weg() }; fahrzeug ist die Werkstatt für
  * verkehr.js (fahre): { setze(p, achse), zeige(an), weg() }.
  */
-export function stelleAutos3({ THREE, welt, autos, stil, bilder = {}, lokal, fenster = null, konvergenz = 0 }) {
+export function stelleAutos3({ THREE, welt, autos, stil, bilder = {}, lokal, fenster = null, konvergenz = 0, gebacken = null }) {
   const deckt = (d) => (x, y) => d.data[(y * d.w + x) * 4 + 3] > 127;
-  const alle = Object.fromEntries(Object.entries(typen(stil)).map(([k, t]) => { const d = bilder[k] && pixel(bilder[k]); return [k, d ? mitBild(t, deckt(d), d.w, d.h) : t]; }));
-  const rd = bilder.fahrrad && pixel(bilder.fahrrad);
-  alle.fahrrad = rd ? fahrradBild(deckt(rd), rd.w, rd.h) : fahrrad(stil);
-  const atlas = zeichneAtlas(alle, stil, bilder);
+  let alle = gebacken?.alle, atlas = gebacken && { canvas: gebacken.bild, lage: gebacken.lage, w: gebacken.w, h: gebacken.h };
+  if (!gebacken) { // (baked: the shapes and the sheet as zumBacken gave them, src/welt/gebacken.js)
+    alle = Object.fromEntries(Object.entries(typen(stil)).map(([k, t]) => { const d = bilder[k] && pixel(bilder[k]); return [k, d ? mitBild(t, deckt(d), d.w, d.h) : t]; }));
+    const rd = bilder.fahrrad && pixel(bilder.fahrrad);
+    alle.fahrrad = rd ? fahrradBild(deckt(rd), rd.w, rd.h) : fahrrad(stil);
+    atlas = zeichneAtlas(alle, stil, bilder);
+  }
   const textur = new THREE.Texture(atlas.canvas);
   textur.magFilter = textur.minFilter = THREE.NearestFilter; textur.generateMipmaps = false; textur.colorSpace = THREE.NoColorSpace; textur.needsUpdate = true;
   const material = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide,
@@ -110,6 +113,7 @@ export function stelleAutos3({ THREE, welt, autos, stil, bilder = {}, lokal, fen
   };
   return {
     anzahl: autos.length, atlas: atlas.canvas, liste: autos, gruppe,
+    zumBacken: () => ({ json: { alle, lage: atlas.lage, w: atlas.w, h: atlas.h }, png: atlas.canvas.toDataURL('image/png') }),
     /** A car that moves: a place in its type's mesh, in the same look. No shadow: the sun's map is not drawn every frame. */
     fahrzeug(typ, farbeCss) {
       const liste = (pools[typ] ??= []);

@@ -68,8 +68,18 @@ async function main() {
   let videoStand = !videoGewollt ? 'nicht gewollt' : videoSparen ? 'Daten sparen' : videoArt ? `lädt (${videoArt})` : 'keine Fassung';
   // what is baked ahead (gebacken.js): taken instead of computing it; ?backen computes everything and hands it out
   // (tools/backen/backen.mjs saves it)
-  const backen = Q.has('backen'), gebacken = backen ? {} : await ladeGebacken(ASSETS);
+  const backen = Q.has('backen'), gebacken = backen || Q.get('gebacken') === '0' ? {} : await ladeGebacken(ASSETS); // (?gebacken=0: compute it all here, to compare)
   const ausgabe = (globalThis.welt3gebacken = backen ? {} : null);
+  // the baked results that are plain data (gebacken.js: name.json, and a picture name.png where there is one), all
+  // fetched at once, side by side; ofen(name, rechne) takes one, or computes it here (and hands it out when baking)
+  const vorrat = Object.fromEntries(Object.entries(gebacken).filter(([, x]) => x.datei?.endsWith('.json')).map(([k, x]) => [k, Promise.all([
+    fetch(new URL(GEBACKEN_ORDNER + x.datei, ASSETS)).then((r) => (r.ok ? r.json() : null)),
+    x.bild ? ladeBild(new URL(GEBACKEN_ORDNER + x.bild, ASSETS).href) : null,
+  ]).then(([daten, bild]) => (daten && (!x.bild || bild) ? { daten, bild } : null)).catch(() => null)]));
+  const ofen = async (name, rechne) => {
+    const x = await vorrat[name]; if (x) return x.daten;
+    const w = await rechne(); if (ausgabe) ausgabe[name] = { json: JSON.parse(JSON.stringify(w)) }; return w;
+  };
   ladeSchritt('geodaten');
   const [frame, gebaeude, wege, baeume, einfriedungen, platz, ausstattung, nutzung, flaechen, manifest, saetze, daecher, foto, bodenRegeln] = await Promise.all([
     ...['rahmen.json', 'gebaeude.geojson', 'wege.geojson', 'baeume.geojson', 'einfriedungen.geojson', 'platz.geojson', 'ausstattung.geojson', 'nutzung.geojson', 'flaechen.geojson'].map((f) => json(new URL(f, GEO))),
@@ -124,15 +134,15 @@ async function main() {
     const t = await ladeBinaer(new URL(GEBACKEN_ORDNER + x.datei, ASSETS).href, x.meta.kopf); if (!t) return null;
     return { teile: Array.from({ length: x.meta.netze }, (_, i) => Object.fromEntries(['position', 'normal', 'wand', 'bau', 'farbe', 'ton', 'index'].map((n) => [n, t[`${i}.${n}`]]))), atlas: t.atlas, tiefe: t.tiefe, W: x.meta.W, H: x.meta.H };
   })();
-  const haeuser = baueHaeuser3({ THREE, gebaeude, wege, daecher, frame, saetze, basis: new URL('welt/haeuser/', ASSETS), fenster, gebacken: hausGebacken, ladeBild });
+  const haeuser = baueHaeuser3({ THREE, gebaeude, wege, daecher, frame, saetze, basis: new URL('welt/haeuser/', ASSETS), fenster, gebacken: hausGebacken, ladeBild, liste: hausGebacken ? (await vorrat.hausliste)?.daten : null });
   welt.add(haeuser.gruppe);
   // ---- the trees: one batch per species, the summer picture
   const baumArten = usable(manifest, false).filter((a) => a.place.layer === 'baeume');
   ladeSchritt('kronenkarte');
   const krKarte = await kronenkarte(new URL('intro/boni_schatten_hoehen.png', ASSETS).href);
   const hausRinge = gebaeude.features.flatMap((f) => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []).map((v) => v[0]));
-  const baumListe = haltAbstand(hain(baeume.features, frame, baumArten, krKarte, { sperre: (a, b) => Math.abs(a) < 13.4 && Math.abs(b) < 9.8 }), hausRinge,
-    (art) => { const a = baumArten.find((x) => x.id === art); return a ? a.frame.w / a.frame.h : 0.8; }, frame);
+  const baumListe = await ofen('baeume', () => haltAbstand(hain(baeume.features, frame, baumArten, krKarte, { sperre: (a, b) => Math.abs(a) < 13.4 && Math.abs(b) < 9.8 }), hausRinge,
+    (art) => { const a = baumArten.find((x) => x.id === art); return a ? a.frame.w / a.frame.h : 0.8; }, frame));
   // The trees wear the dress of the season, as in the world (baeume.js: baumstand, baumbilder): one batch for each species
   // and dress, and every tree turns on its own day, so a grove never turns all at once. Summer until the weather knows the day.
   const batches = [], baumOrte = []; // baumOrte: each tree's batch and place, so the match can move it out of the way
@@ -180,7 +190,7 @@ async function main() {
       const bilder = Object.fromEntries(await Promise.all(Object.entries(bodenRegeln.texturen).map(async ([name, tx]) => [name, await ladeBild(new URL('welt/boden/' + tx.datei, ASSETS).href)])));
       const plan = bodenplan({ nutzung, flaechen, wege, platz }, bodenRegeln);
       bodenPlan = plan;
-      const teile = bodenRegeln.kleinteile && Q.get('kleinteile') !== '0' ? kleinteile({ plan, nutzung, wege, ausstattung, baeume: baumListe, frame, tueren: PLATZ_EINGAENGE }, bodenRegeln.kleinteile)
+      const teile = bodenRegeln.kleinteile && Q.get('kleinteile') !== '0' ? await ofen('kleinteile', () => kleinteile({ plan, nutzung, wege, ausstattung, baeume: baumListe, frame, tueren: PLATZ_EINGAENGE }, bodenRegeln.kleinteile))
         : { gullys: [], scheiben: [], absenkungen: [], buchten: [], kreide: [], pfuetzen: [], lampen: [] };
       bodenTeile = teile;
       const zier = (zuBild, fahrbahnPfad) => bodenZier({ teile, baeume: baumListe, zuBild, pxJeM: bodenRegeln.px_je_m, fahrbahnPfad });
@@ -204,10 +214,11 @@ async function main() {
   }
   // ---- the street lamps at night: the glow round their lanterns and their pools of light on the ground (in the colour
   // grade, umwelt3.js), as in the world; the poles are the art library's (below), at the same places (vomFahrdamm)
+  const fahrdamm = fahrbahnen(nutzung); // the carriageways, once (nothing stands on them: vomFahrdamm)
   const lampenFuesse = [];
   let lampenSchein = null;
   {
-    const lampe = manifest.assets.find((x) => x.id === 'prop.street-lamp' && x.approved), fahrdamm = fahrbahnen(nutzung);
+    const lampe = manifest.assets.find((x) => x.id === 'prop.street-lamp' && x.approved);
     for (const f of ausstattung.features) if (f.properties.highway === 'street_lamp' && f.geometry.type === 'Point') { const en = vomFahrdamm(f.geometry.coordinates, fahrdamm, hausRinge); if (en) lampenFuesse.push(lokal(en)); }
     if (lampe && lampenFuesse.length) {
       const hoch = lampe.worldHeight ?? 4.5; // (the poles themselves the art library puts up, below)
@@ -254,7 +265,7 @@ async function main() {
     // ---- the art library and the scene's figures, as in the world (bibliothek.js, bibliotheksPlan): one batch per
     // asset; a figure with colours of its own takes a strip of its own in that batch's picture
     const plan = bibliotheksPlan({ manifest, geo, frame, preview: false, auftritt, skip: (x) => x.place?.layer === 'baeume' || x.id === 'character.skater.stride',
-      stelle: (en) => vomFahrdamm(en, fahrbahnen(nutzung), hausRinge) });
+      stelle: (en) => vomFahrdamm(en, fahrdamm, hausRinge) });
     const bilderVon = (asset, ersatz = null) => frameImages(asset, false, { ersatz, ziel: asset.frame.h, leinwand: true }); // (canvases: no PNG made and read back per frame)
     for (const { asset, orte, kleider } of plan) {
       if (!orte.length) continue;
@@ -279,7 +290,7 @@ async function main() {
   let passantenLauf = null, passantenRegeln = null, passantenStand = '';
   if (Q.get('passanten') !== '0') {
     passantenRegeln = await json(new URL('welt/passanten.json', ASSETS)).catch(() => null);
-    if (passantenRegeln && bodenPlan) passantenLauf = startePassanten3({ THREE, welt, regeln: passantenRegeln, netz: gehwege({ plan: bodenPlan, wege, frame }, passantenRegeln), manifest, lokal, fenster });
+    if (passantenRegeln && bodenPlan) passantenLauf = startePassanten3({ THREE, welt, regeln: passantenRegeln, netz: await ofen('gehwege', () => gehwege({ plan: bodenPlan, wege, frame }, passantenRegeln)), manifest, lokal, fenster });
   }
   // ---- the figure: the club's skater, with the world's own physics (spieler.js, schritt) and walls (hindernisse.js)
   const figurAsset = manifest.assets.find((a) => a.id === 'character.skater.stride');
@@ -296,13 +307,16 @@ async function main() {
     const stil = Q.has('autostil') ? Number(Q.get('autostil')) : autoRegeln?.stil;
     if (autoRegeln && stil) {
       try {
+        // the cars' shapes and their sheet baked ahead (gebacken.js), for the usual style and pictures: then the side pictures need not load
+        const autoOfen = !Q.has('autostil') && Q.get('autobilder') !== '0' ? await vorrat.autos : null;
         const bilder = {};
-        if (autoRegeln.bilder && Q.get('autobilder') !== '0') await Promise.all(Object.entries(autoRegeln.bilder).map(async ([k, b]) => { try { bilder[k] = await ladeBild(new URL('welt/' + b.datei, ASSETS).href); } catch (e) { console.error(e); } }));
+        if (autoRegeln.bilder && Q.get('autobilder') !== '0' && !autoOfen) await Promise.all(Object.entries(autoRegeln.bilder).map(async ([k, b]) => { try { bilder[k] = await ladeBild(new URL('welt/' + b.datei, ASSETS).href); } catch (e) { console.error(e); } }));
         const radLinien = wege.features.filter((f) => f.geometry.type === 'LineString' && ['footway', 'path', 'cycleway', 'pedestrian'].includes(f.properties.highway)).map((f) => f.geometry.coordinates);
         const plaetze = stellplaetze(bodenTeile.buchten, { umkreis: autoRegeln.umkreis, mitte: frame.ursprung_utm32, frei: ausstattung.features.filter((f) => f.properties.amenity === 'bicycle_parking').map((f) => f.geometry.coordinates) });
         const fuelle = szene?.fahrzeuge?.fuelle ?? autoRegeln.fuelle, liste = besetze(plaetze, fuelle, autoRegeln);
-        if (autoRegeln.fahrraeder) liste.push(...fahrraeder(ausstattung, [...bodenPlan.kanten, ...radLinien], autoRegeln.fahrraeder, fuelle, { umkreis: autoRegeln.umkreis, mitte: frame.ursprung_utm32, stelle: (en) => vomFahrdamm(en, fahrbahnen(nutzung), hausRinge) }));
-        if (liste.length) autos = stelleAutos3({ THREE, welt, autos: liste, stil, bilder, lokal, fenster, konvergenz: frame.meridiankonvergenz_grad ?? 0 });
+        if (autoRegeln.fahrraeder) liste.push(...fahrraeder(ausstattung, [...bodenPlan.kanten, ...radLinien], autoRegeln.fahrraeder, fuelle, { umkreis: autoRegeln.umkreis, mitte: frame.ursprung_utm32, stelle: (en) => vomFahrdamm(en, fahrdamm, hausRinge) }));
+        if (liste.length) autos = stelleAutos3({ THREE, welt, autos: liste, stil, bilder, lokal, fenster, konvergenz: frame.meridiankonvergenz_grad ?? 0, gebacken: autoOfen && { ...autoOfen.daten, bild: autoOfen.bild } });
+        if (ausgabe && autos && !Q.has('autostil')) ausgabe.autos = autos.zumBacken();
         ersetzeZusatz(hindernisse, grundrisse(liste, stil, (p) => platzmeter(frame, p)));
       } catch (e) { console.error(e); melde('Autos: ' + e.message); }
     }
@@ -332,14 +346,18 @@ async function main() {
   const inSzene = ([x, y, h]) => new THREE.Vector3(x, h, -y); // east/north/up → the scene's x/y/z
   let kacheln = null; // the Google tiles, once loaded (further down)
   const fern = () => (kacheln?.istAn ? KACHELN.fern : 4000);
-  const aspekt = () => innerWidth / Math.max(1, innerHeight);
+  // the window's size, kept: reading innerWidth in the frame can make the browser lay the page out first (the profile
+  // had aspekt at 77 ms of its own at the start)
+  const flaeche = { w: innerWidth, h: innerHeight };
+  addEventListener('resize', () => { flaeche.w = innerWidth; flaeche.h = innerHeight; });
+  const aspekt = () => flaeche.w / Math.max(1, flaeche.h);
   // the rig counts a field of view across the wider side (as CesiumJS does), Three.js counts the height
   const FOV = 50, fovRig = (a) => (a >= 1 ? 2 * Math.atan(Math.tan(rad(FOV) / 2) * a) : rad(FOV));
   const fovThree = (r, a) => ((a >= 1 ? 2 * Math.atan(Math.tan(r / 2) / a) : r) * 180) / Math.PI;
   /** What a view shows now, in the rig's terms (local metres east/north/up, compass degrees). */
   function zustand(name) {
     const f = zuLokal(z.ab), a = aspekt();
-    if (name === 'iso') return { ziel: [f[0] + isoVersatz[0], f[1] + isoVersatz[1], 0], kurs: richtung(frame.kompassrichtung_b_grad, dreh), neigung: ISO.neigung, breite: sichtBreite(innerWidth, ISO.stufen[stufe]), fov: RIG.fovMin, ortho: true };
+    if (name === 'iso') return { ziel: [f[0] + isoVersatz[0], f[1] + isoVersatz[1], 0], kurs: richtung(frame.kompassrichtung_b_grad, dreh), neigung: ISO.neigung, breite: sichtBreite(flaeche.w, ISO.stufen[stufe]), fov: RIG.fovMin, ortho: true };
     if (name === 'schraeg') return { ziel: [...ueber.ziel], kurs: ueber.kurs, neigung: ueber.neigung, breite: breiteBei(ueber.abstand, fovRig(a), a), fov: fovRig(a), ortho: false };
     return { ziel: [f[0], f[1], 1], kurs, neigung: neigungBei(abstand), breite: breiteBei(abstand, fovRig(a), a), fov: fovRig(a), ortho: false };
   }
@@ -363,7 +381,7 @@ async function main() {
       k.layers.mask = anflugVideo?.verdeckt ? (anflugVideo.dom ? 0 : 2) : 3; // under the video only its own layer (the video, the snow); then the whole world (as a page element: nothing under it)
       return k;
     }
-    const w = innerWidth, h = innerHeight, f = zuLokal(z.ab);
+    const w = flaeche.w, h = flaeche.h, f = zuLokal(z.ab);
     if (ansicht === 'fahren') {
       const p = rad(neigungBei(abstand)), k = rad(kurs), ziel = [f[0], f[1], 1];
       const auge = [ziel[0] - Math.sin(k) * Math.cos(p) * abstand, ziel[1] - Math.cos(k) * Math.cos(p) * abstand, ziel[2] + Math.sin(p) * abstand];
@@ -463,14 +481,14 @@ async function main() {
   addEventListener('pointerup', () => { zug = null; });
   /** A drag of (dx, dy) screen pixels as metres on the ground, for a view at bearing `kursG` and tilt `neigungG` that is `breite` metres wide. */
   const amBodenGezogen = (dx, dy, kursG, neigungG, breite) => {
-    const mpp = breite / innerWidth, h = rad(kursG), rechts = [Math.cos(h), -Math.sin(h)], vor = [Math.sin(h), Math.cos(h)], tief = 1 / Math.max(0.2, Math.sin(rad(neigungG)));
+    const mpp = breite / flaeche.w, h = rad(kursG), rechts = [Math.cos(h), -Math.sin(h)], vor = [Math.sin(h), Math.cos(h)], tief = 1 / Math.max(0.2, Math.sin(rad(neigungG)));
     return [-(rechts[0] * dx * mpp) + vor[0] * dy * mpp * tief, -(rechts[1] * dx * mpp) + vor[1] * dy * mpp * tief];
   };
   addEventListener('pointermove', (ev) => {
     if (!zug) return;
     const dx = ev.clientX - zug[0], dy = ev.clientY - zug[1];
     if (ansicht === 'fahren') kurs = (kurs - dx * 0.3 + 360) % 360;
-    else if (ansicht === 'iso') { const d = amBodenGezogen(dx, dy, richtung(frame.kompassrichtung_b_grad, dreh), ISO.neigung, sichtBreite(innerWidth, ISO.stufen[stufe])); isoVersatz = [isoVersatz[0] + d[0], isoVersatz[1] + d[1]]; }
+    else if (ansicht === 'iso') { const d = amBodenGezogen(dx, dy, richtung(frame.kompassrichtung_b_grad, dreh), ISO.neigung, sichtBreite(flaeche.w, ISO.stufen[stufe])); isoVersatz = [isoVersatz[0] + d[0], isoVersatz[1] + d[1]]; }
     else if (ansicht === 'schraeg' && (ev.ctrlKey || ev.metaKey)) { ueber.kurs = (ueber.kurs - dx * 0.3 + 360) % 360; ueber.neigung = Math.min(89, Math.max(12, ueber.neigung + dy * 0.2)); } // Ctrl + drag: turn and tilt
     else if (ansicht === 'schraeg') { const s = zustand('schraeg'), d = amBodenGezogen(dx, dy, ueber.kurs, ueber.neigung, s.breite); ueber.ziel = [ueber.ziel[0] + d[0], ueber.ziel[1] + d[1], 0]; }
     zug = [ev.clientX, ev.clientY];
@@ -682,7 +700,7 @@ async function main() {
   }
   ladeSchritt('haeuser');
   await haeuser.gemalt;
-  if (ausgabe) ausgabe.haeuser = haeuser.zumBacken();
+  if (ausgabe) { ausgabe.haeuser = haeuser.zumBacken(); ausgabe.hausliste = { json: haeuser.liste.map((h) => ({ ring: h.ring })) }; }
   melde('bereit');
 
   // ---- the Google 3D tiles round the quarter (kacheln3.js, 3DTilesRendererJS): only with the club's Cesium token on
@@ -737,7 +755,7 @@ async function main() {
       if (!kameraJetzt) return null;
       const [x, y] = lokal(en); projiziert.copy(inSzene([x, y, hoehe])).project(kameraJetzt);
       if (projiziert.z > 1 || projiziert.z < -1) return null; // behind the eye
-      return { x: ((projiziert.x + 1) / 2) * innerWidth, y: ((1 - projiziert.y) / 2) * innerHeight };
+      return { x: ((projiziert.x + 1) / 2) * flaeche.w, y: ((1 - projiziert.y) / 2) * flaeche.h };
     },
     jedesBild: (fn) => nachBild.push(fn),
     stelleKind: async ({ bilder, en, asset, tempo }) => {

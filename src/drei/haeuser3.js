@@ -72,8 +72,8 @@ const ATTRIBUTE = { position: 3, normal: 3, wand: 4, bau: 4, farbe: 4, ton: 4 };
  * ({ teile: [{ position, …, index }], atlas, tiefe, W, H }, src/welt/gebacken.js): then nothing is built but the outlines
  * (on a phone building them was a task of several hundred ms at the start).
  */
-export function baueHaeuser3({ THREE, gebaeude, wege = null, daecher = null, frame, saetze = null, basis = null, schatten = 1, mitRelief = true, fenster = null, gebacken = null, ladeBild = null }) {
-  const liste = viertel(gebaeude, frame, { wege, daecher });
+export function baueHaeuser3({ THREE, gebaeude, wege = null, daecher = null, frame, saetze = null, basis = null, schatten = 1, mitRelief = true, fenster = null, gebacken = null, ladeBild = null, liste: gegeben = null }) {
+  const liste = gegeben ?? viertel(gebaeude, frame, { wege, daecher }); // (given: the outlines baked ahead, [{ ring }], with gebacken)
   const blatt = saetze && !gebacken ? packe(saetze) : null;
   if (blatt) for (const h of kleideViertel(liste, saetze)) h.kleid.lage = blatt.lage;
   const koerper = [], reliefe = [];

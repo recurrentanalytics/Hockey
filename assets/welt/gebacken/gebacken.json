@@ -11,7 +11,7 @@
   }
  },
  "haeuser": {
-  "hash": "d8704a6d4ce512b4",
+  "hash": "99627cc8ad5dd34a",
   "datei": "haeuser.bin.gz",
   "meta": {
    "netze": 2,
@@ -116,5 +116,26 @@
     }
    ]
   }
+ },
+ "baeume": {
+  "hash": "80cb0caaf006b2cf",
+  "datei": "baeume.json"
+ },
+ "kleinteile": {
+  "hash": "cc311798467635f8",
+  "datei": "kleinteile.json"
+ },
+ "gehwege": {
+  "hash": "1d9c936b20d24dc2",
+  "datei": "gehwege.json"
+ },
+ "autos": {
+  "hash": "539f78600c14159d",
+  "datei": "autos.json",
+  "bild": "autos.png"
+ },
+ "hausliste": {
+  "hash": "93b34641505df49b",
+  "datei": "hausliste.json"
  }
 }
