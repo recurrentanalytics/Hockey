@@ -945,6 +945,7 @@ async function main() {
       const netz = gehwege({ plan, wege, frame }, passantenRegeln), quelle = new Cesium.CustomDataSource('passanten');
       viewer.dataSources.add(quelle);
       const assets = Object.fromEntries(passantenRegeln.figuren.map((f) => [f.id, manifest.assets.find((a) => a.id === f.id && (a.approved || preview))]).filter(([, a]) => a));
+      const ansichten = Object.fromEntries(passantenRegeln.figuren.map((f) => [f.id, Object.fromEntries(['hinten', 'vorn'].map((sicht) => [sicht, manifest.assets.find((a) => a.id === f[sicht] && (a.approved || preview))]).filter(([, a]) => a))]));
       const [o, oE, oN] = [pos([E0, N0], 0), pos([E0 + 1, N0], 0), pos([E0, N0 + 1], 0)], ost = Cesium.Cartesian3.subtract(oE, o, new Cesium.Cartesian3()), nord = Cesium.Cartesian3.subtract(oN, o, new Cesium.Cartesian3());
       const kameraRechts = () => [Cesium.Cartesian3.dot(camera.rightWC, ost), Cesium.Cartesian3.dot(camera.rightWC, nord)];
       const figurOrt = () => (spieler?.zustand?.folgt ? platzmeterZuGitter(spieler.zustand.ab) : null);
@@ -963,7 +964,13 @@ async function main() {
         // no figure twice: each walker of a figure in colours of its own
         const kleider = {};
         for (const [id, a] of Object.entries(assets)) { const meine = plaene.map((p, k) => [p, k]).filter(([p]) => p.figur === id); const wahl = varianten(a, meine.length, meine.map(([p]) => p.name)); meine.forEach(([, k], i) => { kleider[k] = wahl[i]; }); }
-        const bilder = async (id, k) => { const a = assets[id], ersatz = kleider[k] ? ersatzfarben(a, kleider[k]) : null; return { rechts: await frameImages(a, false, { ersatz, ziel: 128 }), links: await frameImages(a, true, { ersatz, ziel: 128 }) }; };
+        const bilder = async (id, k) => {
+          const a = assets[id], kleid = (x) => ({ ersatz: kleider[k] ? ersatzfarben(x, kleider[k]) : null, ziel: 128 });
+          const saetze = { rechts: await frameImages(a, false, kleid(a)), links: await frameImages(a, true, kleid(a)) };
+          // the same walker from behind and in front, in the same colours (the pictures name the same parts)
+          for (const sicht of ['hinten', 'vorn']) { const x = ansichten[id]?.[sicht]; if (x) saetze[sicht] = await frameImages(x, false, kleid(x)); }
+          return saetze;
+        };
         const neu = await zeigePassanten({ Cesium, schatten: Q.get('figurenschatten') === '0' ? null : figSchatten, entities: quelle.entities, plaene, netz, regeln: passantenRegeln, assets, bilder, pos, mitte, figur: figurOrt, kameraRechts, uhr: () => (Date.now() / 1000) % 86400 });
         if (meins !== nr) { neu.weg(); return; }
         laeuft?.weg(); laeuft = neu;

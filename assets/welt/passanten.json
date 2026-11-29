@@ -1,5 +1,5 @@
 {
- "erklaerung": "Passanten auf den Gehwegen (src/welt/passanten.js, docs/PASSANTEN.md). Meter und Sekunden; sperre in Platzmetern [a0, b0, a1, b1]: dort geht niemand (Spielfeld und der Streifen zwischen Spielkamera und Platz).",
+ "erklaerung": "Passanten auf den Gehwegen (src/welt/passanten.js, docs/PASSANTEN.md). Meter und Sekunden; sperre in Platzmetern [a0, b0, a1, b1]: dort geht niemand (Spielfeld und der Streifen zwischen Spielkamera und Platz). Jede Figur nennt ihre Bilder von hinten und von vorn: Wer ins Bild hinein oder heraus geht, zeigt sich so.",
  "osm": ["footway", "path", "pedestrian", "living_street"],
  "vomBord": 1.6,
  "raster": 1,
@@ -13,8 +13,8 @@
  "schauSekunden": 1.5,
  "anzahl": 12,
  "figuren": [
-  { "id": "character.passant.eltern", "tempo": 1.25 },
-  { "id": "character.passant.oma", "tempo": 0.75 },
-  { "id": "character.passant.jugend", "tempo": 1.35 }
+  { "id": "character.passant.eltern", "hinten": "character.passant.eltern-hinten", "vorn": "character.passant.eltern-vorn", "tempo": 1.25 },
+  { "id": "character.passant.oma", "hinten": "character.passant.oma-hinten", "vorn": "character.passant.oma-vorn", "tempo": 0.75 },
+  { "id": "character.passant.jugend", "hinten": "character.passant.jugend-hinten", "vorn": "character.passant.jugend-vorn", "tempo": 1.35 }
  ]
 }

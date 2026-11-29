@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { bodenplan } from '../src/welt/boden.js';
 import { innen } from '../src/welt/bodenzier.js';
-import { gehwege, tagesplan, wo, aufWeg, passanten } from '../src/welt/passanten.js';
+import { gehwege, tagesplan, wo, aufWeg, passanten, ansicht, ANSICHT } from '../src/welt/passanten.js';
 import { varianten } from '../src/welt/bibliothek.js';
 import { aufgeloest } from '../src/welt/szene.js';
 
@@ -66,5 +66,29 @@ test('passers-by: the scene says how many, and no two look alike', () => {
     assert.ok(a?.approved && a.frames === 8 && a.varianten, `${f.id}: an approved walking figure with colours to change`);
     const meine = plaene.filter((p) => p.figur === f.id), k = varianten(a, meine.length, meine.map((p) => p.name));
     assert.equal(new Set(k.map((x) => JSON.stringify(x))).size, meine.length, `${f.id}: each walker dressed differently`);
+  }
+});
+
+test('passers-by: who walks into the picture shows the back, who comes out of it the face, across the side', () => {
+  const rechts = [1, 0];                       // the camera looks north: its right is east
+  assert.equal(ansicht([0, 3], rechts), 'hinten'); assert.equal(ansicht([0, -0.2], rechts), 'vorn');
+  assert.equal(ansicht([2, 0], rechts), 'rechts'); assert.equal(ansicht([-2, 0], rechts), 'links');
+  // diagonal: still from the side up to the limit, the same on both sides
+  const schraeg = (grad) => ansicht([Math.sin(grad * Math.PI / 180), Math.cos(grad * Math.PI / 180)], rechts);
+  assert.equal(schraeg(30), 'hinten'); assert.equal(schraeg(60), 'rechts'); assert.equal(schraeg(-60), 'links'); assert.equal(schraeg(150), 'vorn');
+  assert.ok(ANSICHT.grenze > 0.5 && ANSICHT.grenze < 0.8, 'about 50° to either side count as into the picture');
+  // the camera turned: looking east, its right is south
+  assert.equal(ansicht([1, 0], [0, -1]), 'hinten'); assert.equal(ansicht([-1, 0], [0, -1]), 'vorn'); assert.equal(ansicht([0, -1], [0, -1]), 'rechts');
+  // every figure names its two views; they are the same size and name the same colour parts, so one walker
+  // keeps its clothes from every side
+  for (const f of regeln.figuren) {
+    const seite = manifest.assets.find((a) => a.id === f.id);
+    for (const sicht of ['hinten', 'vorn']) {
+      const a = manifest.assets.find((x) => x.id === f[sicht]);
+      assert.ok(a, `${f.id} from ${sicht}`);
+      assert.deepEqual(a.frame, seite.frame); assert.equal(a.frames, seite.frames); assert.equal(a.worldHeight, seite.worldHeight); assert.equal(a.frameMs, seite.frameMs);
+      assert.deepEqual(Object.keys(a.varianten).sort(), Object.keys(seite.varianten).sort());
+      for (const [teil, t] of Object.entries(a.varianten)) assert.equal(t.palette, seite.varianten[teil].palette, `${a.id}.${teil}`);
+    }
   }
 });

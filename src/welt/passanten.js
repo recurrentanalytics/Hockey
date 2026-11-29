@@ -109,11 +109,27 @@ export function passanten(anzahl, tag, netz, regeln) {
   return Array.from({ length: anzahl }, (_, i) => tagesplan(`passant${i}`, tag, netz, regeln.figuren[i % regeln.figuren.length], regeln));
 }
 
+/** From how far into or out of the picture a walker is shown from behind or in front, not from the side. */
+export const ANSICHT = { grenze: 0.62 };
+
+/**
+ * How a walker shows itself to the camera: `blick` is where it walks or looks (UTM, any length), `rechts` the
+ * camera's right on the ground (unit, [east, north]). Walking into the picture: 'hinten', out of it: 'vorn',
+ * across: 'rechts' or 'links'.
+ */
+export function ansicht(blick, rechts, grenze = ANSICHT.grenze) {
+  const l = Math.hypot(blick[0], blick[1]) || 1, b = [blick[0] / l, blick[1] / l];
+  const quer = b[0] * rechts[0] + b[1] * rechts[1], hinein = -b[0] * rechts[1] + b[1] * rechts[0];
+  if (hinein > grenze) return 'hinten';
+  if (hinein < -grenze) return 'vorn';
+  return quer >= 0 ? 'rechts' : 'links';
+}
+
 // ------------------------------------------------------------------ drawing (browser, CesiumJS)
 
 /**
  * Put the walkers into `entities`. `bilder(id, k)` gives the frames of figure `id` for walker k as
- * { rechts, links } (recoloured: no figure twice). `mitte()` is the centre of the bubble (UTM), `figur()` the
+ * { rechts, links } and, where the figure has them, { hinten, vorn } (recoloured: no figure twice). `mitte()` is the centre of the bubble (UTM), `figur()` the
  * roaming figure (UTM) or null, `kameraRechts()` the camera's right as a unit [east, north]. Returns
  * { aktiv (how many in the bubble), weg() }.
  */
@@ -124,7 +140,7 @@ export async function zeigePassanten({ Cesium, entities, plaene, netz, regeln, a
   for (let k = 0; k < plaene.length; k++) {
     const pl = plaene[k], a = assets[pl.figur];
     if (!a) continue;
-    const { rechts, links } = await bilder(pl.figur, k), h = a.worldHeight, w = (h * a.frame.w) / a.frame.h, st = stand[k];
+    const saetze = await bilder(pl.figur, k), h = a.worldHeight, w = (h * a.frame.w) / a.frame.h, st = stand[k];
     // time of the walker: the clock, minus the time it stood looking at the figure
     const jetzt = () => {
       const t = uhr();
@@ -144,7 +160,8 @@ export async function zeigePassanten({ Cesium, entities, plaene, netz, regeln, a
       billboard: {
         image: new Cesium.CallbackProperty(() => {
           const l = aktuell(), r = kameraRechts(), blick = l.schaut ? [l.schaut[0] - l.p[0], l.schaut[1] - l.p[1]] : l.richtung;
-          const satz = blick[0] * r[0] + blick[1] * r[1] >= 0 ? rechts : links; // facing right on screen or left
+          const sicht = ansicht(blick, r), quer = blick[0] * r[0] + blick[1] * r[1] >= 0 ? saetze.rechts : saetze.links;
+          const satz = saetze[sicht] ?? quer; // from behind or in front where the figure has those pictures, else from the side
           return l.geht && !l.schaut ? satz[Math.floor(uhr() * 1000 / (a.frameMs ?? 125)) % satz.length] : satz[0];
         }, false),
         ...tafelmass(w, h), verticalOrigin: Cesium.VerticalOrigin.BOTTOM,

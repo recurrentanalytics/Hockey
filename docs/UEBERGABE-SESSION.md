@@ -1,4 +1,4 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 61“)
+# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 62“)
 
 Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
 
@@ -25,11 +25,13 @@ Mit Stand 48 und 49 kam die Inszenierung dazu: Fahrkamera tiefer und näher mit 
 
 Mit Stand 61 gibt es die **Hockeyfiguren aus der Bibliothek**: Feldspieler und Torhüter als bestellte Zeichnung, eine für alle Teams, die Teamfarben tauscht das Spiel (`src/world/pixelfiguren.js`, Werkzeug `tools/assets/hockeyfiguren.mjs`, Beschreibung `docs/art/prompts/hockey.md`). **Die Freigabe des Besitzers steht aus.** Bis dahin spielen die bisherigen Figuren; mit `?preview=art` in der Adresse spielen die neuen. Nach seinem Ja: `node tools/assets/library.mjs approve character.hockey.feld` und `… character.hockey.torwart`.
 
+Mit Stand 62 haben die **Passanten Ansichten von hinten und vorn** (`docs/art/prompts/passanten.md`, `ansicht()` in `src/welt/passanten.js`). Auch hier steht die Freigabe aus: sechs Einträge `character.passant.<eltern|oma|jugend>-<hinten|vorn>`; bis dahin nur mit `?preview=art`.
+
 Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 
 - Hecken mit Höhe an den Vorgärten (heute ein flacher dunkler Saum).
 - Im Spiel eine Kamera, die dem Geschehen leicht folgt; größere Figuren.
-- Seit Stand 51 dreht die Fahrkamera mit der Figur (`DREHEN` in `src/welt/spieler.js`). Die Figur zeigt sich dabei von hinten, vorn oder der Seite (freigegeben mit Stand 52). Offen: Passanten von hinten und vorn; ein weicher Übergang von der gedrehten Fahrsicht in die Spielkamera.
+- Seit Stand 51 dreht die Fahrkamera mit der Figur (`DREHEN` in `src/welt/spieler.js`). Die Figur zeigt sich dabei von hinten, vorn oder der Seite (freigegeben mit Stand 52). Offen: ein weicher Übergang von der gedrehten Fahrsicht in die Spielkamera.
 - Roadmap 0.4: Bildvergleich an festen Kameras.
 - Scheinwerfer der fahrenden Autos als Lichtkegel (die Farbstimmung hat acht Plätze, `umwelt.lichter()`).
 
