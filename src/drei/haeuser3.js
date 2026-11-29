@@ -118,7 +118,7 @@ export function baueHaeuser3({ THREE, gebaeude, wege = null, daecher = null, fra
   const gemalt = blattHer ? blattHer.then(({ W, H, atlas, tiefe, ziegel, putz }) => {
     blattFertig = { W, H, atlas, tiefe };
     const u = material.uniforms, m = (t) => new THREE.Vector2(t.breite / t.px_je_m, t.hoehe / t.px_je_m);
-    u.u_atlas.value = textur(new THREE.DataTexture(new Uint8Array(atlas.buffer, atlas.byteOffset, atlas.byteLength), W, H), false); // (a view: baked, it is a part of a larger buffer) u.u_atlasMass.value = new THREE.Vector2(W, H);
+    u.u_atlas.value = textur(new THREE.DataTexture(new Uint8Array(atlas.buffer, atlas.byteOffset, atlas.byteLength), W, H), false); u.u_atlasMass.value = new THREE.Vector2(W, H); // (a view: baked, a part of a larger buffer)
     const tt = new THREE.DataTexture(tiefe, W, H); tt.magFilter = tt.minFilter = THREE.NearestFilter; tt.flipY = true; tt.needsUpdate = true; u.u_tiefe.value = tt;
     u.u_ziegel.value = textur(new THREE.Texture(ziegel), true); u.u_ziegelMass.value = m(saetze.ziegel);
     u.u_putz.value = textur(new THREE.Texture(putz), true); u.u_putzMass.value = m(saetze.putz);
