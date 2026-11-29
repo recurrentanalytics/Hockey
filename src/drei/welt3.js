@@ -485,7 +485,9 @@ async function main() {
     markeName = name; markeZeit = t;
   };
   globalThis.BONI_3D.gemessen = (d) => { if (!spiel?.imSpiel) return; const x = (zaehler.teile.spielzug ??= { summe: 0, n: 0, max: 0 }); x.summe += d; x.n++; if (d > x.max) x.max = d; };
-  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { zaehler.langeAufgaben.push(Math.round(e.duration)); if (zaehler.langeAufgaben.length > 40) zaehler.langeAufgaben.shift(); } }).observe({ type: 'longtask' }); } catch { /* not every browser */ }
+  // each long task with where it was: during the approach its height (m) and whether the video played (v), else the view
+  const wo = () => { try { return flugJetzt ? `${anflugVideo?.laeuft ? 'v' : ''}${Math.round(flugWeite)}m` : spiel.imSpiel ? 'spiel' : ansichtJetzt(); } catch { return 'laden'; } }; // (laden: before the approach is set up)
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { zaehler.langeAufgaben.push(`${Math.round(e.duration)}@${wo()}`); if (zaehler.langeAufgaben.length > 60) zaehler.langeAufgaben.shift(); } }).observe({ type: 'longtask' }); } catch { /* not every browser */ }
   // the sky: the weather's colour, turning to the black of space on the way up (the approach: ankunftJetzt.all)
   let himmelJetzt = [0.6, 0.7, 0.8], ankunftJetzt = null;
   const himmelSetze = () => { const a = ankunftJetzt?.all ?? 0, all = [0.01, 0.012, 0.035]; scene.background.setRGB(...himmelJetzt.map((c, i) => c + (all[i] - c) * a)); };
