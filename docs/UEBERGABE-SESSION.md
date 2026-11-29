@@ -45,6 +45,8 @@ Mit Stand 69 zeigt der Anflug echte Satellitenbilder bis kurz vor der Ankunft, d
 
 Mit Stand 70 gibt es **Grafik B zum Testen**: die Welt in isometrischer Pixel-Optik (orthografische Kamera mit 2:1-Treppe, grobe Pixel, Farbpass mit Kontur; `docs/GRAFIK.md`, `src/welt/iso.js`, Knopf „Isometrisch (B)“ oder `welt.html?grafik=iso`). Die Entwurfsdatei einer früheren Sitzung dazu kam nie im Repository an; B ist neu aufgesetzt. Der Besitzer hat sich für die **echte 2D-Pixel-Engine mit einer festen Blickrichtung** entschieden. Vorgabe des Besitzers: **nichts neu erzeugen, alles Vorhandene nutzen.** Seit Stand 72 backt die vorhandene 3D-Welt die Kulisse, und eine 2D-Bühne zeichnet darauf Figur, Menge und Passanten mit den vorhandenen Sprites und Regeln (`welt.html?pixel=1`, `src/pixel/`, `docs/PIXELWELT.md`, dort auch, was noch fehlt).
 
+Mit Stand 74/75 laufen die Wechsel zwischen der 3D-Welt und Grafik B weich über das Kamera-Rig (`src/welt/rig.js`). B zeichnet seit Stand 75 ohne eigenen Farbpass und zoomt bis etwa 2,4 km. Die Pixelwelt (`?pixel=1`) ist gelöscht (`docs/GRAFIK.md`).
+
 Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 
 - Hecken mit Höhe an den Vorgärten (heute ein flacher dunkler Saum).

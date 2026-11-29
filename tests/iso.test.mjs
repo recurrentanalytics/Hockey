@@ -12,7 +12,14 @@ test('iso: a line on the ground runs two pixels across for one up; the view is t
 });
 
 test('iso: zoom in whole steps of pixels per metre, the view as wide as the screen allows', () => {
-  assert.ok(ISO.stufen.every((s) => Number.isInteger(s) && s > 0), 'whole pixels per metre');
+  // whole pixels per metre, or whole metres per pixel when zoomed far out
+  assert.ok(ISO.stufen.every((s) => s > 0 && (Number.isInteger(s) || Number.isInteger(1 / s))), 'whole pixels per metre, or metres per pixel');
+  assert.ok(ISO.stufen.every((s, i) => i === 0 || s > ISO.stufen[i - 1]), 'in order');
+  // as far out as the other views (the follow camera reaches 2.2 km), as near as before
+  assert.ok(sichtBreite(1200, ISO.stufen[0]) >= 2200, 'the whole district across a wide window');
+  assert.ok(sichtBreite(1200, ISO.stufen.at(-1)) <= 50);
+  assert.ok(Math.abs(sichtBreite(1200, ISO.stufen[ISO.start]) - 100) < 1, 'it opens about 100 m wide, as before');
+  assert.equal(ISO.aufloesung, 1, 'drawn at the same resolution as the other views: no break when the view changes');
   assert.equal(zoomStufe(0, -1), 0); assert.equal(zoomStufe(ISO.stufen.length - 1, 1), ISO.stufen.length - 1); assert.equal(zoomStufe(2, 1), 3);
   assert.equal(sichtBreite(1200, 12, 3), 1200 / 3 / 12);
 });

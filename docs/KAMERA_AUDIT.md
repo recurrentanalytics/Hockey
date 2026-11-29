@@ -14,7 +14,7 @@ Kennzeichnung in diesem Text: **[vorhanden]** steht so im Code. **[teilweise]** 
 
 Dazu kommt die Ursache der schwarzen Baumflecken in Ortho (3.7). Die Schattenwerfer erkannten den Schattenpass an einer Projektion ohne Perspektive. Behoben über Cesiums `SHADOW_MAP`-Kennzeichen; die Bäume werfen jetzt auch in Iso Schatten.
 
-Die Kontur (3.3) funktioniert in Iso: Die Tiefentextur liefert dort gültige Werte, nur beim Backen der Pixelwelt nicht. Phase 5 (Messen auf Geräten) und 6 (Cinematic) sind offen. Details in `docs/GRAFIK.md`. Der Text unten ist der Stand der Untersuchung.
+Die Kontur (3.3) funktioniert in Iso: Die Tiefentextur liefert dort gültige Werte, nur beim Backen der Pixelwelt nicht. Phase 5 (Messen auf Geräten) und 6 (Cinematic) sind offen. Details in `docs/GRAFIK.md`. Stand 75: Die Pixelwelt ist gelöscht, B zeichnet ohne eigenen Farbpass und zoomt so weit wie die anderen Ansichten. Der Text unten ist der Stand der Untersuchung.
 
 ---
 

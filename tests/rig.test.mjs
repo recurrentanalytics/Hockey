@@ -173,7 +173,7 @@ function seite() {
   return { lauscher, zaehle, fenster: an('window'), leinwand: an('canvas') };
 }
 
-test('iso on and off: rendering and input settings come back exactly as they were', () => {
+test('iso on and off: the camera and input settings come back exactly as they were, the picture is drawn as before', () => {
   const s = seite(), alt = { add: globalThis.addEventListener, remove: globalThis.removeEventListener };
   globalThis.addEventListener = s.fenster.addEventListener; globalThis.removeEventListener = s.fenster.removeEventListener;
   try {
@@ -193,8 +193,9 @@ test('iso on and off: rendering and input settings come back exactly as they wer
     iso.an();
     assert.ok(camera.frustum instanceof OrthographicFrustum);
     assert.equal(camera.frustum.width, sichtBreite(1200, ISO.stufen[ISO.start]), 'the width set after setView');
-    assert.equal(viewer.resolutionScale, 1 / ISO.aufloesung); assert.equal(canvas.style.imageRendering, 'pixelated');
-    assert.equal(stufen.length, 1); assert.equal(ssc.enableRotate, false);
+    assert.equal(viewer.resolutionScale, 1.25, 'the same resolution as the other views'); assert.equal(canvas.style.imageRendering, 'auto');
+    assert.equal(stufen.length, 0, 'no colour pass of its own'); assert.equal(ssc.enableRotate, false);
+    assert.ok(camera.frustum.far > 900, 'the far plane reaches past the ground in the picture');
     assert.ok(s.lauscher.size > vorher);
     const b = iso.blick();
     assert.equal(b.neigung, ISO.neigung); assert.equal(b.kurs, richtung(ACHSE)); assert.equal(b.breite, camera.frustum.width);
@@ -202,7 +203,6 @@ test('iso on and off: rendering and input settings come back exactly as they wer
     assert.equal(camera.frustum, perspektiv, 'the very same perspective frustum');
     assert.equal(viewer.resolutionScale, 1.25); assert.equal(viewer.useBrowserRecommendedResolution, false); assert.equal(canvas.style.imageRendering, 'auto');
     assert.deepEqual([ssc.enableRotate, ssc.enableTranslate, ssc.enableZoom, ssc.enableTilt, ssc.enableLook], [true, false, true, true, false]);
-    assert.equal(stufen.length, 0, 'the colour pass gone');
     assert.equal(s.lauscher.size, vorher, 'every key, pointer, wheel and resize handler gone');
     iso.aus(); assert.equal(viewer.resolutionScale, 1.25, 'switching off twice changes nothing');
     // while off, following the figure only sets the point the view will open on

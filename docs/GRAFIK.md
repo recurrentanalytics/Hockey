@@ -1,6 +1,6 @@
-# Grafik B: die Welt in isometrischer Pixel-Optik (Test)
+# Grafik B: die Welt isometrisch
 
-Der Besitzer wollte die Pixelwelt einmal in der typischen isometrischen Pixel-Optik sehen. Option B ist dieselbe Welt, nur anders aufgenommen und gerastert. Häuser, Bäume, Figuren, Autos, Passanten, Wetter und Licht bleiben gleich. Grafik A, die bisherige Ansicht, bleibt der Standard. Code: `src/welt/iso.js` und das Kamera-Rig `src/welt/rig.js`, Tests: `tests/iso.test.mjs`, `tests/rig.test.mjs`.
+Option B ist dieselbe Welt in der typischen isometrischen Ansicht, nur anders aufgenommen. Seit Stand 75 wird sie genauso gezeichnet wie die anderen Ansichten, damit es beim Wechsel keinen Bruch gibt. Häuser, Bäume, Figuren, Autos, Passanten, Wetter und Licht bleiben gleich. Grafik A, die bisherige Ansicht, bleibt der Standard. Code: `src/welt/iso.js` und das Kamera-Rig `src/welt/rig.js`, Tests: `tests/iso.test.mjs`, `tests/rig.test.mjs`.
 
 ## Einschalten
 
@@ -12,10 +12,9 @@ Der Besitzer wollte die Pixelwelt einmal in der typischen isometrischen Pixel-Op
 | Was | Wie |
 |---|---|
 | Kamera | Orthografisch, also ohne Fluchtpunkte. Um 45° zu den Achsen des Platzes gedreht, 30° nach unten geneigt: Eine Linie auf dem Boden läuft zwei Pixel waagerecht auf einen senkrecht (die 2:1-Treppe). |
-| Pixel | Gezeichnet wird mit der halben Bildschirmauflösung und mit harten Kanten vergrößert: Ein Pixel der Welt sind 2 × 2 Bildschirmpunkte. |
-| Zoom | Nur in ganzen Stufen: 3, 4, 6, 8, 12 oder 16 Bildpunkte je Meter. Start bei 6, das sind in einem breiten Fenster rund 100 m Sicht. Bei 12 stehen die Häuser in ihrem eigenen Pixelmaß. |
+| Zoom | In festen Stufen von ½ bis 32 Bildpunkten je Meter: in einem breiten Fenster von etwa 2,4 km (das ganze Viertel, so weit wie die anderen Ansichten) bis 40 m. Start bei 12, das sind rund 100 m. Bei weitem Zoom steht die Kamera entsprechend weiter zurück, damit unten nichts abgeschnitten wird. |
 | Einrasten | Der Blickpunkt steht immer auf ganzen Bildpunkten, damit beim Verschieben nichts flimmert. |
-| Farbe | Sechs Stufen je Farbkanal mit geordneter Rasterung, dazu eine dunkle Kontur von einem Pixel, wo die Tiefe springt. |
+| Farbe | Wie in den anderen Ansichten. Bis Stand 74 gab es einen eigenen Farbpass (sechs Stufen je Kanal mit Punktraster) bei halber Auflösung; das wirkte kriselig und sprang am Ende eines Wechsels sichtbar um. |
 | Bedienung | Ziehen verschiebt, das Mausrad zoomt in Stufen, Q und E drehen in Vierteln, + und − zoomen. Die Pfeiltasten und der linke Stick fahren die Figur in Bildschirmrichtung: hoch ist im Bild oben, bei jeder der vier Drehungen. Die Kamera folgt ihr. |
 | Sichtfreiheit | Häuser vor der Figur treten zur Seite, Baumkronen öffnen ein rundes Fenster um sie, wie bei der Verfolgerkamera. |
 | Wechsel | A ↔ B läuft weich in knapp einer Sekunde: Der Bildwinkel schließt sich, während die Kamera zurückfährt (Dolly-Zoom), bis das Bild flach ist; erst dann wird auf orthografisch umgeschaltet. Die Figur fährt dabei weiter. Ziehen, Mausrad, Q/E oder +/− beenden den Wechsel sofort am Ziel. |
@@ -29,7 +28,6 @@ Der Besitzer wollte die Pixelwelt einmal in der typischen isometrischen Pixel-Op
   - Controller in B.
 - **Offen, falls B weitergeht:**
   - Figuren und Bäume in eigener isometrischer Zeichnung (heute drehen sich die Sprites zur Kamera).
-  - Eine Palette nur aus den Farben des Spiels statt der sechs Stufen je Kanal.
 
 ## Kamera-Rig und Wechsel (Stand 74)
 
@@ -49,3 +47,5 @@ Das Rig (`src/welt/rig.js`) beschreibt jede Ansicht als einen Zustand: Blickpunk
 - **Fehler:** keine Seitenfehler.
 
 **Nicht geprüft:** wie der Wechsel auf einer echten Grafikkarte aussieht. In der Software-Grafik kommen nur wenige Bilder pro Sekunde, ein echtes Zwischenbild war so nicht festzuhalten.
+
+**Stand 75:** Farbpass und halbe Auflösung entfernt, Zoom bis etwa 2,4 km. Die Pixelwelt (`?pixel=1`, gebackene 2D-Bühne) ist gelöscht: Sie war eine zweite Darstellung neben der einen Welt und widersprach dem Konzept „eine Welt, mehrere Blicke“. Sie steht in der Git-Geschichte (bis Stand 74).

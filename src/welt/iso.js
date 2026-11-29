@@ -1,19 +1,19 @@
-// Graphics option B: the world in the classic isometric pixel look. The same world (houses, trees, figures, cars,
-// weather, light), only seen differently:
+// Graphics option B: the world in the classic isometric look. The same world (houses, trees, figures, cars, weather,
+// light), drawn exactly as in the other views, only seen differently, so that changing view breaks nothing:
 //   - an orthographic camera (no vanishing points), turned 45° to the court's axes and looking down 30°, so a line
 //     on the ground runs two pixels across for one up (the 2:1 stair of isometric pixel art)
-//   - drawn at half the screen's resolution and enlarged with hard pixels, in whole zoom steps only
+//   - zoom in fixed steps of pixels per metre, from the street to the whole district
 //   - the camera held on whole pixels, so nothing shimmers when it moves
-//   - a colour pass: fewer shades, ordered dithering, a dark one-pixel outline where the depth jumps
+// (Up to Stand 74 B also drew at half resolution and through a colour pass with dithering: that looked grainy, and
+// the picture changed with a jump at the end of a change of view.)
 // Switch: welt.html?grafik=iso, or the panel (remembered on the device); ?grafik=a back to the usual view.
 // The upper part is pure (tests/iso.test.mjs), the lower part works the CesiumJS camera.
 
 export const ISO = {
   neigung: 30,                 // degrees down from the horizon: sin 30° = 1/2, the 2:1 stair
-  stufen: [3, 4, 6, 8, 12, 16], // render pixels per metre, the zoom steps
-  start: 2,                    // the step it opens with: 6 px/m, about 100 m across a wide window
-  aufloesung: 2,               // one render pixel is 2 × 2 screen pixels
-  stufenFarbe: 6,              // shades per colour channel after the colour pass
+  stufen: [0.5, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32], // pixels per metre, the zoom steps: about 2.4 km to 40 m across a wide window
+  start: 7,                    // the step it opens with: 12 px/m, about 100 m across a wide window
+  aufloesung: 1,               // screen pixels per picture pixel (the picture is drawn as in the other views)
   schluessel: 'boni.grafik',
 };
 
@@ -53,34 +53,8 @@ export function ziehen([dx, dy], heading, pxJeM, aufloesung = ISO.aufloesung, ne
   return [quer * Math.cos(h) + laengs * Math.sin(h), -quer * Math.sin(h) + laengs * Math.cos(h)];
 }
 
-// ------------------------------------------------------------------ the camera and the colour pass (browser)
+// ------------------------------------------------------------------ the camera (browser)
 
-export const FARBPASS = `
-uniform sampler2D colorTexture;
-uniform sampler2D depthTexture;
-uniform vec2 u_pixel;
-uniform float u_stufen;
-in vec2 v_textureCoordinates;
-float bayer(vec2 p) {
-  vec2 q = mod(floor(p), 4.0);
-  float i = q.x + q.y * 4.0;
-  return (i == 0.0 ? 0.0 : i == 1.0 ? 8.0 : i == 2.0 ? 2.0 : i == 3.0 ? 10.0 : i == 4.0 ? 12.0 : i == 5.0 ? 4.0 : i == 6.0 ? 14.0 : i == 7.0 ? 6.0
-        : i == 8.0 ? 3.0 : i == 9.0 ? 11.0 : i == 10.0 ? 1.0 : i == 11.0 ? 9.0 : i == 12.0 ? 15.0 : i == 13.0 ? 7.0 : i == 14.0 ? 13.0 : 5.0) / 16.0;
-}
-void main() {
-  vec4 c = texture(colorTexture, v_textureCoordinates);
-  // fewer shades per channel, ordered dithering between them
-  vec3 q = floor(c.rgb * (u_stufen - 1.0) + bayer(gl_FragCoord.xy)) / (u_stufen - 1.0);
-  // a dark outline where the depth jumps (a roof against the street, a tree against a wall)
-  float d = czm_readDepth(depthTexture, v_textureCoordinates), sprung = 0.0;
-  for (int i = 0; i < 4; i++) {
-    vec2 o = i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(-1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0);
-    float n = czm_readDepth(depthTexture, v_textureCoordinates + o * u_pixel);
-    sprung = max(sprung, n - d);
-  }
-  if (sprung > 0.0015 && d < 0.999) q = mix(q, vec3(0.165, 0.114, 0.102), 0.85);
-  out_FragColor = vec4(q, c.a);
-}`;
 
 /**
  * Switch the view to option B. `ziel()` gives the point to look at first (UTM), `achse` the court's axis (degrees
@@ -88,12 +62,14 @@ void main() {
  */
 export function starteIso({ Cesium, viewer, pos, ursprung, ziel, achse, anstossen = () => {} }) {
   const { scene, camera } = viewer, canvas = scene.canvas, ssc = scene.screenSpaceCameraController;
-  let stufe = ISO.start, dreh = 0, punkt = [...ziel], aktiv = false, perspektive = null, pass = null, vorher = null, folgt = false;
+  let stufe = ISO.start, dreh = 0, punkt = [...ziel], aktiv = false, perspektive = null, vorher = null, folgt = false;
   const px = () => ISO.stufen[stufe], heading = () => richtung(achse, dreh);
   const mitteJetzt = () => { const [e, n] = einrasten([punkt[0] - ursprung[0], punkt[1] - ursprung[1]], heading(), px()); return [ursprung[0] + e, ursprung[1] + n]; };
   function stellen() {
     if (!aktiv) return;
-    const mitte = mitteJetzt(), h = rad(heading()), p = rad(ISO.neigung), weit = 900;
+    // far enough back that the lowest edge of the picture is still above the ground: the view is breite / aspect metres high
+    const hoehe = sichtBreite(canvas.clientWidth, px()) * Math.max(1, canvas.clientHeight) / Math.max(1, canvas.clientWidth);
+    const mitte = mitteJetzt(), h = rad(heading()), p = rad(ISO.neigung), weit = Math.max(900, 1.2 * hoehe + 100);
     // the camera stands far back along the view, so nothing of the quarter is behind it (orthographic: distance does not change the size)
     const stand = [mitte[0] - Math.sin(h) * Math.cos(p) * weit, mitte[1] - Math.cos(h) * Math.cos(p) * weit];
     camera.setView({ destination: pos(stand, Math.sin(p) * weit), orientation: { heading: h, pitch: -p, roll: 0 } });
@@ -101,7 +77,7 @@ export function starteIso({ Cesium, viewer, pos, ursprung, ziel, achse, anstosse
     const fr = camera.frustum;
     fr.width = sichtBreite(canvas.clientWidth, px());
     fr.aspectRatio = canvas.clientWidth / Math.max(1, canvas.clientHeight);
-    pass.uniforms.u_pixel = new Cesium.Cartesian2(1 / Math.max(1, scene.drawingBufferWidth), 1 / Math.max(1, scene.drawingBufferHeight));
+    fr.far = weit + 2 * hoehe + 1000; // to the far edge of the ground in the picture
     anstossen(400);
   }
   const tasten = (ev) => {
@@ -126,12 +102,9 @@ export function starteIso({ Cesium, viewer, pos, ursprung, ziel, achse, anstosse
       if (aktiv) return;
       aktiv = true;
       perspektive = camera.frustum;
-      camera.frustum = new Cesium.OrthographicFrustum({ width: 100, aspectRatio: 1, near: 1, far: 4000 });
-      vorher = { aufloesung: viewer.resolutionScale, empfohlen: viewer.useBrowserRecommendedResolution, bild: canvas.style.imageRendering, ssc: [ssc.enableRotate, ssc.enableTranslate, ssc.enableZoom, ssc.enableTilt, ssc.enableLook] };
-      viewer.useBrowserRecommendedResolution = true; viewer.resolutionScale = 1 / ISO.aufloesung;
-      canvas.style.imageRendering = 'pixelated';
+      camera.frustum = new Cesium.OrthographicFrustum({ width: 100, aspectRatio: 1, near: 1, far: 5000 });
+      vorher = { ssc: [ssc.enableRotate, ssc.enableTranslate, ssc.enableZoom, ssc.enableTilt, ssc.enableLook] };
       ssc.enableRotate = ssc.enableTranslate = ssc.enableZoom = ssc.enableTilt = ssc.enableLook = false;
-      pass = scene.postProcessStages.add(new Cesium.PostProcessStage({ fragmentShader: FARBPASS, uniforms: { u_pixel: new Cesium.Cartesian2(0.001, 0.001), u_stufen: ISO.stufenFarbe } }));
       addEventListener('keydown', tasten); canvas.addEventListener('pointerdown', runter); addEventListener('pointermove', bewegt); addEventListener('pointerup', hoch); canvas.addEventListener('wheel', rad_, { passive: false });
       addEventListener('resize', stellen);
       stellen();
@@ -140,9 +113,7 @@ export function starteIso({ Cesium, viewer, pos, ursprung, ziel, achse, anstosse
       if (!aktiv) return;
       aktiv = false;
       camera.frustum = perspektive;
-      viewer.resolutionScale = vorher.aufloesung; viewer.useBrowserRecommendedResolution = vorher.empfohlen; canvas.style.imageRendering = vorher.bild;
       [ssc.enableRotate, ssc.enableTranslate, ssc.enableZoom, ssc.enableTilt, ssc.enableLook] = vorher.ssc;
-      scene.postProcessStages.remove(pass); pass = null;
       removeEventListener('keydown', tasten); canvas.removeEventListener('pointerdown', runter); removeEventListener('pointermove', bewegt); removeEventListener('pointerup', hoch); canvas.removeEventListener('wheel', rad_);
       removeEventListener('resize', stellen);
       anstossen(400);
