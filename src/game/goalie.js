@@ -3,7 +3,9 @@ import { RINK, GOAL, TEAMS, RES } from '../config.js';
 import { project } from '../world/projection.js';
 import { SURF } from './surface.js';
 import { goalieFigures, shadowSprite, GK_W, GK_AX, GK_AY } from '../world/sprites.js';
-import { pixelTorwart } from '../world/pixelfiguren.js';
+import { pixelTorwart, kelle, MASS } from '../world/pixelfiguren.js';
+import { PAL } from '../engine/palette.js';
+import { pixelLine } from '../engine/draw.js';
 
 // react: seconds before moving on a shot · err: how far off the read can be (m)
 const SKILL = {
@@ -115,6 +117,29 @@ export class Goalie {
     ctx.drawImage(shadowSprite(), Math.round(p.x + ox - 7), Math.round(p.y + oy - 2));
   }
 
+  /**
+   * The goalie's stick for the figures from the art library, in their pixel size: a straight shaft from the butt end
+   * through the blocker hand, wide towards the bottom (the paddle), the blade only at the bottom. Outlined like the figure.
+   */
+  drawKelle(ctx, X, Y, f, seite) {
+    const k = kelle(f.kelle), x0 = Math.round(X / MASS), y0 = Math.round(Y / MASS), R = (v) => Math.round(v);
+    const P = (q) => [x0 + seite * R(q.x), y0 + R(q.y)];
+    const linie = (a, b, dx = 0, dy = 0) => pixelLine(ctx, a[0] + dx, a[1] + dy, b[0] + dx, b[1] + dy);
+    const ende = P(k.ende), paddel = P(k.paddel), ferse = P(k.ferse), bx = Math.min(ferse[0], ferse[0] + seite * (R(k.spitze.x) - R(k.ferse.x)));
+    const breite = Math.abs(R(k.spitze.x) - R(k.ferse.x)) + 1;
+    ctx.save();
+    ctx.scale(MASS, MASS);
+    ctx.fillStyle = '#270c03';                                   // the outline first, one pixel round everything
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { linie(ende, ferse, dx, dy); linie(paddel, ferse, dx + seite, dy); }
+    ctx.fillRect(bx - 1, ferse[1] - 2, breite + 2, 4);
+    ctx.fillStyle = PAL.wood; linie(ende, ferse);                // the shaft
+    ctx.fillStyle = '#eae9e9'; linie(paddel, ferse); linie(paddel, ferse, seite, 0); // the paddle: wider, white like the pads
+    ctx.fillStyle = this.team.main; { const m = [Math.round((paddel[0] + ferse[0]) / 2), Math.round((paddel[1] + ferse[1]) / 2)]; ctx.fillRect(Math.min(m[0], m[0] + seite), m[1], 2, 1); } // a band in the team's colour
+    ctx.fillStyle = '#eae9e9'; ctx.fillRect(bx, ferse[1] - 1, breite, 2);   // the blade
+    ctx.fillStyle = this.team.main; ctx.fillRect(bx + (seite > 0 ? 2 : breite - 4), ferse[1] - 1, 2, 2);
+    ctx.restore();
+  }
+
   /** Current frame: covering, saving, reading a shot, shuffling across or set in the stance. */
   frame() {
     const S = pixelTorwart(this.team) ?? this.sprites;   // the drawn goalie from the art library, once it is there
@@ -135,6 +160,7 @@ export class Goalie {
     ctx.save();
     ctx.scale(1 / RES, 1 / RES);
     ctx.drawImage(img, Math.round((p.x + ox) * RES) - ax, Math.round((p.y + oy) * RES) - AY);
+    if (f.kelle) this.drawKelle(ctx, Math.round((p.x + ox) * RES), Math.round((p.y + oy) * RES), f, right ? 1 : -1);
     ctx.restore();
   }
 }

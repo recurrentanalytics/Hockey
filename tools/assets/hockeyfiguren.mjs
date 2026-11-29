@@ -79,6 +79,9 @@ export const TORWART = {
     haar: ['#522f1e'],
   },
   handschuh: null,
+  // the blocker (the hand that holds the goalie stick): of the white patches the highest one that is not the mask
+  // (the mask is the largest); the leg pads lie below it
+  stockhand: { hell: 180, mindestens: 12 },
   umriss: '#270c03',
 };
 
@@ -191,6 +194,12 @@ export function baue(ordner, F) {
       const g = F.handVorn?.includes(f) ? alle.filter((x) => x.length >= 4).sort((a, b) => mitteX(b) - mitteX(a))[0] : alle[0];
       if (g) hand = [Math.round(g.reduce((s, p) => s + (p % Z), 0) / g.length), Math.round(g.reduce((s, p) => s + Math.floor(p / Z), 0) / g.length)];
     }
+    let kelle = null;
+    if (F.stockhand) {
+      const weiss = (p) => !!farbe[p] && rgb(farbe[p]).every((v) => v > F.stockhand.hell), obersteZeile = (g) => Math.min(...g.map((p) => Math.floor(p / Z)));
+      const g = inseln(Z, weiss).slice(1).filter((x) => x.length >= F.stockhand.mindestens).sort((a, b) => obersteZeile(a) - obersteZeile(b))[0];
+      if (g) kelle = [Math.round(g.reduce((s, p) => s + (p % Z), 0) / g.length), Math.round(g.reduce((s, p) => s + Math.floor(p / Z), 0) / g.length)];
+    }
     let oben = Z, kx0 = Z, kx1 = 0, ky1 = 0, hx0 = Z, hx1 = 0, hy0 = Z, hy1 = 0;
     for (let p = 0; p < Z * Z; p++) {
       if (!farbe[p]) continue;
@@ -205,6 +214,7 @@ export function baue(ordner, F) {
     }
     const d = { oben };
     if (hand) d.hand = hand;
+    if (kelle) d.kelle = kelle;
     if (augen.length) d.augen = augen;
     if (hx1 >= hx0) d.gesicht = [hx0, hy0, hx1, hy1];
     if (kx1 >= kx0) d.kopf = [kx0, kx1, ky1];

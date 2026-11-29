@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { decodePng } from '../tools/assets/png.mjs';
-import { FELD, TORWART, MASS, kleidung, zielfarben, einfaerben, zutaten, bildmasse, bildFuer } from '../src/world/pixelfiguren.js';
+import { FELD, TORWART, MASS, KELLE, kelle, kleidung, zielfarben, einfaerben, zutaten, bildmasse, bildFuer } from '../src/world/pixelfiguren.js';
 import { SKATER_POSES } from '../src/world/figures.js';
 import { TEAMS, RES } from '../src/config.js';
 
@@ -98,4 +98,25 @@ test('hockey figures: frame geometry for the match: anchor between the skates, t
   });
   const t = bildmasse(torwart, 0);
   assert.equal(t.ax, torwart.anchor.x * MASS); assert.ok(t.headTop < -56);
+});
+
+test('hockey figures: the goalie holds a stick: straight from the butt end through the blocker hand, the blade only at the bottom', () => {
+  for (const [pose, nr] of Object.entries(torwart.posen)) {
+    const g = bildmasse(torwart, nr);
+    assert.ok(g.kelle, `${pose}: the blocker hand is measured`);
+    assert.ok(g.kelle.x < 0, `${pose}: the blocker is on the goalie's back side (${g.kelle.x})`);
+    const k = kelle(g.kelle);
+    // one straight line: butt end, hand, paddle and heel lie on it
+    const quer = (p) => Math.abs((k.ferse.x - k.ende.x) * (p.y - k.ende.y) - (k.ferse.y - k.ende.y) * (p.x - k.ende.x)) / Math.hypot(k.ferse.x - k.ende.x, k.ferse.y - k.ende.y);
+    assert.ok(quer(k.hand) < 1e-6 && quer(k.paddel) < 1e-6, `${pose}: no bend at the hand`);
+    assert.ok(k.ende.y < k.hand.y && k.hand.y < k.paddel.y && k.paddel.y <= k.ferse.y + 1e-9, `${pose}: butt end on top, heel at the bottom`);
+    assert.ok(Math.abs(Math.hypot(k.ferse.x - k.hand.x, k.ferse.y - k.hand.y) - KELLE.laenge) < 0.01, `${pose}: the stick keeps its length`);
+    assert.equal(k.spitze.y, k.ferse.y); assert.equal(k.spitze.x - k.ferse.x, KELLE.blatt);
+    assert.ok(k.ferse.x > k.hand.x, `${pose}: the blade is in front of the hand`);
+  }
+  // in the stance and on the knees the blade stands on the ground in front of the pads; with the blocker up the stick comes up
+  const an = (pose) => kelle(bildmasse(torwart, bildFuer(torwart.posen, pose)).kelle);
+  for (const pose of ['stance', 'breathe', 'shuffleA', 'shuffleB', 'butterfly', 'glove', 'cover']) { assert.ok(an(pose).amBoden, pose); assert.equal(an(pose).ferse.y, 0); }
+  assert.ok(!an('blocker').amBoden && an('blocker').ferse.y < -6, 'blocker save: the blade is in the air');
+  assert.ok(an('cover').ferse.x > an('stance').ferse.x + 5, 'covering the ball: the stick lies flat ahead');
 });

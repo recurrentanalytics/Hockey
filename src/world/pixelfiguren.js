@@ -130,7 +130,25 @@ export function bildmasse(eintrag, f) {
   const aus = { w: Z * K, h: eintrag.frame.h * K, ax: A.x * K, ay: A.y * K, headTop: (b.oben - A.y) * K, top: null, num: null, pixel: true, liegt: !!eintrag.liegt?.includes(f) };
   aus.hand = b.hand ? p(b.hand[0], b.hand[1]) : { x: 6 * K, y: -11 * K };
   if (b.kopf) aus.kopf = p((b.kopf[0] + b.kopf[1]) / 2, (b.oben + b.kopf[2]) / 2);
+  if (b.kelle) aus.kelle = { x: b.kelle[0] + 0.5 - A.x, y: b.kelle[1] - A.y };   // the blocker hand, in sprite pixels from the anchor
   return aus;
+}
+
+/** The goalie's stick, in sprite pixels: length from the hand to the heel, the butt end above the hand, the blade. */
+export const KELLE = { laenge: 17, ende: 3, blatt: 6, schraeg: [0.5, 0.866], breit: 0.6 };
+
+/**
+ * Where the goalie's stick runs for a frame, in sprite pixels from the anchor, facing right: one straight line from
+ * the butt end through the blocker hand to the heel, then the blade forward. With the hand near the ground the heel
+ * stands on it (y 0); with the blocker up for a save the stick comes up with it. The lower part (KELLE.breit of the
+ * way to the heel) is the wide paddle.
+ */
+export function kelle(hand) {
+  const tief = -hand.y, L = KELLE.laenge, amBoden = tief <= L;
+  const ferse = amBoden ? { x: hand.x + Math.sqrt(Math.max(0, L * L - tief * tief)), y: 0 } : { x: hand.x + KELLE.schraeg[0] * L, y: hand.y + KELLE.schraeg[1] * L };
+  const l = Math.hypot(ferse.x - hand.x, ferse.y - hand.y) || 1, ux = (ferse.x - hand.x) / l, uy = (ferse.y - hand.y) / l;
+  return { amBoden, ende: { x: hand.x - ux * KELLE.ende, y: hand.y - uy * KELLE.ende }, hand, ferse,
+    paddel: { x: hand.x + ux * l * (1 - KELLE.breit), y: hand.y + uy * l * (1 - KELLE.breit) }, spitze: { x: ferse.x + KELLE.blatt, y: ferse.y } };
 }
 
 /** Which frame of the strip shows a pose (stride3 → the fourth of the stride frames). */

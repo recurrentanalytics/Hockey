@@ -50,6 +50,7 @@ Im Spiel (`src/world/pixelfiguren.js`):
 - **Teamfarben:** Der Hauptton jedes Teils wird zur Teamfarbe (`main`, `helmet`, `stripe`, `trim`, `pants`, `shade`), die übrigen Töne behalten ihren Abstand in Helligkeit und Sättigung. Haut und Haar kommen vom Spieler.
 - **Bonny (#61)** bekommt Fell, eine Schnauze mit Hauer und ein Ohr am Helm; die **Borstis** tragen graues Haar und Brille. Beides setzt das Spiel als einzelne Pixel, es gibt dafür keine eigenen Bilder.
 - **Schläger:** eine gerade Linie vom Stockende über die Hand zur Kelle, in der Pixelgröße der Figur. Kein Knick an der Hand.
+- **Torwartkelle** (Stand 65, Wunsch des Besitzers: „die goalies brauchen unbedingt auch schläger“): Auch sie zeichnet das Spiel, nicht das Bild. Das Werkzeug misst in jedem Torwartbild die Stockhand (der höchste weiße Fleck, der nicht die Maske ist). `kelle()` in `src/world/pixelfiguren.js` legt eine gerade Linie vom Stockende durch die Hand bis zur Ferse, 17 Pixel lang; das untere Stück ist die breite, weiße Kelle mit einem Band in der Teamfarbe, das Blatt liegt nur unten. In der Grundstellung und auf den Knien steht das Blatt vor den Schienen auf dem Boden, bei der Stockhand-Parade kommt die Kelle mit nach oben, beim Begraben des Balls liegt sie flach.
 - **Blinzeln:** die gemessenen Augenpixel in der Hautfarbe.
 - Ein Spritepixel ist ein Pixel der Platzzeichnung (2 Pixel der Spielebene). Die Figuren sind damit etwa ein Viertel größer als die bisherigen und so groß wie die Zuschauer am Zaun.
 

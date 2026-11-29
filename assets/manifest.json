@@ -2295,28 +2295,60 @@
       "liegt": [],
       "bilder": [
         {
-          "oben": 16
+          "oben": 16,
+          "kelle": [
+            13,
+            34
+          ]
         },
         {
-          "oben": 15
+          "oben": 15,
+          "kelle": [
+            13,
+            33
+          ]
         },
         {
-          "oben": 15
+          "oben": 15,
+          "kelle": [
+            13,
+            33
+          ]
         },
         {
-          "oben": 15
+          "oben": 15,
+          "kelle": [
+            15,
+            34
+          ]
         },
         {
-          "oben": 20
+          "oben": 20,
+          "kelle": [
+            12,
+            35
+          ]
         },
         {
-          "oben": 13
+          "oben": 13,
+          "kelle": [
+            14,
+            34
+          ]
         },
         {
-          "oben": 15
+          "oben": 15,
+          "kelle": [
+            12,
+            21
+          ]
         },
         {
-          "oben": 25
+          "oben": 25,
+          "kelle": [
+            17,
+            44
+          ]
         }
       ],
       "density": 2,

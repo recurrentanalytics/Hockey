@@ -1,4 +1,4 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 64“)
+# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 65“)
 
 Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
 
@@ -33,7 +33,9 @@ Mit Stand 63 kam die zweite Lichtrunde: Wolkenschatten, Scheinwerfer der fahrend
 
 Mit Stand 64 gibt es den **Kalender** (`locations/boni/szenen/kalender.json`, `docs/SZENEN.md`): Lichterketten im Advent, Kürbislaternen Ende Oktober (`prop.kuerbis`, Freigabe offen).
 
-**Offene Freigaben (Stand 64):** `character.hockey.feld`, `character.hockey.torwart`, sechs `character.passant.*-hinten|-vorn`, `prop.kuerbis`. Alle sind mit `?preview=art` zu sehen.
+Mit Stand 65 halten die neuen Torhüter eine Kelle (im Spiel gezeichnet, `docs/art/prompts/hockey.md`).
+
+**Offene Freigaben (Stand 65):** `character.hockey.feld`, `character.hockey.torwart`, sechs `character.passant.*-hinten|-vorn`, `prop.kuerbis`. Alle sind mit `?preview=art` zu sehen.
 
 Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 
