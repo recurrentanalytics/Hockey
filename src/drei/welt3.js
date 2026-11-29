@@ -243,7 +243,7 @@ async function main() {
   // the sources of what is on screen: Google's own line while its tiles show
   setInterval(() => { const q = kacheln?.istAn ? kacheln.quellen() : []; $('quellenGoogle').textContent = q.length ? ' · ' + q.join(' · ') : kacheln?.istAn ? ' · Google' : ''; }, 1000);
   window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
-    get lage() { return { ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : abstand > 60 }; },
+    get lage() { return { imSpiel: spiel.imSpiel, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : abstand > 60 }; },
     get kacheln() { return kacheln; }, googleAn, get ansicht() { return ansicht; }, set ansicht(a) { ansicht = a; }, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   document.body.classList.remove('laedt');
   requestAnimationFrame(bild);

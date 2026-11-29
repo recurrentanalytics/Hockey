@@ -115,3 +115,15 @@ Die Probe hält dort also stabil 60 Bilder/s, auch mit der Google-Stadt rund um 
 ## Das Hockeyspiel in der Probe (Stand 89)
 
 Auf dem Platz öffnet „Spiel starten“ oder Enter das Spielmenü. Die Partie läuft durch dieselbe feste Spielkamera wie in der CesiumJS-Welt: 20° Bildwinkel quer, 60° von der Senkrechten, der Zaun füllt die Breite (`src/drei/spiel3.js`, getestet in `tests/spiel3.test.mjs`). Das Spiel zeichnet auf seine eigene durchsichtige Leinwand und fragt die Probe nur, wo ein Punkt auf dem Bildschirm liegt (`BONI_3D.toCss`). Bitte auch im Spiel messen: `welt-three.html?fps`, dann eine Partie spielen.
+
+Gemessen auf demselben Handy (Mali-G610, Querformat 919 × 413, mit Google-Kacheln), 34 s im Spiel:
+
+| | CesiumJS-Welt im Spiel | Three.js-Probe im Spiel |
+|---|---|---|
+| Bilder/s | 5,5 | 110 |
+| Bildzeit Median | 175 ms | 8,3 ms |
+| 99 % unter | 976 ms | 16,7 ms |
+| Ruckler | 5,3 % | 3,2 % |
+| Hänger über 100 ms | 173 | 4 (längster 0,6 s, vermutlich beim Laden des Spiels) |
+
+Das Messwerkzeug ordnete diese Zeit noch als „3d-steht“ ein, weil die Probe nicht meldete, dass gespielt wird; seit Stand 90 heißt der Abschnitt „spiel“.
