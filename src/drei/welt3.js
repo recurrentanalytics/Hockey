@@ -28,6 +28,9 @@ import { kleinteile, bodenZier, bodenZustand } from '../welt/bodenzier.js';
 import { starteUmwelt3, hausLicht, lichtFlecken, LAMPEN3 } from './umwelt3.js';
 import { LEUCHT_FARBE } from '../intro/environment.js';
 import { starteSchatten3 } from './schatten3.js';
+import { startePassanten3 } from './passanten3.js';
+import { gehwege } from '../welt/passanten.js';
+import { draussen } from '../welt/verkehr.js';
 import { fensterWerte } from './fenster3.js';
 import { surfaceFor, setSurface } from '../game/surface.js';
 import { pixelboden } from '../welt/pixelboden.js';
@@ -138,11 +141,12 @@ async function main() {
   await kleideBaeume(null);
   // ---- the drawn grounds, as in the CesiumJS world (Schritt 3 of docs/UMZUG-THREE.md, boden3.js): the pixel ground
   // round the court with the court's lines, and the drawn ground of streets, pavements, yards and lawns over it
-  let bodenGezeichnet = null;
+  let bodenGezeichnet = null, bodenPlan = null; // bodenPlan: the drawn ground's plan (boden.js), also the passers-by's kerbs
   if (bodenRegeln && Q.get('boden') !== '0') {
     try {
       const bilder = Object.fromEntries(await Promise.all(Object.entries(bodenRegeln.texturen).map(async ([name, tx]) => [name, await ladeBild(new URL('welt/boden/' + tx.datei, ASSETS).href)])));
       const plan = bodenplan({ nutzung, flaechen, wege, platz }, bodenRegeln);
+      bodenPlan = plan;
       const teile = bodenRegeln.kleinteile && Q.get('kleinteile') !== '0' ? kleinteile({ plan, nutzung, wege, ausstattung, baeume: baumListe, frame, tueren: PLATZ_EINGAENGE }, bodenRegeln.kleinteile)
         : { gullys: [], scheiben: [], absenkungen: [], buchten: [], kreide: [], pfuetzen: [], lampen: [] };
       const zier = (zuBild, fahrbahnPfad) => bodenZier({ teile, baeume: baumListe, zuBild, pxJeM: bodenRegeln.px_je_m, fahrbahnPfad });
@@ -225,6 +229,12 @@ async function main() {
       b.huepftHoch = asset.huepft > 0 ? asset.huepft : 0;
       welt.add(b.mesh); bibliothekBatches.push(b); leute += orte.length;
     }
+  }
+  // ---- the passers-by on the pavements (passanten3.js): the world's own rules and plans, the same people on the same day
+  let passantenLauf = null, passantenRegeln = null, passantenStand = '';
+  if (Q.get('passanten') !== '0') {
+    passantenRegeln = await json(new URL('welt/passanten.json', ASSETS)).catch(() => null);
+    if (passantenRegeln && bodenPlan) passantenLauf = startePassanten3({ THREE, welt, regeln: passantenRegeln, netz: gehwege({ plan: bodenPlan, wege, frame }, passantenRegeln), manifest, lokal, fenster });
   }
   // ---- the figure: the club's skater, with the world's own physics (spieler.js, schritt) and walls (hindernisse.js)
   const figurAsset = manifest.assets.find((a) => a.id === 'character.skater.stride');
@@ -409,6 +419,11 @@ async function main() {
     wx.title = `${belag.label}${echt ? '' : ' (gewähltes Wetter, nicht das echte)'}`;
     sonneJetzt = hausLicht(v); schatten?.sonne(sonneJetzt); // the sun's shadows follow the hour and the weather
     if (lampenSchein) lampenSchein.mesh.visible = sonneJetzt.nacht > 0.3; // the lanterns glow at night
+    // the passers-by of this day, as many as the scene says, fewer at night and in rain (verkehr.js, draussen)
+    if (passantenLauf) {
+      const tagJetzt = Math.floor(v.season?.tag ?? 172), wieviel = Math.round((szene?.passanten?.anzahl ?? passantenRegeln.anzahl) * draussen(v, st.look)), k = `${tagJetzt}|${wieviel}`;
+      if (k !== passantenStand) { passantenStand = k; passantenLauf.neu(wieviel, tagJetzt).catch((e) => console.error('Passanten:', e)); }
+    }
     // the trees in the dress of this day of the year
     const tagImJahr = Math.round(v.season?.tag);
     if (Number.isFinite(tagImJahr) && tagImJahr !== baumTag) { baumTag = tagImJahr; kleideBaeume(tagImJahr).catch((e) => console.error('Bäume:', e)); }
@@ -460,6 +475,7 @@ async function main() {
       figur.setze(0, { ort: [0, 0, 0], w: 0, h: 0 });
       for (const b of batches) b.zeit((jetzt - start) / 1000);
       menschen(jetzt, null);
+      if (passantenLauf) { const k = rad(ORT.blick.richtung); passantenLauf.takt((Date.now() / 1000) % 86400, [E0, N0], null, [Math.cos(k), -Math.sin(k)], (jetzt - start) / 1000); }
       fenster.value.set(0, 0, 0, 0); // the match clears the way itself (spiel3.js)
       spiel.takt(); kacheln?.takt(spiel.kamera); bodenGezeichnet?.takt(spiel.kamera);
       lampenLicht(spiel.kamera, [0, 0], 90 - ORT.blick.neigung);
@@ -493,6 +509,12 @@ async function main() {
     const s = (jetzt - start) / 1000;
     for (const b of batches) b.zeit(s);
     menschen(jetzt, f);
+    // the passers-by: in the bubble round the figure, or round the place the overview looks at (none from high up)
+    if (passantenLauf) {
+      const folgt = ansichtJetzt() !== 'schraeg', k = rad(bildKurs());
+      const mitte = folgt ? [E0 + f[0], N0 + f[1]] : ueber.abstand < 600 ? [E0 + ueber.ziel[0], N0 + ueber.ziel[1]] : null;
+      passantenLauf.takt((Date.now() / 1000) % 86400, mitte, folgt ? mitte : null, [Math.cos(k), -Math.sin(k)], (jetzt - start) / 1000);
+    }
     bedienung.markiere();
     const kam = stelleKamera();
     // the window round the figure in the views that follow it; none in the overview
@@ -546,7 +568,7 @@ async function main() {
   setInterval(() => { const q = kacheln?.istAn ? kacheln.quellen() : []; $('quellenGoogle').textContent = q.length ? ' · ' + q.join(' · ') : kacheln?.istAn ? ' · Google' : ''; }, 1000);
   window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
     get lage() { return { imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
-    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); bedienung.markiere();
   requestAnimationFrame(bild);
