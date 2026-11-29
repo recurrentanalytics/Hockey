@@ -15,7 +15,7 @@ import { schmuckAssets } from '../welt/schmuck.js';
 import { stelleSchmuck3 } from './schmuck3.js';
 import { starteAnflug } from '../welt/anflug.js';
 import { ANFLUG_VIDEO, videoFuer, sparsam, wolkenSchleier, unterWolken } from '../welt/anflugvideo.js';
-import { spieleAnflugVideo3 } from './anflugvideo3.js';
+import { spieleAnflugVideo3, ladeAnflugVideo } from './anflugvideo3.js';
 import { starteErde3, ankunft, flugZustand, flugTiefe } from './erde3.js';
 import { starteNachmittag, HERAUSFORDERUNG, trikotFarben, bildFarben } from '../welt/nachmittag.js';
 import { load as ladeSpeicher, save as speichere } from '../engine/storage.js';
@@ -58,6 +58,12 @@ async function main() {
   // where the start is (a start that hangs says where: globalThis.BONI_LADEN, read by tools/diag/profil.mjs)
   const ladeSchritt = (n) => { globalThis.BONI_LADEN = n; };
   const json = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json(); });
+  // the video of the approach starts loading now, while the world builds itself (anflugvideo3.js, ladeAnflugVideo)
+  const anflugGesehen = (() => { try { return localStorage.getItem('boni.anflug') === 'gesehen'; } catch { return false; } })();
+  const videoGewollt = !Q.has('sicht') && !Q.has('ohneanflug') && Q.get('anflug') !== '0' && (!anflugGesehen || Q.get('anflug') === '1') && Q.get('video') !== '0' && !Q.has('roh');
+  const videoSparen = sparsam(navigator.connection), videoArt = videoGewollt ? videoFuer({ breite: innerWidth, hoehe: innerHeight, dpr: devicePixelRatio || 1, sparen: videoSparen }) : null;
+  const videoVorab = videoArt ? ladeAnflugVideo(new URL(ANFLUG_VIDEO.dateien[videoArt], ASSETS).href) : null;
+  let videoStand = !videoGewollt ? 'nicht gewollt' : videoSparen ? 'Daten sparen' : videoArt ? `lädt (${videoArt})` : 'keine Fassung';
   ladeSchritt('geodaten');
   const [frame, gebaeude, wege, baeume, einfriedungen, platz, ausstattung, nutzung, flaechen, manifest, saetze, daecher, foto, bodenRegeln] = await Promise.all([
     ...['rahmen.json', 'gebaeude.geojson', 'wege.geojson', 'baeume.geojson', 'einfriedungen.geojson', 'platz.geojson', 'ausstattung.geojson', 'nutzung.geojson', 'flaechen.geojson'].map((f) => json(new URL(f, GEO))),
@@ -737,7 +743,7 @@ async function main() {
   $('erlebnisseKnopf')?.addEventListener('click', () => { $('menue').hidden = true; nachmittag?.zeigeAlbum(); });
   window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
     get lage() { return { anflug: document.body.classList.contains('anflug'), titel: document.body.classList.contains('gelandet'), imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
-    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get flug() { return flug; }, get erde() { return erde; }, get nachmittag() { return nachmittag; }, get zaehler() { return { ...zaehler, teile: Object.fromEntries(Object.entries(zaehler.teile).map(([k, x]) => [k, [Math.round((x.summe / x.n) * 100) / 100, Math.round(x.max)]])), shader: renderer.info.programs?.length ?? null }; }, zaehlerNeu() { for (const k of Object.keys(zaehler)) zaehler[k] = Array.isArray(zaehler[k]) ? [] : typeof zaehler[k] === 'object' ? {} : 0; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get flug() { return flug; }, get erde() { return erde; }, get nachmittag() { return nachmittag; }, get zaehler() { return { ...zaehler, video: videoStand, teile: Object.fromEntries(Object.entries(zaehler.teile).map(([k, x]) => [k, [Math.round((x.summe / x.n) * 100) / 100, Math.round(x.max)]])), shader: renderer.info.programs?.length ?? null }; }, zaehlerNeu() { for (const k of Object.keys(zaehler)) zaehler[k] = Array.isArray(zaehler[k]) ? [] : typeof zaehler[k] === 'object' ? {} : 0; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   // ---- the approach (src/welt/anflug.js, erde3.js), as in the world: from the whole planet down onto the Boni, told in
   // the words of the intro, ending over the court; then the title with „Losfahren“ and „Gleich ein Spiel“. Seen
   // before: straight to the title (the menu or ?anflug=1 shows it again); ?sicht=… or ?ohneanflug opens without it.
@@ -808,15 +814,13 @@ async function main() {
     };
     $('los').onclick = () => los(false);
     $('losSpiel').onclick = () => los(true);
-    const gesehen = (() => { try { return localStorage.getItem('boni.anflug') === 'gesehen'; } catch { return false; } })();
-    if (gesehen && Q.get('anflug') !== '1') flug.ueberspringe();
+    if (anflugGesehen && Q.get('anflug') !== '1') flug.ueberspringe();
     // from space to above the city as a video (anflugvideo.js), when it is there in time; else all of it live.
     // ?video=0 flies live; the recording (?roh) never plays it
-    else if (Q.get('video') !== '0' && !Q.has('roh') && erde) {
-      const art = videoFuer({ breite: innerWidth, hoehe: innerHeight, dpr: devicePixelRatio || 1, sparen: sparsam(navigator.connection) });
-      if (art) {
+    else if (videoVorab && erde) {
+      {
         flug.setze(0); // held at the start until the video plays or is given up
-        anflugVideo = spieleAnflugVideo3({ THREE, url: new URL(ANFLUG_VIDEO.dateien[art], ASSETS).href, flug, szene: scene, jahreszeitU: erde.jahreszeitU, jedesBild: (fn) => vorBild.push(fn) });
+        anflugVideo = spieleAnflugVideo3({ THREE, video: videoVorab, flug, szene: scene, jahreszeitU: erde.jahreszeitU, jedesBild: (fn) => vorBild.push(fn), beiErgebnis: (t) => { videoStand = `${t}, ${videoArt}`; } });
         anflugVideo.bereit.then((laeuft) => { if (!laeuft && !flug.fertig) flug.laufe(0); });
       }
     }

@@ -22,16 +22,26 @@ export function ausschnitt(video, schirm) {
 }
 
 /**
- * Das Video abspielen, wenn es rechtzeitig da ist. `flug`: starteAnflug (setze, laufe, fertig); `szene`: wo der
- * Hintergrund hinkommt; `jahreszeitU`: die Uniform der Erde (erde3.js); `jedesBild(fn)`: fn vor jedem Bild.
- * Gibt { bereit (Promise: läuft es?), get verdeckt, get t }.
+ * Das Video schon beim Start der Seite laden, während die Welt sich aufbaut (auf dem Telefon über 10 s): erst mit dem
+ * Anflug begonnen, war es in den 2,5 s Wartezeit nicht abspielbereit, und alles flog live (Messung am 29.11.2026).
+ * Das Element nährt nur das Bild: in der Seite (sonst hören manche Browser auf zu entpacken), aber unsichtbar.
  */
-export function spieleAnflugVideo3({ THREE, url, flug, szene, jahreszeitU, jedesBild, regeln = ANFLUG_VIDEO }) {
-  // the element only feeds the picture: kept in the page (else some browsers stop decoding), but out of sight
+export function ladeAnflugVideo(url) {
   const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', crossOrigin: 'anonymous', src: url });
   v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
   Object.assign(v.style, { position: 'fixed', left: '0', top: '0', width: '2px', height: '2px', opacity: '0', pointerEvents: 'none' });
   document.body.appendChild(v);
+  v.load();
+  return v;
+}
+
+/**
+ * Das Video abspielen, wenn es rechtzeitig da ist. `flug`: starteAnflug (setze, laufe, fertig); `szene`: wo der
+ * Hintergrund hinkommt; `jahreszeitU`: die Uniform der Erde (erde3.js); `jedesBild(fn)`: fn vor jedem Bild.
+ * Gibt { bereit (Promise: läuft es?), get verdeckt, get t }.
+ */
+export function spieleAnflugVideo3({ THREE, url, video = null, flug, szene, jahreszeitU, jedesBild, beiErgebnis = () => {}, regeln = ANFLUG_VIDEO }) {
+  const v = video ?? ladeAnflugVideo(url); // (loaded since the page started, ladeAnflugVideo)
   const textur = new THREE.VideoTexture(v); textur.colorSpace = THREE.NoColorSpace;
   const u = { u_video: { value: textur }, u_deckung: { value: 1 }, u_ausschnitt: { value: new THREE.Vector4(0, 0, 1, 1) }, u_jahreszeit: jahreszeitU };
   const bild = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, transparent: true, depthTest: false, depthWrite: false }));
@@ -43,15 +53,18 @@ export function spieleAnflugVideo3({ THREE, url, flug, szene, jahreszeitU, jedes
     v.pause(); v.removeAttribute('src'); v.load(); v.remove(); document.body.classList.remove('video');
   };
   const bereit = new Promise((fertig) => {
-    const aufgeben = () => { if (!an && !vorbei) { weg(); fertig(false); } };
-    const uhr = setTimeout(aufgeben, regeln.warten * 1000);
-    v.addEventListener('error', () => { clearTimeout(uhr); aufgeben(); });
-    v.addEventListener('canplaythrough', async () => {
+    // what became of it goes into the measurement report (welt3.zaehler.video)
+    const aufgeben = (warum) => { if (!an && !vorbei) { beiErgebnis(`${warum} (geladen ${v.buffered.length ? v.buffered.end(0).toFixed(1) : 0} s)`); weg(); fertig(false); } };
+    const uhr = setTimeout(() => aufgeben('nicht rechtzeitig'), regeln.warten * 1000);
+    if (v.error) { clearTimeout(uhr); aufgeben('Fehler'); }
+    v.addEventListener('error', () => { clearTimeout(uhr); aufgeben('Fehler'); });
+    const los = async () => {
       if (an || vorbei) return;
       clearTimeout(uhr);
-      try { await v.play(); } catch { aufgeben(); return; }
-      an = true; szene.add(bild); document.body.classList.add('video'); fertig(true);
-    }, { once: true });
+      try { await v.play(); } catch { aufgeben('Abspielen verweigert'); return; }
+      an = true; szene.add(bild); document.body.classList.add('video'); beiErgebnis('lief'); fertig(true);
+    };
+    if (v.readyState >= 4) los(); else v.addEventListener('canplaythrough', los, { once: true }); // (it may be ready already: loaded since the page started)
   });
   jedesBild(() => {
     if (!an || vorbei) return;

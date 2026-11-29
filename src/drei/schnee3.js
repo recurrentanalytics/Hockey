@@ -12,7 +12,7 @@
 export const SCHNEE = {
   url: (z, y, x, datum = 'default') => `https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/MODIS_Terra_L3_NDSI_Snow_Cover_Daily/default/${datum}/500m/${z}/${y}/${x}.png`,
   quelle: 'Schnee: NASA EOSDIS GIBS (MODIS Terra)',
-  tage: 3, abstand: 1,              // the last 3 days, from yesterday back (the map comes a day or two late; a missing day is just empty)
+  tage: 3, abstand: 2,              // the last 3 days, from the day before yesterday back (the map comes about two days late)
   gruenBis: 193,                    // a pixel is snow from NDSI 40 up: the map draws 1 … 100 from yellow (green 240) to red, green falling 1.2 a step
   welt: 1,                          // the coarse shell: level 1 (144° a tile, about 30 km a pixel: it is seen only from far up, and a quarter of the data to upload)
   nah: { stufe: 5, w: 0, s: 36, e: 27, n: 63 }, // the fine shell round Germany, the Alps and southern Scandinavia: level 5 (9° a tile, about 1 km a pixel)

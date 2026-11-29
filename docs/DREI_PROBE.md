@@ -197,3 +197,5 @@ Nachgewiesen und behoben (lange Aufgaben, CPU vierfach gedrosselt, vorher → na
 
 Nebenbei gefunden: Der Testserver `serve.py` arbeitet Anfragen nacheinander ab und ließ unter Last Seiten hängen; für Profile ein Server mit Threads (`python3 -m http.server`). Im fensterlosen Chrome begann die Probe etwa jedes dritte Mal gar nicht (vor dem ersten Ladeschritt, keine Anfrage offen); auf dem Telefon kam das in keiner Messung vor. Seither markiert die Probe ihre Ladeschritte (`globalThis.BONI_LADEN`).
 
+Stand 109 auf dem Handy, Anflug (`?fps&anflug=1`, hochkant, 60 Hz, ohne Google): 52 Bilder/s, 99 % unter 92 ms, 1%-Low 7, 15 Hänger. Das Video lief dabei vermutlich nicht (die live gezeichnete Erde rechnete die ganze Zeit). Zwei Gründe gefunden: Das Video begann erst mit dem Anflug zu laden und war in 2,5 s nicht abspielbereit, und die Seite verzichtete schon bei der Netz-Schätzung „3g“ des Browsers darauf (im Prüf-Browser nachgestellt). Seit Stand 110 lädt es ab der ersten Sekunde, parallel zum Aufbau der Welt, verzichtet nur im Datensparmodus oder bei „2g“, und der Messbericht sagt, was aus ihm wurde (`zaehler.video`).
+

@@ -28,8 +28,12 @@ export function videoFuer({ breite, hoehe, dpr = 1, sparen = false }, regeln = A
   return hoehe * dpr >= regeln.gross ? 'gross' : 'quer';
 }
 
-/** Soll das Gerät Daten sparen? (Datensparmodus oder ein langsames Netz.) `verbindung`: navigator.connection. */
-export const sparsam = (verbindung) => !!verbindung && (!!verbindung.saveData || /(^|-)(2g|3g)$/.test(verbindung.effectiveType ?? ''));
+/**
+ * Soll das Gerät Daten sparen? (Datensparmodus oder ein sehr langsames Netz.) `verbindung`: navigator.connection. Nicht
+ * schon bei „3g“: Das ist eine grobe Schätzung des Browsers und sprang am 29.11.2026 im Prüf-Browser und vermutlich
+ * auf dem Telefon darauf; dann flog alles live. Ob das Video rechtzeitig da ist, entscheidet ohnehin die Wartezeit.
+ */
+export const sparsam = (verbindung) => !!verbindung && (!!verbindung.saveData || /(^|-)2g$/.test(verbindung.effectiveType ?? ''));
 
 /** Wie deckend das Video bei Sekunde t ist: ganz, bis das Ausblenden beginnt, dann bis `bis` hinunter auf nichts. */
 export const deckung = (t, regeln = ANFLUG_VIDEO) => Math.max(0, Math.min(1, (regeln.bis - t) / regeln.blende));

@@ -11,7 +11,7 @@ test('the tiles of the snow map: the whole world coarse, Germany fine', () => {
   assert.deepEqual(kachelnFuer(stufe, [w, s, e, n]), [[20, 3], [21, 3], [22, 3], [20, 4], [21, 4], [22, 4], [20, 5], [21, 5], [22, 5]]);
   assert.ok(w < 9.74 && e > 9.74 && s < 46 && n > 52.39, 'the fine shell covers Hannover and the Alps');
   assert.match(SCHNEE.url(2, 0, 2, '2026-11-27'), /^https:\/\/gibs\.earthdata\.nasa\.gov\/.*MODIS_Terra_L3_NDSI_Snow_Cover_Daily\/default\/2026-11-27\/500m\/2\/0\/2\.png$/);
-  assert.deepEqual(tageFuer(new Date('2026-11-29T12:00:00Z')), ['2026-11-28', '2026-11-27', '2026-11-26'], 'the last days, from yesterday back');
+  assert.deepEqual(tageFuer(new Date('2026-11-29T12:00:00Z')), ['2026-11-27', '2026-11-26', '2026-11-25'], 'the last days, from the day before yesterday back');
   assert.match(SCHNEE.quelle, /NASA/);
 });
 

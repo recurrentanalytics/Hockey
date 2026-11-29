@@ -12,8 +12,8 @@ test('each device its one picture: upright, across, across on a big screen; none
   assert.equal(videoFuer({ breite: 2560, hoehe: 1400, dpr: 1 }), 'gross', 'a big screen');
   assert.equal(videoFuer({ breite: 1920, hoehe: 1000, dpr: 1.5 }), 'gross', 'a laptop with a fine screen');
   assert.equal(videoFuer({ breite: 919, hoehe: 413, dpr: 2.625, sparen: true }), null);
-  assert.ok(sparsam({ saveData: true }) && sparsam({ effectiveType: '3g' }) && sparsam({ effectiveType: 'slow-2g' }));
-  assert.ok(!sparsam({ effectiveType: '4g' }) && !sparsam(undefined));
+  assert.ok(sparsam({ saveData: true }) && sparsam({ effectiveType: '2g' }) && sparsam({ effectiveType: 'slow-2g' }));
+  assert.ok(!sparsam({ effectiveType: '3g' }) && !sparsam({ effectiveType: '4g' }) && !sparsam(undefined), 'not on the browser\'s rough guess of 3g');
   for (const f of Object.values(ANFLUG_VIDEO.dateien)) assert.match(f, /^intro\/anflug-[a-z]+-\d+\.mp4$/);
 });
 
