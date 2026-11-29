@@ -70,10 +70,12 @@ export function starteIso({ Cesium, viewer, pos, ursprung, ziel, achse, anstosse
     // far enough back that the lowest edge of the picture is still above the ground: the view is breite / aspect metres high
     const hoehe = sichtBreite(canvas.clientWidth, px()) * Math.max(1, canvas.clientHeight) / Math.max(1, canvas.clientWidth);
     const mitte = mitteJetzt(), h = rad(heading()), p = rad(ISO.neigung), weit = Math.max(900, 1.2 * hoehe + 100);
-    // the camera stands far back along the view, so nothing of the quarter is behind it (orthographic: distance does not change the size)
-    const stand = [mitte[0] - Math.sin(h) * Math.cos(p) * weit, mitte[1] - Math.cos(h) * Math.cos(p) * weit];
-    camera.setView({ destination: pos(stand, Math.sin(p) * weit), orientation: { heading: h, pitch: -p, roll: 0 } });
-    // the width after setView: CesiumJS sets an orthographic frustum's width from the distance when the view is set
+    // the camera stands far back along the view, so nothing of the quarter is behind it (orthographic: distance does not change the size).
+    // It looks straight at the point: the heading counts from true north there. (Stepping back on the UTM grid instead, as
+    // up to Stand 78, put the point about 8 m off the middle: the grid's north is half a degree off true north here.)
+    camera.lookAt(pos(mitte, 0), new Cesium.HeadingPitchRange(h, -p, weit));
+    camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+    // the width after the view is set: CesiumJS sets an orthographic frustum's width from the distance then
     const fr = camera.frustum;
     fr.width = sichtBreite(canvas.clientWidth, px());
     fr.aspectRatio = canvas.clientWidth / Math.max(1, canvas.clientHeight);

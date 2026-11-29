@@ -72,3 +72,16 @@ test('match: the start button shows on the court in the follow view and in the i
   assert.equal(amPlatzSichtbar({ folgt: false, sichtKurs: null, ab: mitte }), false, 'overview: the figure is not what one looks at');
   assert.equal(amPlatzSichtbar({ folgt: false, sichtKurs: 163.4, ab: draussen }), false, 'off the court');
 });
+
+test('figure: in the isometric view the pictures drawn from above, turned the way it drives; elsewhere as before', async () => {
+  const { bildSatz } = await import('../src/welt/spieler.js');
+  const b = { rechts: 'R', links: 'L', hinten: 'H', vorn: 'V', isoVorn: { rechts: 'iVR', links: 'iVL' }, isoHinten: { rechts: 'iHR', links: 'iHL' } };
+  const iso = { folgt: false, sichtKurs: 163.4 };
+  assert.equal(bildSatz({ ...iso, oben: false, rechts: true }, b), 'iVR', 'down and right: from the front, facing right');
+  assert.equal(bildSatz({ ...iso, oben: false, rechts: false }, b), 'iVL', 'down and left: mirrored');
+  assert.equal(bildSatz({ ...iso, oben: true, rechts: true }, b), 'iHR', 'up and right: from behind');
+  assert.equal(bildSatz({ ...iso, oben: true, rechts: false }, b), 'iHL');
+  assert.equal(bildSatz({ folgt: true, sichtKurs: null, sicht: 'hinten', rechts: true }, b), 'H', 'the follow view keeps its pictures');
+  assert.equal(bildSatz({ folgt: false, sichtKurs: null, sicht: 'seite', rechts: false }, b), 'L', 'the overview too');
+  assert.equal(bildSatz({ ...iso, oben: true, rechts: true, sicht: 'seite' }, { ...b, isoVorn: null }), 'R', 'without the iso pictures: as before');
+});

@@ -69,3 +69,12 @@ Seit Stand 51 dreht die Fahrkamera mit. Fährt die Figur ins Bild hinein, sah ma
 - **Animation:** `animate_game_art`, `pixel-engine-v1.5`, 8 Bilder, je 26 Credits, derselbe Bewegungsauftrag wie oben mit „seen from behind, skates away from the viewer“ und „seen from the front, skates towards the viewer“.
 - **Im Spiel:** `character.skater.stride-hinten` und `character.skater.stride-vorn`, 32 × 34 Pixel wie die Seitenansicht, 1,44 m hoch. Zusammen 100 Credits.
 
+
+## Die Spielfigur in der Iso-Ansicht (2026-11-29, freigegeben)
+
+In Grafik B (Iso) sieht man die Figur schräg von oben. Die Bilder von vorn, hinten und von der Seite wirkten dort wie Aufsteller. Zwei Iso-Ansichten kommen dazu, die anderen zwei Richtungen sind gespiegelt.
+
+- **Standbilder:** `generate_game_art` mit `edit_asset_id` auf die Vorlage `94403fa4-3412-479a-a5c2-6c92171fa2de`, Modell `gemini-nano-banana-2.1`, je 2 Varianten (24 Credits je Ansicht). Kern des Auftrags: „now seen in classic isometric pixel-art view: camera above and in front, looking down about 30 degrees, the player turned three-quarters towards the viewer, facing down-right“, entsprechend „above and behind … skating away up-right“.
+- **Gewählt** (der Besitzer hat die Wahl Claude überlassen): vorn Variante 2 (`013d20b9-6069-4460-99a8-37b6ddd92b08`), hinten Variante 2 (`ca32ccbe-e1c8-4877-8ad1-12779d66b5f9`). Bei beiden sieht man den Helm am deutlichsten von oben. Vergleichsbogen lokal: `art/candidates/2026-11-29-iso-figur/bogen.png`.
+- **Animation:** `pixel-engine-v1.5`, 8 Bilder, je 26 Credits, derselbe Bewegungsauftrag wie oben mit „seen from above at a three-quarter angle from the front, skates diagonally towards the viewer and to the right“ bzw. „from above and behind … away from the viewer and to the right“. Assets `8ecd5d6a-51a6-402c-ac54-983ab9719c40` und `5deb5679-4e96-48c5-a8a9-1e713e2bff46`.
+- **Im Spiel:** `character.skater.stride-iso-vorn` und `character.skater.stride-iso-hinten`, 32 × 34 Pixel, 1,44 m hoch. Nach links gespiegelt. Fährt die Figur im Bild nach oben, zeigt sie sich von hinten, sonst von vorn (`bildSatz` in `src/welt/spieler.js`). Zusammen 100 Credits.
