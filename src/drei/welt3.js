@@ -44,6 +44,8 @@ import { stelleAutos3 } from './autos3.js';
 import { fensterWerte } from './fenster3.js';
 import { surfaceFor, setSurface } from '../game/surface.js';
 import { pixelboden } from '../welt/pixelboden.js';
+import { ladeGebacken, ladeBinaer, GEBACKEN } from '../welt/gebacken.js';
+const GEBACKEN_ORDNER = GEBACKEN.ordner;
 import { platzmeter } from '../welt/baeume.js';
 import { bodenKacheln3, pixelboden3, BODEN3 } from './boden3.js';
 import ORT from '../../locations/boni/ort.js';
@@ -64,6 +66,10 @@ async function main() {
   const videoSparen = sparsam(navigator.connection), videoArt = videoGewollt ? videoFuer({ breite: innerWidth, hoehe: innerHeight, dpr: devicePixelRatio || 1, sparen: videoSparen }) : null;
   const videoVorab = videoArt ? ladeAnflugVideo(new URL(ANFLUG_VIDEO.dateien[videoArt], ASSETS).href) : null;
   let videoStand = !videoGewollt ? 'nicht gewollt' : videoSparen ? 'Daten sparen' : videoArt ? `lädt (${videoArt})` : 'keine Fassung';
+  // what is baked ahead (gebacken.js): taken instead of computing it; ?backen computes everything and hands it out
+  // (tools/backen/backen.mjs saves it)
+  const backen = Q.has('backen'), gebacken = backen ? {} : await ladeGebacken(ASSETS);
+  const ausgabe = (globalThis.welt3gebacken = backen ? {} : null);
   ladeSchritt('geodaten');
   const [frame, gebaeude, wege, baeume, einfriedungen, platz, ausstattung, nutzung, flaechen, manifest, saetze, daecher, foto, bodenRegeln] = await Promise.all([
     ...['rahmen.json', 'gebaeude.geojson', 'wege.geojson', 'baeume.geojson', 'einfriedungen.geojson', 'platz.geojson', 'ausstattung.geojson', 'nutzung.geojson', 'flaechen.geojson'].map((f) => json(new URL(f, GEO))),
@@ -112,7 +118,13 @@ async function main() {
   // ---- the houses: same meshes, same kits, same shader
   // the window round the figure (fenster3.js): one uniform shared by the houses and the trees, set every frame
   const fenster = { value: new THREE.Vector4(0, 0, 0, 0) };
-  const haeuser = baueHaeuser3({ THREE, gebaeude, wege, daecher, frame, saetze, basis: new URL('welt/haeuser/', ASSETS), fenster });
+  // the houses' meshes and façade sheet baked ahead (gebacken.js), when they are there: else built here
+  const hausGebacken = await (async () => {
+    const x = gebacken.haeuser; if (!x) return null;
+    const t = await ladeBinaer(new URL(GEBACKEN_ORDNER + x.datei, ASSETS).href, x.meta.kopf); if (!t) return null;
+    return { teile: Array.from({ length: x.meta.netze }, (_, i) => Object.fromEntries(['position', 'normal', 'wand', 'bau', 'farbe', 'ton', 'index'].map((n) => [n, t[`${i}.${n}`]]))), atlas: t.atlas, tiefe: t.tiefe, W: x.meta.W, H: x.meta.H };
+  })();
+  const haeuser = baueHaeuser3({ THREE, gebaeude, wege, daecher, frame, saetze, basis: new URL('welt/haeuser/', ASSETS), fenster, gebacken: hausGebacken, ladeBild });
   welt.add(haeuser.gruppe);
   // ---- the trees: one batch per species, the summer picture
   const baumArten = usable(manifest, false).filter((a) => a.place.layer === 'baeume');
@@ -184,8 +196,10 @@ async function main() {
       ...flaechen.features.filter((f) => f.properties.leisure === 'playground' && f.geometry.type === 'Polygon').map((f) => inMetern(f.geometry.coordinates[0])),
       ...nutzung.features.filter((f) => f.properties.nutzart === 'Weg' && f.geometry.type === 'Polygon').map((f) => inMetern(f.geometry.coordinates[0])),
     ].filter(nah);
-    pixelboden({ frame, foto, baeume: baumListe, linien: umrisse, platzRing: platzFlaeche ? inMetern(platzFlaeche.geometry.coordinates[0]) : null })
-      .then((b) => pixelboden3({ THREE, welt, b, ursprung: [E0, N0] }))
+    // baked ahead: the picture as a file (on a phone computing it was one task of several hundred ms at the start)
+    const fertig = gebacken.pixelboden ? Promise.resolve({ ...gebacken.pixelboden.meta, url: new URL(GEBACKEN_ORDNER + gebacken.pixelboden.datei, ASSETS).href })
+      : pixelboden({ frame, foto, baeume: baumListe, linien: umrisse, platzRing: platzFlaeche ? inMetern(platzFlaeche.geometry.coordinates[0]) : null });
+    fertig.then((b) => { if (ausgabe) ausgabe.pixelboden = b; return pixelboden3({ THREE, welt, b, ursprung: [E0, N0] }); })
       .catch((e) => { console.error(e); melde('Pixelboden nicht erzeugt: ' + e.message); });
   }
   // ---- the street lamps at night: the glow round their lanterns and their pools of light on the ground (in the colour
@@ -668,6 +682,7 @@ async function main() {
   }
   ladeSchritt('haeuser');
   await haeuser.gemalt;
+  if (ausgabe) ausgabe.haeuser = haeuser.zumBacken();
   melde('bereit');
 
   // ---- the Google 3D tiles round the quarter (kacheln3.js, 3DTilesRendererJS): only with the club's Cesium token on

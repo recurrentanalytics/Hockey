@@ -63,16 +63,21 @@ function geometrie(THREE, netze) {
   return g;
 }
 
+/** The names of the house mesh's attributes and how many numbers each vertex has (also for baking: gebacken.js). */
+const ATTRIBUTE = { position: 3, normal: 3, wand: 4, bau: 4, farbe: 4, ton: 4 };
+
 /**
  * Build the houses. Returns { gruppe (add to the scene, in metres east/north/up), material, liste, licht(azimut, hoehe),
- * gemalt (resolves when the kits' pictures are on) }.
+ * gemalt (resolves when the kits' pictures are on), zumBacken() }. `gebacken`: the meshes and the sheet baked ahead
+ * ({ teile: [{ position, …, index }], atlas, tiefe, W, H }, src/welt/gebacken.js): then nothing is built but the outlines
+ * (on a phone building them was a task of several hundred ms at the start).
  */
-export function baueHaeuser3({ THREE, gebaeude, wege = null, daecher = null, frame, saetze = null, basis = null, schatten = 1, mitRelief = true, fenster = null }) {
+export function baueHaeuser3({ THREE, gebaeude, wege = null, daecher = null, frame, saetze = null, basis = null, schatten = 1, mitRelief = true, fenster = null, gebacken = null, ladeBild = null }) {
   const liste = viertel(gebaeude, frame, { wege, daecher });
-  const blatt = saetze ? packe(saetze) : null;
-  if (saetze) for (const h of kleideViertel(liste, saetze)) h.kleid.lage = blatt.lage;
+  const blatt = saetze && !gebacken ? packe(saetze) : null;
+  if (blatt) for (const h of kleideViertel(liste, saetze)) h.kleid.lage = blatt.lage;
   const koerper = [], reliefe = [];
-  for (const h of liste) {
+  if (!gebacken) for (const h of liste) {
     const m = verbinde(netz(h), h.kleid ? anbauten(h) : null);
     if (m.indizes.length) koerper.push(m);
     const r = mitRelief && h.kleid ? relief(h) : null;
@@ -92,16 +97,28 @@ export function baueHaeuser3({ THREE, gebaeude, wege = null, daecher = null, fra
     },
   });
   const gruppe = new THREE.Group();
-  if (koerper.length) gruppe.add(new THREE.Mesh(geometrie(THREE, koerper), material));
-  if (reliefe.length) gruppe.add(new THREE.Mesh(geometrie(THREE, reliefe), material));
+  if (gebacken) for (const t of gebacken.teile) {
+    const g = new THREE.BufferGeometry();
+    for (const [name, n] of Object.entries(ATTRIBUTE)) g.setAttribute(name, new THREE.BufferAttribute(t[name], n));
+    g.setIndex(new THREE.BufferAttribute(t.index, 1)); g.computeBoundingSphere();
+    gruppe.add(new THREE.Mesh(g, material));
+  } else {
+    if (koerper.length) gruppe.add(new THREE.Mesh(geometrie(THREE, koerper), material));
+    if (reliefe.length) gruppe.add(new THREE.Mesh(geometrie(THREE, reliefe), material));
+  }
   // the kits' pictures: crisp pixels near, the texture's own smaller levels far away (as in CesiumJS)
   const textur = (t, wiederholt) => {
     t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.flipY = true;
     t.wrapS = t.wrapT = wiederholt ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t;
   };
-  const gemalt = blatt ? maleBlatt({ saetze, blatt, basis, schatten }).then(({ W, H, atlas, tiefe, ziegel, putz }) => {
+  let blattFertig = null; // the painted sheet, kept for baking
+  const blattHer = gebacken && saetze ? Promise.all([ladeBild(new URL(saetze.ziegel.datei, basis).href), ladeBild(new URL(saetze.putz.datei, basis).href)])
+    .then(([ziegel, putz]) => ({ W: gebacken.W, H: gebacken.H, atlas: gebacken.atlas, tiefe: gebacken.tiefe, ziegel, putz }))
+    : blatt ? maleBlatt({ saetze, blatt, basis, schatten }) : null;
+  const gemalt = blattHer ? blattHer.then(({ W, H, atlas, tiefe, ziegel, putz }) => {
+    blattFertig = { W, H, atlas, tiefe };
     const u = material.uniforms, m = (t) => new THREE.Vector2(t.breite / t.px_je_m, t.hoehe / t.px_je_m);
-    u.u_atlas.value = textur(new THREE.DataTexture(new Uint8Array(atlas.buffer), W, H), false); u.u_atlasMass.value = new THREE.Vector2(W, H);
+    u.u_atlas.value = textur(new THREE.DataTexture(new Uint8Array(atlas.buffer, atlas.byteOffset, atlas.byteLength), W, H), false); // (a view: baked, it is a part of a larger buffer) u.u_atlasMass.value = new THREE.Vector2(W, H);
     const tt = new THREE.DataTexture(tiefe, W, H); tt.magFilter = tt.minFilter = THREE.NearestFilter; tt.flipY = true; tt.needsUpdate = true; u.u_tiefe.value = tt;
     u.u_ziegel.value = textur(new THREE.Texture(ziegel), true); u.u_ziegelMass.value = m(saetze.ziegel);
     u.u_putz.value = textur(new THREE.Texture(putz), true); u.u_putzMass.value = m(saetze.putz);
@@ -109,6 +126,12 @@ export function baueHaeuser3({ THREE, gebaeude, wege = null, daecher = null, fra
   }) : Promise.resolve(false);
   return {
     gruppe, material, liste, gemalt, ecken: koerper.reduce((s, m) => s + m.positionen.length / 3, 0),
+    /** What baking keeps (once `gemalt` resolved): every mesh's arrays and the painted sheet. */
+    zumBacken() {
+      const teile = {};
+      gruppe.children.forEach((m, i) => { for (const n of Object.keys(ATTRIBUTE)) teile[`${i}.${n}`] = m.geometry.getAttribute(n).array; teile[`${i}.index`] = m.geometry.index.array; });
+      return { teile, meta: { netze: gruppe.children.length, W: blattFertig?.W ?? 0, H: blattFertig?.H ?? 0 }, atlas: blattFertig?.atlas, tiefe: blattFertig?.tiefe };
+    },
     licht({ azimut, hoehe, staerke = 1, nacht = 0 }) { const u = material.uniforms; u.u_licht.value.set(...lichtvektor(azimut, hoehe, konvergenz)); u.u_staerke.value = staerke; u.u_nacht.value = nacht; },
   };
 }

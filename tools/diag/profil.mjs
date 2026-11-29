@@ -132,6 +132,12 @@ try {
     speicherbereinigung: { anzahl: gc.length, summeMs: Math.round(gc.reduce((s, e) => s + e.dur / 1000, 0)), laengste: Math.round(Math.max(0, ...gc.map((e) => e.dur / 1000))), ueber50: gc.filter((e) => e.dur / 1000 > 50).length },
     animationFrames: bilder.length,
     langeAufgaben: lange.slice(0, 12).map((a) => ({ ms: Math.round(a.d), bei: ((a.t - (aufgaben[0]?.t ?? a.t)) / 1e6).toFixed(1) + ' s', ...inAufgabe(a) })),
+    // the whole run: where the main thread spent its time, by function (its own time, in ms of the slowed CPU)
+    gesamt: (() => {
+      const selbst = new Map(); let vorher = profile.startTime;
+      profile.samples.forEach((id, i) => { const dt = profile.timeDeltas[i] / 1000; const n = knoten.get(id), k = name(n); if (!/^\((idle|program|root)\)/.test(k)) selbst.set(k, (selbst.get(k) ?? 0) + dt); vorher += profile.timeDeltas[i]; });
+      return [...selbst].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => `${Math.round(v)} ms ${k}`);
+    })(),
   };
   const text = JSON.stringify(bericht, null, 1);
   if (AUS) writeFileSync(AUS, text);

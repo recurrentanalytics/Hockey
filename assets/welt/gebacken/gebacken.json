@@ -1,0 +1,120 @@
+{
+ "pixelboden": {
+  "hash": "e347e7d465c74c87",
+  "datei": "pixelboden.png",
+  "meta": {
+   "west": 9.742728928229539,
+   "south": 52.38783241770532,
+   "east": 9.746555930601428,
+   "north": 52.3901680267603,
+   "px": 1040
+  }
+ },
+ "haeuser": {
+  "hash": "f32b30a8ca969f87",
+  "datei": "haeuser.bin.gz",
+  "meta": {
+   "netze": 2,
+   "W": 1024,
+   "H": 512,
+   "kopf": [
+    {
+     "name": "0.position",
+     "typ": "Float32Array",
+     "laenge": 797376,
+     "versatz": 0
+    },
+    {
+     "name": "0.normal",
+     "typ": "Float32Array",
+     "laenge": 797376,
+     "versatz": 3189504
+    },
+    {
+     "name": "0.wand",
+     "typ": "Float32Array",
+     "laenge": 1063168,
+     "versatz": 6379008
+    },
+    {
+     "name": "0.bau",
+     "typ": "Float32Array",
+     "laenge": 1063168,
+     "versatz": 10631680
+    },
+    {
+     "name": "0.farbe",
+     "typ": "Float32Array",
+     "laenge": 1063168,
+     "versatz": 14884352
+    },
+    {
+     "name": "0.ton",
+     "typ": "Float32Array",
+     "laenge": 1063168,
+     "versatz": 19137024
+    },
+    {
+     "name": "0.index",
+     "typ": "Uint32Array",
+     "laenge": 393672,
+     "versatz": 23389696
+    },
+    {
+     "name": "1.position",
+     "typ": "Float32Array",
+     "laenge": 377688,
+     "versatz": 24964384
+    },
+    {
+     "name": "1.normal",
+     "typ": "Float32Array",
+     "laenge": 377688,
+     "versatz": 26475136
+    },
+    {
+     "name": "1.wand",
+     "typ": "Float32Array",
+     "laenge": 503584,
+     "versatz": 27985888
+    },
+    {
+     "name": "1.bau",
+     "typ": "Float32Array",
+     "laenge": 503584,
+     "versatz": 30000224
+    },
+    {
+     "name": "1.farbe",
+     "typ": "Float32Array",
+     "laenge": 503584,
+     "versatz": 32014560
+    },
+    {
+     "name": "1.ton",
+     "typ": "Float32Array",
+     "laenge": 503584,
+     "versatz": 34028896
+    },
+    {
+     "name": "1.index",
+     "typ": "Uint32Array",
+     "laenge": 188844,
+     "versatz": 36043232
+    },
+    {
+     "name": "atlas",
+     "typ": "Uint8ClampedArray",
+     "laenge": 2097152,
+     "versatz": 36798608
+    },
+    {
+     "name": "tiefe",
+     "typ": "Uint8Array",
+     "laenge": 2097152,
+     "versatz": 38895760
+    }
+   ]
+  }
+ }
+}
