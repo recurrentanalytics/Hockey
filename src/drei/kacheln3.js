@@ -101,7 +101,7 @@ export async function starteKacheln({ THREE, welt, scene, renderer, frame, recht
   const tiles = new TilesRenderer();
   tiles.registerPlugin(new CesiumIonAuthPlugin({ apiToken: token, assetId: GOOGLE_3D_TILES, autoRefreshToken: true }));
   tiles.registerPlugin(new TileCompressionPlugin());
-  const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+  const draco = new DRACOLoader().setDecoderPath(new URL('../../vendor/three@0.170.0/examples/jsm/libs/draco/gltf/', import.meta.url).href); // (ours: vendor/)
   tiles.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: draco }));
   tiles.errorTarget = Number(new URLSearchParams(location.search).get('kachelfehler')) || KACHELN.fehler;
 

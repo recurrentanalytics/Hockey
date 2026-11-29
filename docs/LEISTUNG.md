@@ -8,7 +8,7 @@ bevor `welt.html` umgestellt wird (Schritt 8 in `UMZUG-THREE.md`).
 |---|---|---|
 | 1 | **Vorbacken:** Teures, das nur an Dateien im Repository hängt, einmal vorab rechnen und als Datei liefern | erledigt (Stand 117) |
 | 2 | **Ein Planer** für alle Hintergrundarbeit: festes Budget je Bild (etwa 2 ms), Schweres in Workern | begonnen (Stand 118) |
-| 3 | **Leistungsprüfung in CI:** `tools/diag/profil.mjs` mit Grenzen, ein Rückschritt lässt CI scheitern | offen |
+| 3 | **Leistungsprüfung in CI:** eigene JavaScript-Zeit mit Grenzen, ein Rückschritt lässt CI scheitern | erledigt (Stand 119) |
 | 4 | **Spiel in der 3D-Szene** statt als 2D-Leinwand darüber | offen |
 | 5 | **Zeichnen in eigenem Thread** (OffscreenCanvas im Worker) | offen |
 
@@ -57,8 +57,9 @@ Im Messbericht steht unter `nebenher` je Name: Schritte, Millisekunden gesamt, l
 
 Schon über den Planer (Stand 118):
 - **Bodenkacheln malen** (`boden3.js`): höchstens zwei je Bild wie bisher, aber nur, solange das Budget reicht.
-- **Vor dem Flug:** Shader nebeneinander übersetzen (`compileAsync`), Texturen einzeln hochladen, in Scheiben von
-  12 ms unter dem Ladebild.
+- **Vor dem Flug:** Texturen einzeln hochladen, in Scheiben von 12 ms unter dem Ladebild. (Stand 118 übersetzte
+  die Shader mit `compileAsync`; das warf in Three.js 0.170 in der eigenen Warteschleife, der Anflug blieb schwarz.
+  Seit Stand 119 wieder `compile`.)
 - Die Kachelgröße liest `boden3.js` aus dem Zeichenpuffer statt aus `innerWidth`.
 
 Noch nicht über den Planer: was das Wetter nach sich zieht (Schatten, Verkehr, Passanten, Bäume neu einkleiden).
@@ -73,3 +74,26 @@ Diese laufen noch in einem Stück; der Messbericht zeigt sie unter `arbeiten`.
 | fahren, iso | 0 | 0 |
 
 Auf dem Telefon noch nicht gemessen.
+
+## Schritt 3: Leistungsprüfung in CI
+
+`tests/e2e/leistung.spec.mjs` läuft mit den Browser-Tests in CI (Playwright, Chromium mit Software-Grafik).
+Bildraten sagen dort nichts; geprüft wird unser eigenes JavaScript:
+
+| Prüfung | Stand 119 (Mac) | Grenze |
+|---|---|---|
+| Start: eigene Zeit aller Funktionen aus `src/` (CPU-Profil) | ~240 ms | 41 × Probeaufgabe (~450 ms auf dem Mac) |
+| Fahren: je Bild alle Teile außer Zeichnen, Mittel | 0,4 ms | 6 ms |
+| Fahren: längster Teil eines Bildes | 3 ms | 120 ms |
+| Anflug läuft an, Texturen über den Planer | 113 Schritte | mehr als 10 |
+
+Die Grenze des Starts wird geeicht: Die Seite rechnet vorher eine feste Probeaufgabe (auf dem Mac 11 ms), die
+Grenze gilt in deren Vielfachen. Gegenprobe: Ohne Gebackenes (`?gebacken=0`) braucht der Start 676 ms und fällt durch.
+Den schwarzen Anflug von Stand 118 (`compileAsync`) hätte die Prüfung nicht gefunden: In der Software-Grafik trat er nicht auf.
+
+## Bibliotheken aus dem eigenen Repository (Stand 119)
+
+Three.js 0.170.0 und 3DTilesRendererJS 0.5.4 kamen von einem CDN (jsDelivr). Ohne Netz zum CDN startete die Probe gar
+nicht (`main` lief nie an; so auch der gelegentliche Ladehänger in `profil.mjs`), und im Zug lud sie lange. Jetzt liegen
+genau die gebrauchten Dateien unter `vendor/` (byte-gleich mit dem CDN, Lizenzen daneben: MIT, Apache-2.0, Draco
+Apache-2.0). Die Import-Map in `welt-three.html` zeigt dorthin, der Draco-Decoder auch.

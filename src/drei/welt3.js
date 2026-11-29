@@ -831,10 +831,9 @@ async function main() {
     // on landing, in one frame (measured with tools/diag/profil.mjs, CPU slowed 4×: 210–220 ms, texSubImage2D, image
     // decoding and shader compiling)
     {
-      // (Stand 118: the shaders compiled side by side where the browser can, the pictures one at a time with the
-      // planner, in slices: one task of 170 ms at the start before)
-      const kam = stelleKamera();
-      if (renderer.compileAsync) await renderer.compileAsync(scene, kam).catch(() => renderer.compile(scene, kam)); else renderer.compile(scene, kam);
+      // (the pictures one at a time with the planner, in slices: one task of 170 ms at the start before. Not
+      // compileAsync: in Three.js 0.170 it threw in its own polling, the promise never came, and the flight stayed black)
+      const kam = stelleKamera(); renderer.compile(scene, kam);
       const texturen = new Set(), sammle = (t) => { if (t?.isTexture) texturen.add(t); };
       scene.traverse((o) => { for (const m of [].concat(o.material ?? [])) { for (const k of ['map', 'alphaMap', 'normalMap']) sammle(m[k]); for (const u of Object.values(m.uniforms ?? {})) sammle(u?.value); } });
       const hoch = nebenher.auftrag('hochladen', (function* () { for (const t of texturen) { renderer.initTexture(t); yield; } })());
