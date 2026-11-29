@@ -354,6 +354,7 @@ export class Skater {
 
   /** Stick in full resolution: shaft from the top hand through the bottom hand to a taped blade. */
   drawStick(ctx, X, Y, fr) {
+    if (fr.pixel) return this.drawStickPixel(ctx, X, Y, fr);
     const f = this.facing;
     const hx = X + f * fr.hand.x, hy = Y + fr.hand.y;
     const b = this.stickPoint();
@@ -385,6 +386,35 @@ export class Skater {
     ctx.fillRect(x0, by - 1, 9, 2);
     ctx.fillStyle = PAL.white;               // white tape on the blade
     ctx.fillRect(x0 + (toward > 0 ? 2 : 3), by - 1, 4, 2);
+  }
+
+  /**
+   * Stick for the figures from the art library: in their pixel size, and one straight line from the butt end
+   * past the hand to the blade (a stick is never bent at the top).
+   */
+  drawStickPixel(ctx, X, Y, fr) {
+    const K = 2, f = this.facing, g = (v) => Math.round(v / K);
+    const hx = g(X + f * fr.hand.x), hy = g(Y + fr.hand.y);
+    const b = this.stickPoint(), bp = project(b.x, b.y, b.z);
+    const bx = g((bp.x + this.ox) * RES), by = g((bp.y + this.oy) * RES);
+    const dx = hx - bx, dy = hy - by, d = Math.hypot(dx, dy) || 1;
+    const ex = Math.round(hx + (dx / d) * 4), ey = Math.round(hy + (dy / d) * 4);
+    ctx.save();
+    ctx.scale(K, K);
+    ctx.fillStyle = PAL.woodDark;
+    pixelLine(ctx, ex, ey + 1, bx, by);
+    ctx.fillStyle = PAL.wood;
+    pixelLine(ctx, ex, ey, bx, by - 1);
+    let toward = Math.abs(Math.cos(this.dir)) > 0.15 ? Math.sign(Math.cos(this.dir)) : f;
+    if (bx * toward < hx * toward) toward = -toward;
+    const x0 = toward > 0 ? bx : bx - 4;
+    ctx.fillStyle = '#270c03';
+    ctx.fillRect(x0 - 1, by - 1, 7, 3);
+    ctx.fillStyle = '#2a2438';
+    ctx.fillRect(x0, by, 5, 1);
+    ctx.fillStyle = PAL.white;               // white tape on the blade
+    ctx.fillRect(x0 + (toward > 0 ? 1 : 2), by, 2, 1);
+    ctx.restore();
   }
 
   /** Jersey number on the back, drawn upright after mirroring so it always reads right. */
@@ -441,28 +471,33 @@ export class Skater {
     const fr = this.sprites.frame(st.pose, st.mood);
     const img = right ? fr.right : fr.left;
     const X = Math.round((p.x + ox) * RES), Y = Math.round((p.y + oy) * RES);
-    const ax = right ? SK_AX : SK_W - 1 - SK_AX;
+    // a figure from the art library brings its own frame size and anchor
+    const W = fr.w ?? SK_W, AX = fr.ax ?? SK_AX, AY = fr.ay ?? SK_AY;
+    const ax = right ? AX : W - 1 - AX;
     hd(ctx, () => {
       if (st.lying) {
-        // On the floor: the sprawled figure turned 90° (exact quarter turns stay pixel-crisp).
-        ctx.save();
-        ctx.translate(X, Y);
-        ctx.rotate(right ? Math.PI / 2 : -Math.PI / 2);
-        ctx.drawImage(img, -ax, -SK_AY + 8);
-        ctx.restore();
+        if (fr.liegt) ctx.drawImage(img, X - ax, Y - AY);      // drawn lying down already
+        else {
+          // On the floor: the sprawled figure turned 90° (exact quarter turns stay pixel-crisp).
+          ctx.save();
+          ctx.translate(X, Y);
+          ctx.rotate(right ? Math.PI / 2 : -Math.PI / 2);
+          ctx.drawImage(img, -ax, -AY + 8);
+          ctx.restore();
+        }
         const tt = performance.now() / 180;
-        const hx = X + (right ? 30 : -30), hy = Y - 12;
+        const hx = X + (fr.kopf ? (right ? 1 : -1) * fr.kopf.x : right ? 30 : -30), hy = Y + (fr.kopf ? fr.kopf.y - 8 : -12);
         for (let i = 0; i < 3; i++) {
           const a = tt + (i * Math.PI * 2) / 3;
           ctx.fillStyle = i === 1 ? PAL.white : PAL.yellow;
           ctx.fillRect(hx + Math.round(Math.cos(a) * 9), hy + Math.round(Math.sin(a) * 4), 2, 2);
         }
       } else if (this.downT > 0) {
-        ctx.drawImage(img, X - ax, Y - SK_AY);
+        ctx.drawImage(img, X - ax, Y - AY);
       } else {
         const behind = this.stickPoint().y < this.pos.y - 0.05;
         if (behind) this.drawStick(ctx, X, Y, fr);
-        ctx.drawImage(img, X - ax, Y - SK_AY);
+        ctx.drawImage(img, X - ax, Y - AY);
         this.drawNumber(ctx, X, Y, fr);
         if (!behind) this.drawStick(ctx, X, Y, fr);
       }

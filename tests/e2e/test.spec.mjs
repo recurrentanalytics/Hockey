@@ -21,3 +21,21 @@ test('flat Boni court: the real court, a goal and the final whistle', async ({ p
   await nearFinalWhistle(page);
   await expect.poll(async () => (await matchInfo(page)).state, { timeout: 90_000, message: 'final whistle' }).toBe('final');
 });
+
+test('flat Boni court with ?preview=art: the figures from the art library play, fall and cheer', async ({ page }) => {
+  await page.goto('/test.html?preview=art');
+  await startMatchThroughMenus(page);
+  await expect.poll(async () => (await matchInfo(page)).state).toBe('play');
+  await expect.poll(() => page.evaluate(() => !!window.app.top.match.skaters[0].sprites.frame('glide').pixel), { message: 'the drawn skaters have arrived' }).toBe(true);
+  // a fall, a cheer and a sad face are drawn for a moment; the goalies come from the library too
+  const info = await page.evaluate(async () => {
+    const m = window.app.top.match, s = m.skaters;
+    s[0].downT = 2; s[0].downMax = 3.3; s[1].celebrateT = 2; s[2].sadT = 2;
+    await new Promise((r) => setTimeout(r, 600));
+    const { pixelTorwart } = await import('/src/world/pixelfiguren.js');
+    return { liegt: s[0].sprites.frame('sprawl').liegt, tor: !!pixelTorwart(m.goalies[0].team)?.butterfly.pixel };
+  });
+  expect(info).toEqual({ liegt: true, tor: true });
+  await scoreHomeGoal(page);
+  await expect.poll(() => colours(page), { message: 'the match is drawn' }).toBeGreaterThan(6);
+});

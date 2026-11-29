@@ -1,4 +1,4 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-28 nachts, „Stand 60“)
+# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 61“)
 
 Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
 
@@ -22,6 +22,8 @@ Der Plan „Belebtes Viertel“ (`docs/ROADMAP.md`) ist mit Stand 44 in allen si
 | Geräusche | `docs/GERAEUSCHE.md` |
 
 Mit Stand 48 und 49 kam die Inszenierung dazu: Fahrkamera tiefer und näher mit Zoom, runde Fenster in Bäumen vor der Figur, Schatten für alle Sprites, Abendrot und Lichtkegel unter Laternen, Wolken, Autodächer mit Details, Schnee als Decke, Auswärtstrikot bei ähnlichen Farben, Rasenstreifen als Vorgärten. Beschrieben in `docs/BONI_ORT.md`, Abschnitt „Inszenierung“.
+
+Mit Stand 61 gibt es die **Hockeyfiguren aus der Bibliothek**: Feldspieler und Torhüter als bestellte Zeichnung, eine für alle Teams, die Teamfarben tauscht das Spiel (`src/world/pixelfiguren.js`, Werkzeug `tools/assets/hockeyfiguren.mjs`, Beschreibung `docs/art/prompts/hockey.md`). **Die Freigabe des Besitzers steht aus.** Bis dahin spielen die bisherigen Figuren; mit `?preview=art` in der Adresse spielen die neuen. Nach seinem Ja: `node tools/assets/library.mjs approve character.hockey.feld` und `… character.hockey.torwart`.
 
 Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 

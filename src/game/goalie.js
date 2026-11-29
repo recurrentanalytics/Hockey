@@ -3,6 +3,7 @@ import { RINK, GOAL, TEAMS, RES } from '../config.js';
 import { project } from '../world/projection.js';
 import { SURF } from './surface.js';
 import { goalieFigures, shadowSprite, GK_W, GK_AX, GK_AY } from '../world/sprites.js';
+import { pixelTorwart } from '../world/pixelfiguren.js';
 
 // react: seconds before moving on a shot · err: how far off the read can be (m)
 const SKILL = {
@@ -116,7 +117,7 @@ export class Goalie {
 
   /** Current frame: covering, saving, reading a shot, shuffling across or set in the stance. */
   frame() {
-    const S = this.sprites;
+    const S = pixelTorwart(this.team) ?? this.sprites;   // the drawn goalie from the art library, once it is there
     if (this.holdT > 0) return S.cover;
     if (this.saveT > 0) return S[this.saveKind] ?? S.butterfly;
     if (this.diving) return S[this.diveKind ?? 'butterfly'];
@@ -129,10 +130,11 @@ export class Goalie {
     const right = this.out > 0;
     const f = this.frame();
     const img = right ? f.right : f.left;
-    const ax = right ? GK_AX : GK_W - 1 - GK_AX;
+    const W = f.w ?? GK_W, AX = f.ax ?? GK_AX, AY = f.ay ?? GK_AY;
+    const ax = right ? AX : W - 1 - AX;
     ctx.save();
     ctx.scale(1 / RES, 1 / RES);
-    ctx.drawImage(img, Math.round((p.x + ox) * RES) - ax, Math.round((p.y + oy) * RES) - GK_AY);
+    ctx.drawImage(img, Math.round((p.x + ox) * RES) - ax, Math.round((p.y + oy) * RES) - AY);
     ctx.restore();
   }
 }

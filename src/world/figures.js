@@ -7,6 +7,7 @@
 // with y negative upward.
 import { PAL } from '../engine/palette.js';
 import { makeCanvas } from '../engine/raster.js';
+import { pixelFeld } from './pixelfiguren.js';
 
 // ------------------------------------------------------------------ colour helpers
 
@@ -542,6 +543,9 @@ export function skaterFigures(team, look = {}) {
   if (s) return s;
   const frames = new Map();
   const frame = (pose, mood = 'normal') => {
+    // the drawn figure from the art library, as soon as it is there (pixelfiguren.js); until then this one
+    const gezeichnet = pixelFeld(team, look);
+    if (gezeichnet) return gezeichnet.frame(pose, mood);
     const k = `${pose}|${mood}`;
     let f = frames.get(k);
     if (!f) {
