@@ -4,7 +4,7 @@ Option B ist dieselbe Welt in der typischen isometrischen Ansicht, nur anders au
 
 ## Einschalten
 
-- **Tafel:** Knopf „Isometrisch (B)“. Die Wahl bleibt auf dem Gerät gemerkt (`localStorage`, `boni.grafik`). Ein anderer Ansichtsknopf schaltet zurück auf A.
+- **Knopf im Bild:** „Iso“ unten rechts, oder die Taste V, oder am Controller die obere Taste (Y). Die Wahl bleibt auf dem Gerät gemerkt (`localStorage`, `boni.grafik`). „Fahren“ oder „Überblick“ schalten zurück.
 - **Adresse:** `welt.html?grafik=iso` öffnet direkt in B, ohne Anflug. `?grafik=a` geht immer zurück.
 
 ## Was B macht
@@ -49,3 +49,18 @@ Das Rig (`src/welt/rig.js`) beschreibt jede Ansicht als einen Zustand: Blickpunk
 **Nicht geprüft:** wie der Wechsel auf einer echten Grafikkarte aussieht. In der Software-Grafik kommen nur wenige Bilder pro Sekunde, ein echtes Zwischenbild war so nicht festzuhalten.
 
 **Stand 75:** Farbpass und halbe Auflösung entfernt, Zoom bis etwa 2,4 km. Die Pixelwelt (`?pixel=1`, gebackene 2D-Bühne) ist gelöscht: Sie war eine zweite Darstellung neben der einen Welt und widersprach dem Konzept „eine Welt, mehrere Blicke“. Sie steht in der Git-Geschichte (bis Stand 74).
+
+## Bedienung im Bild (Stand 76)
+
+Code: `src/welt/bedienung.js`, Test: `tests/bedienung.test.mjs`.
+
+- **Drei Ansichten** unten rechts: Fahren, Iso, Überblick (frei drehen). Dazu „Hilfe“ mit der Steuerung der aktuellen Ansicht für Tastatur, Controller und Touch.
+  - **Tasten:** V wechselt Fahren ↔ Iso, H öffnet die Hilfe.
+  - **Controller:** Die obere Taste (Y) wechselt ebenfalls.
+- **Iso-Knöpfe** ＋ － ⟲ ⟳ erscheinen nur in Iso, damit man auch ohne Mausrad und Tastatur zoomen und drehen kann.
+- **Steuerkreuz** unten links auf Touch-Geräten (`pointer: coarse`; zum Ausprobieren am Rechner `?touch=1`):
+  - Je weiter außen der Finger, desto schneller; jede Richtung, nicht nur vier.
+  - Aus dem Überblick heraus startet es das Fahren.
+  - Die Kamera drehen und zoomen weiterhin mit den Fingern im Bild.
+- **⚙ oben links:** Einstellungen, beim Start zugeklappt. Darin Szene, Google-3D-Kacheln, Schlagschatten, Stand.
+- **Werkstatt:** alle Ebenen, Koordinaten, Objekt-Info und die Prüfansichten (Von oben, Platz, Spielkamera). Nur mit `?werkstatt` oder dem Schalter in den Einstellungen.

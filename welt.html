@@ -76,19 +76,50 @@
     #verlassen { display: none; position: fixed; right: 10px; top: 10px; z-index: 6; font: 700 15px system-ui, sans-serif; padding: 8px 12px; border: 2px solid #14151f; }
     body.imspiel #verlassen { display: block; }
     @media (max-width: 640px) { #tafel { width: 190px; font-size: 12px; } }
+    /* the workshop: what only the makers need (all layers, coordinates, the test views); ?werkstatt or the switch */
+    body:not(.werkstatt) .werkstatt { display: none !important; }
+    .werkstattSchalter { margin-top: 10px; font-size: 11px; color: #a9a7b8; }
+    /* the views, the help: on the picture, bottom right */
+    #bedien { position: fixed; right: 10px; bottom: 34px; z-index: 3; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: 6px; max-width: calc(100vw - 20px); }
+    #bedien button { display: flex; flex-direction: column; align-items: center; min-width: 58px; min-height: 52px; margin: 0; padding: 4px 8px; justify-content: center;
+                     font: 700 12px 'Pixelify Sans', system-ui, sans-serif; color: #fff; background: #14151fcc; border: 2px solid #ffffff44; border-radius: 10px; }
+    #bedien button b { font-size: 20px; line-height: 1.1; }
+    #bedien button.an { border-color: #ffd23f; background: #4a3d14e6; }
+    #bedien .nurIso { display: none; gap: 6px; }
+    #bedien .nurIso button { min-width: 44px; min-height: 44px; font-size: 20px; }
+    body[data-ansicht="iso"] #bedien .nurIso { display: flex; }
+    #hilfe { position: fixed; right: 10px; bottom: 100px; z-index: 6; width: min(380px, calc(100vw - 20px)); max-height: calc(100% - 140px); overflow: auto; box-sizing: border-box;
+             background: #14151fef; border: 2px solid #ffd23f; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+    #hilfe h3 { margin: 0 0 6px; color: #ffd23f; font-size: 15px; } #hilfe h4 { margin: 8px 0 2px; font-size: 12px; color: #a9a7b8; text-transform: uppercase; letter-spacing: .05em; }
+    #hilfe ul { margin: 0; padding-left: 18px; } #hilfe li { margin: 1px 0; }
+    /* the pad of direction keys: on touch screens (body.touch), bottom left */
+    #fahrpad { display: none; position: fixed; left: 14px; bottom: 56px; z-index: 3; width: 150px; height: 150px; border-radius: 50%; touch-action: none; user-select: none; -webkit-user-select: none;
+               background: radial-gradient(circle, #14151f99 0 55%, #14151fcc 56%); border: 2px solid #ffffff44; }
+    #fahrpad .pfeil { position: absolute; color: #ffffffcc; font-size: 22px; line-height: 1; pointer-events: none; }
+    #fahrpad .hoch { left: 50%; top: 8px; transform: translateX(-50%); } #fahrpad .runter { left: 50%; bottom: 8px; transform: translateX(-50%); }
+    #fahrpad .links { left: 10px; top: 50%; transform: translateY(-50%); } #fahrpad .rechts { right: 10px; top: 50%; transform: translateY(-50%); }
+    #fahrpad .knauf { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: #ffd23f; border: 3px solid #14151f; pointer-events: none; }
+    body.touch #fahrpad { display: block; }
+    /* on a touch screen: the views in a column at the right, the isometric buttons two by two above them, never
+       over the pad; pad and buttons above the map credits (which stay readable) */
+    body.touch #bedien { flex-direction: column; flex-wrap: nowrap; align-items: flex-end; bottom: 100px; max-width: calc(100vw - 190px); }
+    body.touch #bedien .nurIso { flex-wrap: wrap; justify-content: flex-end; width: 100px; }
+    body.touch #fahrpad { bottom: 100px; }
+    @media (max-width: 640px) { body.touch #fahrpad { width: 132px; height: 132px; } }
+    body.touch.keinPad #pultMarke { display: none !important; }
+    body.touch #spielstart { bottom: 260px; }
+    body.touch #hilfe { bottom: auto; top: 70px; right: 10px; max-height: calc(100% - 90px); }
+    body.anflug #bedien, body.gelandet #bedien, body.imspiel #bedien, body.anflug #fahrpad, body.gelandet #fahrpad, body.imspiel #fahrpad, body.imspiel #hilfe { display: none !important; }
   </style>
 </head>
 <body>
   <div id="cesium"></div>
   <div id="tafel">
-    <button id="tafelKnopf" type="button" aria-expanded="true" aria-controls="tafelInhalt" title="Bedienfeld ein- und ausklappen">☰</button>
-    <h1>Der Boni als Welt</h1>
+    <button id="tafelKnopf" type="button" aria-expanded="true" aria-controls="tafelInhalt" title="Einstellungen ein- und ausklappen">⚙</button>
+    <h1>Einstellungen</h1>
     <div id="tafelInhalt">
-    <small>Stand 75 · 29.11.</small>
+    <small>Stand 76 · 29.11.</small>
     <div id="status">…</div>
-    <h2>Ansicht</h2>
-    <button data-sicht="schraeg">Schrägblick</button><button data-sicht="oben">Von oben</button><button data-sicht="spiel">Spielkamera</button><button data-sicht="platz">Platz</button><button data-sicht="fahren">Losfahren</button><button data-sicht="iso" title="Grafik B zum Testen: die Welt in isometrischer Pixel-Optik">Isometrisch (B)</button>
-    <small>Ziehen dreht und verschiebt, Mausrad zoomt, Strg + Ziehen kippt (Touch: zwei Finger).</small>
     <label id="szeneWahl">Szene <select id="szene" aria-label="Szene"></select></label>
     <small id="szeneText"></small>
     <details id="ebenenKlappe">
@@ -96,11 +127,29 @@
       <div id="ebenen"></div>
       <small id="bibliothek"></small>
     </details>
+    <div class="werkstatt">
+    <h2>Werkstatt: weitere Ansichten</h2>
+    <button data-sicht="oben">Von oben</button><button data-sicht="platz">Platz</button><button data-sicht="spiel">Spielkamera</button>
     <h2>Zeiger</h2>
     <div id="lage">–</div>
     <h2>Objekt (Klick)</h2>
     <div id="info">Auf ein Gebäude, einen Weg oder Baum klicken.</div>
     </div>
+    <label class="werkstattSchalter"><input type="checkbox" id="werkstattAn"> Werkstatt (Ebenen, Koordinaten, Prüfansichten)</label>
+    </div>
+  </div>
+  <!-- the views and the help, on the picture itself (src/welt/bedienung.js) -->
+  <div id="bedien" role="toolbar" aria-label="Ansicht">
+    <span class="nurIso"><button type="button" data-iso="zoom:1" title="Näher (+)">＋</button><button type="button" data-iso="zoom:-1" title="Weiter weg (−)">－</button><button type="button" data-iso="dreh:-1" title="Drehen (Q)">⟲</button><button type="button" data-iso="dreh:1" title="Drehen (E)">⟳</button></span>
+    <button type="button" data-sicht="fahren" title="Fahren: hinter der Figur (V wechselt mit Iso)"><b>🛼</b>Fahren</button>
+    <button type="button" data-sicht="iso" title="Isometrisch: die Welt von schräg oben, ohne Fluchtpunkte (V)"><b>◆</b>Iso</button>
+    <button type="button" data-sicht="schraeg" title="Überblick: frei drehen, verschieben und zoomen"><b>🗺</b>Überblick</button>
+    <button type="button" id="hilfeKnopf" title="Steuerung (H)" aria-expanded="false" aria-controls="hilfe"><b>?</b>Hilfe</button>
+  </div>
+  <div id="hilfe" hidden></div>
+  <!-- driving on a touch screen: a pad of direction keys; how far from its middle is how fast -->
+  <div id="fahrpad" aria-label="Steuerkreuz">
+    <span class="pfeil hoch">▲</span><span class="pfeil runter">▼</span><span class="pfeil links">◀</span><span class="pfeil rechts">▶</span><span class="knauf"></span>
   </div>
   <div id="untertitel"></div>
   <button id="ueberspringen" type="button">Überspringen ›</button>
@@ -129,7 +178,7 @@
   <!-- passen die Skripte nach einem Update nicht zusammen, holt dieses sie frisch und lädt einmal neu -->
   <script src="src/app/heile.js"></script>
   <script src="src/native/pads.js"></script>
-  <script type="module" src="src/welt/welt.js?v=75"></script>
+  <script type="module" src="src/welt/welt.js?v=76"></script>
   <!-- Leistungsanzeige nur mit ?fps in der Adresse (docs/PERFORMANCE_TEST.md) -->
   <script type="module">if (new URLSearchParams(location.search).has('fps')) import('./src/diag/fps.js');</script>
 </body>

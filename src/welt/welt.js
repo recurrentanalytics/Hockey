@@ -32,6 +32,7 @@ import { strassen, fahrten, fahre, draussen, eiswagenDa, eiswagenFahrt, scheinwe
 import { starteGeraeusche } from './geraeusche.js';
 import { ISO, istIso, starteIso } from './iso.js';
 import { RIG, breiteBei, fuehrung, kameraAdapter } from './rig.js';
+import { starteBedienung, naechsteAnsicht } from './bedienung.js';
 import { PLATZ_EINGAENGE } from './hindernisse.js';
 import { ladeBild, tafelmass } from './bild.js';
 
@@ -100,7 +101,7 @@ async function main() {
     const merke = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* private window */ } return null; };
     const knopf = $('tafelKnopf'), klappe = $('ebenenKlappe');
     const setze = (zu) => { document.body.classList.toggle('tafelzu', zu); knopf.setAttribute('aria-expanded', String(!zu)); };
-    setze((merke('boni.tafel') ?? (Math.min(innerWidth, innerHeight) <= 640 ? 'zu' : 'auf')) === 'zu');
+    setze((merke('boni.tafel') ?? 'zu') === 'zu'); // folded at first: the views and the help are on the picture (bedienung.js)
     knopf.onclick = () => { const zu = !document.body.classList.contains('tafelzu'); setze(zu); merke('boni.tafel', zu ? 'zu' : 'auf'); };
     klappe.open = merke('boni.ebenen') === 'auf';
     klappe.ontoggle = () => merke('boni.ebenen', klappe.open ? 'auf' : 'zu');
@@ -748,6 +749,7 @@ async function main() {
   const list = $('ebenen');
   for (const l of LAYERS) {
     const label = document.createElement('label');
+    if (!['google', 'wurf'].includes(l.id)) label.classList.add('werkstatt'); // the rest only in the workshop
     const usable = l.id !== 'google' || google.available;
     label.innerHTML = `<input type="checkbox" ${l.on ? 'checked' : ''} ${usable ? '' : 'disabled'}> ${l.name}${usable ? '' : ' <small>(braucht den Cesium-Token des Vereins)</small>'}`;
     label.querySelector('input').onchange = async (ev) => {
@@ -793,6 +795,10 @@ async function main() {
     try { localStorage.setItem(ISO.schluessel, b.dataset.sicht === 'iso' ? 'iso' : 'a'); } catch { /* private window */ }
     view(b.dataset.sicht);
   };
+  // the controls on the picture: the three views, the help, the pad of direction keys, the workshop (bedienung.js)
+  const bedienung = starteBedienung({ Q, ansicht: () => current, view, iso: () => iso, spieler: () => spieler, imSpiel: () => imSpiel });
+  bedienung.markiere();
+  scene.preUpdate.addEventListener(() => bedienung.markiere());
   // in the isometric view the camera keeps to the roaming figure while it drives
   setInterval(() => { if (iso?.aktiv && spieler?.zustand?.faehrt && !imSpiel) iso.folge(platzmeterZuGitter(spieler.zustand.ab)); }, 50);
 
@@ -1176,6 +1182,7 @@ async function main() {
       titelFokus = false;
       if (imSpiel) { spieler?.pult([0, 0], [0, 0]); if (f.select) verlasse(); return; }
       if (!spieler) return;
+      if (f.wechsel) view(naechsteAnsicht(current)); // the north button: driving and the isometric view swap
       if ((s.fahren[0] || s.fahren[1]) && current !== 'fahren' && current !== 'iso') view('fahren'); // driving wants the view that follows
       spieler.pult(s.fahren, s.kamera, { sprint: s.r, ueberblick: s.zl, umsehen: s.zr, mitte: f.l });
       if (f.ok && spieler.zustand.aufPlatz) betrete().catch((err) => { status('Spiel nicht geladen: ' + err.message); verlasse(); if (window.boniHeile?.passt(err.message)) window.boniHeile.heile(); });
@@ -1190,6 +1197,7 @@ async function main() {
       const kurz = (id) => (/8bitdo|2dc8/i.test(id) ? '8BitDo' : id.replace(/\s*\(.*$/, '').slice(0, 24) || 'Controller');
       marke.textContent = !kann ? '🎮 Browser kann keine Controller' : ohr.fehler ? '🎮 Lesefehler' : liste.length ? `🎮 ${kurz(liste[0].id ?? '')}${liste.length > 1 ? ` +${liste.length - 1}` : ''}` : '🎮 kein Controller';
       marke.style.color = liste.length && !ohr.fehler ? '#ffd23f' : '#9aa0a6';
+      document.body.classList.toggle('keinPad', !liste.length); // a touch screen without a pad shows no mark: it would sit on the pad of direction keys
       marke.style.display = document.body.classList.contains('anflug') ? 'none' : '';
       if (!anzeige) return;
       // every listing with its axes: a pad listed twice, or a thing that is no gamepad, shows here

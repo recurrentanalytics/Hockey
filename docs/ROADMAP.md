@@ -123,6 +123,7 @@ Nach dem belebten Viertel: nicht mehr Inhalt, sondern wie man ihn sieht. Beschri
 | Bildvergleich an festen Kameras (Roadmap 0.4) | offen |
 | Grafik B zum Testen: isometrische Pixel-Optik (`docs/GRAFIK.md`, `welt.html?grafik=iso`) | gebaut (Stand 70) |
 | Kamera-Rig: weicher Wechsel A ↔ B (Dolly-Zoom), Steuerung und Sichtfreiheit in B (`docs/KAMERA_AUDIT.md`, Phasen 0–4) | gebaut (Stand 74) |
+| Bedienung im Bild: drei Ansichten, Hilfe je Ansicht, Steuerkreuz fürs Handy, Werkstatt für Entwickler-Ebenen (`docs/GRAFIK.md`) | gebaut (Stand 76) |
 | Pixelwelt (gebackene 2D-Bühne, `?pixel=1`) | gelöscht (Stand 75): zweite Darstellung neben der einen Welt; Grafik B ist der Weg (`docs/GRAFIK.md`) |
 
 ### Phase 3 – Technische Erweiterbarkeit

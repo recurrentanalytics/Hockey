@@ -134,7 +134,7 @@ export function schritt(z, dt, baeume, welt = null) {
 }
 
 export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, hain, bodenpunkt, welt = null, zeigeHaeuser = () => {}, aufPlatz = () => {}, wind = () => 3 }) {
-  const z = { ab: [0, 0], tasten: [0, 0], ziel: null, rechts: true, faehrt: false, phase: 0, folgt: false, wunsch: { viertel: FAHRT.viertel, platz: FAHRT.platz }, abstand: FAHRT.viertel, gesetzt: 0, voraus: [0, 0], weiter: 1, kurs: KAMERA.richtung, kursGesetzt: null, roh: [0, 0], bezug: null, sicht: 'seite', pult: { fahren: [0, 0], kamera: [0, 0] }, gas: 1, hoch: 0, hochGesetzt: 0, sprint: false, sichtKurs: null, sichtNeigung: 30, basisZuletzt: null, umschalt: false, umsehen: 0, neigGesetzt: null, kursZiel: null, letzte: [0, 1] };
+  const z = { ab: [0, 0], tasten: [0, 0], ziel: null, rechts: true, faehrt: false, phase: 0, folgt: false, wunsch: { viertel: FAHRT.viertel, platz: FAHRT.platz }, abstand: FAHRT.viertel, gesetzt: 0, voraus: [0, 0], weiter: 1, kurs: KAMERA.richtung, kursGesetzt: null, roh: [0, 0], bezug: null, sicht: 'seite', pult: { fahren: [0, 0], kamera: [0, 0] }, gas: 1, hoch: 0, hochGesetzt: 0, sprint: false, sichtKurs: null, sichtNeigung: 30, basisZuletzt: null, beruehrt: [0, 0], umschalt: false, umsehen: 0, neigGesetzt: null, kursZiel: null, letzte: [0, 1] };
   try { const w = JSON.parse(localStorage.getItem('boni.zoom') ?? 'null'); if (w) for (const k of ['viertel', 'platz']) if (w[k] > 0) z.wunsch[k] = Math.min(FAHRT.ferne[0][0], inGrenzen(w[k])); } catch { /* private window, or nothing stored */ }
   const kameraZiel = new Cesium.Cartesian3();
   const zuGitter = ([a, b]) => [frame.ursprung_utm32[0] + a * frame.achse_a[0] + b * frame.achse_b[0], frame.ursprung_utm32[1] + a * frame.achse_a[1] + b * frame.achse_b[1]];
@@ -207,7 +207,8 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
     }
     z.sprint = z.umschalt || !!z.pult.sprint;
     // a gamepad's stick goes before the keys; how far it is pushed is how fast the figure drives (steuerpult.js)
-    const stick = z.pult.fahren, mitStick = stick[0] || stick[1], wahl = mitStick ? stick : z.roh;
+    // (the pad of direction keys on a touch screen counts as a stick: bedienung.js)
+    const stick = z.pult.fahren[0] || z.pult.fahren[1] ? z.pult.fahren : z.beruehrt, mitStick = stick[0] || stick[1], wahl = mitStick ? stick : z.roh;
     z.gas = mitStick ? Math.max(PULT_LANGSAM, Math.min(1, Math.hypot(stick[0], stick[1]))) : 1;
     // What a direction means is fixed when it is given: "right" is the right of the picture as it was then, and stays
     // that way on the ground while it is held. The camera swings in behind the drive and comes to rest there. (Taken
@@ -309,6 +310,8 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
       const abstand = z.wunsch[aufDemPlatz(z.ab) ? 'platz' : 'viertel'], b = schiene(abstand);
       return { en: zuGitter(z.ab), hoehe: b.ziel, kurs, neigung: b.neigung, abstand: b.abstand };
     },
+    /** The touch screen's pad of direction keys: [right, up], length ≤ 1 (bedienung.js). */
+    beruehre(v) { if (z.spielt) v = [0, 0]; const war = z.beruehrt; z.beruehrt = v; if (v[0] || v[1] || war[0] || war[1]) viewer.scene.requestRender(); },
     /** A gamepad's sticks, each [x, y] of length ≤ 1: `fahren` to the right and into the picture, `kamera` turn and distance; and its shoulder buttons ({ sprint, ueberblick, umsehen } held, `mitte` just pressed: SCHULTER). */
     pult(fahren, kamera, schulter = {}) {
       if (z.spielt) { z.pult = { fahren: [0, 0], kamera: [0, 0] }; return; }
