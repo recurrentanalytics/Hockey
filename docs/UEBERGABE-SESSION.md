@@ -1,4 +1,4 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 69“)
+# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 70“)
 
 Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
 
@@ -42,6 +42,8 @@ Mit Stand 67 liest das Spiel Controller so vorsichtig wie die Welt (`docs/BONI_O
 Mit Stand 68 heilt sich eine Seite selbst, wenn nach einem Update alte und neue Skripte nicht zusammenpassen (`src/app/heile.js`, `docs/BONI_ORT.md`, letzter Abschnitt). **Lehre:** Der Besitzer probiert sofort nach jedem Push. Wer einem Modul einen neuen Export gibt, den ein anderes sofort braucht, muss damit rechnen, dass beim Besitzer zehn Minuten lang Alt und Neu gemischt laufen.
 
 Mit Stand 69 zeigt der Anflug echte Satellitenbilder bis kurz vor der Ankunft, die Figuren laden vor dem Spielstart, und unten links steht eine Controller-Marke (`docs/BONI_ORT.md`, letzter Abschnitt). **Nach Prüfungen mit simuliertem Controller in der Browser-Ansicht der App immer auf eine frisch geladene Seite stellen**, sonst verdrängt die Simulation den echten Controller des Besitzers.
+
+Mit Stand 70 gibt es **Grafik B zum Testen**: die Welt in isometrischer Pixel-Optik (orthografische Kamera mit 2:1-Treppe, grobe Pixel, Farbpass mit Kontur; `docs/GRAFIK.md`, `src/welt/iso.js`, Knopf „Isometrisch (B)“ oder `welt.html?grafik=iso`). Die Entwurfsdatei einer früheren Sitzung dazu kam nie im Repository an; B ist neu aufgesetzt. **Der Besitzer entscheidet, ob B weitergeht.**
 
 Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 

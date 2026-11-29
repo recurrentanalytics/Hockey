@@ -30,6 +30,7 @@ import { stellplaetze, besetze, stelleAutos, grundrisse, fahrraeder } from './au
 import { gehwege, passanten, zeigePassanten } from './passanten.js';
 import { strassen, fahrten, fahre, draussen, eiswagenDa, eiswagenFahrt, scheinwerfer } from './verkehr.js';
 import { starteGeraeusche } from './geraeusche.js';
+import { ISO, istIso, starteIso } from './iso.js';
 import { PLATZ_EINGAENGE } from './hindernisse.js';
 import { ladeBild, tafelmass } from './bild.js';
 
@@ -283,7 +284,7 @@ async function main() {
     grove.wiege?.(zeit, wind());
     if (!laub) { laub = laubtreiben({ Cesium, scene, pos }); if (baumTag != null) laub.setze(laubSpender(baumTag)); }
     { // falling leaves, where the world is lived in: a match, or walking through the quarter
-      const lebt = imSpiel || current === 'fahren';
+      const lebt = imSpiel || current === 'fahren' || current === 'iso';
       laub.zeige(lebt);
       if (lebt) { const hin = ((BEWEGT.windVon + 180) * Math.PI) / 180, ab = imSpiel ? [0, 0] : spieler?.zustand?.ab ?? [0, 0]; laub.takt(zeit - BEWEGT.zuletzt, wind(), [Math.sin(hin), Math.cos(hin)], platzmeterZuGitter(ab)); }
       // traces and small movement (spuren.js): what the figure stirs up, its track in the snow, breath, smoke, birds
@@ -310,7 +311,7 @@ async function main() {
   // walking through the quarter (crowns sway, leaves fall even when the figure stands still), none in the overviews.
   function takte() {
     clearInterval(BEWEGT.takt);
-    const abstand = imSpiel ? BEWEGT.abstand : current === 'fahren' && !document.body.classList.contains('anflug') ? Math.max(100, BEWEGT.abstand) : 0;
+    const abstand = imSpiel ? BEWEGT.abstand : (current === 'fahren' || current === 'iso') && !document.body.classList.contains('anflug') ? Math.max(100, BEWEGT.abstand) : 0;
     BEWEGT.takt = abstand ? setInterval(() => { if (!document.hidden) scene.requestRender(); }, abstand) : 0;
   }
   function spielgrafik(an) {
@@ -660,7 +661,18 @@ async function main() {
     fahren: null, // the camera follows the player (spieler.js)
     platz: { heading: frame.kompassrichtung_b_grad, pitch: -90, range: 60 },
   };
+  // graphics option B: the isometric pixel view (iso.js). Chosen on the panel or with ?grafik=iso; remembered on the device
+  let iso = null;
+  const isoGemerkt = (() => { try { return localStorage.getItem(ISO.schluessel); } catch { return null; } })();
+  const isoGewuenscht = istIso(Q, isoGemerkt);
   function view(name) {
+    if (name === 'iso') {
+      iso ??= starteIso({ Cesium, viewer, pos, ursprung: [E0, N0], ziel: [E0, N0], achse: frame.kompassrichtung_b_grad, anstossen });
+      current = name; takte(); spieler?.folge(false); iso.an(); iso.folgt = true;
+      status('Isometrisch (Grafik B): Ziehen verschiebt, Mausrad zoomt in Stufen, Q und E drehen, die Pfeiltasten fahren die Figur');
+      return;
+    }
+    iso?.aus();
     current = name;
     takte();
     spieler?.folge(name === 'fahren');
@@ -716,7 +728,12 @@ async function main() {
     };
   }
   tokenUi(false);
-  for (const b of document.querySelectorAll('[data-sicht]')) b.onclick = () => view(b.dataset.sicht);
+  for (const b of document.querySelectorAll('[data-sicht]')) b.onclick = () => {
+    try { localStorage.setItem(ISO.schluessel, b.dataset.sicht === 'iso' ? 'iso' : 'a'); } catch { /* private window */ }
+    view(b.dataset.sicht);
+  };
+  // in the isometric view the camera keeps to the roaming figure while it drives
+  setInterval(() => { if (iso?.aktiv && spieler?.zustand?.faehrt && !imSpiel) iso.folge(platzmeterZuGitter(spieler.zustand.ab)); }, 50);
 
   // ---- pointer: position in the grid and in court metres; click shows what is there
   const handler = new Cesium.ScreenSpaceEventHandler(scene.canvas);
@@ -767,8 +784,10 @@ async function main() {
     camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
   }
   const platzmeterZuGitter = ([a, b]) => [E0 + a * A[0] + b * B[0], N0 + a * A[1] + b * B[1]];
+  let isoNachSpiel = false;
   async function betrete() {
     if (imSpiel) return;
+    isoNachSpiel = !!iso?.aktiv; iso?.aus(); // the match keeps its own camera
     imSpiel = true;
     spieler?.spielt(true);
     document.body.classList.add('imspiel');
@@ -805,6 +824,7 @@ async function main() {
   function verlasse() {
     if (!imSpiel) return;
     imSpiel = false;
+    if (isoNachSpiel) setTimeout(() => view('iso'), 0); // back to the isometric view the match was started from
     if (globalThis.BONI_3D) globalThis.BONI_3D.pausiert = true; // the match sleeps where it was
     try { window.app?.audio?.setAmbient?.(false); } catch { /* no sound running */ }
     document.body.classList.remove('imspiel');
@@ -1120,7 +1140,8 @@ async function main() {
     }, 300);
   }
   // ---- how the world opens: with the approach from space (the default), or straight in with ?sicht=…
-  if (Q.has('sicht') || Q.has('ohneanflug')) view(Q.get('sicht') in VIEWS ? Q.get('sicht') : 'schraeg');
+  if (isoGewuenscht) view('iso'); // graphics option B opens straight in its own view, without the approach
+  else if (Q.has('sicht') || Q.has('ohneanflug')) view(Q.get('sicht') in VIEWS ? Q.get('sicht') : 'schraeg');
   else {
     document.body.classList.add('anflug');
     scene.skyAtmosphere.show = true; scene.atmosphere.dynamicLighting = Cesium.DynamicAtmosphereLightingType.NONE;

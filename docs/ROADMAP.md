@@ -121,6 +121,7 @@ Nach dem belebten Viertel: nicht mehr Inhalt, sondern wie man ihn sieht. Beschri
 | Hecken mit Höhe | offen |
 | Spielkamera folgt dem Geschehen | offen |
 | Bildvergleich an festen Kameras (Roadmap 0.4) | offen |
+| Grafik B zum Testen: isometrische Pixel-Optik (`docs/GRAFIK.md`, `welt.html?grafik=iso`) | gebaut (Stand 70), Entscheidung des Besitzers offen |
 
 ### Phase 3 – Technische Erweiterbarkeit
 
