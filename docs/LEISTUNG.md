@@ -120,3 +120,15 @@ Unser eigener Code war es nicht (Teile des Bildes höchstens 42 ms, `jsMax` 60):
 Vermutung: der Videodecoder fährt erst beim ersten `play()` hoch. Stand 121 wärmt das Video darum unter dem Ladebild
 an (kurz abspielen, anhalten, zurück an den Anfang; höchstens 2 s). `?videokalt` lässt das weg, zum Vergleich.
 Stand 121 auf dem Telefon: noch nicht gemessen.
+
+## Telefon, Stand 121: Anwärmen des Videos, Vergleich
+
+| | angewärmt | `?videokalt` |
+|---|---|---|
+| Start des Videos | 131 ms | 387 ms |
+| Anwärmen selbst | 206 ms, unter dem Ladebild | – |
+| Hänger im Flug selbst (ab Videostart) | 1 (der Videostart) | 2 (Videostart, Landung 162 ms) |
+
+Die Vermutung trägt: Der Decoder fährt beim ersten Abspielen hoch. Angewärmt bleibt das. Viele Hänger im Abschnitt
+„anflug" lagen noch unter dem Ladebild (`laden:haeuser`, bis 1185 ms). Seit Stand 122 hat das Laden einen eigenen
+Abschnitt „laden" im Messbericht, und weitere Ladeschritte (`schatten`, `nachmittag`, `erde`) zeigen, wo es hängt.

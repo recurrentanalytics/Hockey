@@ -713,7 +713,7 @@ async function main() {
   const rechteck = ausschnitt(frame, haeuser.liste.map((h) => h.ring));
   // ---- the shadows of houses and trees on the ground (schatten3.js); ?schatten=0 leaves them out
   if (Q.get('schatten') !== '0') {
-    schatten = starteSchatten3({ THREE, renderer, welt, rechteck, haeuser, konvergenz: frame.meridiankonvergenz_grad ?? 0 });
+    ladeSchritt('schatten'); schatten = starteSchatten3({ THREE, renderer, welt, rechteck, haeuser, konvergenz: frame.meridiankonvergenz_grad ?? 0 });
     if (sonneJetzt) schatten.sonne(sonneJetzt);
     baumKleid = ''; await kleideBaeume(baumTag); // the casting faces of the trees in their present dress
   }
@@ -752,6 +752,7 @@ async function main() {
   const vonPlatz = ([a, b]) => [E0 + a * A[0] + b * B[0], N0 + a * A[1] + b * B[1]];
   const zuPlatzmeter = ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]];
   const projiziert = new THREE.Vector3();
+  ladeSchritt('nachmittag');
   if (Q.get('nachmittag') !== '0') arbeit('nachmittag', () => starteNachmittag({
     ab: () => z.ab, zuGitter: vonPlatz, zuPlatz: zuPlatzmeter, manifest, frameImages, stimmung, melde, anstossen: () => {}, imSpiel: () => spiel.imSpiel,
     figuren: () => besetzungJetzt.map((x) => ({ kennung: x.kennung, en: x.en })),
@@ -787,7 +788,7 @@ async function main() {
   }).catch((e) => console.error('Nachmittag:', e));
   $('erlebnisseKnopf')?.addEventListener('click', () => { $('menue').hidden = true; nachmittag?.zeigeAlbum(); });
   window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
-    get lage() { return { anflug: document.body.classList.contains('anflug'), titel: document.body.classList.contains('gelandet'), imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
+    get lage() { return { laden: document.body.classList.contains('laedt'), anflug: document.body.classList.contains('anflug'), titel: document.body.classList.contains('gelandet'), imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
     get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get flug() { return flug; }, get erde() { return erde; }, get nachmittag() { return nachmittag; }, get zaehler() { return { ...zaehler, video: videoStand, nebenher: nebenher.stand(), teile: Object.fromEntries(Object.entries(zaehler.teile).map(([k, x]) => [k, [Math.round((x.summe / x.n) * 100) / 100, Math.round(x.max)]])), shader: renderer.info.programs?.length ?? null }; }, zaehlerNeu() { nebenher.neu(); for (const k of Object.keys(zaehler)) zaehler[k] = Array.isArray(zaehler[k]) ? [] : typeof zaehler[k] === 'object' ? {} : 0; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   // ---- the approach (src/welt/anflug.js, erde3.js), as in the world: from the whole planet down onto the Boni, told in
   // the words of the intro, ending over the court; then the title with „Losfahren“ and „Gleich ein Spiel“. Seen
@@ -824,7 +825,7 @@ async function main() {
     document.body.classList.add('anflug');
     const ecken = Object.values(ORT.geo.ecken_wgs84), mitteGeo = [0, 1].map((i) => ecken.reduce((s, e) => s + e[i], 0) / ecken.length);
     $('quellenEox').hidden = false; // the satellite picture is on screen: its source too
-    erde = await starteErde3({ THREE, welt, renderer, ursprung: [E0, N0], ort: mitteGeo, assets: ASSETS, fehler: Number(Q.get('erdefehler')) || undefined }).catch((e) => { console.error(e); melde('Erde nicht geladen: ' + e.message); return null; });
+    ladeSchritt('erde'); erde = await starteErde3({ THREE, welt, renderer, ursprung: [E0, N0], ort: mitteGeo, assets: ASSETS, fehler: Number(Q.get('erdefehler')) || undefined }).catch((e) => { console.error(e); melde('Erde nicht geladen: ' + e.message); return null; });
     if (!Q.has('roh')) erde?.jahreszeit(jahrestag); // (the recording keeps the summer picture: the season comes when it plays)
     if (erde?.schnee) { $('quellenSchnee').hidden = false; erde.schnee.amBoni(schneeAmBoni); }
     // the quarter's shaders and pictures made ready now, while it still shows: hidden for the flight, it came all at once
