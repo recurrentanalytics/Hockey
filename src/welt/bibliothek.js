@@ -131,7 +131,7 @@ export function ersatzfarben(asset, wahl) {
 }
 
 /** Frames of an asset as image URLs: recoloured to the kit, enlarged with hard pixels. */
-export async function frameImages(asset, mirror = false, { ersatz = null, ziel = 256 } = {}) {
+export async function frameImages(asset, mirror = false, { ersatz = null, ziel = 256, leinwand = false } = {}) {
   const img = await ladeBild(new URL(asset.file, ASSETS).href);
   const { w, h } = asset.frame, n = asset.frames ?? 1, scale = Math.max(1, Math.round(ziel / h));
   const sheet = Object.assign(document.createElement('canvas'), { width: w * n, height: h });
@@ -164,7 +164,10 @@ export async function frameImages(asset, mirror = false, { ersatz = null, ziel =
     cg.imageSmoothingEnabled = false;
     if (mirror) { cg.translate(c.width, 0); cg.scale(-1, 1); }
     cg.drawImage(sheet, f * w, 0, w, h, 0, 0, c.width, c.height);
-    return c.toDataURL(); // a URL, so the 3D library keeps one texture per frame instead of one per swap
+    // a URL, so CesiumJS keeps one texture per frame instead of one per swap; with `leinwand` the canvas itself (the
+    // Three.js probe draws it into its own picture: encoding and decoding a PNG per frame cost the phone a frame of
+    // 60–130 ms per figure, measured 29.11.2026 while the passers-by of the day were made)
+    return leinwand ? c : c.toDataURL();
   });
 }
 

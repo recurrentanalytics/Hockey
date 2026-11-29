@@ -241,7 +241,7 @@ async function main() {
     // asset; a figure with colours of its own takes a strip of its own in that batch's picture
     const plan = bibliotheksPlan({ manifest, geo, frame, preview: false, auftritt, skip: (x) => x.place?.layer === 'baeume' || x.id === 'character.skater.stride',
       stelle: (en) => vomFahrdamm(en, fahrbahnen(nutzung), hausRinge) });
-    const bilderVon = async (asset, ersatz = null) => Promise.all((await frameImages(asset, false, { ersatz, ziel: asset.frame.h })).map((u) => ladeBild(u)));
+    const bilderVon = (asset, ersatz = null) => frameImages(asset, false, { ersatz, ziel: asset.frame.h, leinwand: true }); // (canvases: no PNG made and read back per frame)
     for (const { asset, orte, kleider } of plan) {
       if (!orte.length) continue;
       const n = asset.frames ?? 1, { w: fw0, h: fh0 } = asset.frame, eigen = kleider.map((k) => (k ? ersatzfarben(asset, k) : null));
@@ -740,8 +740,8 @@ async function main() {
     herausfordern: () => { if (!spiel.imSpiel) spiel.herausfordern({ ...HERAUSFORDERUNG, onFinish: (e) => nachmittag?.spielEnde(e) }); },
     // a jersey from the afternoon: the figure's club green becomes its colour (null: the club green as drawn)
     trikot: async (farbe) => {
-      const urls = await frameImages(figurAsset, false, farbe ? { ersatz: trikotFarben(bildFarben(await ladeBild(new URL(figurAsset.file, ASSETS).href)), farbe), ziel: figurAsset.frame.h } : { ziel: figurAsset.frame.h });
-      const t = new THREE.Texture(tafel(await laden(urls)).c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true;
+      const bilder = await frameImages(figurAsset, false, farbe ? { ersatz: trikotFarben(bildFarben(await ladeBild(new URL(figurAsset.file, ASSETS).href)), farbe), ziel: figurAsset.frame.h, leinwand: true } : { ziel: figurAsset.frame.h, leinwand: true });
+      const t = new THREE.Texture(tafel(bilder).c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true;
       const u = figur.mesh.material.uniforms.u_streifen; u.value.dispose(); u.value = t;
     },
   }, { load: ladeSpeicher, save: speichere })).then((n) => {

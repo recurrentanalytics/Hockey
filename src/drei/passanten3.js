@@ -8,7 +8,6 @@
 // 30 eigene Bündel kosteten auf dem Telefon die Hälfte der Bilder).
 import { passanten, wo, ansicht } from '../welt/passanten.js';
 import { frameImages, varianten, ersatzfarben } from '../welt/bibliothek.js';
-import { ladeBild } from '../welt/bild.js';
 import { spriteBatch } from './figuren3.js';
 
 const REIHE = { seite: 0, hinten: 1, vorn: 2 };
@@ -22,7 +21,7 @@ export function startePassanten3({ THREE, welt, regeln, netz, manifest, lokal, f
   const assets = Object.fromEntries(regeln.figuren.map((f) => [f.id, manifest.assets.find((a) => a.id === f.id && a.approved)]).filter(([, a]) => a));
   const ansichten = Object.fromEntries(regeln.figuren.map((f) => [f.id, Object.fromEntries(['hinten', 'vorn'].map((s) => [s, manifest.assets.find((a) => a.id === f[s] && a.approved)]).filter(([, a]) => a))]));
   let leute = [], buendel = null, runde = 0, aktiv = 0, takte = 0;
-  const bilder = async (a, ersatz) => Promise.all((await frameImages(a, false, { ersatz, ziel: a.frame.h })).map((u) => ladeBild(u)));
+  const bilder = (a, ersatz) => frameImages(a, false, { ersatz, ziel: a.frame.h, leinwand: true }); // (canvases: no PNG made and read back per frame)
   async function neu(anzahl, tag) {
     const meine = ++runde, plaene = passanten(anzahl, tag, netz, regeln);
     // no figure twice: each walker of a figure in colours of its own (as in the world)
