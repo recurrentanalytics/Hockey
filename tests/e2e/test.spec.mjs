@@ -22,8 +22,8 @@ test('flat Boni court: the real court, a goal and the final whistle', async ({ p
   await expect.poll(async () => (await matchInfo(page)).state, { timeout: 90_000, message: 'final whistle' }).toBe('final');
 });
 
-test('flat Boni court with ?preview=art: the figures from the art library play, fall and cheer', async ({ page }) => {
-  await page.goto('/test.html?preview=art');
+test('flat Boni court: the figures from the art library play, fall and cheer, the goalie holds a stick', async ({ page }) => {
+  await page.goto('/test.html');
   await startMatchThroughMenus(page);
   await expect.poll(async () => (await matchInfo(page)).state).toBe('play');
   await expect.poll(() => page.evaluate(() => !!window.app.top.match.skaters[0].sprites.frame('glide').pixel), { message: 'the drawn skaters have arrived' }).toBe(true);
@@ -33,9 +33,9 @@ test('flat Boni court with ?preview=art: the figures from the art library play, 
     s[0].downT = 2; s[0].downMax = 3.3; s[1].celebrateT = 2; s[2].sadT = 2;
     await new Promise((r) => setTimeout(r, 600));
     const { pixelTorwart } = await import('/src/world/pixelfiguren.js');
-    return { liegt: s[0].sprites.frame('sprawl').liegt, tor: !!pixelTorwart(m.goalies[0].team)?.butterfly.pixel };
+    return { liegt: s[0].sprites.frame('sprawl').liegt, tor: !!pixelTorwart(m.goalies[0].team)?.butterfly.pixel, kelle: !!pixelTorwart(m.goalies[0].team)?.stance.kelle };
   });
-  expect(info).toEqual({ liegt: true, tor: true });
+  expect(info).toEqual({ liegt: true, tor: true, kelle: true });
   await scoreHomeGoal(page);
   await expect.poll(() => colours(page), { message: 'the match is drawn' }).toBeGreaterThan(6);
 });

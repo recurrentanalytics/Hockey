@@ -3,8 +3,8 @@
 // entry says which frame stands for which pose, which colours belong to which part of the kit, and where the hand
 // and the head are in every frame.
 //
-// The match keeps its code-drawn figures (figures.js) until the strip has loaded, and for good while the asset
-// waits for the owner's approval (open the game with ?preview=art to see it before that).
+// The match keeps its code-drawn figures (figures.js) until the strip has loaded, and for good if it is missing
+// (the owner approved both strips on 2026-11-29).
 import { asset } from '../engine/assets.js';
 
 /** Layer pixels per sprite pixel: one sprite pixel is one pixel of the rink art (config.js → RES). */

@@ -1,4 +1,4 @@
-# Hockeyfiguren fürs Spiel (2026-11-29, Freigabe offen)
+# Hockeyfiguren fürs Spiel (2026-11-29, freigegeben)
 
 Bisher zeichnete das Programm die Spieler und Torhüter selbst (`src/world/figures.js`). Neben den bestellten Zuschauern und der Spielfigur in der Welt sahen sie anders aus. Der Besitzer wollte sie „wegen der Einheitlichkeit“ ebenfalls bestellen. Jetzt kommt **eine** gezeichnete Figur für alle Teams aus der Bibliothek; die Teamfarben tauscht das Spiel.
 
@@ -54,7 +54,7 @@ Im Spiel (`src/world/pixelfiguren.js`):
 - **Blinzeln:** die gemessenen Augenpixel in der Hautfarbe.
 - Ein Spritepixel ist ein Pixel der Platzzeichnung (2 Pixel der Spielebene). Die Figuren sind damit etwa ein Viertel größer als die bisherigen und so groß wie die Zuschauer am Zaun.
 
-**Schalter:** Solange die beiden Einträge keine Freigabe haben, spielt das Spiel mit den bisherigen Figuren. Mit `?preview=art` in der Adresse (auch `welt.html?preview=art`) spielen die neuen.
+**Freigabe:** Der Besitzer hat beide Einträge am 2026-11-29 freigegeben („Ja, freigeben“, nach den Bildern `vergleich.png` und `torwartkelle.png`). Seit Stand 66 spielen überall die neuen Figuren. Die bisherigen, im Programm gezeichneten (`src/world/figures.js`) bleiben als Rückfall, bis die Bilder geladen sind und falls sie fehlen.
 
 **Kosten:** 2 Standbild-Runden (48) + 11 Feldspieler-Animationen (286) + 6 Torhüter-Animationen (156) = 490 Credits.
 

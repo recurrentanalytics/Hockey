@@ -1,4 +1,4 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 65“)
+# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 66“)
 
 Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
 
@@ -23,19 +23,19 @@ Der Plan „Belebtes Viertel“ (`docs/ROADMAP.md`) ist mit Stand 44 in allen si
 
 Mit Stand 48 und 49 kam die Inszenierung dazu: Fahrkamera tiefer und näher mit Zoom, runde Fenster in Bäumen vor der Figur, Schatten für alle Sprites, Abendrot und Lichtkegel unter Laternen, Wolken, Autodächer mit Details, Schnee als Decke, Auswärtstrikot bei ähnlichen Farben, Rasenstreifen als Vorgärten. Beschrieben in `docs/BONI_ORT.md`, Abschnitt „Inszenierung“.
 
-Mit Stand 61 gibt es die **Hockeyfiguren aus der Bibliothek**: Feldspieler und Torhüter als bestellte Zeichnung, eine für alle Teams, die Teamfarben tauscht das Spiel (`src/world/pixelfiguren.js`, Werkzeug `tools/assets/hockeyfiguren.mjs`, Beschreibung `docs/art/prompts/hockey.md`). **Die Freigabe des Besitzers steht aus.** Bis dahin spielen die bisherigen Figuren; mit `?preview=art` in der Adresse spielen die neuen. Nach seinem Ja: `node tools/assets/library.mjs approve character.hockey.feld` und `… character.hockey.torwart`.
+Mit Stand 61 gibt es die **Hockeyfiguren aus der Bibliothek**: Feldspieler und Torhüter als bestellte Zeichnung, eine für alle Teams, die Teamfarben tauscht das Spiel (`src/world/pixelfiguren.js`, Werkzeug `tools/assets/hockeyfiguren.mjs`, Beschreibung `docs/art/prompts/hockey.md`). Vom Besitzer am 2026-11-29 freigegeben; seit Stand 66 spielen sie überall.
 
-Mit Stand 62 haben die **Passanten Ansichten von hinten und vorn** (`docs/art/prompts/passanten.md`, `ansicht()` in `src/welt/passanten.js`). Auch hier steht die Freigabe aus: sechs Einträge `character.passant.<eltern|oma|jugend>-<hinten|vorn>`; bis dahin nur mit `?preview=art`.
+Mit Stand 62 haben die **Passanten Ansichten von hinten und vorn** (`docs/art/prompts/passanten.md`, `ansicht()` in `src/welt/passanten.js`). Freigegeben mit Stand 66.
 
 Mit Stand 63 kam die zweite Lichtrunde: Wolkenschatten, Scheinwerfer der fahrenden Autos, Spiegelstreifen bei Regen, Fernsehlicht hinter Fenstern (`docs/BONI_ORT.md`, letzter Abschnitt).
 
 **Zum Prüfen des Wetters von Hand:** `welt.umwelt.set({ mode: 'pick', look: 'rain', season: 'sommer', hour: 23 })`. Die Jahreszeiten heißen deutsch (`SEASONS` in `environment.js`), die Wetterlagen `sun, partly, clouds, rain, snow, fog`. Ein falscher Schlüssel fällt still auf „Sonne, 15 Uhr“ zurück.
 
-Mit Stand 64 gibt es den **Kalender** (`locations/boni/szenen/kalender.json`, `docs/SZENEN.md`): Lichterketten im Advent, Kürbislaternen Ende Oktober (`prop.kuerbis`, Freigabe offen).
+Mit Stand 64 gibt es den **Kalender** (`locations/boni/szenen/kalender.json`, `docs/SZENEN.md`): Lichterketten im Advent, Kürbislaternen Ende Oktober (`prop.kuerbis`).
 
 Mit Stand 65 halten die neuen Torhüter eine Kelle (im Spiel gezeichnet, `docs/art/prompts/hockey.md`).
 
-**Offene Freigaben (Stand 65):** `character.hockey.feld`, `character.hockey.torwart`, sechs `character.passant.*-hinten|-vorn`, `prop.kuerbis`. Alle sind mit `?preview=art` zu sehen.
+**Freigaben:** Mit Stand 66 hat der Besitzer Hockeyfiguren, Passanten-Ansichten und Kürbis freigegeben. Offen sind nur noch `character.skater.skate` und die Fassaden-Bausätze.
 
 Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 

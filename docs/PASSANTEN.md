@@ -8,7 +8,7 @@ Drei gehende Figuren, abgeleitet aus den Zuschauern (`character.passant.eltern`,
 
 - **Bilder:** Seitenansicht, 8 Bilder Gehbewegung.
 - **Blickrichtung:** Je nach Laufrichtung und Kamera schauen sie nach links oder rechts.
-- **Von hinten und von vorn** (Stand 62, Freigabe offen): Wer ins Bild hinein geht, zeigt den Rücken, wer herauskommt, das Gesicht (`ansicht()` in `src/welt/passanten.js`, je Figur `hinten` und `vorn` in `assets/welt/passanten.json`). Die Ansichten tragen dieselben Farben wie das Seitenbild.
+- **Von hinten und von vorn** (Stand 62, freigegeben mit Stand 66): Wer ins Bild hinein geht, zeigt den Rücken, wer herauskommt, das Gesicht (`ansicht()` in `src/welt/passanten.js`, je Figur `hinten` und `vorn` in `assets/welt/passanten.json`). Die Ansichten tragen dieselben Farben wie das Seitenbild.
 - **Keine Figur doppelt:** Jeder Passant trägt eigene Farben (`varianten` im Manifest).
 
 ## Regeln

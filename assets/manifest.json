@@ -2245,7 +2245,10 @@
           "traurig": "12b524bd-8ce2-486f-8eee-2d69bb45da37"
         }
       },
-      "sha12": "e636691a82dc"
+      "sha12": "e636691a82dc",
+      "approved": {
+        "date": "2026-11-29"
+      }
     },
     {
       "id": "character.hockey.torwart",
@@ -2368,7 +2371,10 @@
           "tw-decken": "5bd70309-744f-4363-8d1b-35e0e69153d5"
         }
       },
-      "sha12": "b6f0be470575"
+      "sha12": "b6f0be470575",
+      "approved": {
+        "date": "2026-11-29"
+      }
     },
     {
       "id": "character.passant.eltern-hinten",
@@ -2425,7 +2431,10 @@
           ]
         }
       },
-      "frameMs": 125
+      "frameMs": 125,
+      "approved": {
+        "date": "2026-11-29"
+      }
     },
     {
       "id": "character.passant.eltern-vorn",
@@ -2484,7 +2493,10 @@
           ]
         }
       },
-      "frameMs": 125
+      "frameMs": 125,
+      "approved": {
+        "date": "2026-11-29"
+      }
     },
     {
       "id": "character.passant.oma-hinten",
@@ -2542,7 +2554,10 @@
           ]
         }
       },
-      "frameMs": 125
+      "frameMs": 125,
+      "approved": {
+        "date": "2026-11-29"
+      }
     },
     {
       "id": "character.passant.oma-vorn",
@@ -2600,7 +2615,10 @@
           ]
         }
       },
-      "frameMs": 125
+      "frameMs": 125,
+      "approved": {
+        "date": "2026-11-29"
+      }
     },
     {
       "id": "character.passant.jugend-hinten",
@@ -2656,7 +2674,10 @@
           ]
         }
       },
-      "frameMs": 125
+      "frameMs": 125,
+      "approved": {
+        "date": "2026-11-29"
+      }
     },
     {
       "id": "character.passant.jugend-vorn",
@@ -2715,7 +2736,10 @@
           ]
         }
       },
-      "frameMs": 125
+      "frameMs": 125,
+      "approved": {
+        "date": "2026-11-29"
+      }
     },
     {
       "id": "prop.kuerbis",
@@ -2737,7 +2761,10 @@
         "model": "pixel-engine-image-v1",
         "prompt": "docs/art/prompts/kalender.md"
       },
-      "sha12": "72cc853ad951"
+      "sha12": "72cc853ad951",
+      "approved": {
+        "date": "2026-11-29"
+      }
     }
   ]
 }

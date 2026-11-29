@@ -12,7 +12,7 @@ Stand: 27. November 2026, Commit `3938495`. Grundlage: [PROJECT_AUDIT.md](PROJEC
 - Inlinehockey mit KI (auch Stufe „Kinder“), Torhütern, drei Regelwerken, Strafen, Bully, Dritteln, Verlängerung, Penaltyschießen, Statistik, Wiederholung, Turnier, Training, 2 Spielern.
 - Eingabe über Tastatur, Touch und Gamepads (8BitDo Micro und SN30 Pro), frei belegbar.
 - Pixel-Figuren mit Skelett-Animation (37 Posen), Pixelart von SpriteCook (Logo, Bonny, Torjubel), Schrift Pixelify Sans.
-- Hockeyfiguren als bestellte Zeichnung (Feldspieler 24 Bilder, Torhüter 8), eine für alle Teams, Farben tauscht das Spiel; bis zur Freigabe hinter `?preview=art` (`docs/art/prompts/hockey.md`).
+- Hockeyfiguren als bestellte Zeichnung (Feldspieler 24 Bilder, Torhüter 8), eine für alle Teams, Farben tauscht das Spiel; Torhüter mit Kelle (`docs/art/prompts/hockey.md`).
 - Synthetischer Ton, Hymne, Kommentar und Erzählung mit der Stimme „Thorsten“.
 - Intro vom Planeten auf den Boni, überspringbar, gesprochen.
 - Echter Boni in 3D: Google-Kulisse, eigenes Platzmodell, Durchsicht durch die Bäume, Torkamera.

@@ -11,7 +11,7 @@ Aus den Zuschauern abgeleitet, damit sie dieselben Leute sind:
 
 **Gewählt** (`art/candidates/2026-11-28-passanten/`): Eltern 2, Oma 1, Jugend 1. Jugend 2 hielt ein Skateboard seltsam. Die Auswahl hat der Besitzer übertragen („Passanten ja … Entscheide selbst“).
 
-## Von hinten und von vorn (2026-11-29, Freigabe offen)
+## Von hinten und von vorn (2026-11-29, freigegeben)
 
 Seit die Fahrkamera mitdreht, glitten die Passanten seitwärts durchs Bild, wenn sie auf die Kamera zu oder von ihr weg gingen. Jede der drei Figuren hat jetzt zwei weitere Ansichten.
 
@@ -27,4 +27,4 @@ Seit die Fahrkamera mitdreht, glitten die Passanten seitwärts durchs Bild, wenn
 
 **Im Spiel:** `character.passant.<figur>-hinten` und `-vorn`, im selben Rahmen und derselben Höhe wie das Seitenbild. Die Bilder nennen dieselben Farbteile (`varianten`) wie das Seitenbild, damit ein Passant von jeder Seite dieselben Kleider trägt. Die Zuordnung der Farben kam aus dem Seitenbild: Jede Farbe gehört zu dem Teil, dessen Farbe im Seitenbild ihr am nächsten liegt; zwei Zuordnungen sind von Hand berichtigt (Omas Haar von hinten, ein Schuhton der Jugend). `assets/welt/passanten.json` nennt je Figur `hinten` und `vorn`; `ansicht()` in `src/welt/passanten.js` wählt nach der Gehrichtung zur Kamera (wie bei der Spielfigur ab etwa 50° ins Bild hinein oder heraus).
 
-**Kosten:** 9 Standbild-Runden (216) + 6 Animationen (156) = 372 Credits. Bis zur Freigabe zeigen sich die Passanten weiter nur von der Seite; mit `?preview=art` von allen Seiten.
+**Kosten:** 9 Standbild-Runden (216) + 6 Animationen (156) = 372 Credits. Vom Besitzer am 2026-11-29 freigegeben; seit Stand 66 im Spiel.

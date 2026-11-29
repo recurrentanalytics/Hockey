@@ -142,7 +142,7 @@ Manches hängt nicht an einer Szene, sondern am Datum. `locations/boni/szenen/ka
 - `von` und `bis` als Monat-Tag, beide Tage eingeschlossen. Eine Zeit darf über Neujahr laufen.
 - Der Tag ist der Tag, den die Welt zeigt (Live-Wetter: heute; historisches oder gewähltes Wetter: dessen Datum).
 - Der Kalenderschmuck liegt **unter** dem Schmuck der Szene: Trägt die Szene denselben Namen, gewinnt sie. So kann eine Storyszene den Advent abhängen oder ersetzen, ohne den Kalender zu ändern.
-- Heute gibt es zwei Zeiten: **Advent** (27.11. bis 6.1.) mit Lichterketten an drei Zaunseiten und **Kürbiszeit** (15.10. bis 2.11.) mit drei Kürbislaternen (`prop.kuerbis`, Freigabe offen).
+- Heute gibt es zwei Zeiten: **Advent** (27.11. bis 6.1.) mit Lichterketten an drei Zaunseiten und **Kürbiszeit** (15.10. bis 2.11.) mit drei Kürbislaternen (`prop.kuerbis`).
 - **Lichterkette** ist eine neue Schmuckart (`lichterkette`, Schlüssel wie `wimpelkette`). Die Birnen tragen die Leuchtfarbe (`LICHTFARBE` in `src/welt/schmuck.js`), die die Farbstimmung nachts hell lässt: am Tag kleine warme Punkte, nachts leuchten sie.
 - Abschaltbar mit `?kalender=0`. Geprüft: `tests/szenen.test.mjs`, Abschnitt „calendar“.
 
