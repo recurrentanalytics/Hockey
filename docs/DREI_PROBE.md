@@ -100,4 +100,14 @@ Zweite Messung, mit Google-Kacheln (laut Bildschirmfoto des Besitzers: Knopf „
 |---|---|---|---|---|
 | 16,6 ms | 25,0 ms | 76 Bilder/s | 1,7 % | 1 |
 
-Die Probe hält dort also stabil 60 Bilder/s, auch mit der Google-Stadt rund um das Viertel. Aus der Nähe ist der Boden auf den Straßen unscharf: Dort liegt nur das Luftbild, der gezeichnete Pixelboden fehlt der Probe noch. Offen sind noch zwei Punkte. Ob die Google-Kacheln an waren, lässt sich aus diesem Bericht nicht ablesen: Bis Stand 87 las das Messwerkzeug den Zustand nur aus der Cesium-Welt; seit Stand 88 meldet es ihn auch für die Probe und trennt die Ansichten (`3d-bewegt`, `iso`, `iso-weit`). Und der Vergleich mit `welt.html?fps` auf demselben Gerät fehlt noch.
+Die Probe hält dort also stabil 60 Bilder/s, auch mit der Google-Stadt rund um das Viertel. Aus der Nähe ist der Boden auf den Straßen unscharf: Dort liegt nur das Luftbild, der gezeichnete Pixelboden fehlt der Probe noch. Dritte Messung, zum Vergleich die CesiumJS-Welt auf demselben Gerät (`welt.html?fps`, Querformat 919 × 413, Szene Volksfest, Bildstufe automatisch „mittel“, ohne Google-Kacheln, 39 s, davon 34 s im Spiel):
+
+| | CesiumJS-Welt | Three.js-Probe |
+|---|---|---|
+| Bilder/s | 5,5 (im Stand 6,6) | 60 (Schnitt 72–79) |
+| Bildzeit Median | 167 ms | 16,6 ms |
+| 99 % unter | 976 ms | 25 ms |
+| Hänger über 100 ms | 187 | 0–5 |
+| Laden | 8,7 s | etwa 1 s (Mac) |
+
+**Ergebnis:** Auf diesem Handy ist die Probe etwa zehnmal schneller, und das mit Google-Kacheln gegen die CesiumJS-Welt ohne sie. Ganz gleich waren die Bedingungen nicht (Quer- gegen Hochformat, viel Spiel gegen Fahren), der Abstand ist aber viel größer als jeder solche Unterschied. Die Messung spricht dafür, die Welt Schritt für Schritt auf Three.js umzuziehen.
