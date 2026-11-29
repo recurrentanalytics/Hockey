@@ -1,97 +1,106 @@
 // Baking the pixel world with the 3D world itself: the quarter as it already is (houses with their façades and
 // roofs, the ground with its details, trees, furniture, parked cars, light) is photographed once from the fixed
-// view, tile by tile, with an orthographic camera at a whole number of pixels per metre. Next to the colour comes
-// the depth of every pixel, so the 2D stage can let houses and trees hide the figures that move in front of them.
-// Nothing is drawn anew here: what the 3D world shows is what the pixel world shows.
+// view, tile by tile, with an orthographic camera at a whole number of pixels per metre. Nothing is drawn anew.
 //
-// The view is the one of graphics B (iso.js): turned 45° to the court, looking down 30°.
+// Where a figure is hidden: the 3D world's own house meshes (haus.js, netz) and the trees' trunks and crowns are put
+// once through a small depth buffer in the same projection. A sprite is a billboard as in the 3D world: all of it
+// lies at the depth of its foot.
+//
+// Every point goes through the same map as the houses in the 3D world (haeuser.js, stelle): metres east and north
+// of the origin on the UTM grid, and up, onto the globe; then along the camera's own axes. So the picture, the depth
+// and the sprites meet to the pixel.
 
-/** The fixed view as numbers: heading h and pitch p (radians), pixels per metre, the unit vectors of the screen. */
-export function blick(headingGrad, neigungGrad, pxJeM) {
-  const h = (headingGrad * Math.PI) / 180, p = (neigungGrad * Math.PI) / 180;
-  return {
-    h, p, px: pxJeM,
-    rechts: [Math.cos(h), -Math.sin(h)],                                   // east/north of the screen's x
-    vor: [Math.sin(h), Math.cos(h)],                                        // into the picture, on the ground
-    richtung: [Math.sin(h) * Math.cos(p), Math.cos(h) * Math.cos(p), -Math.sin(p)], // the view, east/north/up
-  };
+/** The map of the 3D world: local metres (east, north on the UTM grid, up) → a point on the globe (as haeuser.js places the houses). */
+export function weltpunkt(Cesium, pos, ursprung) {
+  const C = Cesium.Cartesian3, o = pos(ursprung, 0);
+  const ost = C.multiplyByScalar(C.subtract(pos([ursprung[0] + 100, ursprung[1]], 0), o, new C()), 0.01, new C());
+  const nord = C.multiplyByScalar(C.subtract(pos([ursprung[0], ursprung[1] + 100], 0), o, new C()), 0.01, new C());
+  const auf = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(o, new C());
+  return { o, ost, nord, auf, lokal: (x, y, z, aus = new C()) => C.add(o, C.add(C.multiplyByScalar(ost, x, new C()), C.add(C.multiplyByScalar(nord, y, new C()), C.multiplyByScalar(auf, z, new C()), new C()), new C()), aus) };
 }
 
-/** A point (metres east, north, up from the origin) on the baked picture: [x, y] in pixels, before the shift of the picture. */
-export const aufsBild = (b, [e, n, z = 0]) => [(e * b.rechts[0] + n * b.rechts[1]) * b.px, (-(e * b.vor[0] + n * b.vor[1]) * Math.sin(b.p) - z * Math.cos(b.p)) * b.px];
+/** Projection along the camera's axes: a point relative to O → [x, y] pixels (y down) and its depth (metres along the view). */
+export function ansicht(r, u, d, px) {
+  return (p) => [(p[0] * r[0] + p[1] * r[1] + p[2] * r[2]) * px, -(p[0] * u[0] + p[1] * u[1] + p[2] * u[2]) * px, p[0] * d[0] + p[1] * d[1] + p[2] * d[2]];
+}
 
-/** How far a point lies along the view (metres): what is further is hidden by what is nearer. */
-export const sichtTiefe = (b, [e, n, z = 0]) => e * b.richtung[0] + n * b.richtung[1] + z * b.richtung[2];
-
-/** The ground point the camera looks at for a pixel (x, y) of the picture (before its shift): the inverse of aufsBild at z = 0. */
-export function vomBild(b, [x, y]) {
-  const u = x / b.px, v = -y / (b.px * Math.sin(b.p));
-  return [u * b.rechts[0] + v * b.vor[0], u * b.rechts[1] + v * b.vor[1]];
+/** Rasterise a triangle (pixels x, y and depth) into a depth buffer of width W, height H: the nearest wins. */
+export function dreieck(tiefe, W, H, a, b, c) {
+  const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]))), x1 = Math.min(W - 1, Math.ceil(Math.max(a[0], b[0], c[0])));
+  const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]))), y1 = Math.min(H - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
+  const flaeche = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  if (Math.abs(flaeche) < 1e-9) return;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const px = x + 0.5, py = y + 0.5;
+    const w0 = ((b[0] - px) * (c[1] - py) - (b[1] - py) * (c[0] - px)) / flaeche, w1 = ((c[0] - px) * (a[1] - py) - (c[1] - py) * (a[0] - px)) / flaeche, w2 = 1 - w0 - w1;
+    if (w0 < -1e-6 || w1 < -1e-6 || w2 < -1e-6) continue;
+    const z = w0 * a[2] + w1 * b[2] + w2 * c[2], i = y * W + x;
+    if (z < tiefe[i]) tiefe[i] = z;
+  }
 }
 
 // ------------------------------------------------------------------ the photographs (browser, CesiumJS)
 
-// a pass that writes the depth into the colour, 24 bits (the colour of the same frame is taken before it)
-const TIEFE_PASS = `
-uniform sampler2D colorTexture;
-uniform sampler2D depthTexture;
-in vec2 v_textureCoordinates;
-void main() {
-  float d = czm_readDepth(depthTexture, v_textureCoordinates);
-  float r = floor(d * 255.0), g = floor(fract(d * 255.0) * 255.0), b = floor(fract(d * 65025.0) * 255.0);
-  out_FragColor = vec4(r / 255.0, g / 255.0, b / 255.0, 1.0);
-}`;
-
 /**
- * Photograph the quarter. `ursprung` [E, N] and `radius` (m) say what; `pos(en, h)` places the camera.
- * `vorher()` / `nachher()` hide and show what moves (it is drawn by the stage). Returns { farbe (canvas),
- * tiefe (Float32Array, metres along the view, Infinity where nothing is), breite, hoehe, x0, y0, b }.
+ * Photograph the quarter. `ursprung` [E, N] and `radius` (m) say what; `heading`/`neigung` (degrees) the view.
+ * `netze`: the house meshes in local metres ({ positionen, indizes }); `baeume`: [{ en, hoehe, krone, stamm }].
+ * `vorher()` hides what moves (the stage draws it). Returns { farbe (canvas), tiefe (Float32Array), breite,
+ * hoehe, zuBild(en, z) → [x, y], tiefeVon(en, z) }.
  */
-export async function backe({ Cesium, viewer, pos, ursprung, heading, neigung = 30, pxJeM = 12, radius = 120, farbpass = null, vorher = () => {}, nachher = () => {}, fortschritt = () => {} }) {
-  const { scene, camera } = viewer, b = blick(heading, neigung, pxJeM);
-  const alt = { frustum: camera.frustum, skala: viewer.resolutionScale, empf: viewer.useBrowserRecommendedResolution, nebel: scene.fog.enabled, himmel: scene.skyAtmosphere?.show };
+export async function backe({ Cesium, viewer, pos, ursprung, heading, neigung = 30, pxJeM = 12, radius = 120, farbpass = null, netze = [], baeume = [], vorher = () => {}, fortschritt = () => {} }) {
+  const { scene, camera } = viewer, C = Cesium.Cartesian3;
+  const alt = { frustum: camera.frustum, skala: viewer.resolutionScale, empf: viewer.useBrowserRecommendedResolution, nebel: scene.fog.enabled };
   viewer.useBrowserRecommendedResolution = true; viewer.resolutionScale = 1; scene.fog.enabled = false;
   vorher();
   const bw = scene.drawingBufferWidth, bh = scene.drawingBufferHeight;
-  // the look of pixel art: fewer shades and a dark outline where the depth jumps (iso.js), baked into the picture
   const stil = farbpass ? scene.postProcessStages.add(new Cesium.PostProcessStage({ fragmentShader: farbpass, uniforms: { u_pixel: new Cesium.Cartesian2(1 / bw, 1 / bh), u_stufen: 6 } })) : null;
   camera.frustum = new Cesium.OrthographicFrustum({ width: bw / pxJeM, aspectRatio: bw / bh, near: 1, far: 3000 });
-  // the picture: every ground point within the radius, and room above it for the houses
-  const ecken = [[-radius, -radius], [radius, -radius], [radius, radius], [-radius, radius]].map((p) => aufsBild(b, [p[0], p[1], 0]));
-  const x0 = Math.floor(Math.min(...ecken.map((p) => p[0]))), x1 = Math.ceil(Math.max(...ecken.map((p) => p[0])));
-  const y0 = Math.floor(Math.min(...ecken.map((p) => p[1])) - 45 * pxJeM * Math.cos(b.p)), y1 = Math.ceil(Math.max(...ecken.map((p) => p[1])));
-  const W = x1 - x0, H = y1 - y0;
+  const welt = weltpunkt(Cesium, pos, ursprung), O = welt.o;
+  // the camera's axes, once: the view of graphics B at the origin
+  camera.setView({ destination: welt.lokal(0, 0, 400), orientation: { heading: (heading * Math.PI) / 180, pitch: (-neigung * Math.PI) / 180, roll: 0 } });
+  const R = C.clone(camera.rightWC), U = C.clone(camera.upWC), D = C.clone(camera.directionWC);
+  const proj = ansicht([R.x, R.y, R.z], [U.x, U.y, U.z], [D.x, D.y, D.z], pxJeM), rel = new C();
+  const zuBildAbs = (p) => { C.subtract(p, O, rel); return proj([rel.x, rel.y, rel.z]); };
+  const lokalAbs = (x, y, z) => zuBildAbs(welt.lokal(x, y, z));
+  // the picture: every ground point within the radius, room above for the houses
+  const ecken = [[-radius, -radius], [radius, -radius], [radius, radius], [-radius, radius]].flatMap(([x, y]) => [lokalAbs(x, y, 0), lokalAbs(x, y, 45)]);
+  const x0 = Math.floor(Math.min(...ecken.map((p) => p[0]))), y0 = Math.floor(Math.min(...ecken.map((p) => p[1])));
+  const W = Math.ceil(Math.max(...ecken.map((p) => p[0]))) - x0, H = Math.ceil(Math.max(...ecken.map((p) => p[1]))) - y0;
   const farbe = Object.assign(document.createElement('canvas'), { width: W, height: H }), fg = farbe.getContext('2d', { willReadFrequently: true });
-  const tiefe = new Float32Array(W * H).fill(Infinity);
-  const zwischen = Object.assign(document.createElement('canvas'), { width: bw, height: bh }), zg = zwischen.getContext('2d', { willReadFrequently: true });
-  const weit = 1500, near = camera.frustum.near, far = camera.frustum.far;
-  const fertig = () => scene.globe.tilesLoaded;
-  const nx = Math.ceil(W / bw), ny = Math.ceil(H / bh);
+  const weit = 1500, nx = Math.ceil(W / bw), ny = Math.ceil(H / bh);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    // the tile's centre as a pixel of the picture, and the ground point it shows (whole pixels: tiles meet exactly)
-    const cx = x0 + i * bw + bw / 2, cy = y0 + j * bh + bh / 2, [de, dn] = vomBild(b, [cx, cy]);
-    const stand = [ursprung[0] + de - b.richtung[0] * weit, ursprung[1] + dn - b.richtung[1] * weit];
-    camera.setView({ destination: pos(stand, -b.richtung[2] * weit), orientation: { heading: b.h, pitch: -b.p, roll: 0 } });
+    // the tile's centre in picture pixels; the camera looks at the point of the view plane through O that lies there
+    const cx = x0 + i * bw + bw / 2, cy = y0 + j * bh + bh / 2;
+    const ziel = C.add(O, C.add(C.multiplyByScalar(R, cx / pxJeM, new C()), C.multiplyByScalar(U, -cy / pxJeM, new C()), new C()), new C());
+    camera.setView({ destination: C.subtract(ziel, C.multiplyByScalar(D, weit, new C()), new C()), orientation: { direction: D, up: U } });
     camera.frustum.width = bw / pxJeM; camera.frustum.aspectRatio = bw / bh; // after setView: it sets an orthographic width of its own
-    for (let n = 0; n < 200 && !(fertig() && n > 6); n++) { scene.render(); await new Promise((r) => setTimeout(r, 30)); }
-    scene.render(); zg.clearRect(0, 0, bw, bh); zg.drawImage(scene.canvas, 0, 0, bw, bh);
-    fg.drawImage(zwischen, i * bw, j * bh);
-    const pass = scene.postProcessStages.add(new Cesium.PostProcessStage({ fragmentShader: TIEFE_PASS })); // removing a stage destroys it: a new one each tile
-    scene.render(); zg.clearRect(0, 0, bw, bh); zg.drawImage(scene.canvas, 0, 0, bw, bh); scene.postProcessStages.remove(pass);
-    const d = zg.getImageData(0, 0, bw, bh).data, tiefeMitte = sichtTiefe(b, [de, dn, 0]);
-    for (let y = 0; y < bh; y++) {
-      const Y = j * bh + y; if (Y >= H) break;
-      for (let x = 0; x < bw; x++) {
-        const X = i * bw + x; if (X >= W) break;
-        const o = (y * bw + x) * 4, w = d[o] / 255 + d[o + 1] / 65025 + d[o + 2] / 16581375;
-        // camera at depth tiefeMitte − weit; window depth 1 is nothing (the sky)
-        if (w < 0.99999) tiefe[Y * W + X] = tiefeMitte - weit + near + w * (far - near);
-      }
-    }
+    for (let n = 0; n < 200 && !(scene.globe.tilesLoaded && n > 6); n++) { scene.render(); await new Promise((r) => setTimeout(r, 30)); }
+    scene.render(); fg.drawImage(scene.canvas, 0, 0, bw, bh, i * bw, j * bh, bw, bh);
     fortschritt((j * nx + i + 1) / (nx * ny));
   }
-  camera.frustum = alt.frustum; viewer.resolutionScale = alt.skala; viewer.useBrowserRecommendedResolution = alt.empf; scene.fog.enabled = alt.nebel;
   if (stil) scene.postProcessStages.remove(stil);
-  nachher();
-  return { farbe, tiefe, breite: W, hoehe: H, x0, y0, b };
+  camera.frustum = alt.frustum; viewer.resolutionScale = alt.skala; viewer.useBrowserRecommendedResolution = alt.empf; scene.fog.enabled = alt.nebel;
+  // the depth: the houses' own meshes and the trees, in the same projection
+  const tiefe = new Float32Array(W * H).fill(Infinity), punkt = (x, y, z) => { const [a, b, d] = lokalAbs(x, y, z); return [a - x0, b - y0, d]; };
+  for (const m of netze) {
+    const p = m.positionen, ecke = [];
+    for (let k = 0; k < p.length; k += 3) ecke.push(punkt(p[k], p[k + 1], p[k + 2]));
+    for (let k = 0; k < m.indizes.length; k += 3) dreieck(tiefe, W, H, ecke[m.indizes[k]], ecke[m.indizes[k + 1]], ecke[m.indizes[k + 2]]);
+  }
+  for (const t of baeume) { // a tree is a billboard in the 3D world: all of it at the depth of its foot; trunk and crown as the pictures stand
+    const [fx, fy, fd] = punkt(t.en[0] - ursprung[0], t.en[1] - ursprung[1], 0), s = pxJeM, cos = Math.cos((neigung * Math.PI) / 180);
+    const krone = t.krone * s, mitteY = fy - (t.hoehe - t.krone) * s * cos, stamm = Math.max(1, t.stamm * s);
+    for (let y = Math.floor(mitteY - krone); y <= fy; y++) for (let x = Math.floor(fx - krone); x <= fx + krone; x++) {
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      const inKrone = ((x - fx) / krone) ** 2 + ((y - mitteY) / (krone * 0.9)) ** 2 <= 1, inStamm = Math.abs(x - fx) <= stamm && y >= mitteY;
+      if ((inKrone || inStamm) && fd < tiefe[y * W + x]) tiefe[y * W + x] = fd;
+    }
+  }
+  return {
+    farbe, tiefe, breite: W, hoehe: H,
+    /** A point (UTM east, north, and height) on the picture, in pixels. */
+    zuBild: (en, z = 0) => { const [a, b] = lokalAbs(en[0] - ursprung[0], en[1] - ursprung[1], z); return [a - x0, b - y0]; },
+    /** How far a point lies along the view, in metres: nearer is smaller. */
+    tiefeVon: (en, z = 0) => lokalAbs(en[0] - ursprung[0], en[1] - ursprung[1], z)[2],
+  };
 }

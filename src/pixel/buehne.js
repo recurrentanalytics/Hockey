@@ -2,7 +2,6 @@
 // as the art library's own sprites at their own pixel size. A sprite's pixel is shown only where the baked depth
 // says nothing stands nearer: houses and trees hide the figures behind them, pixel by pixel.
 // The inner picture is small and the page enlarges it by whole steps; the camera stands on whole pixels.
-import { aufsBild, sichtTiefe } from './backen.js';
 
 /**
  * Start the stage on `leinwand`. `gebacken` comes from backe(); `ursprung` [E, N] is its origin. Every frame
@@ -10,7 +9,7 @@ import { aufsBild, sichtTiefe } from './backen.js';
  * the camera keeps in the middle (UTM). `takt(dt)` runs first each frame. Returns { stopp(), fps, ms }.
  */
 export function starteBuehne({ leinwand, gebacken, ursprung, dinge, mitte, takt = () => {}, vergroessern = 2 }) {
-  const { farbe, tiefe, breite: W, x0, y0, b } = gebacken;
+  const { farbe, tiefe, breite: W, zuBild, tiefeVon } = gebacken;
   const ag = leinwand.getContext('2d');
   const innen = document.createElement('canvas'), ig = innen.getContext('2d', { willReadFrequently: true });
   const pixelCache = new WeakMap(); // a sprite picture's pixels, read once
@@ -25,7 +24,6 @@ export function starteBuehne({ leinwand, gebacken, ursprung, dinge, mitte, takt 
     ag.imageSmoothingEnabled = false;
   };
   groesse(); addEventListener('resize', groesse);
-  const steigung = Math.tan(b.p) / b.px; // metres nearer per pixel up a standing sprite
   let laeuft = true, zuletzt = performance.now(), fps = 0, zaehler = 0, seit = zuletzt, ms = 0;
   function bild(jetzt) {
     if (!laeuft) return;
@@ -33,25 +31,24 @@ export function starteBuehne({ leinwand, gebacken, ursprung, dinge, mitte, takt 
     const t0 = performance.now();
     takt(dt);
     const w = innen.width, h = innen.height, m = mitte();
-    const [mx, my] = aufsBild(b, [m[0] - ursprung[0], m[1] - ursprung[1], 0]);
-    const kx = Math.round(mx - x0 - w / 2), ky = Math.round(my - y0 - h / 2 - 20);
+    const [mx, my] = zuBild(m);
+    const kx = Math.round(mx - w / 2), ky = Math.round(my - h / 2 - 20);
     ig.fillStyle = '#2a2633'; ig.fillRect(0, 0, w, h);
     ig.drawImage(farbe, kx, ky, w, h, 0, 0, w, h);
     const ziel = ig.getImageData(0, 0, w, h), zd = ziel.data;
     // far ones first, so a nearer sprite covers a farther one
-    const liste = dinge().map((d) => { const rel = [d.en[0] - ursprung[0], d.en[1] - ursprung[1], 0], [fx, fy] = aufsBild(b, rel); return { ...d, fx: Math.round(fx - x0 - kx), fy: Math.round(fy - y0 - ky), t: sichtTiefe(b, rel) }; })
+    const liste = dinge().map((d) => { const [fx, fy] = zuBild(d.en); return { ...d, fx: Math.round(fx - kx), fy: Math.round(fy - ky), t: tiefeVon(d.en) }; })
       .filter((d) => d.fx > -200 && d.fx < w + 200 && d.fy > -200 && d.fy < h + 300).sort((p, q) => q.t - p.t);
     for (const d of liste) {
       const pix = pixelVon(d.bild), sw = pix.width, sh = pix.height, sd = pix.data;
       const ox = d.fx - d.anker.x, oy = d.fy - d.anker.y;
       for (let y = 0; y < sh; y++) {
         const Y = oy + y; if (Y < 0 || Y >= h) continue;
-        const hoehe = d.anker.y - y, meineTiefe = d.t - hoehe * steigung; // this row stands this much nearer than the foot
         for (let x = 0; x < sw; x++) {
           const X = ox + x; if (X < 0 || X >= w) continue;
           const s = (y * sw + x) * 4; if (sd[s + 3] < 128) continue;
           const bx = X + kx, by = Y + ky;
-          if (bx >= 0 && by >= 0 && bx < W && meineTiefe > tiefe[by * W + bx] + 0.35) continue; // behind a house or a tree
+          if (bx >= 0 && by >= 0 && bx < W && d.t > tiefe[by * W + bx] + 0.35) continue; // behind a house or a tree (a sprite lies at the depth of its foot, as a billboard does)
           const o = (Y * w + X) * 4; zd[o] = sd[s]; zd[o + 1] = sd[s + 1]; zd[o + 2] = sd[s + 2]; zd[o + 3] = 255;
         }
       }

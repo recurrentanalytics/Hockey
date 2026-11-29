@@ -490,7 +490,7 @@ async function main() {
     // With cast shadows on and a drawn ground, the trees throw their own outline (baeume.js, schattenwerfer) instead of
     // the drawn ellipse: on the sand, the streets, the houses and the court alike.
     const fotoBoden = (lokal?.show || luftbild.show) && (!google.on || rundum) && !bodenAn();
-    const baumWurf = LAYERS.find((l) => l.id === 'wurf').on && sources.baeume.show && !fotoBoden && Q.get('baumschatten') !== '0' && current !== 'iso'; // the trees' shadow casters show as dark blots in the orthographic view
+    const baumWurf = LAYERS.find((l) => l.id === 'wurf').on && sources.baeume.show && !fotoBoden && Q.get('baumschatten') !== '0' && current !== 'iso' && !PIXELWELT; // the trees' shadow casters show as dark blots in the orthographic view (iso, pixel world)
     const wirft = (t) => baumWurf && !!bildVon(t)?.bild;
     for (const p of baumwerfer) scene.primitives.remove(p);
     baumwerfer = baumWurf ? schattenwerfer({ Cesium, scene, baeume: baumListe, bilder: baumBilder, bildVon, frame, pos, licht: LICHT, welche: wirft }) : [];
@@ -1157,15 +1157,25 @@ async function main() {
     status('Pixelwelt: die Welt wird aufgebaut …');
     await warte(() => viertelHaeuser?.primitive?.ready && $('bibliothek')?.textContent, 240000);
     await new Promise((r) => setTimeout(r, 1500));
+    // ?pixelstunde=15: bake a summer afternoon in sunshine instead of the weather of now (for comparing)
+    if (Q.has('pixelstunde') && umwelt) { await umwelt.set({ mode: 'pick', look: 'sun', season: 'sommer', hour: Number(Q.get('pixelstunde')) || 15 }); await new Promise((r) => setTimeout(r, 1500)); }
     const [{ backe }, { starteBuehne }, { FARBPASS, richtung }] = await Promise.all([import('../pixel/backen.js'), import('../pixel/buehne.js'), import('./iso.js')]);
     const bewegt = [sources.bibliothek, viewer.dataSources.getByName('spieler')[0], viewer.dataSources.getByName('passanten')[0]].filter(Boolean);
+    const { netz: hausNetz } = await import('../bau/haus.js');
+    const netze = (viertelHaeuser?.liste ?? []).map((h) => { try { return hausNetz(h); } catch { return null; } }).filter((m) => m?.indizes?.length);
     const gebacken = await backe({ Cesium, viewer, pos, ursprung: [E0, N0], heading: richtung(frame.kompassrichtung_b_grad), pxJeM: 12, radius: Number(Q.get('pixelradius')) || 110, farbpass: FARBPASS,
+      netze, baeume: (grove.baeume ?? []).map((t) => ({ en: t.en, hoehe: t.hoehe, krone: t.krone, stamm: t.stamm ?? 0.3 })),
       vorher: () => bewegt.forEach((q) => { q.show = false; }), fortschritt: (f) => status(`Pixelwelt: ${Math.round(f * 100)} % fotografiert`) });
     $('cesium').style.display = 'none'; // the 3D view rests from here; the picture is the scenery
     const leinwand = Object.assign(document.createElement('canvas'), { id: 'pixelwelt' });
     Object.assign(leinwand.style, { position: 'fixed', inset: '0', margin: 'auto', imageRendering: 'pixelated', zIndex: '1' });
     document.body.prepend(leinwand);
-    const b = gebacken.b;
+    const b = (() => { // the screen's right and its 'up into the picture' as UTM directions, from the baked map
+      const o = gebacken.zuBild([E0, N0]), ost = gebacken.zuBild([E0 + 1, N0]), nord = gebacken.zuBild([E0, N0 + 1]);
+      const m = [[ost[0] - o[0], nord[0] - o[0]], [ost[1] - o[1], nord[1] - o[1]]], det = m[0][0] * m[1][1] - m[0][1] * m[1][0];
+      const inv = (sx, sy) => { const e = (m[1][1] * sx - m[0][1] * sy) / det, n = (-m[1][0] * sx + m[0][0] * sy) / det, l = Math.hypot(e, n); return [e / l, n / l]; };
+      return { rechts: inv(1, 0), vor: inv(0, -1) };
+    })();
     // the sprites at their own pixel size, in their own colours (as in the 3D world: varianten, ersatzfarben)
     const nativ = async (a, spiegel = false, kleid = null) => Promise.all((await frameImages(a, spiegel, { ersatz: kleid ? ersatzfarben(a, kleid) : null, ziel: a.frame.h })).map((u) => ladeBild(u)));
     const anker = (a) => a.anchor ?? { x: Math.round(a.frame.w / 2), y: a.frame.h - 1 };
