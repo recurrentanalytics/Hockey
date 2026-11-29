@@ -1,6 +1,6 @@
 # Plan: die Welt zieht auf Three.js um
 
-Stand 97 · 29.11. · Vom Besitzer am 29.11. freigegeben („Ja, Schritt 1“). Die Grafik baut diese Sitzung; die neue Welt wird erst nach Schritt 7 Startseite.
+Stand 98 · 29.11. · Vom Besitzer am 29.11. freigegeben („Ja, Schritt 1“). Die Grafik baut diese Sitzung; die neue Welt wird erst nach Schritt 7 Startseite.
 
 ## Warum
 
@@ -53,7 +53,7 @@ Aufwand: **S** etwa ein Stand, **M** zwei bis drei Stände, **L** vier und mehr.
 | 2 ✅ | **Bedienung** (Stand 91) | Menü, Meldezeile, Hilfe, Hinweiszeile, Controller, Steuerkreuz aus der Welt übernehmen (`rahmen.js`, `bedienung.js`, `steuerpult.js`); weicher Wechsel Fahren ↔ Iso | M | die Probe wie die Welt bedienen |
 | 3 ✅ | **Boden** (Stand 92) | Pixelboden und gezeichneter Boden statt des Luftbilds im Viertel (`pixelboden.js`, `bodenzier.js`), Spuren auf dem Platz | M | ohne verschwommene Straßen fahren |
 | 4 ✅ (Stand 94–97) | **Licht** | Tageszeit, Sonne, Himmel, Wetter, Regen und Schnee, Farbfilter; Schatten der Häuser und Figuren in einer sparsamen Form (eine Schattenkarte nur ums Viertel, auf schwachen Geräten aus) | L | Tag, Nacht und Wetter sehen |
-| 5 | **Leben** | Passanten, Verkehr und parkende Autos, Schmuck (Lichterketten, Kürbisse), die Menge am Zaun antwortet auf Tore | M | durch ein belebtes Viertel fahren |
+| 5 (5a ✅ Stand 98) | **Leben** | Passanten, Verkehr und parkende Autos, Schmuck (Lichterketten, Kürbisse), die Menge am Zaun antwortet auf Tore | M | durch ein belebtes Viertel fahren |
 | 6 | **Nachmittag** | Begegnungen, Herausforderung am Platz, Erlebnisse und Trikots (`nachmittag.js`) | S | den ganzen Nachmittag spielen |
 | 7 | **Anflug** | Aus dem All bis zum Platz mit den Google-Kacheln; ohne Token mit dem Satellitenbild von EOX; Titel mit „Losfahren“ und „Spiel starten“ | M | den Einstieg wie heute erleben |
 | 8 | **Umschalten** | `welt.html` wird die Three.js-Fassung, die alte heißt `welt-cesium.html`; Browser-Tests umgestellt; Android-App neu gebaut | M | — |
@@ -87,3 +87,4 @@ Aufwand: **S** etwa ein Stand, **M** zwei bis drei Stände, **L** vier und mehr.
 - **Schritt 4c, Teil 1 (Stand 96):** Was zwischen Kamera und Figur steht, lässt in einem Kreis um die Figur durchsehen, in Bäumen und Häusern, mit einem geordneten Pixelrand (`src/drei/fenster3.js`, ein Stück GLSL in den Shadern der Bäume und Häuser); was der Kamera näher als etwa 4 m ist, wird ganz ausgeblendet (ein Stamm neben der Kamera verdeckte sonst ein Drittel des Bildes). Nur in Fahren und Iso, nicht im Überblick und nicht im Spiel.
 - **Schritt 4c, Teil 2 (Stand 97):** Laternen in der Nacht wie in der Welt: die 56 Masten (bis die Kunstbibliothek mit Schritt 5 kommt, stellt die Probe sie selbst auf, nach der Regel der Welt, `vomFahrdamm`), der Schein in der Schlüsselfarbe, die der Farbfilter hell lässt, und die Lichtflecken der nächsten acht im Farbfilter. Anders als in der Welt liegen die Flecken in Metern auf dem Boden: Der Filter liest die Tiefe jedes Bildpunkts (wo die Böden keine schreiben, schneidet er den Sehstrahl mit dem Boden), so leuchtet eine Laterne hinter einem Haus nicht auf dessen Dach. Bei Nässe bleibt der Spiegelstreifen der Welt.
   - **Bleibt für später:** Scheinwerfer der Autos (mit dem Verkehr in Schritt 5), Wolkenschatten, Fernseher hinter den Fenstern, Schatten der Leute und der Spielfigur, Schatten auf den Hauswänden, wiegende Baumschatten im Wind. Wenn in Schritt 5 die Kunstbibliothek kommt, stellt sie die Laternen auf; die eigenen der Probe fallen dann weg.
+- **Schritt 5a (Stand 98):** Die Kunstbibliothek steht in der Probe wie in der Welt: Bänke, Laternen, Fahrradständer, Mülleimer, Picknicktische, Klettergerüst, Nilpferd und die Figuren der Szene. Die Planung (wer wo steht, in welchen Farben) ist aus `placeLibrary` herausgelöst (`bibliotheksPlan`) und für beide Welten dieselbe. In der Probe ein Sprite-Bündel je Ding; Figuren mit eigenen Farben bekommen einen eigenen Streifen im Bild des Bündels, keinen eigenen Zeichenaufruf. Bei einem Tor jubelt die Menge, wie die Szene es sagt (doppelt so schnell, die Kinder hüpfen); Tauben fliegen auf, wenn die Figur kommt. Die eigenen Laternenmasten der Probe sind weg, die Bibliothek stellt sie.

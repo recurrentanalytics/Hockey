@@ -189,9 +189,14 @@ export function flucht(s, weg, scheu) {
   return [weg[0] * scheu.weit * b, weg[1] * scheu.weit * b, scheu.hoehe * Math.min(1, 1.6 * b)];
 }
 
-export async function placeLibrary({ Cesium, entities, billboards = null, manifest, geo, frame, pos, preview, skip = () => false, stelle = (en) => en, auftritt = [], stimmung = { jubelBis: 0 }, schatten = null, wo = null, bewegt = () => {}, aufgeflogen = () => {} }) {
-  let count = 0;
-  const stehen = []; // every sprite put up, for its shadow (figurenschatten.js)
+/**
+ * Who stands where, for any engine: every usable asset of the library (benches, lamps, bins …) on its mapped spots,
+ * and the scene's figures (`auftritt`). `skip(asset)` leaves an asset out (trees and the player have systems of their
+ * own); `stelle(en)` may move a mapped point or drop it (null: vomFahrdamm). Returns [{ asset, orte: [{ en, kennung,
+ * figur }], kleider }]: `kleider[k]` is the k-th one's own colours (varianten), or null. Used by placeLibrary (CesiumJS)
+ * and src/drei/welt3.js (Three.js).
+ */
+export function bibliotheksPlan({ manifest, geo, frame, preview, skip = () => false, stelle = (en) => en, auftritt = [] }) {
   const jeFigur = new Map();
   for (const a of auftritt) jeFigur.set(a.id, [...(jeFigur.get(a.id) ?? []), a]);
   // trees and the player have systems of their own (skip); a figure is in use when the scene casts it
@@ -199,15 +204,8 @@ export async function placeLibrary({ Cesium, entities, billboards = null, manife
   // mapped points a scene figure takes for itself (`ersetzt`): the plain asset of that layer leaves them free
   const vergeben = new Set(auftritt.filter((a) => a.ersetzt).map((a) => String(a.en)));
   for (const a of gebraucht) if (a.place?.layer && a.place.jede) for (const en of spots(a, geo, frame)) vergeben.add(String(en));
-  const jubel = () => Math.max(0, Math.min(1, (stimmung.jubelBis - performance.now()) / 400)); // fades over the last 0.4 s
-  for (const asset of gebraucht) {
-    const frames = await frameImages(asset);
-    const h = asset.worldHeight, w = (h * asset.frame.w) / asset.frame.h, ort = asset.place ?? {};
-    // an animated sprite plays on its own beat (frameMs), and every one of its kind a few frames apart, so a row of
-    // spectators does not cheer as one; every other one is mirrored (unless the asset says `fest`: it faces one way)
-    const takt = asset.frameMs ?? 110, spiegel = frames.length > 1 && !ort.fest ? await frameImages(asset, true) : null;
-    const text = `${asset.id}\n${asset.approved ? 'freigegeben am ' + asset.approved.date : 'wartet auf Freigabe (nur mit ?preview=art sichtbar)'}\n${w.toFixed(2)} × ${h} m in der Welt`;
-    const orte = [];
+  return gebraucht.map((asset) => {
+    const ort = asset.place ?? {}, orte = [];
     if (asset.place) for (const mapped of spots(asset, geo, frame)) {
       if (ort.layer && !ort.jede && vergeben.has(String(mapped))) continue; // another asset stands here instead
       const en = ort.court ? mapped : stelle(mapped); // a mapped thing may be moved off the carriageway, or left out (welt.js)
@@ -215,7 +213,21 @@ export async function placeLibrary({ Cesium, entities, billboards = null, manife
     }
     for (const a of jeFigur.get(asset.id) ?? []) { const en = a.kartiert ? stelle(a.en) : a.en; if (en) orte.push({ en, kennung: a.kennung, figur: true }); }
     // no figure twice: each one of an asset with `varianten` wears colours of its own (pictures at half the size, there are many)
-    const kleider = varianten(asset, orte.length, orte.map((o) => o.kennung));
+    return { asset, orte, kleider: varianten(asset, orte.length, orte.map((o) => o.kennung)) };
+  });
+}
+
+export async function placeLibrary({ Cesium, entities, billboards = null, manifest, geo, frame, pos, preview, skip = () => false, stelle = (en) => en, auftritt = [], stimmung = { jubelBis: 0 }, schatten = null, wo = null, bewegt = () => {}, aufgeflogen = () => {} }) {
+  let count = 0;
+  const stehen = []; // every sprite put up, for its shadow (figurenschatten.js)
+  const jubel = () => Math.max(0, Math.min(1, (stimmung.jubelBis - performance.now()) / 400)); // fades over the last 0.4 s
+  for (const { asset, orte, kleider } of bibliotheksPlan({ manifest, geo, frame, preview, skip, stelle, auftritt })) {
+    const frames = await frameImages(asset);
+    const h = asset.worldHeight, w = (h * asset.frame.w) / asset.frame.h, ort = asset.place ?? {};
+    // an animated sprite plays on its own beat (frameMs), and every one of its kind a few frames apart, so a row of
+    // spectators does not cheer as one; every other one is mirrored (unless the asset says `fest`: it faces one way)
+    const takt = asset.frameMs ?? 110, spiegel = frames.length > 1 && !ort.fest ? await frameImages(asset, true) : null;
+    const text = `${asset.id}\n${asset.approved ? 'freigegeben am ' + asset.approved.date : 'wartet auf Freigabe (nur mit ?preview=art sichtbar)'}\n${w.toFixed(2)} × ${h} m in der Welt`;
     for (let k = 0; k < orte.length; k++) {
       const { en, figur } = orte[k], eigen = kleider[k] ? await frameImages(asset, k % 2 === 1 && !ort.fest, { ersatz: ersatzfarben(asset, kleider[k]), ziel: 128 }) : null;
       const bilder = eigen ?? (spiegel && k % 2 ? spiegel : frames);

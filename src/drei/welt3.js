@@ -9,8 +9,8 @@ import { baueHaeuser3 } from './haeuser3.js';
 import { spriteBatch } from './figuren3.js';
 import { ladeLuftbild } from '../welt/luftbild.js';
 import { hain, haltAbstand, kronenkarte, KAMERA, baumbilder, baumstand, standName } from '../welt/baeume.js';
-import { usable, fahrbahnen, vomFahrdamm } from '../welt/bibliothek.js';
-import { ladeSzenen, aufgeloest, besetzung } from '../welt/szene.js';
+import { usable, fahrbahnen, vomFahrdamm, bibliotheksPlan, frameImages, ersatzfarben, flucht } from '../welt/bibliothek.js';
+import { ladeSzenen, aufgeloest, besetzung, reaktion } from '../welt/szene.js';
 import { baueHindernisse } from '../welt/hindernisse.js';
 import { schritt, neigungBei } from '../welt/spieler.js';
 import { amBoden, fuehrung, stand, sichtwinkel, breiteBei, RIG } from '../welt/rig.js';
@@ -162,18 +162,15 @@ async function main() {
       .then((b) => pixelboden3({ THREE, welt, b, ursprung: [E0, N0] }))
       .catch((e) => { console.error(e); melde('Pixelboden nicht erzeugt: ' + e.message); });
   }
-  // ---- the street lamps: the poles, the glow round their lanterns at night, and their pools of light on the ground (in
-  // the colour grade, umwelt3.js), as in the world. Until the art library comes to the probe (step 5 of
-  // docs/UMZUG-THREE.md) the probe puts the poles up itself, by the world's rule for where they stand (vomFahrdamm).
+  // ---- the street lamps at night: the glow round their lanterns and their pools of light on the ground (in the colour
+  // grade, umwelt3.js), as in the world; the poles are the art library's (below), at the same places (vomFahrdamm)
   const lampenFuesse = [];
   let lampenSchein = null;
   {
     const lampe = manifest.assets.find((x) => x.id === 'prop.street-lamp' && x.approved), fahrdamm = fahrbahnen(nutzung);
     for (const f of ausstattung.features) if (f.properties.highway === 'street_lamp' && f.geometry.type === 'Point') { const en = vomFahrdamm(f.geometry.coordinates, fahrdamm, hausRinge); if (en) lampenFuesse.push(lokal(en)); }
     if (lampe && lampenFuesse.length) {
-      const hoch = lampe.worldHeight ?? 4.5, b = spriteBatch(THREE, await ladeBild(new URL(lampe.file, ASSETS).href), { bilder: lampe.frames ?? 1, anzahl: lampenFuesse.length, fenster });
-      lampenFuesse.forEach((q, i) => b.setze(i, { ort: [q[0], q[1], 0], w: hoch * (lampe.frame.w / lampe.frame.h), h: hoch }));
-      welt.add(b.mesh);
+      const hoch = lampe.worldHeight ?? 4.5; // (the poles themselves the art library puts up, below)
       // the glow: 16 × 16 pixels in the key colour the grade keeps bright at night, dithered to its edge, at the lantern
       const c = Object.assign(document.createElement('canvas'), { width: 16, height: 16 }), g = c.getContext('2d'), BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
       g.fillStyle = `rgb(${LEUCHT_FARBE.map((x) => Math.round(x * 255)).join(',')})`;
@@ -186,7 +183,11 @@ async function main() {
   }
   // ---- the people of the scene: one batch per figure, their flipbooks run in the shader
   const szenen = await ladeSzenen(new URL('../../locations/boni/szenen/', import.meta.url)).catch(() => null);
-  let leute = 0;
+  let leute = 0, szene = null;
+  // the crowd cheers a goal as the scene says (szene.js, reaktion): until jubelBis it plays twice as fast and hops
+  const stimmung = { jubelBis: 0 };
+  let menschenZeit = 0, letzteZeit = performance.now();
+  const bibliothekBatches = [], scheue = [];
   if (szenen) {
     const name = Q.get('szene') || (() => { try { return localStorage.getItem('boni.szene'); } catch { return null; } })() || szenen.standard;
     // the choice in the menu: remembered on the device like in the world; the probe builds its people once, so it loads anew
@@ -196,18 +197,33 @@ async function main() {
       wahl.value = szenen.szenen[name] ? name : szenen.standard;
       wahl.onchange = () => { try { localStorage.setItem('boni.szene', wahl.value); } catch { /* private window */ } const u = new URL(location.href); u.searchParams.delete('szene'); location.href = u.href; };
     }
-    const szene = aufgeloest(szenen.szenen[name] ? name : szenen.standard, szenen.szenen);
+    szene = aufgeloest(szenen.szenen[name] ? name : szenen.standard, szenen.szenen);
     const frei = new Set(manifest.assets.filter((a) => a.approved).map((a) => a.id));
     const geo = { baeume, ausstattung, einfriedungen, wege, platz };
-    const wer = besetzung(szene, szenen.orte, frei, geo, frame).filter((x) => x.id.startsWith('character.') || x.id.startsWith('prop.'));
-    const jeAsset = new Map();
-    for (const x of wer) (jeAsset.get(x.id) ?? jeAsset.set(x.id, []).get(x.id)).push(x);
-    for (const [id, liste] of jeAsset) {
-      const a = manifest.assets.find((y) => y.id === id); if (!a?.worldHeight) continue;
-      const b = spriteBatch(THREE, await ladeBild(new URL(a.file, ASSETS).href), { bilder: a.frames ?? 1, anzahl: liste.length });
-      const breite = a.worldHeight * (a.frame.w / a.frame.h);
-      liste.forEach((x, i) => b.setze(i, { ort: [...lokal(x.en), 0], w: breite, h: a.worldHeight, phase: (i * 2.7) % (a.frames ?? 1), spiegel: i % 2 === 1, fps: (a.frames ?? 1) > 1 ? 6 : 0 }));
-      welt.add(b.mesh); batches.push(b); leute += liste.length;
+    const auftritt = besetzung(szene, szenen.orte, frei, geo, frame);
+    globalThis.BONI_3D.ereignis = (e) => { const r = reaktion(szene, e); if (r) stimmung.jubelBis = performance.now() + r.dauer; };
+    // ---- the art library and the scene's figures, as in the world (bibliothek.js, bibliotheksPlan): one batch per
+    // asset; a figure with colours of its own takes a strip of its own in that batch's picture
+    const plan = bibliotheksPlan({ manifest, geo, frame, preview: false, auftritt, skip: (x) => x.place?.layer === 'baeume' || x.id === 'character.skater.stride',
+      stelle: (en) => vomFahrdamm(en, fahrbahnen(nutzung), hausRinge) });
+    const bilderVon = async (asset, ersatz = null) => Promise.all((await frameImages(asset, false, { ersatz, ziel: asset.frame.h })).map((u) => ladeBild(u)));
+    for (const { asset, orte, kleider } of plan) {
+      if (!orte.length) continue;
+      const n = asset.frames ?? 1, { w: fw0, h: fh0 } = asset.frame, eigen = kleider.map((k) => (k ? ersatzfarben(asset, k) : null));
+      const reihenBilder = [await bilderVon(asset)];
+      const reiheVon = eigen.map((e) => (e ? (reihenBilder.push(null), reihenBilder.length - 1) : 0));
+      await Promise.all(eigen.map(async (e, k) => { if (e) reihenBilder[reiheVon[k]] = await bilderVon(asset, e); }));
+      const c = Object.assign(document.createElement('canvas'), { width: fw0 * n, height: fh0 * reihenBilder.length }), g = c.getContext('2d');
+      reihenBilder.forEach((reihe, r) => reihe.forEach((bild, f) => g.drawImage(bild, f * fw0, r * fh0)));
+      const b = spriteBatch(THREE, c, { bilder: n, anzahl: orte.length, reihen: reihenBilder.length, fenster });
+      const h = asset.worldHeight, w = (h * fw0) / fh0, fps = n > 1 ? 1000 / (asset.frameMs ?? 110) : 0;
+      orte.forEach((o, k) => {
+        const args = { ort: [...lokal(o.en), 0], w, h, phase: (k * 3) % n, spiegel: n > 1 && !asset.place?.fest && k % 2 === 1, fps, fest: n > 1 ? -1 : 0, reihe: reiheVon[k] };
+        b.setze(k, args);
+        if (asset.scheu) scheue.push({ b, k, args, en: o.en, sc: asset.scheu, flug: { seit: null, weg: [1, 0] } });
+      });
+      b.huepftHoch = asset.huepft > 0 ? asset.huepft : 0;
+      welt.add(b.mesh); bibliothekBatches.push(b); leute += orte.length;
     }
   }
   // ---- the figure: the club's skater, with the world's own physics (spieler.js, schritt) and walls (hindernisse.js)
@@ -409,6 +425,22 @@ async function main() {
   const startKnopf = $('spielstart');
   startKnopf.onclick = starteSpiel;
   let amPlatzWar = null, lichterAn = false;
+  /** The library's people on their own clock: twice as fast while the crowd cheers, hopping as it fades; the pigeons fly up when the figure comes near. */
+  function menschen(jetzt, f) {
+    const dt = Math.min(0.1, (jetzt - letzteZeit) / 1000); letzteZeit = jetzt;
+    const jubel = Math.max(0, Math.min(1, (stimmung.jubelBis - jetzt) / 400));
+    menschenZeit += dt * (jetzt < stimmung.jubelBis ? 2 : 1);
+    for (const b of bibliothekBatches) { b.zeit(menschenZeit); if (b.huepftHoch) b.huepfen(b.huepftHoch * jubel); }
+    const t = jetzt / 1000, wo = f ? [E0 + f[0], N0 + f[1]] : null;
+    for (const x of scheue) {
+      if (x.flug.seit === null && wo) { const d = Math.hypot(x.en[0] - wo[0], x.en[1] - wo[1]); if (d < x.sc.abstand) { x.flug.seit = t; x.flug.weg = d > 0.01 ? [(x.en[0] - wo[0]) / d, (x.en[1] - wo[1]) / d] : [1, 0]; } }
+      if (x.flug.seit === null) continue;
+      const anteil = (t - x.flug.seit) / x.sc.sekunden;
+      if (anteil >= 1) { x.flug.seit = null; x.b.setze(x.k, x.args); continue; }
+      const [de, dn, dh] = flucht(anteil, x.flug.weg, x.sc);
+      x.b.setze(x.k, { ...x.args, ort: [x.args.ort[0] + de, x.args.ort[1] + dn, dh] });
+    }
+  }
   const lampeQ = new THREE.Vector3();
   /** The pools of light of the nearest street lamps at night, in the colour grade, for this camera (`neigung`: its tilt below the horizon). */
   function lampenLicht(kam, f, neigung) {
@@ -427,6 +459,7 @@ async function main() {
     if (spiel.imSpiel) { // the match has the court: the world stands, seen through the game camera
       figur.setze(0, { ort: [0, 0, 0], w: 0, h: 0 });
       for (const b of batches) b.zeit((jetzt - start) / 1000);
+      menschen(jetzt, null);
       fenster.value.set(0, 0, 0, 0); // the match clears the way itself (spiel3.js)
       spiel.takt(); kacheln?.takt(spiel.kamera); bodenGezeichnet?.takt(spiel.kamera);
       lampenLicht(spiel.kamera, [0, 0], 90 - ORT.blick.neigung);
@@ -459,6 +492,7 @@ async function main() {
     figur.setze(0, { ort: [f[0], f[1], 0], w: fw, h: fh, spiegel: !z.rechts, fest: z.faehrt ? Math.floor(z.phase) % (figurAsset.frames ?? 8) : 0 });
     const s = (jetzt - start) / 1000;
     for (const b of batches) b.zeit(s);
+    menschen(jetzt, f);
     bedienung.markiere();
     const kam = stelleKamera();
     // the window round the figure in the views that follow it; none in the overview
@@ -512,7 +546,7 @@ async function main() {
   setInterval(() => { const q = kacheln?.istAn ? kacheln.quellen() : []; $('quellenGoogle').textContent = q.length ? ' · ' + q.join(' · ') : kacheln?.istAn ? ' · Google' : ''; }, 1000);
   window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
     get lage() { return { imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
-    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); bedienung.markiere();
   requestAnimationFrame(bild);
