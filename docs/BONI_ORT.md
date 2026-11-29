@@ -455,3 +455,17 @@ Weil die Szene nur bei Bedarf zeichnet, fordert `welt.js` viermal je Sekunde ein
 
 **Geprüft** im Browser: Wolkenschatten am Tag (mit verstärkter Stärke eindeutig, liegt auf Boden und Häusern), Regennacht mit Laternenkegeln, Lichtfleck vor einem fahrenden Auto und hellen Fenstern. **Nicht einzeln geprüft:** das Flimmern über mehrere Sekunden (nur Standbilder), die Streifen aus der Nähe, Wolkenschatten über den Google-Kacheln, Kosten auf schwachen Geräten (ein Tiefenzugriff und drei Rauschwerte je Bildpunkt).
 
+## Controller im Spiel (2026-11-29, Stand 67)
+
+Der Besitzer meldete: „die steuerung im hockey spiel läuft völlig amok“, während die Erkundung mit demselben Controller gut lief. Die Welt las den Controller schon vorsichtig (`src/welt/steuerpult.js`), das Spiel nicht (`src/input/manager.js`). Drei Dinge sind jetzt gleich, die Regeln stehen in `src/input/pads.js`:
+
+- **Ruhelage:** Eine Achse, die in Ruhe weit von null steht (Schultertaste bei −1, Steuerkreuz als Hut bei 1,29), ist keine Richtung. Die Belegung für 8BitDo im D-Input-Modus nennt die Achsen 6 und 7 als Steuerkreuz (so meldet es Firefox unter Linux); stehen sie woanders in Ruhe auf ±1, lief die Figur ohne Ende in eine Richtung. `achsenwert()` liest solche Achsen nicht. Der linke Stick (Achsen 0 und 1) wird immer gelesen.
+- **Wach:** Ein Browser kann einen Controller doppelt melden oder etwas melden, das kein Gamepad ist. Ein gemeldeter Controller steuert erst, wenn ein Knopf darauf gedrückt wurde oder sein linker Stick sich bewegt hat (`padWach()`).
+- **Ein Gerät zur Zeit:** Der Spieler „jedes Gerät“ mischte Tastatur, Touch und alle Controller. Solange ein Gamepad das benutzte Gerät ist, steuern nur Gamepads; eine Taste oder ein Finger übernimmt in dem Moment, in dem er benutzt wird (`mischen()`).
+
+`?pult` listet jetzt jeden gemeldeten Controller mit seinen Achsen und bleibt auch im Spiel sichtbar.
+
+**Geprüft** mit simulierten Controllern im Browser: ein D-Input-8BitDo mit Schultertasten bei −1, Achsen 6 und 7 bei ±1 und Hut bei 1,29 steht still und fährt mit dem Stick; eine nie berührte zweite Meldung mit schiefen Achsen steuert nichts; eine gehaltene Taste zieht nicht mehr gegen den Stick. **Nicht geprüft:** der echte Controller des Besitzers. Welche Achsen er meldet, ist hier nicht bekannt; läuft es weiter schief, zeigt `welt.html?pult` die Rohwerte.
+
+Außerdem: Das Manifest der Bilder wird jetzt bei jedem Laden beim Server nachgefragt (`cache: 'no-cache'`). Es trägt Maße, auf die der Code baut (Hände, Farben, die Stockhand der Torhüter); eine Kopie von vor einem Update passte nicht zum neuen Code, und die Torhüter standen dann ohne Kelle da. Fehlt das Maß trotzdem, hält der Torhüter die Kelle wie in der Grundstellung.
+

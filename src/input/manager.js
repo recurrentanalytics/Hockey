@@ -10,7 +10,7 @@ import { Pointers } from './pointers.js';
 import { TouchController } from './touch.js';
 import { MenuPad } from './menuPad.js';
 import { ACTION_IDS, defaultProfile } from './actions.js';
-import { identify, LAYOUTS, actionsFor, PRINTED, hatValue } from './pads.js';
+import { identify, LAYOUTS, actionsFor, PRINTED, hatValue, ruheWaechter, achsenwert, padWach, mischen } from './pads.js';
 import { keyLabel, padBindingLabel, detectPadStyle, padName } from './labels.js';
 import { load, save } from '../engine/storage.js';
 import { settings } from '../settings.js';
@@ -68,7 +68,7 @@ function bindingValue(c, binding) {
   if (binding.startsWith('h:')) return hatValue(c.axes, binding);
   const m = /^a:(\d+)([+-])$/.exec(binding);
   if (!m) return 0;
-  const v = c.axes[+m[1]] ?? 0;
+  const v = achsenwert(c.axes, c.rest, +m[1]); // not from an axis that rests far from the middle (a trigger, a hat)
   return axisValue(m[2] === '+' ? v : -v);
 }
 
@@ -109,6 +109,7 @@ export class InputManager {
     this.touch = new TouchController();
     this.padInfo = new Map(); // profile key → identify() result
     this.menuPad = new MenuPad();
+    this.ruheVon = ruheWaechter(); // where each pad's axes rest (pads.js)
     this.bindings = load('bindings', {});
     this.controllers = new Map([
       ['kb1', new Controller('kb1', 'keyboard', 'TASTATUR 1', 'kb1')],
@@ -327,6 +328,7 @@ export class InputManager {
       let move = moveFrom(val);
       const pad = padDirection(c);
       if (Math.hypot(move.x, move.y) < 0.2 && (pad.x || pad.y)) move = pad;
+      if (!c.wach) { c.apply({}, { x: 0, y: 0 }); continue; }
       c.apply(down, move);
     }
 
@@ -336,13 +338,8 @@ export class InputManager {
 
     // Merged controller
     const any = this.controllers.get('any');
-    const down = {};
-    let move = { x: 0, y: 0 };
-    for (const c of this.controllers.values()) {
-      if (c === any || !c.connected) continue;
-      for (const a of ACTION_IDS) down[a] ||= c.down[a];
-      if (Math.hypot(c.move.x, c.move.y) > Math.hypot(move.x, move.y)) move = c.move;
-    }
+    // while a gamepad is in use only gamepads steer; a key or a touch takes over when it is used (pads.js → mischen)
+    const { down, move } = mischen([...this.controllers.values()].filter((c) => c !== any), this.lastKind, ACTION_IDS);
     any.apply(down, move);
 
     this.trackActivity();
@@ -373,6 +370,8 @@ export class InputManager {
       c.prevAxes = c.axes;
       c.buttons = Array.from(gp.buttons, (b) => (typeof b === 'number' ? b : b.pressed ? Math.max(1, b.value) : b.value));
       c.axes = Array.from(gp.axes);
+      c.rest = this.ruheVon(gp);
+      c.wach = padWach((c.merk ??= {}), c.buttons, c.axes); // nobody has touched it yet: it steers nothing
       c.standard = gp.mapping === 'standard';
       c.hatAxes ??= new Set();
       c.axes.forEach((v, i) => { if (Math.abs(v) > 1.05) c.hatAxes.add(i); });
@@ -395,6 +394,7 @@ export class InputManager {
       else if (this.controllers.get('kb1').anyPressed || !this.lastId.startsWith('kb')) this.lastId = 'kb1';
     }
     for (const c of this.padControllers()) {
+      if (!c.wach) continue; // a listing nobody has touched says nothing about which device is in use
       const btn = c.buttons.some((_, i) => c.buttonEdge(i));
       const stick = c.axes.some((v, i) => Math.abs(v) > 0.6 && Math.abs(c.prevAxes[i] ?? 0) <= 0.6 && i < 4);
       if (btn || stick) {

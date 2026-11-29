@@ -1,4 +1,4 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 66“)
+# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 67“)
 
 Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
 
@@ -36,6 +36,8 @@ Mit Stand 64 gibt es den **Kalender** (`locations/boni/szenen/kalender.json`, `d
 Mit Stand 65 halten die neuen Torhüter eine Kelle (im Spiel gezeichnet, `docs/art/prompts/hockey.md`).
 
 **Freigaben:** Mit Stand 66 hat der Besitzer Hockeyfiguren, Passanten-Ansichten und Kürbis freigegeben. Offen sind nur noch `character.skater.skate` und die Fassaden-Bausätze.
+
+Mit Stand 67 liest das Spiel Controller so vorsichtig wie die Welt (`docs/BONI_ORT.md`, „Controller im Spiel“): Achsen mit schiefer Ruhelage, unberührte Meldungen und eine gehaltene Taste steuern nicht mehr mit. **Am echten Controller des Besitzers noch nicht bestätigt.**
 
 Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 

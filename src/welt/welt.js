@@ -107,7 +107,7 @@ async function main() {
   const [frame, gebaeude, nutzung, wege, baeume, einfriedungen, platz, ausstattung, flaechen] = await Promise.all(
     ['rahmen.json', 'gebaeude.geojson', 'nutzung.geojson', 'wege.geojson', 'baeume.geojson', 'einfriedungen.geojson', 'platz.geojson', 'ausstattung.geojson', 'flaechen.geojson'].map(load));
   // The art library: sprites stand where their manifest entry binds them (see bibliothek.js)
-  const manifest = await fetch(new URL('../../assets/manifest.json', import.meta.url)).then((r) => (r.ok ? r.json() : { assets: [] })).catch(() => ({ assets: [] }));
+  const manifest = await fetch(new URL('../../assets/manifest.json', import.meta.url), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : { assets: [] })).catch(() => ({ assets: [] }));
   const preview = Q.get('preview') === 'art';
   // Scenes: who is in the quarter and how the crowd answers the match (szene.js, locations/<ort>/szenen/, docs/SZENEN.md).
   // ?szene=name picks one; otherwise the one chosen on this device, otherwise the place's standard.
@@ -1087,8 +1087,10 @@ async function main() {
     if (anzeige) setInterval(() => {
       let liste = [], kann = typeof navigator.getGamepads === 'function';
       try { liste = [...(navigator.getGamepads?.() ?? [])].filter(Boolean); } catch (e) { liste = []; kann = false; }
+      // every listing with its axes: a pad listed twice, or a thing that is no gamepad, shows here
+      const alle = liste.length > 1 ? '\n' + liste.map((p) => `  [${p.index}] ${p.id} · ${p.mapping || 'ohne Belegung'} · Achsen ${[...(p.axes ?? [])].map((v) => v.toFixed(2)).join(' ')}`).join('\n') : '';
       const kopf = !kann ? 'Dieser Browser kennt keine Controller (Gamepad API fehlt).'
-        : liste.length ? `Browser meldet ${liste.length} Controller${liste.some((p) => p.connected === false) ? ' (einer davon getrennt)' : ''}.`
+        : liste.length ? `Browser meldet ${liste.length} Controller${liste.some((p) => p.connected === false) ? ' (einer davon getrennt)' : ''}.${alle}`
           : 'Browser meldet keinen Controller.\nErst in die Seite klicken, dann einen Knopf auf dem Controller drücken.\nHilft das nicht: Controller aus- und einschalten oder neu koppeln.';
       anzeige.textContent = kopf + (ohr.fehler ? `\nFEHLER beim Lesen: ${ohr.fehler.message ?? ohr.fehler}` : '') + (liste.length && rohText ? '\n' + rohText : '');
     }, 300);

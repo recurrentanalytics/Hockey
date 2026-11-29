@@ -155,3 +155,34 @@ test('gamepad: the shoulder buttons sprint, bring the camera back, show an overv
   for (const u of [-25, -10, 5, 20, 35, 50]) assert.ok(auge(mitUmsehen(bahn, u)) >= FAHRT.tief - 1e-9, `above the ground at ${u}°`);
   assert.ok(mitUmsehen(schiene(FAHRT.weit, 0), -60).neigung <= 88, 'never past straight down');
 });
+
+test('match input: an untouched or doubled pad steers nothing, a resting trigger is no direction, the pad in use is not pulled by keys', async () => {
+  const { ruheWaechter, achsenwert, padWach, mischen, RUHE } = await import('../src/input/pads.js');
+  // axes at rest: a trigger at -1, a hat at 1.29, a slightly worn stick
+  const ruheVon = ruheWaechter(), pad = { index: 0, id: 'x', axes: [0, 0, 0.08, -1, -1, 0, 1, 0, 0, 1.29] };
+  const ruhe = ruheVon(pad);
+  assert.equal(achsenwert(pad.axes, ruhe, 3), 0, 'a resting trigger is not "left held"');
+  assert.equal(achsenwert(pad.axes, ruhe, 6), 0); assert.equal(achsenwert(pad.axes, ruhe, 9), 0);
+  assert.equal(achsenwert(pad.axes, ruhe, 2), 0, 'the small offset is taken off');
+  assert.equal(achsenwert([0.7, -0.4], ruhe, 0), 0.7, 'the left stick is read as it is'); assert.equal(achsenwert([0.7, -0.4], ruhe, 1), -0.4);
+  assert.ok(Math.abs(achsenwert([0, 0, 0.9], ruhe, 2) - 0.82) < 1e-9);
+  // a stick held when first seen is a stick again after it has rested in the middle
+  const gehalten = { index: 1, id: 'y', axes: [0, 0, 0.9, 0] }, r2 = ruheWaechter();
+  assert.equal(achsenwert(gehalten.axes, r2(gehalten), 2), 0);
+  gehalten.axes = [0, 0, 0, 0]; for (let i = 0; i < RUHE.zurueck + 1; i++) r2(gehalten);
+  assert.equal(achsenwert([0, 0, 0.9, 0], r2({ ...gehalten }), 2), 0.9);
+  // awake: a button going down, a button already down when first seen, or the left stick moving; not a still listing
+  const still = {}; for (let i = 0; i < 200; i++) assert.equal(padWach(still, [0, 0], [1, -1, 0, 0]), false, 'axes that never move wake nothing');
+  const knopf = {}; assert.equal(padWach(knopf, [0, 0], [0, 0]), false); assert.equal(padWach(knopf, [0, 1], [0, 0]), true); assert.equal(padWach(knopf, [0, 0], [0, 0]), true, 'awake stays awake');
+  assert.equal(padWach({}, [1, 0], [0, 0]), true, 'held from the start: the hand is on it');
+  const stick = {}; assert.equal(padWach(stick, [0], [0.05, 0]), false); assert.equal(padWach(stick, [0], [0.2, 0]), false); assert.equal(padWach(stick, [0], [0.6, 0]), true);
+  // merged device: the largest push wins among those that count
+  const A = ['shoot', 'pass'], g = (kind, x, extra = {}) => ({ kind, connected: true, wach: true, down: {}, move: { x, y: 0 }, ...extra });
+  const taste = g('keyboard', -1, { down: { pass: true } }), echtes = g('gamepad', 0.4, { down: { shoot: true } }), geist = g('gamepad', 1, { wach: false });
+  let m = mischen([taste, echtes, geist], 'gamepad', A);
+  assert.deepEqual(m, { down: { shoot: true, pass: false }, move: { x: 0.4, y: 0 } }, 'pad in use: neither the key nor the untouched listing counts');
+  m = mischen([taste, echtes, geist], 'keyboard', A);
+  assert.equal(m.move.x, -1); assert.equal(m.down.pass, true); assert.equal(m.down.shoot, true, 'keys in use: everything awake counts, as before');
+  assert.deepEqual(mischen([taste, geist], 'gamepad', A).move, { x: -1, y: 0 }, 'no pad awake: the keys steer');
+  assert.deepEqual(mischen([g('gamepad', 1, { connected: false })], 'gamepad', A).move, { x: 0, y: 0 });
+});

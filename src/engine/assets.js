@@ -14,7 +14,9 @@ export function asset(id) {
 
 export async function loadAssets(base = 'assets/') {
   try {
-    const res = await fetch(`${base}manifest.json`);
+    // always ask the server: the manifest carries measures the code relies on (hands, colours), and a copy from
+    // before an update would not fit the new code
+    const res = await fetch(`${base}manifest.json`, { cache: 'no-cache' });
     if (!res.ok) return;
     const manifest = await res.json();
     const preview = new URLSearchParams(globalThis.location?.search ?? '').get('preview') === 'art';

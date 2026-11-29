@@ -10,7 +10,9 @@
 //   SELECT               leave the court
 //   R                    sprint (as in the match)          L          the camera back behind the figure
 //   ZL held              an overview from high up          ZR held    the right stick looks round freely (SCHULTER in spieler.js)
-import { identify, LAYOUTS, hatValue } from '../input/pads.js';
+import { identify, LAYOUTS, hatValue, RUHE, ruheWaechter } from '../input/pads.js';
+
+export { RUHE }; // the rest of a pad's axes is the game's own business now (src/input/pads.js): the match reads pads the same way
 
 /** Dead zone of the sticks; degrees a second the camera turns at a full right stick; the slowest drive. (How fast it zooms and looks up: FAHRT in spieler.js.) */
 export const PULT = { tot: 0.22, drehen: 115, langsamstes: 0.35 };
@@ -23,21 +25,6 @@ export function stick(x = 0, y = 0, tot = PULT.tot) {
   const k = Math.min(1, (l - tot) / (1 - tot)) / l;
   return [x * k, -y * k];
 }
-
-/**
- * A pad at rest does not report 0 on every axis: a trigger rests at −1 or 1, a hat at about 1.29, a worn stick a
- * little off the middle. Read as a stick, such an axis turned the camera for ever (reported by the owner: "it turns
- * without end, also standing still, right from the start"). So the axes are measured when the pad is first seen:
- * `grenze`: an axis resting farther from 0 than this is no stick; `versatz`: a stick resting off the middle by less
- * than this has that much taken off; `zurueck`: frames near 0 after which an axis is a stick after all (it was held
- * when the pad was first seen); `starr`: frames an axis may sit perfectly still far from the middle before it is
- * taken for resting there (a pad may report 0 on a trigger until its first real report arrives).
- *
- * This holds for the RIGHT stick only. The left stick is axes 0 and 1 on every pad and is always read as it is: a
- * player who is already pushing it when the pad is first seen must not find it dead (that was the fault of the
- * first version of this, and it left the pad seeming not to be there at all).
- */
-export const RUHE = { grenze: 0.5, versatz: 0.2, zurueck: 40, nahNull: 0.15, totRechts: 0.3, starr: 600, starrUm: 0.002 };
 
 /**
  * Which axes are the sticks, for a pad that rested at `ruhe` (its axes when first seen; null: assume a clean pad).
@@ -94,25 +81,7 @@ export function waehle(pads, ruheVon = () => null) {
  */
 export function hoere(bei, { pads = () => navigator.getGamepads?.() ?? [], naechstes = (f) => requestAnimationFrame(f) } = {}) {
   let vorher = null, da = false;
-  const ruhen = new Map(); // pad → { ruhe: its axes when first seen, nah: frames each far-off axis has now spent near 0 }
-  const ruheVon = (p) => {
-    const k = `${p.index ?? 0}|${p.id ?? ''}|${(p.axes ?? []).length}`;
-    if (!ruhen.has(k)) ruhen.set(k, { ruhe: [...(p.axes ?? [])], nah: [], starr: [], zuletzt: [] });
-    const m = ruhen.get(k);
-    (p.axes ?? []).forEach((v, i) => {
-      if (Math.abs(m.ruhe[i] ?? 0) > RUHE.grenze) {
-        // taken for a trigger, but now it sits near the middle: a stick that was held at first; read it from now on
-        m.nah[i] = Math.abs(v) < RUHE.nahNull ? (m.nah[i] ?? 0) + 1 : 0;
-        if (m.nah[i] >= RUHE.zurueck) { m.ruhe[i] = 0; m.starr[i] = 0; }
-      } else {
-        // taken for a stick, but it sits perfectly still far from the middle for ten seconds: it rests there
-        m.starr[i] = Math.abs(v) > RUHE.grenze && Math.abs(v - (m.zuletzt[i] ?? 9)) < RUHE.starrUm ? (m.starr[i] ?? 0) + 1 : 0;
-        if (m.starr[i] >= RUHE.starr) { m.ruhe[i] = v; m.nah[i] = 0; }
-      }
-      m.zuletzt[i] = v;
-    });
-    return m.ruhe;
-  };
+  const ruheVon = ruheWaechter(); // each pad's axes at rest (src/input/pads.js)
   let fehler = null;
   const runde = () => {
     // Whatever goes wrong in one round (a pad that reports something unexpected, a fault in what listens), the next

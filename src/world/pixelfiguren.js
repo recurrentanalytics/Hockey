@@ -135,7 +135,7 @@ export function bildmasse(eintrag, f) {
 }
 
 /** The goalie's stick, in sprite pixels: length from the hand to the heel, the butt end above the hand, the blade. */
-export const KELLE = { laenge: 17, ende: 3, blatt: 6, schraeg: [0.5, 0.866], breit: 0.6 };
+export const KELLE = { laenge: 17, ende: 3, blatt: 6, schraeg: [0.5, 0.866], breit: 0.6, hand: { x: -7.5, y: -13 } };
 
 /**
  * Where the goalie's stick runs for a frame, in sprite pixels from the anchor, facing right: one straight line from
@@ -222,7 +222,8 @@ export function pixelTorwart(team) {
   if (s) return s;
   const { c, lid } = streifen(a, team, {});
   s = {};
-  for (const pose of Object.keys(a.posen)) { const f = bildFuer(a.posen, pose); s[pose] = { ...schneide(a, c, f, false, lid), ...bildmasse(a, f) }; }
+  // (a manifest from before the stick was measured has no blocker hand: the goalie holds the stick where the stance has it)
+  for (const pose of Object.keys(a.posen)) { const f = bildFuer(a.posen, pose), m = bildmasse(a, f); s[pose] = { ...schneide(a, c, f, false, lid), ...m, kelle: m.kelle ?? KELLE.hand }; }
   tore.set(team.key, s);
   return s;
 }
