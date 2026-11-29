@@ -153,3 +153,7 @@ Dasselbe Handy (Mali-G610, Querformat, mit Google-Kacheln, gezeichnetem Boden un
 | Fahren | 95–98 | 8,4 ms | 16,8 ms | 25,1 ms | 18–22 % |
 
 Kein Hänger über 100 ms. Der Farbfilter kostet etwas: Die „Ruckler“ (Bilder, die die 120 Hz des Bildschirms verpassen) stiegen von 5 auf 12 %. Die 60 Bilder/s, das Ziel des Umzugs, hält die Probe überall mindestens in 95 von 100 Bildern. Der Wechsel der Ansicht ist ruhiger als vorher (längstes Bild 42 statt 92 ms).
+
+## Messung mit Schatten und Bäumen der Jahreszeit (Stand 95)
+
+Dasselbe Handy, 36 s: im Schnitt 105 Bilder/s, Median 8,4 ms, 95 % unter 16,7 ms, 99 % unter 25,1 ms, Ruckler 9,9 %, ein Hänger von 100 ms (in Iso, vermutlich beim Neumalen der Bodenkacheln oder der Schattenkarte). Ob die Sonne schien (dann gibt es Schatten), steht nicht im Bericht.

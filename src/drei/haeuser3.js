@@ -4,6 +4,7 @@
 // des Platzes (frame.ursprung_utm32), wie die Netze sie liefern.
 import { viertel, kleideViertel, packe, netz, relief, anbauten, lichtvektor } from '../bau/haus.js';
 import { HAUS_FS, maleBlatt } from '../welt/haeuser.js';
+import { FENSTER_GLSL } from './fenster3.js';
 
 // the vertex shader in Three.js terms: same outputs as the CesiumJS one (src/welt/haeuser.js, VS)
 const VS = `
@@ -66,7 +67,7 @@ function geometrie(THREE, netze) {
  * Build the houses. Returns { gruppe (add to the scene, in metres east/north/up), material, liste, licht(azimut, hoehe),
  * gemalt (resolves when the kits' pictures are on) }.
  */
-export function baueHaeuser3({ THREE, gebaeude, wege = null, daecher = null, frame, saetze = null, basis = null, schatten = 1, mitRelief = true }) {
+export function baueHaeuser3({ THREE, gebaeude, wege = null, daecher = null, frame, saetze = null, basis = null, schatten = 1, mitRelief = true, fenster = null }) {
   const liste = viertel(gebaeude, frame, { wege, daecher });
   const blatt = saetze ? packe(saetze) : null;
   if (saetze) for (const h of kleideViertel(liste, saetze)) h.kleid.lage = blatt.lage;
@@ -81,11 +82,13 @@ export function baueHaeuser3({ THREE, gebaeude, wege = null, daecher = null, fra
   const grau = new THREE.DataTexture(new Uint8Array([136, 136, 136, 255]), 1, 1); grau.needsUpdate = true;
   const flach = new THREE.DataTexture(new Uint8Array([0, 255, 255, 255]), 1, 1); flach.needsUpdate = true;
   const material = new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: fsFuerDrei(HAUS_FS), side: THREE.FrontSide,
+    // the window round the figure (fenster3.js): a house between the camera and the figure lets it be seen
+    glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: fsFuerDrei(HAUS_FS).replace('void main() {', `${FENSTER_GLSL}\nvoid main() {\n  if (imFenster(-v_positionEC.z)) discard;`), side: THREE.FrontSide,
     uniforms: {
       u_licht: { value: new THREE.Vector3(...lichtvektor(73, 45, konvergenz)) }, u_staerke: { value: 1 }, u_wurf: { value: 0 }, u_deckung: { value: 1 },
       u_atlas: { value: grau }, u_ziegel: { value: grau }, u_putz: { value: grau }, u_tiefe: { value: flach }, u_wandern: { value: 1 }, u_nacht: { value: 0 }, u_tag: { value: 0 }, u_zeit: { value: 0 },
       u_atlasMass: { value: new THREE.Vector2(1, 1) }, u_ziegelMass: { value: new THREE.Vector2(1, 1) }, u_putzMass: { value: new THREE.Vector2(1, 1) }, u_sonneEC: { value: new THREE.Vector3(0, 0, 1) },
+      u_fenster: fenster ?? { value: new THREE.Vector4(0, 0, 0, 0) },
     },
   });
   const gruppe = new THREE.Group();

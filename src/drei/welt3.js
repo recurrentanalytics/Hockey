@@ -27,6 +27,7 @@ import { bodenplan, bodenMaler } from '../welt/boden.js';
 import { kleinteile, bodenZier, bodenZustand } from '../welt/bodenzier.js';
 import { starteUmwelt3, hausLicht } from './umwelt3.js';
 import { starteSchatten3 } from './schatten3.js';
+import { fensterWerte } from './fenster3.js';
 import { surfaceFor, setSurface } from '../game/surface.js';
 import { pixelboden } from '../welt/pixelboden.js';
 import { platzmeter } from '../welt/baeume.js';
@@ -86,7 +87,9 @@ async function main() {
     scene.add(m);
   }).catch((e) => console.error('Platzmodell:', e));
   // ---- the houses: same meshes, same kits, same shader
-  const haeuser = baueHaeuser3({ THREE, gebaeude, wege, daecher, frame, saetze, basis: new URL('welt/haeuser/', ASSETS) });
+  // the window round the figure (fenster3.js): one uniform shared by the houses and the trees, set every frame
+  const fenster = { value: new THREE.Vector4(0, 0, 0, 0) };
+  const haeuser = baueHaeuser3({ THREE, gebaeude, wege, daecher, frame, saetze, basis: new URL('welt/haeuser/', ASSETS), fenster });
   welt.add(haeuser.gruppe);
   // ---- the trees: one batch per species, the summer picture
   const baumArten = usable(manifest, false).filter((a) => a.place.layer === 'baeume');
@@ -117,7 +120,7 @@ async function main() {
     const neu = [];
     for (const g of gruppen.values()) {
       const satzBild = await g.bild, bild = satzBild?.bild ?? (await ladeBild(new URL(g.a.file, ASSETS).href));
-      const b = spriteBatch(THREE, bild, { bilder: g.a.frames ?? 1, anzahl: g.baeume.length });
+      const b = spriteBatch(THREE, bild, { bilder: g.a.frames ?? 1, anzahl: g.baeume.length, fenster });
       neu.push({ b, satz: satzBild, baeume: g.baeume, orte: g.baeume.map((x, i) => { const args = { ort: [...lokal(x.en), 0], w: x.hoehe * (g.a.frame.w / g.a.frame.h), h: x.hoehe, spiegel: x.spiegeln }; b.setze(i, args); return { batch: b, i, args }; }) });
     }
     if (runde !== baumRunde) { for (const { b } of neu) { b.mesh.geometry.dispose(); b.mesh.material.dispose(); } return; } // a newer day came meanwhile
@@ -382,11 +385,13 @@ async function main() {
   const startKnopf = $('spielstart');
   startKnopf.onclick = starteSpiel;
   let amPlatzWar = null;
+  const puffer = new THREE.Vector2();
   function bild(jetzt) {
     const dt = Math.min(0.1, (jetzt - zuletzt) / 1000); zuletzt = jetzt;
     if (spiel.imSpiel) { // the match has the court: the world stands, seen through the game camera
       figur.setze(0, { ort: [0, 0, 0], w: 0, h: 0 });
       for (const b of batches) b.zeit((jetzt - start) / 1000);
+      fenster.value.set(0, 0, 0, 0); // the match clears the way itself (spiel3.js)
       spiel.takt(); kacheln?.takt(spiel.kamera); bodenGezeichnet?.takt(spiel.kamera);
       licht.zeichne(scene, spiel.kamera);
       requestAnimationFrame(bild);
@@ -419,6 +424,13 @@ async function main() {
     for (const b of batches) b.zeit(s);
     bedienung.markiere();
     const kam = stelleKamera();
+    // the window round the figure in the views that follow it; none in the overview
+    if (ansichtJetzt() === 'schraeg') fenster.value.set(0, 0, 0, 0);
+    else {
+      kam.updateMatrixWorld(); const p = inSzene([f[0], f[1], 1]), tiefe = -p.clone().applyMatrix4(kam.matrixWorldInverse).z, ndc = p.clone().project(kam);
+      renderer.getDrawingBufferSize(puffer);
+      fenster.value.set(...fensterWerte({ ndc: [ndc.x, ndc.y], tiefe, ortho: !!kam.isOrthographicCamera, fov: kam.fov ?? 50, breiteM: kam.isOrthographicCamera ? kam.right - kam.left : 1, breitePx: puffer.x, hoehePx: puffer.y }));
+    }
     kacheln?.takt(kam);
     if (!fahrt.laeuft) bodenGezeichnet?.takt(kam); // not while the view changes: every tile would want another fineness at once (measured: 18 % of frames late)
     licht.zeichne(scene, kam);

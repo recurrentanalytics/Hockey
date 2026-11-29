@@ -1,6 +1,6 @@
 # Plan: die Welt zieht auf Three.js um
 
-Stand 95 · 29.11. · Vom Besitzer am 29.11. freigegeben („Ja, Schritt 1“). Die Grafik baut diese Sitzung; die neue Welt wird erst nach Schritt 7 Startseite.
+Stand 96 · 29.11. · Vom Besitzer am 29.11. freigegeben („Ja, Schritt 1“). Die Grafik baut diese Sitzung; die neue Welt wird erst nach Schritt 7 Startseite.
 
 ## Warum
 
@@ -84,4 +84,5 @@ Aufwand: **S** etwa ein Stand, **M** zwei bis drei Stände, **L** vier und mehr.
   - **Noch nicht:** Wetter auf dem Boden (nass, Pfützen, Laub, Schnee): kommt mit Schritt 4 (`zustand()` ist schon da). Die Spuren und Teilchen (`spuren.js`) gehören zu Schritt 4 und 5.
 - **Schritt 4a (Stand 94):** Das Wetter ist ein gemeinsamer Teil beider Welten (`wetterLauf` in `src/intro/environment.js`: live von Open-Meteo, gewählt oder von früher; Regen und Schnee über allem; die Figuren des Spiels im selben Licht), dazu das gemeinsame Wetterfeld. In der Probe (`src/drei/umwelt3.js`): der Farbfilter der Welt als ein Durchgang über das fertige Bild, die Farbe des Himmels nach Tag, Nacht und Wolken, das Licht der Häuser mit erleuchteten Fenstern, nasser, verschneiter und belaubter Boden, die Spielfläche für die Physik und der Sonnenschatten der Figuren im Spiel. Wetterknopf und Menüzeile „Wetter“ wie in der Welt.
 - **Schritt 4b (Stand 95):** Die Bäume tragen das Kleid des Tages, jeder an seinem eigenen Tag (`baeume.js`: baumstand, baumbilder; ein Sprite-Bündel je Art und Kleid). Häuser und Bäume werfen Schatten auf den Boden (`src/drei/schatten3.js`): eine harte Schattenkarte der Sonne über dem Viertel, neu gerechnet nur, wenn die Sonne wandert oder die Bäume sich umziehen; die Bäume werfen ihren eigenen Umriss mit Flächen zur Sonne (`schattenflaechen`), eine durchsichtige Fläche fängt den Schatten. Unter Wolken und in der Nacht kein Schatten.
-  - **Noch offen (4c):** Laternen und Scheinwerfer in der Nacht, Wolkenschatten, Fernseher hinter den Fenstern, Schatten der Leute und der Spielfigur, Schatten auf den Hauswänden, wiegende Baumschatten im Wind. Dazu, aus Schritt 2: Bäume vor der Fahrkamera treten noch nicht beiseite.
+- **Schritt 4c, Teil 1 (Stand 96):** Was zwischen Kamera und Figur steht, lässt in einem Kreis um die Figur durchsehen, in Bäumen und Häusern, mit einem geordneten Pixelrand (`src/drei/fenster3.js`, ein Stück GLSL in den Shadern der Bäume und Häuser); was der Kamera näher als etwa 4 m ist, wird ganz ausgeblendet (ein Stamm neben der Kamera verdeckte sonst ein Drittel des Bildes). Nur in Fahren und Iso, nicht im Überblick und nicht im Spiel.
+  - **Noch offen (4c):** Laternen und Scheinwerfer in der Nacht, Wolkenschatten, Fernseher hinter den Fenstern, Schatten der Leute und der Spielfigur, Schatten auf den Hauswänden, wiegende Baumschatten im Wind.
