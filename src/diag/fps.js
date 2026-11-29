@@ -69,6 +69,7 @@ let gezwungen = null, ladezeit = null, abschnittJetzt = null;
 const vorher = { x: 0, y: 0, z: 0, h: 0 };
 /** Was die Welt gerade zeigt: für die Zuordnung eines Bildes zu einem Abschnitt. Ohne Welt: null. */
 function lage() {
+  if (window.welt3?.lage) return window.welt3.lage; // the Three.js probe (welt-three.html) says it itself
   const w = window.welt, v = w?.viewer;
   if (!v?.camera) return null;
   const c = v.camera, p = c.positionWC;
@@ -86,7 +87,7 @@ window.boniMessung = {
 };
 function berichtJetzt() {
   const v = window.welt?.viewer, ce = cesiumInfo(performance.now());
-  const google = window.welt?.LAYERS?.find?.((l) => l.id === 'google')?.on;
+  const google = window.welt?.LAYERS?.find?.((l) => l.id === 'google')?.on ?? window.welt3?.kacheln?.istAn;
   return bericht({
     geraet: { ua: navigator.userAgent, bildschirm: `${screen.width}×${screen.height}`, fenster: `${innerWidth}×${innerHeight}`, dpr: devicePixelRatio || 1, gpu: gpuName(), hz: stats()?.hz ?? null },
     einstellungen: { seite: location.pathname.split('/').pop(), adresse: location.search, aufloesung3d: ce?.size ?? null, faktor: v?.resolutionScale ?? null, schatten: ce?.shadows ?? null, msaa: ce?.msaa ?? null, google: !!google, szene: window.welt?.szene?.name ?? null, bildstufe: window.welt?.leistung?.stufe ?? null, automatisch: window.welt?.leistung?.automatisch ?? null },

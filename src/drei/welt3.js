@@ -128,6 +128,7 @@ async function main() {
       return kameraP;
     }
     const hd = rad(richtung(frame.kompassrichtung_b_grad, dreh)), p = rad(ISO.neigung), breite = sichtBreite(w, ISO.stufen[stufe]);
+    breiteJetzt = breite;
     const weit = Math.max(900, breite * 1.5); // far enough back that the lower edge of a wide view is not behind the eye
     const auge = [f[0] - Math.sin(hd) * Math.cos(p) * weit, f[1] - Math.cos(hd) * Math.cos(p) * weit, Math.sin(p) * weit];
     Object.assign(kameraO, { left: -breite / 2, right: breite / 2, top: (breite * h) / w / 2, bottom: -(breite * h) / w / 2, near: 1, far: weit + (kacheln?.istAn ? KACHELN.fern : 5000) });
@@ -135,6 +136,7 @@ async function main() {
     kameraO.position.copy(inSzene(auge)); kameraO.lookAt(inSzene([f[0], f[1], 0]));
     return kameraO;
   }
+  let breiteJetzt = 0;
   const bildKurs = () => (ansicht === 'fahren' ? kurs : richtung(frame.kompassrichtung_b_grad, dreh));
 
   // ---- input: keys, the touch pad, dragging to turn, the wheel to zoom
@@ -221,7 +223,9 @@ async function main() {
   }
   // the sources of what is on screen: Google's own line while its tiles show
   setInterval(() => { const q = kacheln?.istAn ? kacheln.quellen() : []; $('quellenGoogle').textContent = q.length ? ' · ' + q.join(' · ') : kacheln?.istAn ? ' · Google' : ''; }, 1000);
-  window.welt3 = { THREE, renderer, scene, z, get kacheln() { return kacheln; }, googleAn, get ansicht() { return ansicht; }, set ansicht(a) { ansicht = a; }, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+  window.welt3 = { THREE, renderer, scene, z, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
+    get lage() { return { ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : abstand > 60 }; },
+    get kacheln() { return kacheln; }, googleAn, get ansicht() { return ansicht; }, set ansicht(a) { ansicht = a; }, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   document.body.classList.remove('laedt');
   requestAnimationFrame(bild);
 }

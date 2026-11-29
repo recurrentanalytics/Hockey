@@ -85,3 +85,13 @@ Im Browser-Fenster der Claude-App (Mac mit M4-Grafik, die Seite läuft dort mit 
 - Leistung auf Handy und Tablet.
 - Ob Googles Nutzungsregeln zusätzlich das Google-Logo im Bild verlangen. Die Quellenzeile zeigt nur den Text, den die Kacheln liefern.
 - Weiche Übergänge zwischen den Detailstufen (`TilesFadePlugin`): bewusst weggelassen, weil es die Materialien selbst umbaut.
+
+## Erste Messung auf einem Handy (2026-11-29, Stand 87)
+
+Android 10, Mali-G610 MC4, 120-Hz-Bildschirm, `welt-three.html?fps`, 74 s:
+
+| Bildzeit Median | 95 % unter | 99 % unter | Ruckler | Hänger über 100 ms |
+|---|---|---|---|---|
+| 16,6 ms | 16,8 ms | 25,1 ms | 1,3 % | 5 (längster 0,9 s) |
+
+Die Probe hält dort also stabil 60 Bilder/s. Offen sind noch zwei Punkte. Ob die Google-Kacheln an waren, lässt sich aus diesem Bericht nicht ablesen: Bis Stand 87 las das Messwerkzeug den Zustand nur aus der Cesium-Welt; seit Stand 88 meldet es ihn auch für die Probe und trennt die Ansichten (`3d-bewegt`, `iso`, `iso-weit`). Und der Vergleich mit `welt.html?fps` auf demselben Gerät fehlt noch.
