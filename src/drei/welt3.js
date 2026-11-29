@@ -349,7 +349,7 @@ async function main() {
     bedienung.markiere();
     const kam = stelleKamera();
     kacheln?.takt(kam);
-    bodenGezeichnet?.takt(kam);
+    if (!fahrt.laeuft) bodenGezeichnet?.takt(kam); // not while the view changes: every tile would want another fineness at once (measured: 18 % of frames late)
     renderer.render(scene, kam);
     requestAnimationFrame(bild);
   }

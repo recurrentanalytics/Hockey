@@ -126,3 +126,16 @@ Gemessen auf demselben Handy (Mali-G610, Querformat 919 × 413, mit Google-Kache
 | Hänger über 100 ms | 173 | 4 (längster 0,6 s, vermutlich beim Laden des Spiels) |
 
 Das Messwerkzeug ordnete diese Zeit noch als „3d-steht“ ein, weil die Probe nicht meldete, dass gespielt wird; seit Stand 90 heißt der Abschnitt „spiel“.
+
+## Messung mit dem gezeichneten Boden (Stand 92)
+
+Dasselbe Handy (Mali-G610, Querformat, mit Google-Kacheln), 40 s durch Fahren, Iso und Wechsel:
+
+| Abschnitt | Bilder/s | Median | 95 % unter | 99 % unter | Ruckler |
+|---|---|---|---|---|---|
+| gesamt | 112 | 8,3 ms | 8,5 ms | 25 ms | 4,6 % |
+| Iso | 119 | 8,3 ms | 8,4 ms | 8,5 ms | 0,8 % |
+| Fahren | 112 | 8,4 ms | 16,6 ms | 16,8 ms | 5,8 % |
+| Wechsel der Ansicht | 89 | 8,4 ms | 25,1 ms | 41,7 ms | 17,8 % |
+
+Kein Hänger über 100 ms. Beim Wechsel der Ansicht wollten alle Bodenkacheln zugleich eine andere Feinheit; seit Stand 93 wird während des Wechsels nicht gemalt.
