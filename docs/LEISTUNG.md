@@ -111,3 +111,12 @@ Die Gewinne beim Start kommen auf dem Telefon im Anflug nicht an. Die Hänger:
   Flug einmal alles gezeichnet, auch was außerhalb des Bildes liegt (so ist jede Geometrie schon auf der Grafikkarte),
   und jede Bodenkachel geht gleich nach dem Malen hoch, im Schritt des Planers.
 Stand 120 auf dem Telefon: noch nicht gemessen.
+
+## Telefon, Stand 120
+
+Anflug: 3 Hänger (vorher 5), 1%-Low 10,8 (vorher 8,8). Die Landung ist ohne Hänger (64 ms bei 896 m), beim Laden
+bleibt eine Textur mit 187 ms (`laden:hochladen`, unter dem Ladebild). Der Start des Videos wurde größer: 439 ms.
+Unser eigener Code war es nicht (Teile des Bildes höchstens 42 ms, `jsMax` 60): Die Zeit steckt im Browser.
+Vermutung: der Videodecoder fährt erst beim ersten `play()` hoch. Stand 121 wärmt das Video darum unter dem Ladebild
+an (kurz abspielen, anhalten, zurück an den Anfang; höchstens 2 s). `?videokalt` lässt das weg, zum Vergleich.
+Stand 121 auf dem Telefon: noch nicht gemessen.

@@ -53,7 +53,19 @@ export function spieleAnflugVideo3({ THREE, renderer = null, url, video = null, 
   // its shader and its first frame made ready now, under the loading screen: on the phone the video's first frame in
   // the scene took 261 ms (compiling, and the first upload of a whole frame)
   const vorbereiten = () => { try { renderer.compile(bild, new THREE.Camera()); if (v.readyState >= 2) { textur.needsUpdate = true; renderer.initTexture(textur); } } catch (e) { console.error(e); } };
-  if (renderer && !dom) vorbereiten();
+  // and warmed up: played a moment, paused, back to the start, still under the loading screen. On the phone the
+  // video's start was a task of 439 ms outside our own code (Stand 120): the guess is the decoder starting up.
+  // ?videokalt leaves it out, to compare. `warm` resolves when done, or after 2 s.
+  const kalt = new URLSearchParams(globalThis.location?.search ?? '').has('videokalt');
+  const aufwaermen = async () => {
+    if (kalt || v.error) return;
+    if (v.readyState < 2) await new Promise((r) => { v.addEventListener('loadeddata', r, { once: true }); v.addEventListener('error', r, { once: true }); });
+    await v.play();
+    await new Promise((r) => (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(() => r()) : setTimeout(r, 100)));
+    v.pause();
+    if (v.currentTime > 0) { const gesprungen = new Promise((r) => v.addEventListener('seeked', r, { once: true })); v.currentTime = 0; await gesprungen; }
+  };
+  const warm = Promise.race([aufwaermen().catch(() => {}), new Promise((r) => setTimeout(r, 2000))]).then(() => { if (renderer && !dom) vorbereiten(); });
   const weg = () => {
     if (vorbei) return; vorbei = true;
     szene.remove(bild); bild.material.dispose(); textur.dispose();
@@ -68,6 +80,7 @@ export function spieleAnflugVideo3({ THREE, renderer = null, url, video = null, 
     const los = async () => {
       if (an || vorbei) return;
       clearTimeout(uhr);
+      await warm;
       try { await v.play(); } catch { aufgeben('Abspielen verweigert'); return; }
       an = true; document.body.classList.add('video'); beiErgebnis(dom ? 'lief (als Seitenelement)' : 'lief'); fertig(true);
       if (dom) Object.assign(v.style, { left: '0', top: '0', width: '100%', height: '100%', objectFit: 'cover', opacity: '1', zIndex: '2', background: '#000' });
@@ -85,5 +98,5 @@ export function spieleAnflugVideo3({ THREE, renderer = null, url, video = null, 
     u.u_deckung.value = deckung(t, regeln);
     if (v.videoWidth) u.u_ausschnitt.value.set(...ausschnitt(v.videoWidth / v.videoHeight, innerWidth / Math.max(1, innerHeight)));
   });
-  return { bereit, get verdeckt() { return an && !vorbei && !zeichnetMit(t, regeln); }, get t() { return t; }, get laeuft() { return an && !vorbei; }, dom };
+  return { bereit, warm, get verdeckt() { return an && !vorbei && !zeichnetMit(t, regeln); }, get t() { return t; }, get laeuft() { return an && !vorbei; }, dom };
 }

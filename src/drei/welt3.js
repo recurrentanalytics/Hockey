@@ -879,6 +879,7 @@ async function main() {
       }
     }
   }
+  if (anflugVideo?.warm) { ladeSchritt('videowarm'); await anflugVideo.warm; } // (the video warmed up under the loading screen)
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); bedienung.markiere();
   requestAnimationFrame(bild);
