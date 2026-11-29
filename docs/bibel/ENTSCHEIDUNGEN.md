@@ -1,0 +1,61 @@
+# Entscheidungsregister
+
+Stand 29.11.2026. Was gilt, was du entscheiden musst, was offen bleibt.
+
+## Bestehende Entscheidungen, die bleiben
+
+| # | Entscheidung | Quelle |
+|---|---|---|
+| B1 | Echter Ort, eigene Figuren: alles Lebendige ist Pixel-Art | GAME_DESIGN §2; Code seit 27.11. |
+| B2 | Lebenswege statt Karriereleiter: kein Endziel, keine Rangliste, Pausen ohne Verlust | GAME_DESIGN §3 |
+| B3 | Erlebnisse zählen so viel wie Siege; Sieg und Niederlage gleichwertig | GAME_DESIGN §3; Nachmittag |
+| B4 | Datenschutz: keine echten Namen im Repository; Kind A, Kind B; Namen nur auf dem Gerät | GAME_DESIGN §11, Regeln |
+| B5 | Thorsten ist die Stimme (Piper, CC0) | Bestand |
+| B6 | Bonny, Wildschwein, Nummer 61; Borstentiere grün-orange; Balding Borstis mit Brille und Glatze | Bestand |
+| B7 | Stürze sind lustig, nie strafend | GAME_DESIGN §2 |
+| B8 | Jedes neue Bild wählt der Besitzer; SpriteCook | Regeln |
+| B9 | Die Welt läuft in Three.js (Stand 123); CesiumJS bleibt als `welt-cesium.html` | dein Auftrag vom 29.11. |
+| B10 | Google bleibt (Fotorealismus, Reisen an andere Orte) | deine Aussage vom 29.11. |
+
+## Neue Entscheidungen, die du treffen musst
+
+| # | Frage | Vorschlag |
+|---|---|---|
+| **E1** | **Fotorealismus und weiße Stadt.** Hannover beginnt weiß. Wo bleibt Google? | Hannover ist weiß (Architekturmodell). Google und Satellitenbild bleiben für den Erdball, den Anflug von oben und ferne Orte der Reise. Das Erwachen macht Hannover nie fotorealistisch, sondern lebendig |
+| **E2** | **Comicstil und Waldtier-Bande** (VISUELLE_NEUAUSRICHTUNG §10 nennt sie entschieden; der Code ist seit 27.11. Pixel-Art mit Kindern) | Endgültig ruhen lassen; das Dokument als „abgelöst“ kennzeichnen. Die Tier-Embleme der Gegner bleiben |
+| **E3** | **Name**: „Pixel Awakening“ auf Deutsch | „Das Pixel-Erwachen“; die Energie heißt „Pixel-Energie“ |
+| **E4** | **Gemeinsame Welt.** Bisher: alles nur auf dem Gerät, kein Konto | Zuerst ohne Server: Der Verein pflegt `erwachen.json` nach echten Ereignissen. Ein Online-Speicher erst später und nur ohne Kinderdaten |
+| **E5** | **Fortschritt und Lebenswege.** Eine Stadtstufe ist eine Art Fortschritt | Erlaubt, weil gemeinsam: keine Einzelwertung, nichts geht verloren, nichts ist Pflicht |
+| **E6** | Woher das Weiß kommt | bewusst offen lassen; eine leise Spur über Episoden |
+| **E7** | Häuser im erweckten Viertel: bekommen sie Farbe? | Nein, sie bekommen Leben (Fenster, Blumenkästen, Efeu). Die Pixel-Häuser des Viertels bleiben |
+| **E8** | Aussehen von Papa und Mama | Vergleichsblatt mit SpriteCook; deine Wahl. Papa vielleicht mit Brille (Nähe zu den Balding Borstis), Mama mit Notizbuch |
+| **E9** | Figurenauswahl: Freiheit oder Vorlagen | Eine Grundfigur mit Umfärben und Teilen, keine Spielwerte |
+| **E10** | Kind Bs eigener Weg | entscheidet die Familie, am besten das Kind |
+| **E11** | Mamas Stimme | erst nur Text; später eine geprüfte Piper-Stimme oder Mama selbst (Aufnahmen nie im öffentlichen Repository) |
+| **E12** | Persönlichkeiten der Viertel-Figuren (FIGUREN.md) | die Vorschläge annehmen, ändern oder streichen |
+
+## Offene kreative Fragen
+
+- Wie stark ist der Humor über Papa? Er soll mit ihm lachen lassen, nie über ihn.
+- Wie viel Geheimnis verträgt ein Kinderspiel? (Das leuchtende Fenster, Omas Andeutungen.)
+- Welche echten Vereinsereignisse zählen für den Gemeinschaftsstand?
+- Die Episoden E1–E10: welche zuerst, welche nie?
+- Die „private Notiz“ mit der echten Familiengeschichte (GAME_DESIGN §11): Sie liegt nicht auf diesem Rechner. Was
+  davon soll ins Spiel?
+
+## Bleibt freiwillig
+
+- Running Gags (Papas Theorien, das Bremsen, die Ausrüstung).
+- Rätsel des Weiß.
+- Kapitelstimme von Thorsten.
+- Stile B und C des Architekturmodells als Werkzeuge.
+
+## Nicht ohne weitere Zustimmung umsetzen
+
+- Ein Online-Speicher oder Konten.
+- Echte Vereinskinder als Figuren (nur mit Einverständnis der Eltern, nur Vor- oder Spitznamen).
+- Mamas echte Stimme, Fotos oder echte Namen.
+- Das Weiß auf die Pixel-Häuser des Viertels anwenden.
+- Den Comicstil oder die Tierbande wieder aufnehmen.
+- Das Spiel ohne Prolog-Überspringen (der Prolog bleibt überspringbar).
+- Neue Bilder ohne Vergleichsblatt.

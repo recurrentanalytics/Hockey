@@ -1,5 +1,7 @@
 # BORSTENBOOM! – Spieldesign und Vision
 
+> **Seit 29.11.2026:** Die Weltbibel in [bibel/](bibel/WELTBIBEL.md) führt dieses Dokument mit der Pixel-Erweckung zusammen (Inventar, Figuren, Geschichten, Art Direction, Fahrplan, Entscheidungen). Dieses Dokument bleibt als Quelle unverändert.
+
 Stand: 27. November 2026. Fasst die Vision zusammen und verbindet sie mit dem, was schon gebaut ist. Was davon umgesetzt ist, steht in [ROADMAP.md](ROADMAP.md).
 
 > **Hinweis:** Dieses Repository ist öffentlich. Die Figuren sind hier bewusst neutral beschrieben. Die echte Familiengeschichte mit Namen liegt nur in einer privaten Notiz außerhalb des Repos (siehe Abschnitt 11).
