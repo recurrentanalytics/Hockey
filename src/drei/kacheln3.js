@@ -152,6 +152,8 @@ export async function starteKacheln({ THREE, welt, scene, renderer, frame, recht
     get boden() { return boden; }, get fehler() { return fehler; }, tiles,
     an(ja) { an = ja; tiles.group.visible = ja; },
     get istAn() { return an; },
+    /** The approach (erde3.js): while the quarter is not drawn yet, no hole over it and no haze round it. */
+    flug(ja) { u.u_rechteck.value.set(...(ja || !rechteck ? [0, 0, 0, 0] : rechteck)); u.u_dunst.value.z = ja ? 0 : KACHELN.dunst[2]; },
     /** Je Bild vor dem Zeichnen: Kamera melden, Kacheln nachladen. */
     takt(k) {
       if (!an) return;

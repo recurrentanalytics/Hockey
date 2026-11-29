@@ -97,3 +97,18 @@ body.imspiel #screen { display: block; }
 /* the workshop: what only the makers need (all layers, coordinates, the test views); ?werkstatt or the switch in the menu */
 body:not(.werkstatt) .werkstatt { display: none !important; }
 @media (prefers-reduced-motion: reduce) { #hinweis, #untertitel { transition: none; } }
+
+/* the approach from space and the title after it (welt.html, welt-three.html; src/welt/anflug.js) */
+#untertitel { position: fixed; left: 50%; bottom: 13%; transform: translateX(-50%); width: min(86vw, 760px); text-align: center; z-index: 3; pointer-events: none; font: 700 clamp(17px, 3vw, 28px)/1.3 var(--schrift); color: #fff; text-shadow: 0 2px 0 #000, 0 0 12px #000; opacity: 0; transition: opacity .6s; }
+#untertitel.an { opacity: 1; }
+#ueberspringen { display: none; position: fixed; right: var(--or); top: var(--ot); z-index: 3; }
+body.anflug #ueberspringen { display: inline-flex; }
+#landung { display: none; position: fixed; inset: 0; z-index: 3; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; padding-bottom: max(9vh, 56px); pointer-events: none; font: 700 clamp(14px, 2.2vw, 20px) var(--schrift); color: #fff; text-shadow: 0 2px 0 #000, 0 0 10px #000; text-align: center; }
+body.gelandet #landung { display: flex; }
+#landung img { width: min(44vw, 360px, 46vh); image-rendering: pixelated; margin-bottom: auto; margin-top: max(4vh, var(--ot)); }
+#landung span { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
+#landung button { pointer-events: auto; text-shadow: none; }
+#stadtmarke { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; display: flex; flex-direction: column; align-items: center; transform-origin: 0 0; margin: -38px 0 0 -40px; width: 80px;
+  font: 700 20px var(--schrift); color: #fff; text-shadow: 0 0 4px #000, 0 2px 0 #000; }
+#stadtmarke i { width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: #e8243c; box-shadow: 0 0 0 2px #fff; }
+body.anflug #weatherFx { visibility: hidden; } /* no rain or leaves in space */

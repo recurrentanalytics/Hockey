@@ -15,6 +15,7 @@
     welt-three.html?aufl=0.5       mit halber Auflösung zeichnen (harte Pixel)
     welt-three.html?szene=volksfest
     Auf dem Platz: „Spiel starten“ oder Enter öffnet das Spielmenü (Schritt 1 des Umzugs, docs/UMZUG-THREE.md)
+    welt-three.html?ohneanflug     ohne den Anflug aus dem All (?anflug=1: ihn auch nach dem ersten Mal zeigen)
     welt-three.html?google=0       ohne Google-3D-Kacheln (sonst an, wenn ein Cesium-Token auf dem Gerät liegt)
     welt-three.html?kachelfehler=30  gröbere Google-Kacheln (Bildpunkte Fehler, Standard 20)
   -->
@@ -49,8 +50,8 @@
     <button class="zeile" type="button" data-menue="vollbild" aria-pressed="false">Vollbild <b id="vollbildWert">aus</b></button>
     <label class="zeile" id="szeneWahl">Szene <select id="szene" aria-label="Szene"></select></label>
     <button class="zeile" type="button" id="googleZeile" hidden aria-pressed="false">Google-3D-Kacheln <b id="googleWert">aus</b></button>
-    <button class="zeile" type="button" data-menue="anflug" hidden>Anflug noch einmal ansehen <b>▶</b></button>
-    <div class="fuss"><small>Probe mit Three.js · Stand 105 · 29.11.</small></div>
+    <button class="zeile" type="button" data-menue="anflug">Anflug noch einmal ansehen <b>▶</b></button>
+    <div class="fuss"><small>Probe mit Three.js · Stand 106 · 29.11.</small></div>
   </div>
   <div id="hilfe" hidden></div>
   <!-- what happened this afternoon, and the jerseys it brought (src/welt/nachmittag.js) -->
@@ -65,6 +66,11 @@
     <span class="pfeil hoch">▲</span><span class="pfeil runter">▼</span><span class="pfeil links">◀</span><span class="pfeil rechts">▶</span><span class="knauf"></span>
   </div>
   <div id="hinweis" aria-hidden="true"></div>
+  <!-- the approach from space and the title after it (src/welt/anflug.js, src/drei/erde3.js) -->
+  <div id="untertitel"></div>
+  <button class="k" id="ueberspringen" type="button">Überspringen ›</button>
+  <div id="landung"><img src="assets/pixel/logo.png" alt="BORSTENBOOM!" /><div>Ein Inlinehockey-Abenteuer der Boni Borstentiere</div>
+    <span><button class="haupt" id="los" type="button">Losfahren ▶</button><button class="k" id="losSpiel" type="button">Gleich ein Spiel</button></span></div>
   <button class="haupt" id="spielstart" type="button">Spiel starten ▶</button>
   <canvas id="screen" tabindex="0"></canvas>
   <!-- the weather: rain or snow over everything, and its box (the same as in welt.html: src/intro/environment.js) -->
@@ -82,7 +88,7 @@
       <div id="wxInfo"></div>
       <div id="wxSurf"></div>
     </div>
-  <div id="quellen">© GeoBasis-DE / LGLN · OpenStreetMap-Mitwirkende<span id="quellenGoogle"></span></div>
+  <div id="quellen">© GeoBasis-DE / LGLN · OpenStreetMap-Mitwirkende<span id="quellenEox" hidden> · Satellitenbild EOX (Copernicus Sentinel-2, CC BY 4.0)</span><span id="quellenGoogle"></span></div>
   <!-- Three.js from the CDN, a fixed version; no build step -->
   <!-- 3DTilesRendererJS for the Google 3D tiles (src/drei/kacheln3.js), a fixed version, loaded only when a token is there -->
   <script type="importmap">{ "imports": {
@@ -92,7 +98,7 @@
     "3d-tiles-renderer/three/plugins": "https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.three-plugins.js"
   } }</script>
   <script src="src/native/pads.js"></script>
-  <script type="module" src="src/drei/welt3.js?v=105"></script>
+  <script type="module" src="src/drei/welt3.js?v=106"></script>
   <script type="module">if (new URLSearchParams(location.search).has('fps')) import('./src/diag/fps.js');</script>
 </body>
 </html>

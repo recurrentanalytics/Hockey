@@ -16,22 +16,11 @@
   -->
   <link rel="stylesheet" href="css/rahmen.css" />
   <style>
-    /* what only this page has: CesiumJS, the approach and the title, the workshop (the frame: css/rahmen.css) */
+    /* what only this page has: CesiumJS, the workshop (the frame, the approach and the title: css/rahmen.css) */
     #cesium { position: fixed; inset: 0; }
     #cesium .cesium-viewer-bottom { left: 0 !important; right: var(--or) !important; bottom: var(--ou) !important; text-align: right; pointer-events: none; }
     #cesium .cesium-viewer-bottom * { pointer-events: auto; }
     #cesium .cesium-credit-expand-link { font-weight: 700; text-decoration: underline; cursor: pointer; }
-    #untertitel { position: fixed; left: 50%; bottom: 13%; transform: translateX(-50%); width: min(86vw, 760px); text-align: center; z-index: 3; pointer-events: none;
-                  font: 700 clamp(17px, 3vw, 28px)/1.3 var(--schrift); color: #fff; text-shadow: 0 2px 0 #000, 0 0 12px #000; opacity: 0; transition: opacity .6s; }
-    #untertitel.an { opacity: 1; }
-    #ueberspringen { display: none; position: fixed; right: var(--or); top: var(--ot); z-index: 3; }
-    body.anflug #ueberspringen { display: inline-flex; }
-    #landung { display: none; position: fixed; inset: 0; z-index: 3; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; padding-bottom: max(9vh, 56px); pointer-events: none;
-               font: 700 clamp(14px, 2.2vw, 20px) var(--schrift); color: #fff; text-shadow: 0 2px 0 #000, 0 0 10px #000; text-align: center; }
-    body.gelandet #landung { display: flex; }
-    #landung img { width: min(44vw, 360px, 46vh); image-rendering: pixelated; margin-bottom: auto; margin-top: max(4vh, var(--ot)); }
-    #landung span { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
-    #landung button { pointer-events: auto; text-shadow: none; }
     #tafel { position: fixed; left: var(--ol); top: calc(var(--ot) + 108px); width: 250px; max-height: calc(100% - var(--ot) - var(--ou) - 150px); overflow: auto; box-sizing: border-box; z-index: 2;
              background: #14151fdd; border: 1px solid #ffffff22; border-radius: 8px; padding: 10px 12px; font: 13px/1.4 system-ui, sans-serif; }
     #tafel h1 { font-size: 15px; margin: 0 0 6px; color: var(--gelb); } #tafel h2 { font-size: 11px; margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .06em; color: #a9a7b8; }
@@ -69,7 +58,7 @@
       <small id="bibliothek" class="werkstatt"></small>
     </details>
     <button class="zeile" type="button" data-menue="anflug">Anflug noch einmal ansehen <b>▶</b></button>
-    <div class="fuss"><small>Stand 105 · 29.11.</small><label><small><input type="checkbox" id="werkstattAn"> Werkstatt</small></label></div>
+    <div class="fuss"><small>Stand 106 · 29.11.</small><label><small><input type="checkbox" id="werkstattAn"> Werkstatt</small></label></div>
   </div>
   <div id="hilfe" hidden></div>
   <!-- what happened this afternoon, and the jerseys it brought (src/welt/nachmittag.js) -->
@@ -121,7 +110,7 @@
   <!-- passen die Skripte nach einem Update nicht zusammen, holt dieses sie frisch und lädt einmal neu -->
   <script src="src/app/heile.js"></script>
   <script src="src/native/pads.js"></script>
-  <script type="module" src="src/welt/welt.js?v=105"></script>
+  <script type="module" src="src/welt/welt.js?v=106"></script>
   <!-- Leistungsanzeige nur mit ?fps in der Adresse (docs/PERFORMANCE_TEST.md) -->
   <script type="module">{ const q = new URLSearchParams(location.search); if (q.has('fps')) import('./src/diag/fps.js').then(() => { if (q.has('messfahrt')) import('./src/diag/messfahrt.js'); }); if (q.has('spieltest')) import('./src/diag/spieltest.js'); }</script>
 </body>

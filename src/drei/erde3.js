@@ -1,0 +1,103 @@
+// Die Erde für den Anflug der Three.js-Probe (welt-three.html), Schritt 7 von docs/UMZUG-THREE.md: eine Kugel mit dem
+// Satellitenbild von EOX (EOxCloudless, wie in der CesiumJS-Welt), ganz ohne Token; dazu Deutschlands Umriss und die
+// Marke „Hannover“, solange die Geschichte sie nennt (wie src/welt/welt.js). Die Kugel liegt hinter allem: Sie
+// schreibt keine Tiefe und wird zuerst gezeichnet, so legen sich die Google-Kacheln und das gezeichnete Viertel darüber.
+// Wie die Kamera fliegt und was sie erzählt, ist die Welt selbst (src/welt/anflug.js).
+// Oben rein rechnend (tests/erde3.test.mjs), unten die Seite.
+import { breiteBei } from '../welt/rig.js';
+import { geoZuEcef, gitterZuEcef, umkehren } from './kacheln3.js';
+
+/** Das Satellitenbild: dieselbe Quelle wie die CesiumJS-Welt (welt.js), Web-Mercator-Kacheln bis Stufe 14. */
+export const EOX = {
+  url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',
+  stufen: 15,
+  quelle: 'Satellitenbild: EOxCloudless (cloudless.eox.at) von EOX IT Services GmbH, enthält veränderte Copernicus-Sentinel-Daten 2016, CC BY 4.0',
+};
+
+/**
+ * Wie die Welt beim Herunterkommen auftaucht, in Metern vom Platz: unter `viertelAb` steht das gezeichnete Viertel
+ * (darüber nur Erde und Google), zwischen `lichtAb` und `lichtDa` kommen Tageszeit und Wetter dazu (oben die rohen
+ * Farben des Satellitenbilds, wie in der Welt: ANKUNFT), zwischen `allDa` und `allAb` wird der Himmel zum Weltall.
+ * `land` und `stadt`: wann der Umriss und die Marke zu sehen sind (welt.js).
+ */
+export const ANKUNFT3 = { viertelAb: 900, lichtAb: 5000, lichtDa: 700, allAb: 1e6, allDa: 3e4, land: [2.5e5, 1.2e7], stadt: [6000, 3.5e6], googleAb: 1.2e5 };
+
+const klemme = (x) => Math.max(0, Math.min(1, x));
+
+/** Was bei `weite` Metern vom Platz zu sehen ist: { viertel, roh (1 = Satellitenfarben), all (1 = schwarzer Himmel), land, stadt, google }. */
+export function ankunft(weite, a = ANKUNFT3) {
+  return {
+    viertel: weite < a.viertelAb,
+    roh: 1 - klemme((a.lichtAb - weite) / (a.lichtAb - a.lichtDa)),
+    all: klemme((Math.log(weite) - Math.log(a.allDa)) / (Math.log(a.allAb) - Math.log(a.allDa))),
+    land: weite > a.land[0] && weite < a.land[1],
+    stadt: weite > a.stadt[0] && weite < a.stadt[1],
+    google: weite < a.googleAb,
+  };
+}
+
+/**
+ * Der Anflug in den Worten des Kamera-Rigs (src/welt/rig.js), damit der Wechsel in „Fahren“ weich aus ihm hervorgeht:
+ * `k` aus anflug.js kamera(t) ({ weite, richtung, neigung von der Senkrechten }), `ziel` [x, y, z] (der Platz), `fov`
+ * wie das Rig zählt (quer über die breitere Seite), `aspekt` Breite durch Höhe.
+ */
+export const flugZustand = (k, ziel, fov, aspekt) => ({ ziel: [...ziel], kurs: k.richtung, neigung: 90 - k.neigung, breite: breiteBei(k.weite, fov, aspekt), fov, ortho: false });
+
+/** Die Ebene für die Kamera beim Flug: nah genug für den Platz, weit genug für die ganze Erde hinter ihm (m). */
+export const flugTiefe = (abstand) => ({ near: Math.max(0.5, abstand * 0.05), far: abstand * 1.1 + 1.3e7 });
+
+// ------------------------------------------------------------------ the page (browser)
+
+/**
+ * Die Erde an die Probe hängen. `welt`: die Gruppe in Metern um den Platz (x Ost, y Nord, z hoch); `ursprung` [E, N]
+ * (UTM 32) des Platzes; `ort` [Länge, Breite] für die Marke. Lädt die Bibliothek erst jetzt.
+ * Gibt { an(ja), takt(kamera, weite), quelle, gruppe }.
+ */
+export async function starteErde3({ THREE, welt, renderer, ursprung, ort, assets }) {
+  const [{ TilesRenderer }, { GeneratedSurfacePlugin, XYZTilesOverlay }] = await Promise.all([import('3d-tiles-renderer/three'), import('3d-tiles-renderer/three/plugins')]);
+  const tiles = new TilesRenderer();
+  tiles.registerPlugin(new GeneratedSurfacePlugin({ overlay: new XYZTilesOverlay({ url: EOX.url, levels: EOX.stufen }), applyOverlayTexture: true }));
+  tiles.errorTarget = 2;
+  const gruppe = new THREE.Group(); // in our metres: the earth-fixed globe turned and moved so the court is at the origin
+  gruppe.matrixAutoUpdate = false; gruppe.matrix.fromArray(umkehren(gitterZuEcef(ursprung, 0))); gruppe.matrixWorldNeedsUpdate = true;
+  gruppe.add(tiles.group); welt.add(gruppe);
+  // behind everything: the picture's own colours, no depth, drawn first
+  tiles.addEventListener('load-model', ({ scene: s }) => s.traverse((o) => {
+    if (!o.material) return;
+    if (o.material.map) { o.material.map.colorSpace = THREE.NoColorSpace; o.material.map.needsUpdate = true; }
+    o.material.depthWrite = false; o.material.side = THREE.FrontSide; o.renderOrder = -40;
+  }));
+  // Germany's outline, lit while the story says "a country"
+  const land = new THREE.Group(); gruppe.add(land);
+  fetch(new URL('intro/deutschland.json', assets)).then((r) => r.json()).then((de) => {
+    const P = [];
+    for (const ring of de.rings) for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length]; P.push(...geoZuEcef(a[0], a[1], 3000), ...geoZuEcef(b[0], b[1], 3000)); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    const m = new THREE.LineBasicMaterial({ depthTest: false, depthWrite: false }); m.color.setRGB(1, 0.82, 0.25);
+    const linie = new THREE.LineSegments(g, m); linie.renderOrder = -35; linie.frustumCulled = false; land.add(linie);
+  }).catch(() => {});
+  // the city: a dot and its name over it, as a little page element that follows the picture
+  const stadt = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'stadtmarke', hidden: true, innerHTML: '<b>Hannover</b><i></i>' }));
+  const stadtOrt = new THREE.Vector3(...geoZuEcef(ort[0], ort[1], 0)), p = new THREE.Vector3();
+  let an = true, kamera = null;
+  return {
+    gruppe, quelle: EOX.quelle,
+    an(ja) { an = ja; gruppe.visible = ja; if (!ja) stadt.hidden = true; },
+    /** Each frame of the flight: load what this camera sees, show the outline and the city at the heights the story names them. */
+    takt(k, weite) {
+      if (!an) return;
+      if (k !== kamera) { if (kamera) tiles.deleteCamera(kamera); tiles.setCamera(k); kamera = k; }
+      tiles.setResolutionFromRenderer(k, renderer);
+      k.updateMatrixWorld(); gruppe.updateMatrixWorld();
+      tiles.update();
+      const a = ankunft(weite);
+      land.visible = a.land;
+      stadt.hidden = !a.stadt;
+      if (a.stadt) {
+        p.copy(stadtOrt).applyMatrix4(gruppe.matrixWorld).project(k);
+        stadt.hidden = p.z > 1;
+        stadt.style.transform = `translate(${Math.round(((p.x + 1) / 2) * innerWidth)}px, ${Math.round(((1 - p.y) / 2) * innerHeight)}px)`;
+      }
+    },
+  };
+}

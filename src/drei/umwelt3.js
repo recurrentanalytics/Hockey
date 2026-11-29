@@ -127,13 +127,18 @@ export function starteUmwelt3({ THREE, renderer, haeuser, himmelSetzen = () => {
   const bildSzene = new THREE.Scene(); bildSzene.add(quad);
   const bildKamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const groesse = new THREE.Vector2();
-  let letzte = null, dunst = false;
+  let letzte = null, dunst = false, f = null, roh = 0; // f: the grade the weather asks for; roh: how far it gives way to the plain picture (the approach)
+  // the grade's uniforms from the weather's values, eased towards the plain picture by `roh` (1: the satellite's own colours)
+  const stelle = () => {
+    if (!f) return;
+    const m = (a, b) => a + (b - a) * roh;
+    uniforms.u_exposure.value = m(f.exposure, 1); uniforms.u_tint.value.set(...f.tint.map((t) => m(t, 1))); uniforms.u_sat.value = m(f.sat, 1);
+    uniforms.u_fog.value = m(f.fog, 0); uniforms.u_fogColor.value.set(...f.fogColor); uniforms.u_vignette.value = m(f.vignette, 0); uniforms.u_leucht.value = m(f.leucht, 0);
+  };
   const himmel = () => { if (letzte) himmelSetzen(himmelFarbe(letzte.v, letzte.look, dunst)); };
   const lauf = wetterLauf({
     anwenden(look, date, amt, v) {
-      const f = filterWerte(v);
-      uniforms.u_exposure.value = f.exposure; uniforms.u_tint.value.set(...f.tint); uniforms.u_sat.value = f.sat;
-      uniforms.u_fog.value = f.fog; uniforms.u_fogColor.value.set(...f.fogColor); uniforms.u_vignette.value = f.vignette; uniforms.u_leucht.value = f.leucht;
+      f = filterWerte(v); stelle();
       uniforms.u_nass.value = v.wet;
       haeuser?.licht(hausLicht(v));
       letzte = { v, look }; himmel();
@@ -144,6 +149,8 @@ export function starteUmwelt3({ THREE, renderer, haeuser, himmelSetzen = () => {
   weatherPanel(umwelt);
   return {
     umwelt,
+    /** How far the grade gives way to the plain picture (0 … 1): from space the satellite's own colours, as in the world (umwelt.roh). */
+    roh(k) { if (k !== roh) { roh = k; stelle(); } },
     /** Draw a picture: the scene into a picture of the screen's size, then once over the screen through the colour grade. */
     zeichne(scene, kamera) {
       renderer.getDrawingBufferSize(groesse);

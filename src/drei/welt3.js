@@ -13,6 +13,8 @@ import { usable, fahrbahnen, vomFahrdamm, bibliotheksPlan, frameImages, ersatzfa
 import { ladeSzenen, aufgeloest, besetzung, reaktion, kalenderSchmuck } from '../welt/szene.js';
 import { schmuckAssets } from '../welt/schmuck.js';
 import { stelleSchmuck3 } from './schmuck3.js';
+import { starteAnflug } from '../welt/anflug.js';
+import { starteErde3, ankunft, flugZustand, flugTiefe } from './erde3.js';
 import { starteNachmittag, HERAUSFORDERUNG, trikotFarben, bildFarben } from '../welt/nachmittag.js';
 import { load as ladeSpeicher, save as speichere } from '../engine/storage.js';
 import { baueHindernisse, ersetzeZusatz } from '../welt/hindernisse.js';
@@ -313,7 +315,8 @@ async function main() {
     return { ziel: [f[0], f[1], 1], kurs, neigung: neigungBei(abstand), breite: breiteBei(abstand, fovRig(a), a), fov: fovRig(a), ortho: false };
   }
   let wechselZustand = null;
-  const fahrt = fuehrung({ lese: () => zustand(ansicht), setze: (s) => { wechselZustand = s; }, gesten: () => null, sperre() {}, gib() {}, ruhe() {} });
+  let flugJetzt = null; // the approach's camera, in the rig's terms (erde3.js, flugZustand), while it is shown
+  const fahrt = fuehrung({ lese: () => flugJetzt ?? zustand(ansicht), setze: (s) => { wechselZustand = s; }, gesten: () => null, sperre() {}, gib() {}, ruhe() {} });
   /** A perspective camera for a rig state (the one in between two views). */
   function perspektive(kam, s) {
     const a = aspekt(), { auge, abstand: d } = stand(s, a);
@@ -325,6 +328,11 @@ async function main() {
   let breiteJetzt = 0;
   function stelleKamera() {
     if (fahrt.laeuft && wechselZustand) return perspektive(kameraW, wechselZustand);
+    if (flugJetzt) { // the approach: from space down to the court; deep enough for the whole earth behind it
+      const k = perspektive(kameraW, flugJetzt), t = flugTiefe(stand(flugJetzt, aspekt()).abstand);
+      k.near = t.near; k.far = t.far; k.updateProjectionMatrix();
+      return k;
+    }
     const w = innerWidth, h = innerHeight, f = zuLokal(z.ab);
     if (ansicht === 'fahren') {
       const p = rad(neigungBei(abstand)), k = rad(kurs), ziel = [f[0], f[1], 1];
@@ -370,11 +378,14 @@ async function main() {
   let tonZuletzt = settings.sound > 0 ? settings.sound : 0.75;
   const rahmen = starteRahmen({
     ton: { an: () => (settings.sound ?? 0.75) > 0, setze: (an) => { if (!an && settings.sound > 0) tonZuletzt = settings.sound; settings.sound = an ? tonZuletzt : 0; saveSettings(); } },
-    anflug: () => {}, // the approach comes with step 7 of the move (docs/UMZUG-THREE.md)
+    anflug: () => { const u = new URL(location.href); u.searchParams.set('anflug', '1'); for (const k of ['sicht', 'ohneanflug']) u.searchParams.delete(k); location.href = u.href; }, // as in the world
     zeigeHilfe: (an) => bedienung.zeigeHilfe(an),
     zustand: () => ({ ansicht: ansichtJetzt(), aufPlatz: amPlatz(), imSpiel: spiel.imSpiel }),
   });
+  let flug = null, titelWahl = 0; // the approach (anflug.js), once it runs; which title button the pad points at
   addEventListener('keydown', (e) => {
+    if (document.body.classList.contains('anflug')) { flug?.ueberspringe(); return; } // any key skips the approach
+    if (document.body.classList.contains('gelandet')) return; // the title: its buttons have the keys
     if (spiel.imSpiel || rahmen.menue.offen || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName ?? '')) return; // the game, the menu or a field have the keys
     if (e.key === 'Enter' && !e.repeat && !e.target?.closest?.('button, summary, a')) { starteSpiel(); return; }
     if (e.key === 'Shift') z.sprint = true;
@@ -394,6 +405,16 @@ async function main() {
   hoere((s, f) => {
     if (f.irgendein || s.fahren[0] || s.fahren[1] || s.kamera[0] || s.kamera[1]) rahmen.geraet('controller', padNamen(s.stil));
     if (spiel.imSpiel || document.body.classList.contains('laedt')) { stick = [0, 0]; kameraStick = [0, 0]; return; } // the game reads the pad itself
+    // the approach: any button skips it; on the title left and right choose, the confirm button or START presses (as in the world)
+    if (document.body.classList.contains('anflug')) { if (f.irgendein) flug?.ueberspringe(); return; }
+    if (document.body.classList.contains('gelandet')) {
+      const knoepfe = [$('los'), $('losSpiel')];
+      if (f.links) titelWahl = 0;
+      if (f.rechts) titelWahl = 1;
+      if (f.links || f.rechts || document.activeElement !== knoepfe[titelWahl]) knoepfe[titelWahl].focus();
+      if (f.ok || f.start) knoepfe[titelWahl].click();
+      return;
+    }
     if (f.start) rahmen.menue.zeige(!rahmen.menue.offen, { fokus: true });
     if (rahmen.menue.offen) {
       stick = [0, 0]; kameraStick = [0, 0];
@@ -449,7 +470,10 @@ async function main() {
   };
   globalThis.BONI_3D.gemessen = (d) => { if (!spiel?.imSpiel) return; const x = (zaehler.teile.spielzug ??= { summe: 0, n: 0, max: 0 }); x.summe += d; x.n++; if (d > x.max) x.max = d; };
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { zaehler.langeAufgaben.push(Math.round(e.duration)); if (zaehler.langeAufgaben.length > 40) zaehler.langeAufgaben.shift(); } }).observe({ type: 'longtask' }); } catch { /* not every browser */ }
-  licht = starteUmwelt3({ THREE, renderer, haeuser, himmelSetzen: (f) => scene.background.setRGB(...f), beiWetter: (st) => {
+  // the sky: the weather's colour, turning to the black of space on the way up (the approach: ankunftJetzt.all)
+  let himmelJetzt = [0.6, 0.7, 0.8], ankunftJetzt = null;
+  const himmelSetze = () => { const a = ankunftJetzt?.all ?? 0, all = [0.01, 0.012, 0.035]; scene.background.setRGB(...himmelJetzt.map((c, i) => c + (all[i] - c) * a)); };
+  licht = starteUmwelt3({ THREE, renderer, haeuser, himmelSetzen: (f) => { himmelJetzt = f; himmelSetze(); }, beiWetter: (st) => {
     zaehler.wetter++;
     const v = st.visuals, az = (v.sun.az * Math.PI) / 180;
     if (v.sunlit < 0.04 || v.sun.alt < 1) globalThis.BONI_3D.shadow = null;
@@ -528,7 +552,7 @@ async function main() {
     const nacht = sonneJetzt?.nacht ?? 0;
     // the headlights of the moving cars come first (they move, the eye follows them), then the nearest street lamps
     const fahrend = nacht > 0.3 && verkehr ? scheinwerfer(verkehr.sichtbar, verkehrBlase.mitte).map((l) => ({ lf: lokal(l.p), weite: l.weite, vorn: true })) : [];
-    if (!(nacht > 0.3) || (!lampenFuesse.length && !fahrend.length)) { if (lichterAn) { licht.lichter([]); lichterAn = false; } return; }
+    if (!(nacht > 0.3) || (!lampenFuesse.length && !fahrend.length) || flugJetzt) { if (lichterAn) { licht.lichter([]); lichterAn = false; } return; }
     const ortho = !!kam.isOrthographicCamera, auge = kam.position;
     const lampen = [...fahrend, ...lampenFuesse.map((lf) => ({ lf }))].map(({ lf, weite, vorn }) => { lampeQ.copy(inSzene([lf[0], lf[1], 0])); const d = ortho ? Math.hypot(lf[0] - f[0], lf[1] - f[1]) : lampeQ.distanceTo(auge); lampeQ.project(kam); return { ndc: [lampeQ.x, lampeQ.y], abstand: d, ort: [lf[0], -lf[1]], weite, vorn }; }); // (ort: the foot in the scene's x and z)
     renderer.getDrawingBufferSize(puffer);
@@ -607,8 +631,9 @@ async function main() {
       renderer.getDrawingBufferSize(puffer);
       fenster.value.set(...fensterWerte({ ndc: [ndc.x, ndc.y], tiefe, ortho: !!kam.isOrthographicCamera, fov: kam.fov ?? 50, breiteM: kam.isOrthographicCamera ? kam.right - kam.left : 1, breitePx: puffer.x, hoehePx: puffer.y }));
     }
-    marke('kacheln'); kacheln?.takt(kam);
-    marke('boden'); if (!fahrt.laeuft) bodenGezeichnet?.takt(kam);
+    marke('kacheln'); if (!flugJetzt || ankunftJetzt?.google) kacheln?.takt(kam);
+    if (flugJetzt) erde?.takt(kam, flugWeite);
+    marke('boden'); if (!fahrt.laeuft && (!flugJetzt || ankunftJetzt?.viertel)) bodenGezeichnet?.takt(kam);
     marke('lampen'); lampenLicht(kam, f, fahrt.laeuft && wechselZustand ? wechselZustand.neigung : ansicht === 'iso' ? ISO.neigung : ansicht === 'schraeg' ? ueber.neigung : neigungBei(abstand)); // not while the view changes: every tile would want another fineness at once (measured: 18 % of frames late)
     marke('zeichnen'); kameraJetzt = kam; licht.zeichne(scene, kam);
     requestAnimationFrame(bild);
@@ -692,12 +717,64 @@ async function main() {
     },
   }, { load: ladeSpeicher, save: speichere }).then((n) => {
     nachmittag = n;
-    if (!n.stand.spiele) setTimeout(() => melde('Fahr los! Am Platz wartet jemand auf dich.'), 1500); // the one word a first afternoon needs
+    if (!n.stand.spiele && !['anflug', 'gelandet'].some((k) => document.body.classList.contains(k))) setTimeout(() => melde('Fahr los! Am Platz wartet jemand auf dich.'), 1500); // the one word a first afternoon needs (after the approach: at „Losfahren“)
   }).catch((e) => console.error('Nachmittag:', e));
   $('erlebnisseKnopf')?.addEventListener('click', () => { $('menue').hidden = true; nachmittag?.zeigeAlbum(); });
   window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
     get lage() { return { imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
-    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get nachmittag() { return nachmittag; }, get zaehler() { return { ...zaehler, teile: Object.fromEntries(Object.entries(zaehler.teile).map(([k, x]) => [k, [Math.round((x.summe / x.n) * 100) / 100, Math.round(x.max)]])), shader: renderer.info.programs?.length ?? null }; }, zaehlerNeu() { for (const k of Object.keys(zaehler)) zaehler[k] = Array.isArray(zaehler[k]) ? [] : typeof zaehler[k] === 'object' ? {} : 0; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get flug() { return flug; }, get erde() { return erde; }, get nachmittag() { return nachmittag; }, get zaehler() { return { ...zaehler, teile: Object.fromEntries(Object.entries(zaehler.teile).map(([k, x]) => [k, [Math.round((x.summe / x.n) * 100) / 100, Math.round(x.max)]])), shader: renderer.info.programs?.length ?? null }; }, zaehlerNeu() { for (const k of Object.keys(zaehler)) zaehler[k] = Array.isArray(zaehler[k]) ? [] : typeof zaehler[k] === 'object' ? {} : 0; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+  // ---- the approach (src/welt/anflug.js, erde3.js), as in the world: from the whole planet down onto the Boni, told in
+  // the words of the intro, ending over the court; then the title with „Losfahren“ and „Gleich ein Spiel“. Seen
+  // before: straight to the title (the menu or ?anflug=1 shows it again); ?sicht=… or ?ohneanflug opens without it.
+  let erde = null, flugWeite = 0, viertelAn = true, googleFlug = null;
+  /** The quarter (everything drawn round the court) hides while the camera is far up; the earth and Google's tiles stay. */
+  const viertelZeigen = (ja) => {
+    if (ja === viertelAn) return; viertelAn = ja;
+    for (const o of welt.children) {
+      if (o === erde?.gruppe || o === kacheln?.tiles?.group) continue;
+      if (!ja) { o.userData.vorFlug = o.visible; o.visible = false; } else if ('vorFlug' in o.userData) { o.visible = o.userData.vorFlug; delete o.userData.vorFlug; }
+    }
+  };
+  /** What shows at `weite` metres from the court: the quarter, the weather's colours, the sky of space, Google's tiles. */
+  const landen = (weite) => {
+    const a = ankunft(weite); ankunftJetzt = a;
+    viertelZeigen(a.viertel);
+    if (kacheln && googleFlug !== a.viertel) { googleFlug = a.viertel; kacheln.flug(!a.viertel); }
+    if (kacheln?.tiles) kacheln.tiles.group.visible = kacheln.istAn && (a.google || a.viertel);
+    licht.roh(a.roh); himmelSetze();
+  };
+  const mitFlug = !Q.has('sicht') && !Q.has('ohneanflug') && Q.get('anflug') !== '0';
+  if (mitFlug) {
+    document.body.classList.add('anflug');
+    const ecken = Object.values(ORT.geo.ecken_wgs84), mitteGeo = [0, 1].map((i) => ecken.reduce((s, e) => s + e[i], 0) / ecken.length);
+    $('quellenEox').hidden = false; // the satellite picture is on screen: its source too
+    erde = await starteErde3({ THREE, welt, renderer, ursprung: [E0, N0], ort: mitteGeo, assets: ASSETS }).catch((e) => { console.error(e); melde('Erde nicht geladen: ' + e.message); return null; });
+    flug = starteAnflug({
+      setze: (k) => { flugWeite = k.weite; flugJetzt = flugZustand(k, [0, 0, 0], fovRig(aspekt()), aspekt()); landen(k.weite); },
+      untertitel: $('untertitel'), stimmen: new URL('voice/', ASSETS), renderEreignis: { addEventListener: (fn) => vorBild.push(fn) },
+      lautstaerke: () => (Q.get('ton') === '0' ? 0 : settings.sound ?? 0.75),
+      amEnde: () => {
+        document.body.classList.remove('anflug'); document.body.classList.add('gelandet'); rahmen.frisch();
+        try { localStorage.setItem('boni.anflug', 'gesehen'); } catch { /* private window */ }
+        $('los').focus({ preventScroll: true });
+      },
+    });
+    $('ueberspringen').onclick = () => flug.ueberspringe();
+    // off the title: into the remembered view (smoothly, out of the approach's last picture), or straight into a match
+    const los = (mitSpiel) => {
+      document.body.classList.remove('gelandet'); $('los').blur(); $('losSpiel').blur();
+      const fertig = () => { flugJetzt = null; ankunftJetzt = null; erde?.an(false); $('quellenEox').hidden = true; licht.roh(0); himmelSetze(); rahmen.frisch(); };
+      if (mitSpiel) { fertig(); starteSpiel(); return; }
+      const nach = ansicht;
+      fahrt.wechsle({ nach: () => zustand(nach), amEnde: fertig, wohin: nach });
+      flugJetzt = null; // (the rig has read it: the change starts from the approach's picture)
+      if (nachmittag && !nachmittag.stand.spiele) setTimeout(() => melde('Fahr los! Am Platz wartet jemand auf dich.'), 1500);
+    };
+    $('los').onclick = () => los(false);
+    $('losSpiel').onclick = () => los(true);
+    const gesehen = (() => { try { return localStorage.getItem('boni.anflug') === 'gesehen'; } catch { return false; } })();
+    if (gesehen && Q.get('anflug') !== '1') flug.ueberspringe();
+  }
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); bedienung.markiere();
   requestAnimationFrame(bild);

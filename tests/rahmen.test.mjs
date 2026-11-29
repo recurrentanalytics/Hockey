@@ -64,6 +64,8 @@ test('the Three.js probe has the same frame: the shared look, the same places, t
   for (const id of ['obenLinks', 'ansicht', 'obenRechts', 'menueKnopf', 'menue', 'hilfe', 'meldung', 'hinweis', 'fahrpad', 'spielstart', 'quellen', 'screen']) assert.ok(body.includes(`id="${id}"`), `#${id}`);
   for (const s of ['fahren', 'iso', 'schraeg']) assert.ok(body.includes(`data-sicht="${s}"`), `view ${s}`);
   for (const m of ['hilfe', 'ton', 'vollbild']) assert.ok(body.includes(`data-menue="${m}"`), `menu row ${m}`);
-  assert.equal((body.match(/class="haupt"/g) ?? []).length, 1, 'one yellow button');
+  assert.equal((body.match(/class="haupt"/g) ?? []).length, 2, 'two yellow buttons in all, as in the world: the title has one, the world has one');
+  for (const id of ['untertitel', 'ueberspringen', 'landung', 'los', 'losSpiel']) assert.ok(body.includes(`id="${id}"`), `the approach and its title: #${id}`);
+  assert.ok(body.includes('data-menue="anflug"') && !/data-menue="anflug"[^>]*hidden/.test(body), 'the approach can be seen again from the menu');
   assert.match(body, /<body class="laedt">/);
 });
