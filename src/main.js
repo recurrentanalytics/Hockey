@@ -101,7 +101,9 @@ function frame(now) {
   // the world view (welt.html) has taken over: the player left the court, the match sleeps where it was
   if (globalThis.BONI_3D?.pausiert) { last = now; requestAnimationFrame(frame); return; }
   try {
+    const t0 = performance.now();
     step(now);
+    globalThis.BONI_3D?.gemessen?.(performance.now() - t0); // the Three.js probe counts how long the game's own frame took (welt3.zaehler)
   } catch (e) {
     fault(e.message);
     console.error(e);

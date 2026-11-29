@@ -436,7 +436,15 @@ async function main() {
   let bodenStand = null, licht = null; // (licht is set once starteUmwelt3 returns; a picked weather is applied at once, before that)
   // what happened while measuring (src/diag/fps.js puts it into the report): how often the weather came and what it
   // renewed, how many frames took long in JavaScript, the browser's long tasks, how many shaders were built
-  const zaehler = { wetter: 0, schatten: 0, passanten: 0, verkehr: 0, baeume: 0, boden: 0, bilderLang: 0, jsMax: 0, langeAufgaben: [] };
+  const zaehler = { wetter: 0, schatten: 0, passanten: 0, verkehr: 0, baeume: 0, boden: 0, bilderLang: 0, jsMax: 0, langeAufgaben: [], teile: {} };
+  // how long each part of a frame takes: marke(name) closes the part before it and opens the next (the report: mean and longest, ms)
+  let markeName = null, markeZeit = 0;
+  const marke = (name) => {
+    const t = performance.now();
+    if (markeName) { const x = (zaehler.teile[markeName] ??= { summe: 0, n: 0, max: 0 }), d = t - markeZeit; x.summe += d; x.n++; if (d > x.max) x.max = d; }
+    markeName = name; markeZeit = t;
+  };
+  globalThis.BONI_3D.gemessen = (d) => { if (!spiel?.imSpiel) return; const x = (zaehler.teile.spielzug ??= { summe: 0, n: 0, max: 0 }); x.summe += d; x.n++; if (d > x.max) x.max = d; };
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { zaehler.langeAufgaben.push(Math.round(e.duration)); if (zaehler.langeAufgaben.length > 40) zaehler.langeAufgaben.shift(); } }).observe({ type: 'longtask' }); } catch { /* not every browser */ }
   licht = starteUmwelt3({ THREE, renderer, haeuser, himmelSetzen: (f) => scene.background.setRGB(...f), beiWetter: (st) => {
     zaehler.wetter++;
@@ -529,7 +537,7 @@ async function main() {
   /** One frame, and how long its JavaScript took (for the report). */
   function bild(jetzt) {
     const a = performance.now();
-    bildInnen(jetzt);
+    marke('anfang'); bildInnen(jetzt); marke(null);
     const d = performance.now() - a;
     if (d > 8) zaehler.bilderLang++;
     if (d > zaehler.jsMax) zaehler.jsMax = Math.round(d);
@@ -539,13 +547,13 @@ async function main() {
     if (spiel.imSpiel) { // the match has the court: the world stands, seen through the game camera
       figur.setze(0, { ort: [0, 0, 0], w: 0, h: 0 });
       for (const b of batches) b.zeit((jetzt - start) / 1000);
-      menschen(jetzt, null);
-      if (passantenLauf) { const k = rad(ORT.blick.richtung); passantenLauf.takt((Date.now() / 1000) % 86400, [E0, N0], null, [Math.cos(k), -Math.sin(k)], (jetzt - start) / 1000); }
-      verkehrBlase.mitte = [E0, N0]; verkehrBlase.figur = null; verkehr?.takt();
+      marke('menschen'); menschen(jetzt, null);
+      marke('passanten'); if (passantenLauf) { const k = rad(ORT.blick.richtung); passantenLauf.takt((Date.now() / 1000) % 86400, [E0, N0], null, [Math.cos(k), -Math.sin(k)], (jetzt - start) / 1000); }
+      marke('verkehr'); verkehrBlase.mitte = [E0, N0]; verkehrBlase.figur = null; verkehr?.takt();
       fenster.value.set(0, 0, 0, 0); // the match clears the way itself (spiel3.js)
-      spiel.takt(); kacheln?.takt(spiel.kamera); bodenGezeichnet?.takt(spiel.kamera);
-      lampenLicht(spiel.kamera, [0, 0], 90 - ORT.blick.neigung);
-      licht.zeichne(scene, spiel.kamera);
+      spiel.takt(); marke('kacheln'); kacheln?.takt(spiel.kamera); marke('boden'); bodenGezeichnet?.takt(spiel.kamera);
+      marke('lampen'); lampenLicht(spiel.kamera, [0, 0], 90 - ORT.blick.neigung);
+      marke('zeichnen'); licht.zeichne(scene, spiel.kamera);
       requestAnimationFrame(bild);
       return;
     }
@@ -558,7 +566,7 @@ async function main() {
     const sprint = z.sprint; z.sprint = sprint || padSprint;
     const en = amBoden(quelle, bildKurs()); // the way on the screen, on the ground
     z.tasten = [en[0] * A[0] + en[1] * A[1], en[0] * B[0] + en[1] * B[1]];
-    schritt(z, dt, baumListe, hindernisse);
+    marke('figur'); schritt(z, dt, baumListe, hindernisse);
     z.sprint = sprint;
     if (z.faehrt && (isoVersatz[0] || isoVersatz[1])) isoVersatz = [isoVersatz[0] * Math.exp(-4 * dt), isoVersatz[1] * Math.exp(-4 * dt)].map((v) => (Math.abs(v) < 0.05 ? 0 : v)); // driving: the view comes back over the figure
     const r = rad(bildKurs()), rechtsBild = [Math.cos(r), -Math.sin(r)];
@@ -574,17 +582,18 @@ async function main() {
     figur.setze(0, { ort: [f[0], f[1], 0], w: fw, h: fh, spiegel: !z.rechts, fest: z.faehrt ? Math.floor(z.phase) % (figurAsset.frames ?? 8) : 0 });
     const s = (jetzt - start) / 1000;
     for (const b of batches) b.zeit(s);
-    menschen(jetzt, f);
+    marke('menschen'); menschen(jetzt, f);
     // the passers-by: in the bubble round the figure, or round the place the overview looks at (none from high up)
+    marke('passanten');
     if (passantenLauf) {
       const folgt = ansichtJetzt() !== 'schraeg', k = rad(bildKurs());
       const mitte = folgt ? [E0 + f[0], N0 + f[1]] : ueber.abstand < 600 ? [E0 + ueber.ziel[0], N0 + ueber.ziel[1]] : null;
       passantenLauf.takt((Date.now() / 1000) % 86400, mitte, folgt ? mitte : null, [Math.cos(k), -Math.sin(k)], (jetzt - start) / 1000);
     }
     // the moving cars: in the same bubble; they wait for the figure on the lane ahead
-    { const folgt = ansichtJetzt() !== 'schraeg'; verkehrBlase.mitte = folgt ? [E0 + f[0], N0 + f[1]] : ueber.abstand < 600 ? [E0 + ueber.ziel[0], N0 + ueber.ziel[1]] : null; verkehrBlase.figur = folgt ? verkehrBlase.mitte : null; verkehr?.takt(); }
+    marke('verkehr'); { const folgt = ansichtJetzt() !== 'schraeg'; verkehrBlase.mitte = folgt ? [E0 + f[0], N0 + f[1]] : ueber.abstand < 600 ? [E0 + ueber.ziel[0], N0 + ueber.ziel[1]] : null; verkehrBlase.figur = folgt ? verkehrBlase.mitte : null; verkehr?.takt(); }
     bedienung.markiere();
-    const kam = stelleKamera();
+    marke('kamera'); const kam = stelleKamera();
     // the window round the figure in the views that follow it; none in the overview
     if (ansichtJetzt() === 'schraeg') fenster.value.set(0, 0, 0, 0);
     else {
@@ -592,10 +601,10 @@ async function main() {
       renderer.getDrawingBufferSize(puffer);
       fenster.value.set(...fensterWerte({ ndc: [ndc.x, ndc.y], tiefe, ortho: !!kam.isOrthographicCamera, fov: kam.fov ?? 50, breiteM: kam.isOrthographicCamera ? kam.right - kam.left : 1, breitePx: puffer.x, hoehePx: puffer.y }));
     }
-    kacheln?.takt(kam);
-    if (!fahrt.laeuft) bodenGezeichnet?.takt(kam);
-    lampenLicht(kam, f, fahrt.laeuft && wechselZustand ? wechselZustand.neigung : ansicht === 'iso' ? ISO.neigung : ansicht === 'schraeg' ? ueber.neigung : neigungBei(abstand)); // not while the view changes: every tile would want another fineness at once (measured: 18 % of frames late)
-    licht.zeichne(scene, kam);
+    marke('kacheln'); kacheln?.takt(kam);
+    marke('boden'); if (!fahrt.laeuft) bodenGezeichnet?.takt(kam);
+    marke('lampen'); lampenLicht(kam, f, fahrt.laeuft && wechselZustand ? wechselZustand.neigung : ansicht === 'iso' ? ISO.neigung : ansicht === 'schraeg' ? ueber.neigung : neigungBei(abstand)); // not while the view changes: every tile would want another fineness at once (measured: 18 % of frames late)
+    marke('zeichnen'); licht.zeichne(scene, kam);
     requestAnimationFrame(bild);
   }
   await haeuser.gemalt;
@@ -636,7 +645,7 @@ async function main() {
   setInterval(() => { const q = kacheln?.istAn ? kacheln.quellen() : []; $('quellenGoogle').textContent = q.length ? ' · ' + q.join(' · ') : kacheln?.istAn ? ' · Google' : ''; }, 1000);
   window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
     get lage() { return { imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
-    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get zaehler() { return { ...zaehler, shader: renderer.info.programs?.length ?? null }; }, zaehlerNeu() { for (const k of Object.keys(zaehler)) zaehler[k] = Array.isArray(zaehler[k]) ? [] : 0; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get zaehler() { return { ...zaehler, teile: Object.fromEntries(Object.entries(zaehler.teile).map(([k, x]) => [k, [Math.round((x.summe / x.n) * 100) / 100, Math.round(x.max)]])), shader: renderer.info.programs?.length ?? null }; }, zaehlerNeu() { for (const k of Object.keys(zaehler)) zaehler[k] = Array.isArray(zaehler[k]) ? [] : typeof zaehler[k] === 'object' ? {} : 0; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); bedienung.markiere();
   requestAnimationFrame(bild);
