@@ -47,4 +47,9 @@ test('the street lamps at night: the nearest eight, none by day, each pool also 
   const o = lichtFlecken([{ ndc: [0, 0], abstand: 20 }], { nacht: 1, hoehePx: 720, ortho: true, pxJeM: 10 });
   assert.equal(o[0][2], (LAMPEN3.weite * 10) / 720, 'straight down: the same size at every distance');
   assert.deepEqual(n[0].slice(0, 2), [0.5, 0.5], 'the middle of the picture');
+  assert.equal(n[0][6], LAMPEN3.weite, 'a lamp: the lamps\' reach on the ground');
+  // a car's headlights: before the lamps, however far, with their own reach
+  const mitAuto = lichtFlecken([...lampen, { ndc: [0, 0], abstand: 100, ort: [99, 0], weite: 5.5, vorn: true }], { nacht: 1, hoehePx: 720, brennPx: 800 });
+  assert.deepEqual(mitAuto.map((l) => l[4]), [99, 0, 1, 2, 3, 4, 5, 6], 'the headlights first, then the nearest lamps');
+  assert.equal(mitAuto[0][6], 5.5, 'their own reach');
 });

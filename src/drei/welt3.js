@@ -11,7 +11,7 @@ import { ladeLuftbild } from '../welt/luftbild.js';
 import { hain, haltAbstand, kronenkarte, KAMERA, baumbilder, baumstand, standName } from '../welt/baeume.js';
 import { usable, fahrbahnen, vomFahrdamm, bibliotheksPlan, frameImages, ersatzfarben, flucht } from '../welt/bibliothek.js';
 import { ladeSzenen, aufgeloest, besetzung, reaktion } from '../welt/szene.js';
-import { baueHindernisse } from '../welt/hindernisse.js';
+import { baueHindernisse, ersetzeZusatz } from '../welt/hindernisse.js';
 import { schritt, neigungBei } from '../welt/spieler.js';
 import { amBoden, fuehrung, stand, sichtwinkel, breiteBei, RIG } from '../welt/rig.js';
 import { ISO, richtung, sichtBreite } from '../welt/iso.js';
@@ -30,7 +30,9 @@ import { LEUCHT_FARBE } from '../intro/environment.js';
 import { starteSchatten3 } from './schatten3.js';
 import { startePassanten3 } from './passanten3.js';
 import { gehwege } from '../welt/passanten.js';
-import { draussen } from '../welt/verkehr.js';
+import { draussen, strassen, fahrten, fahre, eiswagenDa, eiswagenFahrt, scheinwerfer } from '../welt/verkehr.js';
+import { stellplaetze, besetze, fahrraeder, grundrisse } from '../welt/autos.js';
+import { stelleAutos3 } from './autos3.js';
 import { fensterWerte } from './fenster3.js';
 import { surfaceFor, setSurface } from '../game/surface.js';
 import { pixelboden } from '../welt/pixelboden.js';
@@ -141,7 +143,7 @@ async function main() {
   await kleideBaeume(null);
   // ---- the drawn grounds, as in the CesiumJS world (Schritt 3 of docs/UMZUG-THREE.md, boden3.js): the pixel ground
   // round the court with the court's lines, and the drawn ground of streets, pavements, yards and lawns over it
-  let bodenGezeichnet = null, bodenPlan = null; // bodenPlan: the drawn ground's plan (boden.js), also the passers-by's kerbs
+  let bodenGezeichnet = null, bodenPlan = null, bodenTeile = null; // bodenPlan: the drawn ground's plan (boden.js), also the passers-by's kerbs; bodenTeile: its small parts (bodenzier.js), the bays for the cars
   if (bodenRegeln && Q.get('boden') !== '0') {
     try {
       const bilder = Object.fromEntries(await Promise.all(Object.entries(bodenRegeln.texturen).map(async ([name, tx]) => [name, await ladeBild(new URL('welt/boden/' + tx.datei, ASSETS).href)])));
@@ -149,6 +151,7 @@ async function main() {
       bodenPlan = plan;
       const teile = bodenRegeln.kleinteile && Q.get('kleinteile') !== '0' ? kleinteile({ plan, nutzung, wege, ausstattung, baeume: baumListe, frame, tueren: PLATZ_EINGAENGE }, bodenRegeln.kleinteile)
         : { gullys: [], scheiben: [], absenkungen: [], buchten: [], kreide: [], pfuetzen: [], lampen: [] };
+      bodenTeile = teile;
       const zier = (zuBild, fahrbahnPfad) => bodenZier({ teile, baeume: baumListe, zuBild, pxJeM: bodenRegeln.px_je_m, fahrbahnPfad });
       const maler = bodenMaler({ plan, frame, bilder, pxJeM: bodenRegeln.px_je_m, zier });
       bodenGezeichnet = bodenKacheln3({ THREE, welt, maler, ursprung: [E0, N0], renderer });
@@ -241,6 +244,36 @@ async function main() {
   const figur = spriteBatch(THREE, await ladeBild(new URL(figurAsset.file, ASSETS).href), { bilder: figurAsset.frames ?? 8, anzahl: 1 });
   welt.add(figur.mesh);
   const hindernisse = baueHindernisse({ gebaeude, einfriedungen, platz, frame });
+  // ---- the cars (autos3.js), as in the world: parked in the marked bays, bicycles at the stands (both walls for the
+  // figure, the bicycles not), and the moving ones on the streets (verkehr.js), as many as light and weather let out
+  let autos = null, verkehr = null, verkehrNeu = null, verkehrRegeln = null, verkehrStand = '';
+  const verkehrBlase = { mitte: null, figur: null }; // the centre of the bubble the cars show in, and the figure they wait for (UTM)
+  if (Q.get('autos') !== '0' && bodenTeile && bodenPlan) {
+    const autoRegeln = await json(new URL('welt/autos.json', ASSETS)).catch(() => null);
+    const stil = Q.has('autostil') ? Number(Q.get('autostil')) : autoRegeln?.stil;
+    if (autoRegeln && stil) {
+      try {
+        const bilder = {};
+        if (autoRegeln.bilder && Q.get('autobilder') !== '0') await Promise.all(Object.entries(autoRegeln.bilder).map(async ([k, b]) => { try { bilder[k] = await ladeBild(new URL('welt/' + b.datei, ASSETS).href); } catch (e) { console.error(e); } }));
+        const radLinien = wege.features.filter((f) => f.geometry.type === 'LineString' && ['footway', 'path', 'cycleway', 'pedestrian'].includes(f.properties.highway)).map((f) => f.geometry.coordinates);
+        const plaetze = stellplaetze(bodenTeile.buchten, { umkreis: autoRegeln.umkreis, mitte: frame.ursprung_utm32, frei: ausstattung.features.filter((f) => f.properties.amenity === 'bicycle_parking').map((f) => f.geometry.coordinates) });
+        const fuelle = szene?.fahrzeuge?.fuelle ?? autoRegeln.fuelle, liste = besetze(plaetze, fuelle, autoRegeln);
+        if (autoRegeln.fahrraeder) liste.push(...fahrraeder(ausstattung, [...bodenPlan.kanten, ...radLinien], autoRegeln.fahrraeder, fuelle, { umkreis: autoRegeln.umkreis, mitte: frame.ursprung_utm32, stelle: (en) => vomFahrdamm(en, fahrbahnen(nutzung), hausRinge) }));
+        if (liste.length) autos = stelleAutos3({ THREE, welt, autos: liste, stil, bilder, lokal, fenster, konvergenz: frame.meridiankonvergenz_grad ?? 0 });
+        ersetzeZusatz(hindernisse, grundrisse(liste, stil, (p) => platzmeter(frame, p)));
+      } catch (e) { console.error(e); melde('Autos: ' + e.message); }
+    }
+    verkehrRegeln = autos && Q.get('verkehr') !== '0' ? await json(new URL('welt/verkehr.json', ASSETS)).catch(() => null) : null;
+    if (verkehrRegeln) {
+      const netz = strassen(wege, verkehrRegeln);
+      verkehrNeu = (anzahl, tag, eis) => {
+        verkehr?.weg();
+        const plaene = fahrten(anzahl, tag, netz, verkehrRegeln, [E0, N0]);
+        if (eis && verkehrRegeln.eiswagen) { const e = eiswagenFahrt(netz, [E0, N0], verkehrRegeln); if (e) plaene.push(e); }
+        verkehr = fahre({ werkstatt: () => autos, plaene, netz, regeln: verkehrRegeln, mitte: () => verkehrBlase.mitte, figur: () => verkehrBlase.figur });
+      };
+    }
+  }
   const z = { ab: [0, -2], tasten: [0, 0], ziel: null, rechts: true, faehrt: false, phase: 0, gas: 1, sprint: false };
   const fh = figurAsset.worldHeight ?? 1.44, fw = fh * (figurAsset.frame.w / figurAsset.frame.h);
 
@@ -419,6 +452,14 @@ async function main() {
     wx.title = `${belag.label}${echt ? '' : ' (gewähltes Wetter, nicht das echte)'}`;
     sonneJetzt = hausLicht(v); schatten?.sonne(sonneJetzt); // the sun's shadows follow the hour and the weather
     if (lampenSchein) lampenSchein.mesh.visible = sonneJetzt.nacht > 0.3; // the lanterns glow at night
+    autos?.sonne(sonneJetzt);
+    // the moving cars of this day, as many as the scene says, fewer at night and in rain; on a warm summer afternoon the ice-cream van
+    if (verkehrNeu) {
+      const tag = Math.floor(v.season?.tag ?? 172), anzahl = Math.round((szene?.fahrzeuge?.fahrend ?? verkehrRegeln.anzahl) * draussen(v, st.look));
+      const eis = Q.get('eiswagen') === '1' || (!!st.date && eiswagenDa({ stunde: st.date.getHours() + st.date.getMinutes() / 60, monat: st.date.getMonth(), look: st.look, temp: st.air?.temp ?? 15 }, verkehrRegeln));
+      const k = `${tag}|${anzahl}|${eis}`;
+      if (k !== verkehrStand) { verkehrStand = k; verkehrNeu(anzahl, tag, eis); }
+    }
     // the passers-by of this day, as many as the scene says, fewer at night and in rain (verkehr.js, draussen)
     if (passantenLauf) {
       const tagJetzt = Math.floor(v.season?.tag ?? 172), wieviel = Math.round((szene?.passanten?.anzahl ?? passantenRegeln.anzahl) * draussen(v, st.look)), k = `${tagJetzt}|${wieviel}`;
@@ -429,7 +470,7 @@ async function main() {
     if (Number.isFinite(tagImJahr) && tagImJahr !== baumTag) { baumTag = tagImJahr; kleideBaeume(tagImJahr).catch((e) => console.error('Bäume:', e)); }
     // wet asphalt and puddles, leaves, snow on the drawn ground (bodenzier.js): a new state paints its tiles afresh
     const z = Q.get('bodenwetter') === '0' ? {} : bodenZustand(v), schluessel = JSON.stringify(z);
-    if (schluessel !== bodenStand) { bodenStand = schluessel; bodenGezeichnet?.zustand(z); }
+    if (schluessel !== bodenStand) { bodenStand = schluessel; bodenGezeichnet?.zustand(z); autos?.wetter(z); }
   } });
 
   // ---- the frame: move, place the camera, draw. Nothing else runs per frame.
@@ -460,9 +501,11 @@ async function main() {
   /** The pools of light of the nearest street lamps at night, in the colour grade, for this camera (`neigung`: its tilt below the horizon). */
   function lampenLicht(kam, f, neigung) {
     const nacht = sonneJetzt?.nacht ?? 0;
-    if (!(nacht > 0.3) || !lampenFuesse.length) { if (lichterAn) { licht.lichter([]); lichterAn = false; } return; }
+    // the headlights of the moving cars come first (they move, the eye follows them), then the nearest street lamps
+    const fahrend = nacht > 0.3 && verkehr ? scheinwerfer(verkehr.sichtbar, verkehrBlase.mitte).map((l) => ({ lf: lokal(l.p), weite: l.weite, vorn: true })) : [];
+    if (!(nacht > 0.3) || (!lampenFuesse.length && !fahrend.length)) { if (lichterAn) { licht.lichter([]); lichterAn = false; } return; }
     const ortho = !!kam.isOrthographicCamera, auge = kam.position;
-    const lampen = lampenFuesse.map((lf) => { lampeQ.copy(inSzene([lf[0], lf[1], 0])); const d = ortho ? Math.hypot(lf[0] - f[0], lf[1] - f[1]) : lampeQ.distanceTo(auge); lampeQ.project(kam); return { ndc: [lampeQ.x, lampeQ.y], abstand: d, ort: [lf[0], -lf[1]] }; }); // (ort: the foot in the scene's x and z)
+    const lampen = [...fahrend, ...lampenFuesse.map((lf) => ({ lf }))].map(({ lf, weite, vorn }) => { lampeQ.copy(inSzene([lf[0], lf[1], 0])); const d = ortho ? Math.hypot(lf[0] - f[0], lf[1] - f[1]) : lampeQ.distanceTo(auge); lampeQ.project(kam); return { ndc: [lampeQ.x, lampeQ.y], abstand: d, ort: [lf[0], -lf[1]], weite, vorn }; }); // (ort: the foot in the scene's x and z)
     renderer.getDrawingBufferSize(puffer);
     licht.lichter(lichtFlecken(lampen, { nacht, hoehePx: puffer.y, ortho, brennPx: ortho ? 0 : puffer.y / 2 / Math.tan((((kam.fov ?? 50) / 2) * Math.PI) / 180), pxJeM: ortho ? puffer.x / (kam.right - kam.left) : 0 }),
       puffer.x / puffer.y, Math.sin(Math.max(0.2, (neigung * Math.PI) / 180)));
@@ -476,6 +519,7 @@ async function main() {
       for (const b of batches) b.zeit((jetzt - start) / 1000);
       menschen(jetzt, null);
       if (passantenLauf) { const k = rad(ORT.blick.richtung); passantenLauf.takt((Date.now() / 1000) % 86400, [E0, N0], null, [Math.cos(k), -Math.sin(k)], (jetzt - start) / 1000); }
+      verkehrBlase.mitte = [E0, N0]; verkehrBlase.figur = null; verkehr?.takt();
       fenster.value.set(0, 0, 0, 0); // the match clears the way itself (spiel3.js)
       spiel.takt(); kacheln?.takt(spiel.kamera); bodenGezeichnet?.takt(spiel.kamera);
       lampenLicht(spiel.kamera, [0, 0], 90 - ORT.blick.neigung);
@@ -515,6 +559,8 @@ async function main() {
       const mitte = folgt ? [E0 + f[0], N0 + f[1]] : ueber.abstand < 600 ? [E0 + ueber.ziel[0], N0 + ueber.ziel[1]] : null;
       passantenLauf.takt((Date.now() / 1000) % 86400, mitte, folgt ? mitte : null, [Math.cos(k), -Math.sin(k)], (jetzt - start) / 1000);
     }
+    // the moving cars: in the same bubble; they wait for the figure on the lane ahead
+    { const folgt = ansichtJetzt() !== 'schraeg'; verkehrBlase.mitte = folgt ? [E0 + f[0], N0 + f[1]] : ueber.abstand < 600 ? [E0 + ueber.ziel[0], N0 + ueber.ziel[1]] : null; verkehrBlase.figur = folgt ? verkehrBlase.mitte : null; verkehr?.takt(); }
     bedienung.markiere();
     const kam = stelleKamera();
     // the window round the figure in the views that follow it; none in the overview
@@ -568,7 +614,7 @@ async function main() {
   setInterval(() => { const q = kacheln?.istAn ? kacheln.quellen() : []; $('quellenGoogle').textContent = q.length ? ' · ' + q.join(' · ') : kacheln?.istAn ? ' · Google' : ''; }, 1000);
   window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
     get lage() { return { imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
-    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get verkehr() { return verkehr; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); bedienung.markiere();
   requestAnimationFrame(bild);

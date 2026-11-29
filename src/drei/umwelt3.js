@@ -41,18 +41,20 @@ export const LAMPEN3 = { weite: 7, sicht: 170, kopf: 0.86 };
 /**
  * The pools of light for the colour grade, from the lamps as the camera sees them: `lampen` [{ ndc: [x, y], abstand, ort }]
  * (abstand: metres from the eye, or for a straight-down camera from the point it looks at; ort: [x, z] of its foot in
- * the scene). Perspective: `brennPx` = picture height / 2 / tan(fov / 2); straight down: `pxJeM`. Returns up to eight
- * [x, y, reach, strength, ortX, ortZ]: on the screen (for the streak on wet ground) and on the ground (for the pool).
+ * the scene; weite: the pool's reach in metres, LAMPEN3.weite if not given; vorn: a car's headlights, which come before
+ * the street lamps, as in the world: they move, the eye follows them). Perspective: `brennPx` = picture height / 2 /
+ * tan(fov / 2); straight down: `pxJeM`. Returns up to eight [x, y, reach, strength, ortX, ortZ, weite]: on the screen
+ * (for the streak on wet ground) and on the ground (for the pool).
  */
 export function lichtFlecken(lampen, { nacht, hoehePx, brennPx = 0, pxJeM = 0, ortho = false }) {
   if (!(nacht > 0.3)) return [];
   const staerke = Math.min(1, (nacht - 0.3) / 0.4), aus = [];
-  for (const l of [...lampen].filter((x) => x.abstand < LAMPEN3.sicht).sort((a, b) => a.abstand - b.abstand)) {
+  for (const l of [...lampen].filter((x) => x.abstand < LAMPEN3.sicht).sort((a, b) => !!b.vorn - !!a.vorn || a.abstand - b.abstand)) {
     if (aus.length === 8) break;
     const [x, y] = l.ndc;
     if (x < -1.6 || x > 1.6 || y < -2 || y > 1.6) continue; // (a pool reaches a little beyond its lamp: a lamp just outside still lights the edge)
-    const reichweite = ortho ? (LAMPEN3.weite * pxJeM) / hoehePx : (LAMPEN3.weite * brennPx) / Math.max(1, l.abstand) / hoehePx;
-    aus.push([(x + 1) / 2, (y + 1) / 2, reichweite, staerke * Math.min(1, (LAMPEN3.sicht - l.abstand) / 60), l.ort?.[0] ?? 0, l.ort?.[1] ?? 0]);
+    const weite = l.weite ?? LAMPEN3.weite, reichweite = ortho ? (weite * pxJeM) / hoehePx : (weite * brennPx) / Math.max(1, l.abstand) / hoehePx;
+    aus.push([(x + 1) / 2, (y + 1) / 2, reichweite, staerke * Math.min(1, (LAMPEN3.sicht - l.abstand) / 60), l.ort?.[0] ?? 0, l.ort?.[1] ?? 0, weite]);
   }
   return aus;
 }
@@ -158,7 +160,7 @@ export function starteUmwelt3({ THREE, renderer, haeuser, himmelSetzen = () => {
     lichter(liste, seiten = 1.6, flach = 0.5) {
       uniforms.u_lichtform.value.set(seiten, Math.max(0.2, flach));
       uniforms.u_licht.value.forEach((v, i) => { const l = liste[i]; v.set(l?.[0] ?? 0, l?.[1] ?? 0, l?.[2] ?? 1, l?.[3] ?? 0); });
-      uniforms.u_lampen.value.forEach((v, i) => { const l = liste[i]; v.set(l?.[4] ?? 0, l?.[5] ?? 0, LAMPEN3.weite, l?.[3] ?? 0); });
+      uniforms.u_lampen.value.forEach((v, i) => { const l = liste[i]; v.set(l?.[4] ?? 0, l?.[5] ?? 0, l?.[6] ?? LAMPEN3.weite, l?.[3] ?? 0); });
     },
     /** The Google tiles are on: the sky becomes their haze. */
     dunstig(ja) { dunst = ja; himmel(); },
