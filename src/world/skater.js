@@ -513,16 +513,18 @@ export class Skater {
     ctx.fillRect(tx, ty + 7, 1, 1);
     if (this.charging) {
       ctx.fillStyle = PAL.ink;
-      ctx.fillRect(tx - 7, ty - 4, 14, 3);
+      ctx.fillRect(tx - 8, ty - 6, 16, 5);
       ctx.fillStyle = this.charge >= 1 ? PAL.red : PAL.yellow;
-      ctx.fillRect(tx - 6, ty - 3, Math.max(1, Math.round(12 * this.charge)), 1);
+      ctx.fillRect(tx - 7, ty - 5, Math.max(1, Math.round(14 * this.charge)), 3);
     }
     if (this.stamina < 0.98) {
-      const w = Math.round(12 * this.stamina);
+      const w = Math.round(14 * this.stamina), leer = this.stamina < 0.25;
       ctx.fillStyle = PAL.ink;
-      ctx.fillRect(tx - 7, Math.round(p.y + oy) + 3, 14, 3);
-      ctx.fillStyle = this.stamina < 0.25 ? PAL.red : PAL.green;
-      ctx.fillRect(tx - 6, Math.round(p.y + oy) + 4, w, 1);
+      ctx.fillRect(tx - 8, Math.round(p.y + oy) + 3, 16, 4);
+      ctx.fillStyle = leer ? PAL.red : PAL.green;
+      ctx.fillRect(tx - 7, Math.round(p.y + oy) + 4, Math.max(leer ? 1 : 0, w), 2);
+      // nearly empty: the bar blinks, so it is not told by colour alone
+      if (leer && Math.floor(performance.now() / 250) % 2 === 0) { ctx.fillStyle = PAL.white; ctx.fillRect(tx - 8, Math.round(p.y + oy) + 3, 16, 1); }
     }
   }
 }

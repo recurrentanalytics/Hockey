@@ -24,7 +24,7 @@ export function hintBar(ctx, W, H, pairs) {
   const widths = parts.map(([k, t]) => textWidth(k) + 4 + 4 + textWidth(t));
   const total = widths.reduce((a, b) => a + b, 0) + gap * (parts.length - 1);
   let x = Math.round(W / 2 - total / 2);
-  const y = H - 11;
+  const y = H - 11 - (globalThis.BONI_3D?.start ? 7 : 0); // in the world view the sources keep the bottom line
   panel(ctx, x - 5, y - 4, total + 10, 13, { fill: PAL.ink, border: null, alpha: 0.7 });
   parts.forEach(([k, t], i) => {
     const kw = textWidth(k) + 4;

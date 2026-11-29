@@ -87,9 +87,15 @@ function drawPortraitHint() {
 
 let last = performance.now();
 let acc = 0;
-let lastError = null;
-window.addEventListener('error', (e) => { lastError = e.message; });
-window.addEventListener('unhandledrejection', (e) => { lastError = String(e.reason?.message ?? e.reason); });
+let lastError = null, errorAt = 0;
+const fault = (text) => { lastError = text; errorAt = performance.now(); };
+window.addEventListener('error', (e) => fault(e.message));
+window.addEventListener('unhandledrejection', (e) => fault(String(e.reason?.message ?? e.reason)));
+// the page goes out of sight (another tab, the home screen): a running match pauses instead of playing on unseen
+document.addEventListener('visibilitychange', () => {
+  const top = app.top;
+  if (document.hidden && !globalThis.BONI_3D?.pausiert && top?.match && top.pause && top.match.state !== 'final' && !top.replay) top.pause();
+});
 
 function frame(now) {
   // the world view (welt.html) has taken over: the player left the court, the match sleeps where it was
@@ -97,13 +103,14 @@ function frame(now) {
   try {
     step(now);
   } catch (e) {
-    lastError = e.message;
+    fault(e.message);
     console.error(e);
   }
+  if (lastError && performance.now() - errorAt > 8000) lastError = null; // the game ran on: the line has been read
   if (lastError) {
     const ctx = display.uctx;
-    panel(ctx, 4, display.height - 22, display.width - 8, 12, { fill: PAL.ink, border: PAL.red, alpha: 0.95 });
-    drawText(ctx, `FEHLER: ${lastError}`.slice(0, 90), 8, display.height - 19, { color: PAL.red });
+    panel(ctx, 4, display.height - 34, display.width - 8, 12, { fill: PAL.ink, border: PAL.red, alpha: 0.95 });
+    drawText(ctx, `ETWAS GING SCHIEF (SEITE NEU LADEN HILFT): ${lastError}`.slice(0, 96), 8, display.height - 31, { color: PAL.red });
     display.present();
   }
   requestAnimationFrame(frame);

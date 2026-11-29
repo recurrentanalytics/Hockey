@@ -23,13 +23,19 @@ export class TournamentScene extends MenuScene {
     this.rebuild();
   }
 
+  update(dt) {
+    const row = this.menu.index;
+    super.update(dt);
+    if (this.app.top === this && this.menu.index !== row) this.confirmAbandon = false; // the question goes when the cursor moves on
+  }
+
   rebuild() {
     const { app } = this;
     this.t = loadTournament();
     const t = this.t;
     let items;
     if (!t) {
-      this.subtitle = '4 TEAMS - ROUND ROBIN - FINAL';
+      this.subtitle = '4 TEAMS - JEDER GEGEN JEDEN - DANN DAS FINALE';
       items = [
         choice('DEIN TEAM', 'homeTeam'),
         { label: 'TURNIER STARTEN', color: PAL.yellow, onSelect: () => { newTournament(settings.homeTeam); this.rebuild(); } },

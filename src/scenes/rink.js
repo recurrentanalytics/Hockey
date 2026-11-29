@@ -1,6 +1,6 @@
 // On-ice scene: runs a Match and draws it with single, shared or split cameras.
 import { PAL } from '../engine/palette.js';
-import { drawText, textWidth, drawTextOutlined, drawArt } from '../engine/font.js';
+import { drawText, textWidth, fitText, drawTextOutlined, drawArt } from '../engine/font.js';
 import { panel } from '../engine/draw.js';
 import { PLAYER_COLORS, TEAMS, RINK, GOAL, isBoarTeam, kitClash } from '../config.js';
 import { settings } from '../settings.js';
@@ -33,6 +33,9 @@ const MODES = {
   versus:   { home: { team: 'blazers', skaters: N, lines: 2 }, away: { team: 'waves', skaters: N, lines: 2 }, ai: ['home', 'away'] },
   coop:     { home: { team: 'blazers', skaters: N, lines: 2 }, away: { team: 'waves', skaters: N, lines: 2 }, ai: ['home', 'away'] },
 };
+// Why the referee stopped play, in words (the reasons are the referee's own: src/game/referee.js). A penalty has its own board.
+const WHISTLE = { 'DEAD PUCK': 'BALL BLOCKIERT - BULLY', GEHALTEN: 'TORWART HÄLT DEN BALL - BULLY' };
+
 export class RinkScene {
   /**
    * mode:    'practice' | 'ai' | 'versus' | 'coop'
@@ -40,6 +43,7 @@ export class RinkScene {
    * camera:  'single' | 'shared' | 'split'
    */
   constructor(app, { title, mode = 'practice', humans, camera = 'single', teams = null, onFinish = null }) {
+    this.opts = { title, mode, humans, camera, teams, onFinish };
     this.onFinish = onFinish;
     this.app = app;
     this.title = title;
@@ -121,6 +125,19 @@ export class RinkScene {
     this.app.push(new PauseScene(this.app, this));
   }
 
+  /** The same match once more, from the first face-off: this scene is replaced by a fresh one. */
+  restart() {
+    const i = this.app.scenes.indexOf(this);
+    if (i < 0) return;
+    this.app.scenes.splice(i, this.app.scenes.length - i, new RinkScene(this.app, this.opts));
+  }
+
+  /** The side the player(s) of this device play for, when all of them play for one side (else null: each has a colour). */
+  get ownSide() {
+    const sides = [...new Set(this.match.humans.map((h) => h.side))];
+    return sides.length === 1 ? sides[0] : null;
+  }
+
   update(dt) {
     if (this.torT > 0) this.torT -= dt;
     // a short slow motion right after a goal
@@ -137,14 +154,18 @@ export class RinkScene {
     }
     const m = this.match;
     if (m.state === 'final') {
-      const pressed = input.menu.confirm || input.taps.length || m.humans.some((h) => input.controller(h.controller)?.pressed.shoot);
-      if (pressed && (this.finalT = (this.finalT ?? 0) + dt) > 0.8) {
-        this.app.audio.stopSong();
-        if (this.onFinish) this.onFinish({ score: { ...m.score }, how: m.ref?.result?.how ?? '', winner: m.ref?.result?.winner });
-        else this.app.popTo((s) => s.isMainMenu);
-        return;
+      this.finalT = (this.finalT ?? 0) + dt;
+      if (this.finalT > 0.8) {
+        // a tournament (onFinish) goes on with any press; a single match offers "once more" (confirm) or the menu (back, a tap)
+        const weiter = input.menu.confirm, zurueck = input.menu.back || input.taps.length > 0;
+        if (this.onFinish ? weiter || zurueck : zurueck) {
+          this.app.audio.stopSong();
+          if (this.onFinish) this.onFinish({ score: { ...m.score }, how: m.ref?.result?.how ?? '', winner: m.ref?.result?.winner });
+          else this.app.popTo((s) => s.isMainMenu);
+          return;
+        }
+        if (weiter) { this.app.audio.stopSong(); this.restart(); return; }
       }
-      else this.finalT = (this.finalT ?? 0) + dt;
     }
     // Finish baking the less common player frames a few at a time.
     if (!this.warmed) {
@@ -174,8 +195,8 @@ export class RinkScene {
         case 'save': sfx.play('save'); this.fx.puff(m.puck.pos.x, m.puck.pos.y); if (e.speed > 20 || e.dist < 5) { sfx.play('ooh', 0.8); sfx.say('save'); } break;
         case 'slip': sfx.play('hit', 0.35); this.fx.puff(e.skater.pos.x, e.skater.pos.y, 0.1, 7); break;
         case 'hit': if (e.approach > 4.5 || e.victim.downT > 0) sfx.play('hit', e.approach / 8); if (e.approach > 5) { this.shake = Math.max(this.shake, 0.2); this.fx.stars(e.victim.pos.x, e.victim.pos.y); } if (e.victim.downT > 0) this.fx.puff(e.victim.pos.x, e.victim.pos.y, 0.1, 9); break;
-        case 'goal': globalThis.BONI_3D?.onGoal?.(); sfx.play('horn'); sfx.say(BOAR_TEAMS.has(m.sides[e.side].team) ? 'goalBoar' : 'goal', { force: true }); this.shake = 0.5; this.slowT = 1.1; if (!e.shootout) { this.torT = 2.2; this.torBoar = BOAR_TEAMS.has(m.sides[e.side].team); } this.cheerT = 3; this.lampSide = Math.sign(m.puck.pos.x); this.app.world.jiggle(this.lampSide, 1); if (e.side === 'home') this.waveT = 3.5; this.fx.confetti(m.puck.pos.x - Math.sign(m.puck.pos.x) * 3, m.puck.pos.y); break;
-        case 'whistle': sfx.play('whistle'); break;
+        case 'goal': { const gegen = this.ownSide !== null && e.side !== this.ownSide; globalThis.BONI_3D?.onGoal?.(); sfx.play('horn'); sfx.say(BOAR_TEAMS.has(m.sides[e.side].team) ? 'goalBoar' : 'goal', { force: true }); this.shake = gegen ? 0.2 : 0.5; this.slowT = gegen ? 0.5 : 1.1; if (!e.shootout && !gegen) { this.torT = 2.2; this.torBoar = BOAR_TEAMS.has(m.sides[e.side].team); } this.cheerT = 3; this.lampSide = Math.sign(m.puck.pos.x); this.app.world.jiggle(this.lampSide, 1); if (e.side === 'home') this.waveT = 3.5; if (!gegen) this.fx.confetti(m.puck.pos.x - Math.sign(m.puck.pos.x) * 3, m.puck.pos.y); break; }
+        case 'whistle': sfx.play('whistle'); if (WHISTLE[e.reason]) this.notice = { text: WHISTLE[e.reason], t: 2.2 }; break; // why play stopped
         case 'break': case 'final': sfx.play('buzzer'); if (e.type === 'final') sfx.play('cheer'); sfx.say(e.type, { force: true }); break;
         case 'attempt': if (!e.scored) sfx.play('save', 0.6); break;
       }
@@ -195,7 +216,8 @@ export class RinkScene {
       if (e.type === 'goal') {
         const boar = BOAR_TEAMS.has(m.sides[e.side].team);
         // the TOOOR! burst (pixel art) is the headline; the banner keeps the scorer line
-        this.banner = { text: e.shootout ? 'TRIFFT!' : ' ', sub: e.shootout ? name(e.side) : this.goalText(e), t: 2.4 };
+        const gegen = this.ownSide !== null && e.side !== this.ownSide;
+        this.banner = { text: e.shootout ? 'TRIFFT!' : gegen ? `TOR FÜR ${name(e.side)}` : ' ', sub: e.shootout ? name(e.side) : gegen ? null : this.goalText(e), t: 2.4, small2: gegen };
         void boar;
         // The club hymn is the Borstentiere goal song.
         if (boar && !e.shootout) this.app.audio.song('audio/hymne.mp3', 10);
@@ -210,8 +232,9 @@ export class RinkScene {
       if (e.type === 'attempt' && !e.scored) this.banner = { text: 'KEIN TOR', t: 1.4, small: true };
       if (e.type === 'break') this.banner = { text: e.text, t: 3, small2: true };
       if (e.type === 'final') {
-        this.banner = { text: 'ENDSTAND', sub: this.finalText(e), t: Infinity, final: true };
-        if (e.winner && BOAR_TEAMS.has(m.sides[e.winner].team)) { this.banner.sub += ' - ZUSAMMEN SIND WIR STARK!'; this.app.audio.song('audio/hymne.mp3', 20); this.boarWin = true; setTimeout(() => this.app.audio.say('win', { force: true }), 2600); }
+        const own = this.ownSide;
+        this.banner = { text: this.mode === 'practice' || own === null || this.mode === 'versus' ? 'ENDSTAND' : !e.winner ? 'UNENTSCHIEDEN' : e.winner === own ? 'GEWONNEN!' : 'VERLOREN', sub: this.finalText(e), t: Infinity, final: true };
+        if (e.winner && BOAR_TEAMS.has(m.sides[e.winner].team)) { this.banner.sub2 = 'ZUSAMMEN SIND WIR STARK!'; this.app.audio.song('audio/hymne.mp3', 20); this.boarWin = true; setTimeout(() => this.app.audio.say('win', { force: true }), 2600); }
       }
       if (e.type === 'release') this.notice = { text: `${name(e.side)} WIEDER VOLLZÄHLIG`, t: 2 };
     }
@@ -469,15 +492,13 @@ export class RinkScene {
 
     const ui = display.uctx;
     if (this.cameraMode !== 'split' && this.match.state === 'play') this.drawBallArrow(ui, this.cameraMode === 'shared' ? this.shared : this.cams[0], W, H);
-    this.drawScoreboard(ui, W);
+    this.drawScoreboard(ui, W, isTop);
     if (this.cameraMode === 'split') {
       const y2 = Math.round((this.viewSize().h1 + 2) * SPLIT_ZOOM) + 4;
       drawText(ui, 'P1', 4, 4, { color: this.match.humans[0].color, shadow: PAL.ink });
       drawText(ui, 'P2', 4, y2, { color: this.match.humans[1].color, shadow: PAL.ink });
-    } else {
-      drawText(ui, this.title, 4, 4, { color: PAL.cloud, shadow: PAL.ink });
     }
-    this.drawBanner(ui, W, H);
+    if (isTop || this.banner?.final) this.drawBanner(ui, W, H);
     if (this.boarWin && this.banner?.final) drawArt(ui, 'bonny_jubel', W / 2 + 150, H * 0.2 - Math.abs(Math.sin(performance.now() / 160)) * 5, 96);
     if (this.torT > 0) {
       const age = 2.2 - this.torT, pop = age < 0.25 ? 0.3 + (age / 0.25) * 0.9 : age < 0.4 ? 1.2 - ((age - 0.25) / 0.15) * 0.2 : 1;
@@ -530,60 +551,94 @@ export class RinkScene {
     if (this.notice) drawText(ui, this.notice.text, 6, H - 7, { color: PAL.white });
   }
 
-  drawScoreboard(ctx, W) {
+  /**
+   * The scoreboard: the score large in the middle, each team with its jersey colour, the clock beside it. The own
+   * team carries "DU" and an arrow to the goal it shoots at (the ends change at half time). Under it, on a dark
+   * strip each, what is going on (power play, face-off, why play stopped); under a pause only the board itself.
+   */
+  drawScoreboard(ctx, W, lines = true) {
     const m = this.match, ref = m.ref;
-    let text;
     if (this.mode === 'practice') {
-      text = `TORE ${m.score.home}   SCHÜSSE ${m.shots.home}`;
+      const text = `TRAINING   TORE ${m.score.home}   SCHÜSSE ${m.shots.home}`;
+      const w = textWidth(text) + 12, x = Math.round(W / 2 - w / 2);
+      panel(ctx, x, 2, w, 11, { fill: PAL.ink, border: PAL.slate, alpha: 0.85 });
+      drawText(ctx, text, W / 2, 5, { color: PAL.white, align: 'center' });
     } else {
       const a = TEAMS[m.sides.home.team], b = TEAMS[m.sides.away.team];
-      text = `${a.name} ${m.score.home} - ${m.score.away} ${b.name}`;
-      if (ref) text += `   ${ref.periodLabel} ${ref.clockText}`.trimEnd();
+      const score = `${m.score.home}:${m.score.away}`, sw = textWidth(score, 2, true);
+      const clock = ref ? [ref.periodLabel, ref.clockText] : null, cw = clock ? Math.max(textWidth(clock[0]), textWidth(clock[1], 1, true)) + 8 : 0;
+      const side = Math.min(Math.max(textWidth(a.name), textWidth(b.name)) + 10, Math.floor((W - sw - cw - 40) / 2));
+      const w = side * 2 + sw + 16 + cw, x = Math.round(W / 2 - (side * 2 + sw + 16) / 2), mid = x + side + 8 + sw / 2;
+      panel(ctx, x - 2, 2, w + 4, 20, { fill: PAL.ink, border: PAL.slate, alpha: 0.9 });
+      drawText(ctx, score, mid, 5, { color: PAL.white, scale: 2, align: 'center', big: true });
+      const own = this.ownSide;
+      const team = (t, key, right) => {
+        const name = fitText(t.name, side - 10), nw = textWidth(name), nx = right ? mid + sw / 2 + 8 + 8 : mid - sw / 2 - 8 - nw;
+        ctx.fillStyle = PAL.ink; ctx.fillRect(nx - 8, 5, 6, 6); ctx.fillStyle = t.main; ctx.fillRect(nx - 7, 6, 4, 4); // the jersey colour
+        drawText(ctx, name, nx, 5, { color: PAL.white });
+        // who plays here, and towards which goal
+        const dir = m.sides[key].attack > 0 ? '>' : '<';
+        if (own === key) drawText(ctx, m.sides[key].attack > 0 ? `DU ${dir}` : `${dir} DU`, nx, 13, { color: PAL.yellow });
+        else if (own === null) { const hs = m.humans.filter((h) => h.side === key); hs.forEach((h, i) => drawText(ctx, m.sides[key].attack > 0 ? `${h.tag} ${dir}` : `${dir} ${h.tag}`, nx + i * 24, 13, { color: h.color })); }
+      };
+      team(a, 'home', false); team(b, 'away', true);
+      if (clock) {
+        const cx = x + side * 2 + sw + 16 + cw / 2;
+        drawText(ctx, clock[0], cx, 4, { color: PAL.mist, align: 'center' });
+        drawText(ctx, clock[1], cx, 11, { color: PAL.white, align: 'center', big: true });
+      }
     }
-    const w = textWidth(text) + 12, x = Math.round(W / 2 - w / 2);
-    panel(ctx, x, 2, w, 11, { fill: PAL.ink, border: PAL.slate, alpha: 0.85 });
-    drawText(ctx, text, W / 2, 5, { color: PAL.white, align: 'center' });
-
-    const lines = [];
+    if (!lines) return;
+    const out = [];
     if (ref && ref.phase !== 'final') {
       for (const side of ['home', 'away']) {
         const pens = ref.penaltiesOf(side);
         if (!pens.length) continue;
         const other = side === 'home' ? 'away' : 'home';
-        lines.push({ text: `ÜBERZAHL ${TEAMS[m.sides[other].team].name} ${fmt(Math.min(...pens.map((p) => p.t)))}`, color: PAL.yellow });
+        out.push({ text: `ÜBERZAHL ${TEAMS[m.sides[other].team].name} ${fmt(Math.min(...pens.map((p) => p.t)))}`, color: PAL.yellow });
       }
-      if (ref.pending) lines.push({ text: 'VERZÖGERTE STRAFE', color: PAL.orange });
+      if (ref.pending) out.push({ text: 'STRAFE ANGEZEIGT', color: PAL.orange });
       if (ref.so) {
         const mark = (log) => log.map((g) => (g ? 'O' : 'X')).join(' ') || '-';
-        lines.push({ text: `${TEAMS[m.sides.home.team].name} ${mark(ref.so.log.home)}  |  ${TEAMS[m.sides.away.team].name} ${mark(ref.so.log.away)}`, color: PAL.white });
+        out.push({ text: `${TEAMS[m.sides.home.team].name} ${mark(ref.so.log.home)}  |  ${TEAMS[m.sides.away.team].name} ${mark(ref.so.log.away)}`, color: PAL.white });
       }
     }
     if (m.state === 'faceoff' && !ref?.attempt) {
       const humanCenter = m.draw && Object.values(m.draw.centers).some((c) => c?.human);
       const key = this.app.input.actionLabel('shoot', m.humans[0]?.controller);
-      lines.push({ text: humanCenter ? `BULLY - ${key ?? 'SCHUSS'} BEIM EINWURF DRÜCKEN` : 'BULLY', color: PAL.yellow });
+      out.push({ text: humanCenter ? `BULLY - ${key ?? 'SCHUSS'} BEIM EINWURF DRÜCKEN` : 'BULLY', color: PAL.yellow });
     }
-    if (this.notice) lines.push({ text: this.notice.text, color: PAL.cloud });
-    lines.forEach((l, i) => drawText(ctx, l.text, W / 2, 17 + i * 7, { color: l.color, align: 'center', shadow: PAL.ink }));
+    if (this.notice) out.push({ text: this.notice.text, color: PAL.white });
+    const top = this.mode === 'practice' ? 16 : 25;
+    out.forEach((l, i) => {
+      const text = fitText(l.text, W - 16), tw = textWidth(text) + 10, y = top + i * 10;
+      panel(ctx, Math.round(W / 2 - tw / 2), y - 2, tw, 9, { fill: PAL.ink, border: null, alpha: 0.75 });
+      drawText(ctx, text, W / 2, y, { color: l.color, align: 'center' });
+    });
   }
 
   drawBanner(ctx, W, H) {
     const b = this.banner;
     if (!b) return;
     if (b.small) {
-      drawTextOutlined(ctx, b.text, W / 2, 36, { color: PAL.white, scale: 2, align: 'center', big: true });
+      drawTextOutlined(ctx, b.text, W / 2, 48, { color: PAL.white, scale: 2, align: 'center', big: true });
       return;
     }
     const scale = b.small2 ? 2 : 3;
     const y = Math.round(H * 0.3);
     const th = scale * 7;
-    const h = th + (b.sub ? 22 : 14) + (b.final ? 10 : 0);
-    const bw = Math.min(W - 16, Math.max(textWidth(b.text, scale, true), textWidth(b.sub ?? '', 1, true)) + 40);
+    const h = th + (b.sub ? 22 : 14) + (b.final ? 10 : 0) + (b.sub2 ? 10 : 0);
+    const sub = b.sub ? fitText(b.sub, W - 40, 1, true) : null;
+    const bw = Math.min(W - 16, Math.max(textWidth(b.text, scale, true), textWidth(sub ?? '', 1, true)) + 40);
     panel(ctx, W / 2 - bw / 2, y - 7, bw, h, { fill: PAL.ink, border: PAL.pink, alpha: 0.85 });
     drawTextOutlined(ctx, b.text, W / 2, y, { color: PAL.yellow, scale, align: 'center', shadow: PAL.redDark, big: true });
-    if (b.sub) drawText(ctx, b.sub, W / 2, y + th + 5, { color: PAL.white, align: 'center', big: true });
+    if (sub) drawText(ctx, sub, W / 2, y + th + 5, { color: PAL.white, align: 'center', big: true });
+    const more = b.sub2 ? 10 : 0; // the club's motto after a win of its own, on a line of its own
+    if (b.sub2) drawText(ctx, fitText(b.sub2, bw - 12, 1, true), W / 2, y + th + 15, { color: PAL.pink, align: 'center', big: true });
     if (b.final) {
-      drawText(ctx, `${this.app.input.confirmLabel()}: WEITER`, W / 2, y + th + 15, { color: PAL.mist, align: 'center' });
+      const { input } = this.app, touch = input.pointers.touchSeen && input.lastKind === 'touch';
+      const was = this.onFinish ? `${input.confirmLabel()}: WEITER` : touch ? 'TIPPEN: ZUM MENÜ' : `${input.confirmLabel()}: NOCHMAL   ${input.backLabel()}: MENÜ`;
+      drawText(ctx, was, W / 2, y + th + 15 + more, { color: PAL.yellow, align: 'center' });
       this.drawStats(ctx, W, y + h + 2);
       if (this.mode !== 'practice') this.drawStars(ctx, W, y + h + 2 + 12 + 5 * 8 + 3);
     }

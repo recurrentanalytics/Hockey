@@ -25,6 +25,7 @@ export class TwoPlayerScene extends MenuScene {
       ],
     });
     this.lobby = lobby;
+    this.backHint = false; // the back button is also the join/leave button here (see update): the way back is the row "ZURÜCK"
   }
 
   get slots() { return this.lobby.slots; }
