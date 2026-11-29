@@ -166,7 +166,7 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
   addEventListener('keydown', (e) => { if (e.key === 'Shift') z.umschalt = true; });
   addEventListener('keyup', (e) => { if (e.key === 'Shift') z.umschalt = false; });
   addEventListener('blur', () => { z.umschalt = false; });
-  addEventListener('keydown', (e) => { if (z.spielt) return; if (/^(Arrow|Key[WASD])/.test(e.code)) { gedrueckt.add(e.code); richtung(); if (z.folgt) e.preventDefault(); } });
+  addEventListener('keydown', (e) => { if (z.spielt || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName ?? '')) return; if (/^(Arrow|Key[WASD])/.test(e.code)) { gedrueckt.add(e.code); richtung(); if (z.folgt) e.preventDefault(); } });
   addEventListener('keyup', (e) => { gedrueckt.delete(e.code); richtung(); });
   const festerBlick = [0, 1]; // the game camera looks along court axis b: for the views that do not follow the figure
   let zuletzt = performance.now();

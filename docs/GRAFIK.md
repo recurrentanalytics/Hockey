@@ -62,7 +62,7 @@ Code: `src/welt/bedienung.js`, Test: `tests/bedienung.test.mjs`.
   - Je weiter außen der Finger, desto schneller; jede Richtung, nicht nur vier.
   - Aus dem Überblick heraus startet es das Fahren.
   - Die Kamera drehen und zoomen weiterhin mit den Fingern im Bild.
-- **⚙ oben links:** Einstellungen, beim Start zugeklappt. Darin Szene, Google-3D-Kacheln, Schlagschatten, Stand.
+- **☰ Menü oben rechts (seit Stand 78):** Hilfe, Wetter, Ton, Vollbild, Szene, Bild (Google-3D-Kacheln, Schlagschatten), Anflug noch einmal, Stand. Die Ansichten stehen oben links. Was nur die Macher brauchen, zeigt die Werkstatt (`?werkstatt` oder der Schalter im Menü).
 - **Werkstatt:** alle Ebenen, Koordinaten, Objekt-Info und die Prüfansichten (Von oben, Platz, Spielkamera). Nur mit `?werkstatt` oder dem Schalter in den Einstellungen.
 
-**Stand 77:** „Spiel starten“ erscheint auch in Iso, sobald die Figur auf dem Platz steht (auch mit dem Steuerkreuz). Nach dem Spiel geht es weich zurück nach Iso.
+**Seit Stand 78:** „Spiel starten“ erscheint auch in Iso, sobald die Figur auf dem Platz steht (auch mit dem Steuerkreuz). Nach dem Spiel geht es weich zurück nach Iso.

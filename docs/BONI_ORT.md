@@ -495,3 +495,18 @@ Wünsche des Besitzers: „ich wünschte dass wir die ganze zeit echte satellite
 
 **Nicht geprüft:** Ladezeit auf dem Gerät des Besitzers (hier startet der Anflug 1,3 Sekunden nach dem Aufruf, mit vollem Zwischenspeicher), Anflug am Tag im Zusammenhang, der Kacheldienst unter Last.
 
+
+## Oberfläche aufgeräumt: Spielmenü, feste Orte, ein Menü (2026-11-29, Stand 77 und 78)
+
+Der Besitzer wollte die Oberfläche „vor allem übersichtlicher und aufgeräumter“ und vermisste das Spielmenü vor dem Hockeyspiel. Die Durchsicht mit 76 Befunden, die acht Aufräumregeln und der Plan stehen in `docs/OBERFLAECHE-BEFUNDE.md`. Frühere Abschnitte dieser Datei beschreiben die Tafel, die Controller-Marke und „Platz verlassen“; die gibt es so nicht mehr.
+
+- **Spielmenü (Stand 77):** „Spiel starten“ öffnet über dem Platz das Spielmenü (`src/scenes/mainMenu.js`): LOS GEHTS unter dem Zeiger, Gegner, Spieler, Spielzeit, Stufe, „Mehr“. Nach dem Abpfiff steht man wieder dort. „Zurück ins Viertel“ beendet den Besuch.
+- **Feste Orte (Stand 78, `welt.html`):** oben links die Ansicht, oben rechts Wetter und Menü ☰, unten Mitte der eine gelbe Knopf, unten rechts die Quellen. Im Anflug, auf dem Titel, beim Laden und im Spiel sind diese Bedienelemente aus (eine CSS-Regel je Zustand).
+- **Menü ☰ (`src/welt/rahmen.js`):** Hilfe, Wetter, Ton an/aus, Vollbild, Szene, Bild, Anflug noch einmal, Stand, Werkstatt-Schalter. Esc öffnet und schließt es, am Controller START; der Stick geht durch die Zeilen.
+- **Meldungen:** ein Ort unter der oberen Zeile. „bereit“ zeigt nichts, Laden bleibt stehen, Hinweise gehen nach 4,5 Sekunden, Fehler bleiben mit „Neu laden“. Beim Laden und bei einem Fehler bleibt der Rest der Bedienung aus.
+- **Hinweiszeile unten links:** eine Zeile für das Gerät in der Hand (Tastatur oder Controller), neun Sekunden lang; am Platz sagt sie, wie das Spiel startet (Enter oder die Bestätigungstaste). Die Hilfe zeigt nur dieses Gerät und nennt die Tasten nach dem Aufdruck des Controllers (auf Nintendo-Pads ist oben X).
+- **Quellen:** Auf dem Bild steht eine kurze Zeile („© GeoBasis-DE / LGLN · OpenStreetMap · EOX“). Die vollen Texte mit Lizenzen öffnet „Quellen“ (Cesiums eigenes Feld). Die Angaben der Google-Kacheln bleiben wie von Google verlangt auf dem Bild.
+- **Anflug:** Er läuft beim ersten Besuch; danach landet die Seite sofort auf dem Titel (`boni.anflug` im `localStorage`). „Anflug noch einmal ansehen“ im Menü oder `?anflug=1` zeigt ihn wieder. Der Erzähler richtet sich nach der Lautstärke und `?ton=0`.
+- **Ansicht:** Die gewählte Ansicht wird gemerkt, egal ob per Knopf, V oder Controller. Eine gemerkte Iso-Ansicht öffnet sich nach „Losfahren“; direkt hinein geht es nur noch mit `?grafik=iso`. „Spiel starten“ erscheint auch in der Iso-Ansicht.
+- **Werkstatt:** Status, alle Ebenen, Prüfansichten, Zeiger, Objekt und die Rohwerte des Controllers stehen nur noch dort (`?werkstatt`, `?pult` oder der Schalter im Menü).
+- **Nicht geprüft:** echter Controller, echtes Handy und Tablet, Notch-Ränder am Gerät.

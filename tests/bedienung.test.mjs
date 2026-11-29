@@ -33,18 +33,28 @@ test('touch screen: a coarse pointer, or the address says so', () => {
   assert.equal(istTouch(q('')), false, 'no matchMedia: no pad');
 });
 
-test('help: each view has its card, with keys, controller and touch; the touch part first on a touch screen', () => {
+test('help: each view has its card for keys, controller and touch; the card shows only the device in the hand', () => {
+  const n = { ok: 'A', nord: 'X', r: 'R', l: 'L', zr: 'ZR', zl: 'ZL', start: 'START' };
   for (const v of ['fahren', 'iso', 'schraeg']) {
     const h = hilfeFuer(v);
-    for (const teil of ['tastatur', 'controller', 'touch']) assert.ok(h[teil].length > 0, `${v}: ${teil}`);
-    assert.ok(h.tastatur.some((z) => z.includes('V')), `${v}: the V key is told`);
+    for (const teil of ['tastatur', 'controller', 'touch']) assert.ok(h[teil](n).length > 0, `${v}: ${teil}`);
+    assert.ok(h.tastatur(n).some((z) => z.includes('V')), `${v}: the V key is told`);
   }
   assert.equal(hilfeFuer('oben'), hilfeFuer('schraeg'), 'the other overviews share the overview card');
-  assert.ok(hilfeFuer('iso').tastatur.some((z) => z.includes('Q und E')));
-  assert.ok(hilfeFuer('iso').touch.some((z) => z.includes('Steuerkreuz')) && hilfeFuer('fahren').touch.some((z) => z.includes('Steuerkreuz')));
-  const html = hilfeHtml('iso', true);
-  assert.ok(html.indexOf('Touch') < html.indexOf('Tastatur'), 'touch first');
-  assert.ok(hilfeHtml('iso', false).indexOf('Tastatur') < hilfeHtml('iso', false).indexOf('Touch'));
+  assert.ok(hilfeFuer('iso').tastatur(n).some((z) => z.includes('Q und E')));
+  assert.ok(hilfeFuer('iso').touch(n).some((z) => z.includes('Steuerkreuz')) && hilfeFuer('fahren').touch(n).some((z) => z.includes('Steuerkreuz')));
+  // one device at a time
+  const tasten = hilfeHtml('fahren', 'tastatur'), pad = hilfeHtml('fahren', 'controller', n), finger = hilfeHtml('fahren', 'touch');
+  assert.ok(tasten.includes('Pfeiltasten') && !tasten.includes('Stick') && !tasten.includes('Steuerkreuz unten links'));
+  assert.ok(pad.includes('Linker Stick') && !pad.includes('Pfeiltasten'));
+  assert.ok(finger.includes('Steuerkreuz unten links') && !finger.includes('Pfeiltasten'));
+  // the pad's own letters: on a Nintendo-lettered pad the top button is X, on an Xbox pad Y
+  assert.ok(pad.includes('X: zur Iso-Ansicht') && pad.includes('R: sprinten'));
+  assert.ok(hilfeHtml('fahren', 'controller').includes('Y: zur Iso-Ansicht'), 'without names: Xbox letters');
+  // every card says how a match starts and where the menu is, and can be closed
+  for (const h of [tasten, pad, finger]) { assert.ok(h.includes('Spiel starten: auf den Platz fahren')); assert.ok(h.includes('Menü')); assert.ok(h.includes('class="k zu"')); }
+  assert.ok(pad.includes('dann A') && tasten.includes('dann Enter'));
+  assert.ok(hilfeHtml('iso', 'gibtsnicht').includes('Pfeiltasten'), 'an unknown device reads as the keyboard');
 });
 
 test('gamepad: the north button (Y on an Xbox pad) is the change of view', () => {

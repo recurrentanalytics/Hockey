@@ -28,9 +28,7 @@ export class PauseScene {
     }
     items.push(
       { label: 'EINSTELLUNGEN', onSelect: () => app.push(new SettingsScene(app)) },
-      globalThis.BONI_3D?.zurWelt
-        ? { label: 'SPIEL BEENDEN', color: PAL.red, onSelect: () => { app.audio.stopSong(); globalThis.BONI_3D.zurWelt(); } }
-        : { label: 'ZUM MENÜ', color: PAL.red, onSelect: () => { app.audio.stopSong(); app.popTo((s) => s.isTournament || s.isMainMenu); } },
+      { label: 'ZUM MENÜ', color: PAL.red, onSelect: () => { app.audio.stopSong(); app.popTo((s) => s.isTournament || s.isMainMenu); } },
     );
     this.menu = new Menu(items, { width: 190, top: 70 });
   }

@@ -33,6 +33,7 @@ import { starteGeraeusche } from './geraeusche.js';
 import { ISO, istIso, starteIso } from './iso.js';
 import { RIG, breiteBei, fuehrung, kameraAdapter } from './rig.js';
 import { starteBedienung, naechsteAnsicht } from './bedienung.js';
+import { starteMeldung, starteRahmen, padNamen, QUELLEN_KURZ } from './rahmen.js';
 import { PLATZ_EINGAENGE } from './hindernisse.js';
 import { ladeBild, tafelmass } from './bild.js';
 
@@ -56,7 +57,9 @@ const ort = Q.get('ort') || 'boni';
 const base = new URL(`../../locations/${ort}/geo/`, import.meta.url);
 const load = (name) => fetch(new URL(name, base)).then((r) => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.json(); });
 const $ = (id) => document.getElementById(id);
-const status = (text) => { $('status').textContent = text; };
+// what the world has to say: for everyone on the picture (one place, rahmen.js), for the makers in the workshop
+const melde = starteMeldung();
+const status = (text) => { $('status').textContent = text; melde(text); };
 
 function loadCesium(dir) {
   window.CESIUM_BASE_URL = dir;
@@ -95,14 +98,10 @@ async function main() {
   // ?relieftiefe=3 makes the façade relief that many times deeper: a trial switch for comparing looks
   // (docs/art/HAEUSER.md, Relief). Without it the measured depths of haus.js apply.
   { const k = Number(Q.get('relieftiefe')); if (k > 0 && k !== 1) for (const teil of ['rahmen', 'bank', 'gesims']) RELIEF[teil] *= Math.min(k, 8); }
-  // The panel folds to its button, and the layer list folds on its own; both remembered on this device.
-  // A small screen starts with the panel folded, so the world is what you see.
+  // the list of picture options in the menu remembers whether it was open
   {
     const merke = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* private window */ } return null; };
-    const knopf = $('tafelKnopf'), klappe = $('ebenenKlappe');
-    const setze = (zu) => { document.body.classList.toggle('tafelzu', zu); knopf.setAttribute('aria-expanded', String(!zu)); };
-    setze((merke('boni.tafel') ?? 'zu') === 'zu'); // folded at first: the views and the help are on the picture (bedienung.js)
-    knopf.onclick = () => { const zu = !document.body.classList.contains('tafelzu'); setze(zu); merke('boni.tafel', zu ? 'zu' : 'auf'); };
+    const klappe = $('ebenenKlappe');
     klappe.open = merke('boni.ebenen') === 'auf';
     klappe.ontoggle = () => merke('boni.ebenen', klappe.open ? 'auf' : 'zu');
   }
@@ -156,12 +155,7 @@ async function main() {
     const a = manifest.assets.find((x) => x.id === id && (x.approved || preview));
     if (a) figurBilder[sicht] = await frameImages(a);
   }
-  const { TEAMS } = await import('../config.js');
   const einstellungen = await import('../settings.js');
-  // the opponent for a match on the court: chosen at the court, remembered like in the game's own settings
-  const gegnerWahl = $('gegner');
-  for (const [key, t] of Object.entries(TEAMS)) if (!t.hidden && key !== 'borstentiere') gegnerWahl.add(new Option(t.name, key, false, key === einstellungen.settings.awayTeam));
-  for (const ev of ['click', 'pointerdown']) gegnerWahl.addEventListener(ev, (e) => e.stopPropagation());
   const foto = await ladeLuftbild(ASSETS).catch(() => null); // the place's own aerial photo; the world stands on it
   let grove = { baeume: baumListe, zeige() {} };
   let baumwerfer = []; // the faces the trees cast their shadows with (they follow the sun: rebuilt with the grove)
@@ -211,7 +205,7 @@ async function main() {
     url: `${LGLN}dop_wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ni_dop20&STYLES=&CRS=EPSG:3857&BBOX={westProjected},{southProjected},{eastProjected},{northProjected}&WIDTH=256&HEIGHT=256&FORMAT=image/jpeg`,
     tilingScheme: new Cesium.WebMercatorTilingScheme(), maximumLevel: 21,
     rectangle: Cesium.Rectangle.fromDegrees(...around(-1500, -1500), ...around(1500, 1500)), // 3 km round the place; nothing is asked for outside
-    credit: new Cesium.Credit('Luftbild und ALKIS © GeoBasis-DE / LGLN, CC BY 4.0', true),
+    credit: new Cesium.Credit('Luftbild und ALKIS © GeoBasis-DE / LGLN, CC BY 4.0', false),
   }));
   const viewer = new Cesium.Viewer('cesium', {
     baseLayer: false, animation: false, timeline: false, baseLayerPicker: false, geocoder: false, homeButton: false,
@@ -231,7 +225,7 @@ async function main() {
   // or the service not answering) the Natural Earth picture above stays.
   if (Q.get('satellit') !== '0') {
     viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({ url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg', maximumLevel: 14,
-      credit: new Cesium.Credit('Satellitenbild: EOxCloudless (cloudless.eox.at) von EOX IT Services GmbH, enthält veränderte Copernicus-Sentinel-Daten 2016, CC BY 4.0', true) }));
+      credit: new Cesium.Credit('Satellitenbild: EOxCloudless (cloudless.eox.at) von EOX IT Services GmbH, enthält veränderte Copernicus-Sentinel-Daten 2016, CC BY 4.0', false) }));
   }
   // a short burst of frames after loading or any input, and until the houses are built in the background
   let bisWann = performance.now() + 8000;
@@ -247,7 +241,7 @@ async function main() {
   if (foto) {
     const r = rechteck(frame.ursprung_utm32, 595), kante = 2380;
     lokal = viewer.imageryLayers.addImageryProvider(new Cesium.SingleTileImageryProvider({ url: ausschnitt(foto, r, kante).toDataURL('image/jpeg', 0.9),
-      rectangle: Cesium.Rectangle.fromDegrees(r.west, r.south, r.east, r.north), tileWidth: kante, tileHeight: kante, credit: new Cesium.Credit('Luftbild © GeoBasis-DE / LGLN, CC BY 4.0', true) }));
+      rectangle: Cesium.Rectangle.fromDegrees(r.west, r.south, r.east, r.north), tileWidth: kante, tileHeight: kante, credit: new Cesium.Credit('Luftbild © GeoBasis-DE / LGLN, CC BY 4.0', false) }));
   }
   viewer.imageryLayers.add(luftbild);
   let ausfaelle = 0;
@@ -338,8 +332,12 @@ async function main() {
     if (scene.moon) scene.moon.show = HIMMEL.tag < 0.3; // by day CesiumJS's moon is a dark dot in the blue sky: it comes out with the stars
     scene.requestRender();
   }
-  viewer.creditDisplay.addStaticCredit(new Cesium.Credit('Wege, Bäume, Höhen © OpenStreetMap-Mitwirkende, ODbL', true));
-  if (daecher) viewer.creditDisplay.addStaticCredit(new Cesium.Credit(`Dächer und Gebäudehöhen ${daecher.quelle.split(':')[0]}`, true)); // © GeoBasis-DE / LGLN (Jahr), dl-de/by-2-0
+  // the sources: one short line stays on screen, the full texts with their licences open behind "Quellen"
+  viewer.creditDisplay.addStaticCredit(new Cesium.Credit(QUELLEN_KURZ, true));
+  { const c = viewer.creditDisplay.container, link = c?.querySelector('.cesium-credit-expand-link'), titel = c?.querySelector('.cesium-credit-lightbox-title');
+    if (link) link.textContent = 'Quellen'; if (titel) titel.textContent = 'Quellen und Lizenzen'; }
+  viewer.creditDisplay.addStaticCredit(new Cesium.Credit('Wege, Bäume, Höhen © OpenStreetMap-Mitwirkende, ODbL', false));
+  if (daecher) viewer.creditDisplay.addStaticCredit(new Cesium.Credit(`Dächer und Gebäudehöhen ${daecher.quelle.split(':')[0]}`, false)); // © GeoBasis-DE / LGLN (Jahr), dl-de/by-2-0
 
   // ---- the pixel ground: the aerial photo round the court as pixel art, dissolving into the real photo (pixelboden.js)
   const inMetern = (ring) => ring.map((p) => platzmeter(frame, p));
@@ -666,7 +664,8 @@ async function main() {
   // graphics option B: the isometric pixel view (iso.js). Chosen on the panel or with ?grafik=iso; remembered on the device
   let iso = null;
   const isoGemerkt = (() => { try { return localStorage.getItem(ISO.schluessel); } catch { return null; } })();
-  const isoGewuenscht = istIso(Q, isoGemerkt);
+  const isoGewuenscht = istIso(Q, null); // straight in only when the address asks for it; a remembered choice opens after the title
+  const merkeAnsicht = (name) => { try { localStorage.setItem(ISO.schluessel, name === 'iso' ? 'iso' : 'a'); } catch { /* private window */ } };
   // Changing to or from the isometric view runs smoothly over the camera rig (rig.js): one perspective, closing to
   // the orthographic one as a dolly zoom, while the figure and the world go on. A drag, the wheel, Q/E or +/- end it
   // at once where it was going. Other changes of view stay as they were: at once.
@@ -688,7 +687,7 @@ async function main() {
     },
     ansicht: (v) => () => ({ ziel: kameraRig.lokal(pos([E0, N0], 0)), kurs: v.heading, neigung: -v.pitch, breite: breiteBei(v.range, FREIFOV, kameraRig.aspekt()), fov: FREIFOV }),
   };
-  const ISO_STATUS = 'Isometrisch (Grafik B): Ziehen verschiebt, Mausrad zoomt in Stufen, Q und E drehen, die Pfeiltasten fahren die Figur';
+  const ISO_STATUS = 'bereit';
   function view(name, { sofort = false } = {}) {
     const war = current, f = rig();
     if (!sofort && !imSpiel && war !== name && (war === 'iso' || name === 'iso' || f.laeuft) && (name !== 'fahren' || spieler)) { wechsleSanft(name); return; }
@@ -705,7 +704,7 @@ async function main() {
     current = name;
     takte();
     spieler?.folge(name === 'fahren');
-    if (name === 'fahren') { status(spieler ? 'Losfahren: Pfeiltasten oder WASD, oder auf den Boden tippen' : 'Kein freigegebener Spieler in der Art-Bibliothek'); return; }
+    if (name === 'fahren') { status(spieler ? 'bereit' : 'Kein freigegebener Spieler in der Art-Bibliothek'); rahmen?.frisch(); return; }
     const v = VIEWS[name];
     camera.lookAt(pos([E0, N0], 0), new Cesium.HeadingPitchRange(Cesium.Math.toRadians(v.heading), Cesium.Math.toRadians(v.pitch), v.range));
     camera.lookAtTransform(Cesium.Matrix4.IDENTITY); // free the camera again: drag, zoom and tilt as usual
@@ -728,7 +727,6 @@ async function main() {
         scene.requestRender();
       },
     });
-    status(name === 'iso' ? 'Wechsel in die isometrische Ansicht …' : 'Wechsel aus der isometrischen Ansicht …');
   }
   // the rig's frame, after the figure's step (spieler.js runs on preUpdate too, and was added first)
   let rigZuletzt = performance.now();
@@ -791,12 +789,22 @@ async function main() {
     };
   }
   tokenUi(false);
-  for (const b of document.querySelectorAll('[data-sicht]')) b.onclick = () => {
-    try { localStorage.setItem(ISO.schluessel, b.dataset.sicht === 'iso' ? 'iso' : 'a'); } catch { /* private window */ }
-    view(b.dataset.sicht);
-  };
+  // a view chosen by the player (button, V, the pad's north button) is remembered for the next visit
+  const waehleAnsicht = (name) => { if (name === 'iso' || name === 'fahren') merkeAnsicht(name); view(name); };
+  for (const b of document.querySelectorAll('[data-sicht]')) b.onclick = () => waehleAnsicht(b.dataset.sicht);
   // the controls on the picture: the three views, the help, the pad of direction keys, the workshop (bedienung.js)
-  const bedienung = starteBedienung({ Q, ansicht: () => current, view, iso: () => iso, spieler: () => spieler, imSpiel: () => imSpiel });
+  let rahmen = null;
+  const bedienung = starteBedienung({ Q, ansicht: () => current, view: waehleAnsicht, iso: () => iso, spieler: () => spieler, imSpiel: () => imSpiel,
+    geraet: () => ({ art: rahmen?.geraetJetzt ?? 'tastatur', namen: rahmen?.namen ?? padNamen() }) });
+  // the frame: the menu (help, weather, sound, full screen, scene, picture), the line for the device in the hand
+  let tonZuletzt = einstellungen.settings.sound > 0 ? einstellungen.settings.sound : 0.75;
+  rahmen = starteRahmen({
+    ton: { an: () => (einstellungen.settings.sound ?? 0.75) > 0,
+      setze: (an) => { if (!an && einstellungen.settings.sound > 0) tonZuletzt = einstellungen.settings.sound; einstellungen.settings.sound = an ? tonZuletzt : 0; einstellungen.saveSettings(); } },
+    anflug: () => { const u = new URL(location.href); u.searchParams.set('anflug', '1'); for (const k of ['sicht', 'ohneanflug', 'grafik']) u.searchParams.delete(k); location.href = u.href; },
+    zeigeHilfe: (an) => bedienung.zeigeHilfe(an),
+    zustand: () => ({ ansicht: current, aufPlatz: !!spieler?.zustand?.aufPlatz, imSpiel }),
+  });
   bedienung.markiere();
   scene.preUpdate.addEventListener(() => bedienung.markiere());
   // in the isometric view the camera keeps to the roaming figure while it drives
@@ -868,25 +876,22 @@ async function main() {
     globalThis.BONI_3D.pausiert = false;
     if (!spielGeladen) {
       status('Lade das Spiel …');
-      rinkModul = await import('../scenes/rink.js');
-      globalThis.BONI_3D.start = neuesMatch;      // main.js calls this instead of showing title and menus
+      menueModul = await import('../scenes/mainMenu.js');
+      globalThis.BONI_3D.start = neuesMatch;      // main.js calls this instead of showing the title
       globalThis.BONI_3D.zurWelt = () => { matchVorbei = true; verlasse(); };
       await import('../main.js');
       spielGeladen = true;
     } else if (matchVorbei) neuesMatch(window.app);
     $('screen').focus({ preventScroll: true });
-    status('Spiel läuft – „Platz verlassen“ bringt dich zurück ins Viertel');
+    status('bereit');
   }
-  // A match on the court: straight to the face-off, Borstentiere against the chosen opponent, under the
-  // rules set in the game's settings. Leaving the court pauses it; after the final whistle (or "Spiel
-  // beenden" in its pause menu) the next visit starts a new one.
-  let rinkModul = null, matchVorbei = false;
+  // On the court the game menu comes first (opponent, players, length, level, "MEHR" for the rest); its
+  // "LOS GEHTS" starts the match, and after the final whistle the game is back in this menu. Leaving the
+  // court puts whatever is on screen to sleep; "back" in the menu ends the visit, the next one starts afresh.
+  let menueModul = null, matchVorbei = false;
   function neuesMatch(app) {
-    const gegner = $('gegner').value;
-    if (gegner) { einstellungen.settings.awayTeam = gegner; einstellungen.saveSettings(); }
     app.scenes.length = 0;
-    app.push(new rinkModul.RinkScene(app, { title: 'AUF DEM BONI', mode: 'ai', humans: [{ controller: 'any', side: 'home' }],
-      teams: { home: 'borstentiere', away: einstellungen.settings.awayTeam }, onFinish: () => { matchVorbei = true; verlasse(); } }));
+    app.push(new menueModul.MainMenuScene(app, { onBack: () => globalThis.BONI_3D.zurWelt() }));
     matchVorbei = false;
   }
   function verlasse() {
@@ -935,6 +940,9 @@ async function main() {
     if (verkehrRegelnJetzt && st.date) { const da = Q.get('eiswagen') === '1' || eiswagenDa({ stunde: st.date.getHours() + st.date.getMinutes() / 60, monat: st.date.getMonth(), look: st.look, temp: st.air?.temp ?? 15 }, verkehrRegelnJetzt); if (da !== eisJetzt) { eisJetzt = da; verkehrNeu?.(); } } // a warm summer afternoon: the ice-cream van
     if (umwelt) umwelt.surfaceLabel = belag.label;
     $('surface').textContent = belag.label;
+    { const zeichen = { sun: '☀️', partly: '🌤️', clouds: '☁️', rain: '🌧️', snow: '❄️', fog: '🌫️' }[st.look] ?? '⛅', grad = st.air?.temp, k = $('wxBtn'), echt = (st.mode ?? 'live') === 'live';
+      k.textContent = Number.isFinite(grad) ? `${zeichen} ${Math.round(grad)}°` : zeichen; k.classList.toggle('an', !echt);
+      k.title = `${belag.label}${echt ? '' : ' (gewähltes Wetter, nicht das echte)'}`; }
     LICHT.azimut = v.sun.az; LICHT.hoehe = Math.max(v.sun.alt, 8); LICHT.staerke = Math.min(1, v.sunlit * 1.2);
     LICHT.nacht = Math.round(Math.min(1, Math.max(0, (0.55 - v.day) / 0.45)) * 8) / 8; LICHT.tag = Math.floor(v.season?.tag ?? 0) % 97; // evening and night: windows light up (haeuser.js)
     if (lampenSchein) lampenSchein.show = LICHT.nacht > 0.3; // and the street lamps
@@ -997,8 +1005,8 @@ async function main() {
     });
   }
   window.addEventListener('resize', () => { if (imSpiel) spielkamera(); });
-  $('spielstart').addEventListener('click', (e) => { e.preventDefault(); betrete().catch((err) => { status('Spiel nicht geladen: ' + err.message); verlasse(); if (window.boniHeile?.passt(err.message)) window.boniHeile.heile(); }); });
-  $('verlassen').addEventListener('click', verlasse);
+  function starteSpiel() { betrete().catch((err) => { status('Spiel nicht geladen: ' + err.message); verlasse(); if (window.boniHeile?.passt(err.message)) window.boniHeile.heile(); }); }
+  $('spielstart').addEventListener('click', starteSpiel);
 
   if (bodenRegeln) try { // the drawn ground: painted tile by tile as the view asks for it
     const bilder = Object.fromEntries(await Promise.all(Object.entries(bodenRegeln.texturen).map(async ([name, t]) => [name, await ladeBild(new URL('welt/boden/' + t.datei, ASSETS).href)])));
@@ -1134,33 +1142,21 @@ async function main() {
     const eigene = new Cesium.CustomDataSource('spieler'); // kept apart from the layers build() replaces
     viewer.dataSources.add(eigene);
     spieler = starte({ Cesium, viewer, entities: eigene.entities, frame, pos, bilder: figurBilder, hoehe: figur.worldHeight ?? 1.4, hain: () => grove, bodenpunkt: groundPoint, welt: hindernisse, zeigeHaeuser, wind,
-      aufPlatz: (drin) => { $('spielstart').style.display = drin ? 'block' : 'none'; } });
+      aufPlatz: (drin) => { $('spielstart').style.display = drin ? 'block' : 'none'; rahmen?.frisch(); } });
     // the roaming figure's own shadow walks with it, and rests while the match has the court
     const wurf = figSchatten?.bewegt(figur, ((figur.worldHeight ?? 1.4) * figur.frame.w) / figur.frame.h, figur.worldHeight ?? 1.4);
     if (wurf) scene.preUpdate.addEventListener(() => { wurf.zeige(!imSpiel); wurf.ort(platzmeterZuGitter(spieler.zustand.ab)); });
   }
   // ---- a gamepad, at any moment (steuerpult.js): skip the approach, choose on the title, drive, turn and zoom the
-  // camera, start the match on the court, leave it again. During a match the game reads the pad itself.
+  // camera, open the menu and walk its rows, start the match on the court. During a match the game reads the pad itself.
   {
-    let gemeldet = null, titelWahl = 0, titelFokus = false;
-    // ?pult shows what the pad really reports (name, layout, every axis now and at rest, the buttons held): for
-    // finding out why a pad behaves oddly, without tools. A photo of it tells everything.
-    // What the browser reports about controllers, readable without a special address: a small mark in the corner says
-    // at any moment whether one is heard ("kein Controller" means the browser shows none: then nothing in the game can
-    // read one); a tap on it opens the raw values (also with ?pult).
-    let anzeige = null;
-    const zeigeRoh = (an) => {
-      if (!an) { anzeige?.remove(); anzeige = null; return; }
-      anzeige = document.body.appendChild(Object.assign(document.createElement('pre'), { id: 'pultRoh', textContent: 'Controller: noch keiner gemeldet.\nEinmal einen Knopf darauf drücken.' }));
-      anzeige.style.cssText = 'position:fixed;left:8px;bottom:52px;z-index:9;margin:0;padding:8px 10px;background:#14151fe6;color:#ffd23f;font:12px/1.35 ui-monospace,Menlo,monospace;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none';
-    };
-    if (Q.has('pult')) zeigeRoh(true);
-    const marke = document.body.appendChild(Object.assign(document.createElement('button'), { id: 'pultMarke', type: 'button', title: 'Controller: antippen zeigt, was der Browser meldet', textContent: '🎮 kein Controller' }));
-    marke.style.cssText = 'position:fixed;left:8px;bottom:26px;z-index:9;padding:3px 8px;border:0;border-radius:6px;background:#14151fcc;color:#9aa0a6;font:12px/1.3 ui-monospace,Menlo,monospace;cursor:pointer';
-    marke.onclick = () => zeigeRoh(!anzeige);
-    let rohText = '';
+    let gemeldet = null, titelWahl = 0, titelFokus = false, rohText = '';
+    // what the pad really reports (name, layout, every axis now and at rest, the buttons held) is in the workshop
+    // (?werkstatt or ?pult): for finding out why a pad behaves oddly, without tools. A photo of it tells everything.
+    if (Q.has('pult')) document.body.classList.add('werkstatt');
+    const anzeige = $('pultRoh'), werkstattAn = () => document.body.classList.contains('werkstatt');
     const ohr = hoere((s, f, roh) => {
-      if (anzeige) {
+      if (werkstattAn()) {
         const a = [...(roh.gp.axes ?? [])], z2 = (v) => (v >= 0 ? ' ' : '') + v.toFixed(2);
         rohText = `${roh.gp.id}\nBelegung: ${roh.gp.mapping || '(keine)'} · gelesen als: ${s.layout} · ${s.name}\n`
           + `Achsen jetzt: ${a.map((v, i) => `${i}:${z2(v)}`).join('  ')}\nAchsen Ruhe:  ${roh.ruhe.map((v, i) => `${i}:${z2(v)}`).join('  ')}\n`
@@ -1168,39 +1164,44 @@ async function main() {
           + `Knöpfe gedrückt: ${(roh.gp.buttons ?? []).map((b, i) => (b?.pressed || (b?.value ?? 0) > 0.5 ? i : null)).filter((i) => i !== null).join(' ') || '–'}`;
       }
       const b = document.body.classList;
-      // say once what the pad does, as soon as there is a status line to say it in (not over the approach or the title)
-      if (s.name !== gemeldet && !b.contains('anflug') && !b.contains('gelandet') && !imSpiel) { gemeldet = s.name; status(`${s.name} verbunden: linker Stick fährt, rechter dreht und zoomt, R sprintet, L holt die Kamera hinter die Figur, ZL Überblick, ZR umsehen, ${s.okName} startet auf dem Platz das Spiel`); }
+      // the pad is the device in the hand as soon as it does something: the hints and the help name its buttons
+      if (f.irgendein || s.fahren[0] || s.fahren[1] || s.kamera[0] || s.kamera[1]) rahmen.geraet('controller', padNamen(s.stil));
+      // say once that the pad is heard, as soon as there is a place to say it (not over the approach or the title)
+      if (s.name !== gemeldet && !b.contains('anflug') && !b.contains('gelandet') && !imSpiel) { gemeldet = s.name; status(`${s.name} verbunden`); }
       if (b.contains('anflug')) { if (f.irgendein && flug && !flug.fertig) flug.ueberspringe(); return; }
-      if (b.contains('gelandet')) { // the title: left and right choose between its two buttons, the confirm button presses the chosen one
+      if (b.contains('gelandet')) { // the title: left and right choose between its two buttons, the confirm button or START presses the chosen one
         const knoepfe = [$('los'), $('losSpiel')];
         if (f.links) titelWahl = 0;
         if (f.rechts) titelWahl = 1;
         if (f.links || f.rechts || !titelFokus) { knoepfe[titelWahl].focus(); titelFokus = true; }
-        if (f.ok) knoepfe[titelWahl].click();
+        if (f.ok || f.start) knoepfe[titelWahl].click();
         return;
       }
       titelFokus = false;
-      if (imSpiel) { spieler?.pult([0, 0], [0, 0]); if (f.select) verlasse(); return; }
+      if (imSpiel) { spieler?.pult([0, 0], [0, 0]); return; }
+      // START opens the menu; while it is open the stick walks its rows, the confirm button presses one, the other one closes it
+      if (f.start) rahmen.menue.zeige(!rahmen.menue.offen, { fokus: true });
+      if (rahmen.menue.offen) {
+        spieler?.pult([0, 0], [0, 0]);
+        if (f.hoch) rahmen.menue.schritt(-1);
+        if (f.runter) rahmen.menue.schritt(1);
+        if (f.ok) rahmen.menue.druecke();
+        if (f.zurueck) rahmen.menue.zeige(false);
+        return;
+      }
       if (!spieler) return;
-      if (f.wechsel) view(naechsteAnsicht(current)); // the north button: driving and the isometric view swap
+      if (f.wechsel) waehleAnsicht(naechsteAnsicht(current)); // the north button: driving and the isometric view swap
       if ((s.fahren[0] || s.fahren[1]) && current !== 'fahren' && current !== 'iso') view('fahren'); // driving wants the view that follows
       spieler.pult(s.fahren, s.kamera, { sprint: s.r, ueberblick: s.zl, umsehen: s.zr, mitte: f.l });
-      if (f.ok && spieler.zustand.aufPlatz) betrete().catch((err) => { status('Spiel nicht geladen: ' + err.message); verlasse(); if (window.boniHeile?.passt(err.message)) window.boniHeile.heile(); });
+      if (f.ok && spieler.zustand.aufPlatz) starteSpiel();
     });
-    // what the browser itself reports, apart from what the world makes of it: a pad the browser does not show cannot be read
-    // (it shows one only after a button on it was pressed while this page had the focus), and a fault in the reading is named
-    addEventListener('gamepadconnected', (e) => { if (!document.body.classList.contains('anflug')) status(`Controller erkannt: ${e.gamepad?.id ?? ''}`); });
-    addEventListener('gamepaddisconnected', () => status('Controller getrennt'));
+    addEventListener('gamepaddisconnected', () => { gemeldet = null; status('Controller getrennt'); });
+    // the workshop's own listing: what the browser itself reports, apart from what the world makes of it. A pad the
+    // browser does not show cannot be read (it shows one only after a button on it was pressed while this page had the focus).
     setInterval(() => {
+      if (!werkstattAn()) return;
       let liste = [], kann = typeof navigator.getGamepads === 'function';
       try { liste = [...(navigator.getGamepads?.() ?? [])].filter(Boolean); } catch (e) { liste = []; kann = false; }
-      const kurz = (id) => (/8bitdo|2dc8/i.test(id) ? '8BitDo' : id.replace(/\s*\(.*$/, '').slice(0, 24) || 'Controller');
-      marke.textContent = !kann ? '🎮 Browser kann keine Controller' : ohr.fehler ? '🎮 Lesefehler' : liste.length ? `🎮 ${kurz(liste[0].id ?? '')}${liste.length > 1 ? ` +${liste.length - 1}` : ''}` : '🎮 kein Controller';
-      marke.style.color = liste.length && !ohr.fehler ? '#ffd23f' : '#9aa0a6';
-      document.body.classList.toggle('keinPad', !liste.length); // a touch screen without a pad shows no mark: it would sit on the pad of direction keys
-      marke.style.display = document.body.classList.contains('anflug') ? 'none' : '';
-      if (!anzeige) return;
-      // every listing with its axes: a pad listed twice, or a thing that is no gamepad, shows here
       const alle = liste.length > 1 ? '\n' + liste.map((p) => `  [${p.index}] ${p.id} · ${p.mapping || 'ohne Belegung'} · Achsen ${[...(p.axes ?? [])].map((v) => v.toFixed(2)).join(' ')}`).join('\n') : '';
       const kopf = !kann ? 'Dieser Browser kennt keine Controller (Gamepad API fehlt).'
         : liste.length ? `Browser meldet ${liste.length} Controller${liste.some((p) => p.connected === false) ? ' (einer davon getrennt)' : ''}.${alle}`
@@ -1208,6 +1209,12 @@ async function main() {
       anzeige.textContent = kopf + (ohr.fehler ? `\nFEHLER beim Lesen: ${ohr.fehler.message ?? ohr.fehler}` : '') + (liste.length && rohText ? '\n' + rohText : '');
     }, 300);
   }
+  // Enter on the court starts the match, as the hint line says (not while a button or a field has the keys)
+  addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter' || ev.repeat || imSpiel || !spieler?.zustand?.aufPlatz || rahmen.menue.offen) return;
+    if (['anflug', 'gelandet', 'laedt'].some((k) => document.body.classList.contains(k)) || ev.target?.closest?.('button, select, input, summary, a, textarea')) return;
+    starteSpiel();
+  });
   // ---- how the world opens: with the approach from space (the default), or straight in with ?sicht=…
   if (isoGewuenscht) view('iso', { sofort: true }); // graphics option B opens straight in its own view, without the approach
   else if (Q.has('sicht') || Q.has('ohneanflug')) view(Q.get('sicht') in VIEWS ? Q.get('sicht') : 'schraeg');
@@ -1235,7 +1242,10 @@ async function main() {
         ankunft(k.weite);
       },
       untertitel: $('untertitel'), stimmen: new URL('voice/', ASSETS), renderEreignis: scene.preUpdate,
-      amEnde: () => { ankunft(0); document.body.classList.remove('anflug'); document.body.classList.add('gelandet'); himmel(); current = 'spiel'; status('bereit'); },
+      lautstaerke: () => (Q.get('ton') === '0' ? 0 : einstellungen.settings.sound ?? 0.75),
+      amEnde: () => { ankunft(0); document.body.classList.remove('anflug'); document.body.classList.add('gelandet'); himmel(); current = 'spiel'; status('bereit');
+        try { localStorage.setItem('boni.anflug', 'gesehen'); } catch { /* private window */ }
+        $('los').focus({ preventScroll: true }); },
     });
     // "a country … a city": Germany's outline and Hannover light up while the story names them (as in the intro)
     const marken = new Cesium.CustomDataSource('anflug');
@@ -1250,13 +1260,18 @@ async function main() {
       label: { text: 'Hannover', font: "700 20px 'Pixelify Sans', sans-serif", fillColor: css('#ffffff'), outlineColor: css('#000000'), outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -22), show: stadt } });
     $('ueberspringen').onclick = () => flug.ueberspringe();
     addEventListener('keydown', () => { if (flug && !flug.fertig) flug.ueberspringe(); });
-    const los = (spiel) => { document.body.classList.remove('gelandet'); view('fahren'); if (spiel) betrete().catch((err) => { status('Spiel nicht geladen: ' + err.message); verlasse(); if (window.boniHeile?.passt(err.message)) window.boniHeile.heile(); }); };
+    const los = (spiel) => { document.body.classList.remove('gelandet'); $('los').blur(); $('losSpiel').blur(); view(!spiel && isoGemerkt === 'iso' ? 'iso' : 'fahren'); rahmen.frisch(); if (spiel) starteSpiel(); };
     $('los').onclick = () => los(false);
     $('losSpiel').onclick = () => los(true);
+    // seen before: straight to the title ("Anflug noch einmal ansehen" in the menu, or ?anflug=1, shows it again)
+    const gesehen = (() => { try { return localStorage.getItem('boni.anflug') === 'gesehen'; } catch { return false; } })();
+    if (gesehen && Q.get('anflug') !== '1') flug.ueberspringe();
   }
+  document.body.classList.remove('laedt'); // the world stands: its controls may show
   status('bereit');
+  rahmen.frisch();
   window.welt = { get flug() { return flug; }, get baumtafeln() { return buendel.baeume?.length ?? 0; }, // sprites of the grove in the scene: trunk and crown per tree
-    get umwelt() { return umwelt; }, viewer, Cesium, frame, view, LAYERS, sources, pos, fromUtm32, toUtm32, betrete, verlasse, toCss, get imSpiel() { return imSpiel; }, get spieler() { return spieler; }, get kameraFahrt() { return fahrt; }, get iso() { return iso; }, get ansicht() { return current; }, get hain() { return grove; }, get haeuser() { return viertelHaeuser; }, get boden() { return bodenLayer; },
+    get umwelt() { return umwelt; }, viewer, Cesium, frame, view, LAYERS, sources, pos, fromUtm32, toUtm32, betrete, verlasse, toCss, get imSpiel() { return imSpiel; }, get rahmen() { return rahmen; }, get spieler() { return spieler; }, get kameraFahrt() { return fahrt; }, get iso() { return iso; }, get ansicht() { return current; }, get hain() { return grove; }, get haeuser() { return viertelHaeuser; }, get boden() { return bodenLayer; },
     /** The scene: welt.szene.setze('alltag') swaps the people of the quarter; .name, .liste, .figuren, .stimmung for stories and tests. */
     get schatten() { return figSchatten; }, get wolken() { return himmelWolken; }, get spuren() { return kleines; }, // shadows of the sprites, clouds over the horizon
     szene: { get name() { return szeneAkt?.name ?? null; }, get liste() { return Object.keys(szenenDaten.szenen); }, get figuren() { return figurenZahl; }, stimmung, setze: (name) => setzeSzene(name) } }; // for the console and tests
@@ -1265,6 +1280,6 @@ async function main() {
 main().catch((e) => {
   console.error(e);
   // without the 3D library (offline, CDN unreachable) the world cannot start: the arena game still can
-  if (/CesiumJS/.test(e.message)) { status('Keine 3D-Ansicht möglich – Hallen-Version startet'); setTimeout(() => location.replace('index.html'), 1800); }
-  else status('Fehler: ' + e.message);
+  if (/CesiumJS/.test(e.message)) { status('Keine 3D-Ansicht möglich: Die Hallen-Version startet'); setTimeout(() => location.replace('index.html'), 1800); }
+  else status(`Die Welt konnte nicht geladen werden. (${e.message})`);
 });

@@ -34,7 +34,7 @@ test.afterEach(async ({}, info) => {
 });
 test.afterAll(async () => { await context?.close(); });
 
-test('initialises: Cesium viewer, court frame, panel and no error status', async () => {
+test('initialises: Cesium viewer, court frame, the controls in their places and no error status', async () => {
   const facts = await page.evaluate(() => ({
     status: document.getElementById('status').textContent,
     crs: window.welt.frame.crs, origin: window.welt.frame.ursprung_utm32,
@@ -49,23 +49,46 @@ test('initialises: Cesium viewer, court frame, panel and no error status', async
   expect(facts.crs).toBe('EPSG:25832');
   expect(facts.origin).toHaveLength(2);
   expect(facts.layers).toEqual(expect.arrayContaining(['luftbild', 'pixelboden', 'gebaeude', 'baeume', 'platz', 'bibliothek']));
-  await expect(page.locator('#tafel h1')).toHaveText('Der Boni als Welt');
+  // the world stands: its controls show, each in its place, and nothing is left to say
+  await expect(page.locator('body')).not.toHaveClass(/laedt/);
+  for (const id of ['#ansicht', '#menueKnopf']) await expect(page.locator(id)).toBeVisible();
+  await expect(page.locator('#meldung')).toBeHidden();
+  await expect(page.locator('#tafel'), 'the makers\' panel only in the workshop').toBeHidden();
+  expect(await page.evaluate(() => [...document.querySelectorAll('.cesium-widget-credits .cesium-credit-textContainer, .cesium-widget-credits')].map((e) => e.textContent).join(' ')), 'the short line of sources').toContain('GeoBasis-DE / LGLN');
 });
 
-test('the panel folds to its button and back, and the layer list folds on its own', async () => {
-  const knopf = page.locator('#tafelKnopf');
-  if (await page.evaluate(() => document.body.classList.contains('tafelzu'))) await knopf.click(); // a small window starts folded
-  await expect(page.locator('#tafelInhalt')).toBeVisible();
+test('the menu holds what is needed less often: it opens and closes, the picture options fold on their own, the help is for the device in the hand', async () => {
+  const knopf = page.locator('#menueKnopf');
+  await expect(page.locator('#menue')).toBeHidden();
   await knopf.click();
-  await expect(page.locator('body')).toHaveClass(/tafelzu/);
-  await expect(page.locator('#tafelInhalt')).toBeHidden();
-  await expect(knopf).toBeVisible();
-  await knopf.click();
-  await expect(page.locator('#tafelInhalt')).toBeVisible();
+  await expect(page.locator('#menue')).toBeVisible();
+  await expect(knopf).toHaveAttribute('aria-expanded', 'true');
   await page.locator('#ebenenKlappe > summary').click();
   await expect(page.locator('#ebenen')).toBeVisible();
   await page.locator('#ebenenKlappe > summary').click();
   await expect(page.locator('#ebenen')).toBeHidden();
+  // the help card takes the menu's place, says how a match starts, and closes with its own button
+  await page.locator('[data-menue="hilfe"]').click();
+  await expect(page.locator('#menue')).toBeHidden();
+  await expect(page.locator('#hilfe')).toContainText('Spiel starten: auf den Platz fahren');
+  await page.locator('#hilfe .zu').click();
+  await expect(page.locator('#hilfe')).toBeHidden();
+  // Escape opens the menu and closes it again
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#menue')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#menue')).toBeHidden();
+  // sound off and on: the row says which, and the setting is the game's own
+  await knopf.click();
+  const ton = () => page.evaluate(async () => (await import('/src/settings.js')).settings.sound);
+  const laut = await ton();
+  await page.locator('[data-menue="ton"]').click();
+  expect(await ton()).toBe(0);
+  await expect(page.locator('#tonWert')).toHaveText('aus');
+  await page.locator('[data-menue="ton"]').click();
+  expect(await ton()).toBe(laut);
+  await knopf.click();
+  await expect(page.locator('#menue')).toBeHidden();
 });
 
 test('loads the essential geodata and art', async () => {
@@ -200,6 +223,15 @@ test('gamepad: a pad drives the figure, turns the camera and is told apart from 
   await wait(async () => { const l = await lage(); return Math.hypot(l.ab[0] - start.ab[0], l.ab[1] - start.ab[1]); }, 'the stick drives the figure').toBeGreaterThan(0.5);
   await page.evaluate(() => { window.__pad.axes[1] = 0; window.__pad.axes[2] = 1; });
   await wait(async () => Math.abs((await lage()).kurs - start.kurs), 'the other stick turns the camera').toBeGreaterThan(5);
+  // START opens the menu, the stick walks its rows, the other button closes it
+  await page.evaluate(() => { window.__pad.axes[2] = 0; window.__pad.buttons[9] = { pressed: true, value: 1 }; });
+  await expect(page.locator('#menue')).toBeVisible();
+  await page.evaluate(() => { window.__pad.buttons[9] = { pressed: false, value: 0 }; window.__pad.axes[1] = 1; });
+  await wait(() => page.evaluate(() => document.activeElement?.dataset?.menue ?? null), 'the stick moves down the rows').toBe('wetter');
+  await page.evaluate(() => { window.__pad.axes[1] = 0; window.__pad.buttons[0] = { pressed: true, value: 1 }; });
+  await expect(page.locator('#menue')).toBeHidden();
+  await page.evaluate(() => { window.__pad.buttons[0] = { pressed: false, value: 0 }; });
+  expect(await page.evaluate(() => window.welt.rahmen.geraetJetzt), 'the pad is the device in the hand').toBe('controller');
   // unplugged: the keys are back, the figure stands on the court in the follow view on the game camera's bearing, as the next test expects it
   await page.evaluate(() => { window.__pad.axes[2] = 0; navigator.getGamepads = window.__echtePads; window.welt.spieler.zustand.ab = [0, 0]; window.welt.view('fahren'); });
   await expect(page.locator('#spielstart')).toBeVisible({ timeout: 60_000 });
@@ -208,8 +240,14 @@ test('gamepad: a pad drives the figure, turns the camera and is told apart from 
 test('the hockey match starts inside the world, sleeps when leaving and resumes', async () => {
   await page.locator('#spielstart').click();
   await expect(page.locator('body')).toHaveClass(/imspiel/, { timeout: 120_000 });
-  // straight to the face-off: no title, no menus (src/welt/welt.js neuesMatch)
-  await wait(() => page.evaluate(() => window.app?.top?.constructor?.name), 'the match starts at once on the court').toBe('RinkScene');
+  // no title, but the game menu on the court (src/welt/welt.js neuesMatch): "LOS GEHTS" is under the cursor
+  await wait(() => page.evaluate(() => window.app?.top?.constructor?.name), 'the game menu opens on the court').toBe('MainMenuScene');
+  expect(await page.evaluate(() => { const m = window.app.top.menu; return m.items[m.index].label; })).toBe('LOS GEHTS');
+  await page.evaluate(async () => { const e = await import('/src/settings.js'); Object.assign(e.settings, { homeTeam: 'borstentiere', players: 'one' }); });
+  await page.locator('#screen').focus();
+  // (a key pressed while the page is busy can get lost: press until the match is there)
+  for (let i = 0; i < 10 && (await page.evaluate(() => window.app.top.constructor.name)) !== 'RinkScene'; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(800); }
+  await wait(() => page.evaluate(() => window.app?.top?.constructor?.name), 'one press starts the match').toBe('RinkScene');
   expect(await page.evaluate(() => window.welt.imSpiel)).toBe(true);
   expect(await page.evaluate(() => globalThis.BONI_3D.pausiert)).toBe(false);
   await expect(page.locator('#screen')).toBeVisible();
@@ -221,7 +259,7 @@ test('the hockey match starts inside the world, sleeps when leaving and resumes'
   expect(info).toMatchObject({ rosterHome: 6, goalies: 2 });   // 3 per line; on ice 4 today: known bug, tests/lineup.test.mjs
 
   // leaving the court puts the match to sleep: its clock stands still
-  await page.locator('#verlassen').click();
+  await page.evaluate(() => window.welt.verlasse());
   await expect(page.locator('body')).not.toHaveClass(/imspiel/);
   expect(await page.evaluate(() => globalThis.BONI_3D.pausiert)).toBe(true);
   const clock = (await matchInfo(page)).clock;
@@ -236,12 +274,12 @@ test('the hockey match starts inside the world, sleeps when leaving and resumes'
   await wait(() => page.evaluate(() => globalThis.BONI_3D.pausiert), 'the match wakes up').toBe(false);
   await wait(async () => (await matchInfo(page)).clock, 'the clock runs again').toBeLessThan(clock);
 
-  // "Spiel beenden" in the pause menu goes back into the neighbourhood, the next visit starts a new match
-  const vorher = await page.evaluate(() => window.app.top.match.ref?.clock);
+  // "back" in the game menu ends the visit (BONI_3D.zurWelt); the next one opens the menu afresh
   await page.evaluate(() => globalThis.BONI_3D.zurWelt());
   await expect(page.locator('body')).not.toHaveClass(/imspiel/);
   await page.locator('#spielstart').click();
-  await wait(async () => (await matchInfo(page)).clock, 'a fresh match starts with a full clock').toBeGreaterThan(vorher);
+  await wait(() => page.evaluate(() => window.app?.top?.constructor?.name), 'the next visit starts with the menu again').toBe('MainMenuScene');
+  expect(await page.evaluate(() => window.app.scenes.length), 'nothing of the old match is left').toBe(1);
 });
 
 test('no uncaught errors, console errors or HTTP errors from our own server', async () => {

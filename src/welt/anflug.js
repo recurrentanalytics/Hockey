@@ -39,7 +39,7 @@ export const zeile = (t) => GESCHICHTE.findIndex((z) => t >= z.at && t < z.until
  * Fly. `setze(kamera)` places the camera; `untertitel` is the caption element; `stimmen` the folder with
  * intro-0.mp3 … for the narration. Returns { ueberspringe(), setze(t) }; `amEnde()` fires once on landing.
  */
-export function starteAnflug({ setze, untertitel, stimmen, amEnde, renderEreignis }) {
+export function starteAnflug({ setze, untertitel, stimmen, amEnde, renderEreignis, lautstaerke = () => 1 }) {
   let start = performance.now(), fest = null, fertig = false, gesagt = -1, ton = null;
   const jetzt = () => fest ?? (performance.now() - start) / 1000;
   const schritt = () => {
@@ -51,7 +51,7 @@ export function starteAnflug({ setze, untertitel, stimmen, amEnde, renderEreigni
     untertitel.classList.toggle('an', z >= 0);
     if (z >= 0 && z !== gesagt) {
       gesagt = z;
-      try { ton?.pause(); ton = new Audio(new URL(`intro-${z}.mp3`, stimmen).href); ton.play().catch(() => {}); } catch { /* no sound: the caption tells it */ }
+      try { ton?.pause(); const laut = Math.max(0, Math.min(1, lautstaerke())); if (laut > 0) { ton = new Audio(new URL(`intro-${z}.mp3`, stimmen).href); ton.volume = laut; ton.play().catch(() => {}); } } catch { /* no sound: the caption tells it */ }
     }
     if (t >= ENDE) { fertig = true; untertitel.classList.remove('an'); amEnde(); }
   };

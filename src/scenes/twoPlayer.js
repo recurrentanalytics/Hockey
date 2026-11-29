@@ -2,7 +2,7 @@
 import { PAL, } from '../engine/palette.js';
 import { drawText, fitText } from '../engine/font.js';
 import { panel } from '../engine/draw.js';
-import { choice, avoidSameTeam } from '../ui/menu.js';
+import { choice } from '../ui/menu.js';
 import { settings } from '../settings.js';
 import { PLAYER_COLORS } from '../config.js';
 import { MenuScene } from './menuScene.js';
@@ -11,23 +11,24 @@ import { FIXED } from '../world/projection.js';
 
 export class TwoPlayerScene extends MenuScene {
   constructor(app) {
+    // the seats live outside `this`: the menu asks "may LOS GEHTS be chosen?" while the scene is still being built
+    const lobby = { slots: [null, null] };
     super(app, {
-      title: '2 SPIELER',
+      title: settings.twoPlayerMode === 'versus' ? '2 GEGENEINANDER' : '2 ZUSAMMEN',
       subtitle: 'JEDER SPIELT MIT SEINEM EIGENEN GERÄT',
-      top: 104,
+      top: 108,
       width: 210,
       items: [
-        choice('MODUS', 'twoPlayerMode'),
-        choice('HEIMTEAM', 'homeTeam', () => avoidSameTeam('awayTeam')),
-        choice('GASTTEAM', 'awayTeam', () => avoidSameTeam('homeTeam')),
-        choice('KAMERA', 'twoPlayerCamera'),
-        ...(FIXED ? [] : [choice('SPIELORT', 'venue')]),
-        { label: 'LOS GEHTS', color: PAL.yellow, disabled: () => this.slots.some((s) => !s), onSelect: () => this.start() },
+        ...(FIXED ? [] : [choice('KAMERA', 'twoPlayerCamera')]), // the real court has one fixed camera
+        { label: 'LOS GEHTS', color: PAL.yellow, disabled: () => lobby.slots.some((s) => !s), onSelect: () => this.start() },
         { label: 'ZURÜCK', onSelect: () => app.pop() },
       ],
     });
-    this.slots = [null, null];
+    this.lobby = lobby;
   }
+
+  get slots() { return this.lobby.slots; }
+  set slots(v) { this.lobby.slots = v; }
 
   joinable() {
     const { input } = this.app;
@@ -75,7 +76,7 @@ export class TwoPlayerScene extends MenuScene {
   start() {
     const versus = settings.twoPlayerMode === 'versus';
     this.app.push(new RinkScene(this.app, {
-      title: versus ? '2P VERSUS' : '2P CO-OP',
+      title: versus ? 'GEGENEINANDER' : 'ZUSAMMEN',
       mode: versus ? 'versus' : 'coop',
       camera: settings.twoPlayerCamera,
       humans: [
