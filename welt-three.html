@@ -51,7 +51,7 @@
     <label class="zeile" id="szeneWahl">Szene <select id="szene" aria-label="Szene"></select></label>
     <button class="zeile" type="button" id="googleZeile" hidden aria-pressed="false">Google-3D-Kacheln <b id="googleWert">aus</b></button>
     <button class="zeile" type="button" data-menue="anflug">Anflug noch einmal ansehen <b>▶</b></button>
-    <div class="fuss"><small>Probe mit Three.js · Stand 108 · 29.11.</small></div>
+    <div class="fuss"><small>Probe mit Three.js · Stand 109 · 29.11.</small></div>
   </div>
   <div id="hilfe" hidden></div>
   <!-- what happened this afternoon, and the jerseys it brought (src/welt/nachmittag.js) -->
@@ -88,7 +88,7 @@
       <div id="wxInfo"></div>
       <div id="wxSurf"></div>
     </div>
-  <div id="quellen">© GeoBasis-DE / LGLN · OpenStreetMap-Mitwirkende<span id="quellenEox" hidden> · Satellitenbild EOX (Copernicus Sentinel-2, CC BY 4.0)</span><span id="quellenGoogle"></span></div>
+  <div id="quellen">© GeoBasis-DE / LGLN · OpenStreetMap-Mitwirkende<span id="quellenEox" hidden> · Satellitenbild EOX (Copernicus Sentinel-2, CC BY 4.0)</span><span id="quellenSchnee" hidden> · Schnee: NASA EOSDIS GIBS</span><span id="quellenGoogle"></span></div>
   <!-- Three.js from the CDN, a fixed version; no build step -->
   <!-- 3DTilesRendererJS for the Google 3D tiles (src/drei/kacheln3.js), a fixed version, loaded only when a token is there -->
   <script type="importmap">{ "imports": {
@@ -98,7 +98,7 @@
     "3d-tiles-renderer/three/plugins": "https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.three-plugins.js"
   } }</script>
   <script src="src/native/pads.js"></script>
-  <script type="module" src="src/drei/welt3.js?v=108"></script>
+  <script type="module" src="src/drei/welt3.js?v=109"></script>
   <script type="module">if (new URLSearchParams(location.search).has('fps')) import('./src/diag/fps.js');</script>
 </body>
 </html>

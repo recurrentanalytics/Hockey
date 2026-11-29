@@ -76,6 +76,7 @@ await Promise.race([loadFirst(['character.hockey.feld', 'character.hockey.torwar
 if (globalThis.BONI_3D?.start) globalThis.BONI_3D.start(app);
 else app.push(new TitleScene(app));
 loadAssets(); // art arrives in the background; built-in sprites show until then
+(globalThis.requestIdleCallback ?? ((f) => setTimeout(f, 300)))(() => app.audio.vorbereiten()); // the sound set up ahead, silent: the first key only switches it on (audio.js)
 
 function drawPortraitHint() {
   if (!(display.portrait && input.pointers.touchSeen)) return;

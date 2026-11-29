@@ -36,6 +36,44 @@ const MODES = {
 // Why the referee stopped play, in words (the reasons are the referee's own: src/game/referee.js). A penalty has its own board.
 const WHISTLE = { 'DEAD PUCK': 'BALL BLOCKIERT - BULLY', GEHALTEN: 'TORWART HÄLT DEN BALL - BULLY' };
 
+/** The match a scene plays: rules, teams in kits that do not clash, the line-up. Also for baking its figures ahead (vorbacken). */
+function baueMatch({ mode = 'practice', humans, teams = null, regeln = null, schwierigkeit = null }) {
+  const rules = mode === 'practice' ? null : { ...resolveRules(settings.ruleset, settings.periodLength), ...(regeln ?? {}) };
+  let homeKey = teams?.home ?? settings.homeTeam;
+  let awayKey = teams?.away ?? (mode === 'practice' ? otherTeam(settings.homeTeam) : settings.awayTeam);
+  // Kit clash (same colours): the away side wears its cream away kit.
+  if (isBoarTeam(homeKey) && isBoarTeam(awayKey) && TEAMS[`${awayKey}_away`]) awayKey = `${awayKey}_away`;
+  // Kits that look alike (green against green): whoever has an away kit wears it, the guests first.
+  else if (kitClash(homeKey, awayKey)) { if (TEAMS[`${awayKey}_away`]) awayKey = `${awayKey}_away`; else if (TEAMS[`${homeKey}_away`]) homeKey = `${homeKey}_away`; }
+  const lineup = MODES[mode];
+  const match = new Match({
+    ...lineup,
+    home: { ...lineup.home, team: homeKey },
+    away: { ...lineup.away, team: awayKey },
+    rules,
+    ball: settings.gameBall !== 'puck',
+    difficulty: schwierigkeit ?? settings.difficulty,
+    humans: humans.map((h, i) => ({ ...h, tag: `P${i + 1}`, color: PLAYER_COLORS[i] })),
+  });
+  return { rules, match };
+}
+
+/**
+ * Bake the figures of the match `opts` would start, ahead, one player at a time while the browser is idle (the menu):
+ * the first face-off then finds them ready. Measured before (tools/diag/profil.mjs, CPU slowed 4×): 125 ms in one frame
+ * at the face-off, recolouring every kit at once. Figures are cached by team and look, so the real match takes them.
+ */
+export function vorbacken(opts) {
+  let reihe;
+  try { reihe = [...baueMatch(opts).match.roster]; } catch { return; }
+  const plane = (fn) => (globalThis.requestIdleCallback ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(() => fn({ timeRemaining: () => 8 }), 60));
+  const schritt = (frist) => {
+    do reihe.shift()?.sprites?.warm?.(); while (reihe.length && (frist?.timeRemaining?.() ?? 0) > 6);
+    if (reihe.length) plane(schritt);
+  };
+  plane(schritt);
+}
+
 export class RinkScene {
   /**
    * mode:    'practice' | 'ai' | 'versus' | 'coop'
@@ -53,24 +91,8 @@ export class RinkScene {
     // on the real Boni court the camera is fixed, so there is never a split screen
     this.cameraMode = humans.length > 1 && !FIXED ? camera : 'single';
     this.zoom = fixedZoom(CLOSE_ZOOM);
-    this.rules = mode === 'practice' ? null : { ...resolveRules(settings.ruleset, settings.periodLength), ...(regeln ?? {}) };
-    let homeKey = teams?.home ?? settings.homeTeam;
-    let awayKey = teams?.away ?? (mode === 'practice' ? otherTeam(settings.homeTeam) : settings.awayTeam);
-    // Kit clash (same colours): the away side wears its cream away kit.
-    if (isBoarTeam(homeKey) && isBoarTeam(awayKey) && TEAMS[`${awayKey}_away`]) awayKey = `${awayKey}_away`;
-    // Kits that look alike (green against green): whoever has an away kit wears it, the guests first.
-    else if (kitClash(homeKey, awayKey)) { if (TEAMS[`${awayKey}_away`]) awayKey = `${awayKey}_away`; else if (TEAMS[`${homeKey}_away`]) homeKey = `${homeKey}_away`; }
-    const lineup = MODES[mode];
-    this.match = new Match({
-      ...lineup,
-      home: { ...lineup.home, team: homeKey },
-      away: { ...lineup.away, team: awayKey },
-      rules: this.rules,
-      ball: settings.gameBall !== 'puck',
-      difficulty: schwierigkeit ?? settings.difficulty,
-      humans: humans.map((h, i) => ({ ...h, tag: `P${i + 1}`, color: PLAYER_COLORS[i] })),
-    });
-    for (const sk of this.match.roster) sk.sprites.warm();
+    ({ rules: this.rules, match: this.match } = baueMatch({ mode, humans, teams, regeln, schwierigkeit }));
+    for (const sk of this.match.roster) sk.sprites.warm(); // (quick when the menu has baked them ahead: vorbacken)
     this.cams = this.match.humans.map(() => new Camera());
     this.shared = new Camera();
     this.banner = null;

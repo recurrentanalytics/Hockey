@@ -18,7 +18,17 @@ export class Audio {
     this.noiseBuf = null;
   }
 
-  unlock() {
+  /**
+   * Set the browser's sound up ahead, still silent (the first key or touch then only switches it on): creating it took a
+   * long frame at the first key press (measured with tools/diag/profil.mjs: new AudioContext, 10 ms on a Mac, 86–155 ms
+   * with the CPU slowed 4×). main.js calls this when the browser is idle.
+   */
+  vorbereiten() {
+    if (this.ctx) return;
+    this.unlock(false);
+  }
+
+  unlock(anschalten = true) {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -31,6 +41,7 @@ export class Audio {
       const d = this.noiseBuf.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     }
+    if (!anschalten) return;
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     if (globalThis.BONI_3D && !this.amb) this.ambience(); // outdoor sound on the real court
   }

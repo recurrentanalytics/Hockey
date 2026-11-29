@@ -10,7 +10,7 @@ import { periodLabel } from '../game/rules.js';
 import { MenuScene } from './menuScene.js';
 import { TwoPlayerScene } from './twoPlayer.js';
 import { SettingsScene } from './settingsScene.js';
-import { RinkScene } from './rink.js';
+import { RinkScene, vorbacken } from './rink.js';
 import { TournamentScene } from './tournamentScene.js';
 import { FIXED } from '../world/projection.js';
 
@@ -41,6 +41,15 @@ export class MainMenuScene extends MenuScene {
     this.isMainMenu = true;
     this.onBack = onBack;
     if (settings.awayTeam === settings.homeTeam) { settings.awayTeam = stepOpponent(OPTIONS.awayTeam, settings.homeTeam, settings.awayTeam); saveSettings(); }
+  }
+
+  update(...args) {
+    const r = super.update(...args);
+    // the figures of the match LOS GEHTS starts, baked while the menu is open (rink.js, vorbacken): no long frame at the
+    // first face-off; again when another opponent is chosen
+    const k = `${settings.homeTeam}|${settings.awayTeam}`;
+    if (settings.players === 'one' && k !== this.vorgebacken) { this.vorgebacken = k; vorbacken({ mode: 'ai', humans: [{ controller: 'any', side: 'home' }] }); }
+    return r;
   }
 
   start() {

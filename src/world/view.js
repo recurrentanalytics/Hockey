@@ -6,7 +6,10 @@ import { FIXED } from './projection.js';
 export class WorldView {
   constructor() {
     this.key = 'arena|puck';
-    this.rink = bakeRink();
+    // On the real court (FIXED: the world view draws the ground, the game only what moves) the baked hall is never
+    // drawn: baking it cost a frame of 200–300 ms on entering the court and again at the first face-off (measured with
+    // tools/diag/profil.mjs, CPU slowed 4×: bakeRink, floorColor, bakeCrowd).
+    this.rink = FIXED ? null : bakeRink();
     this.shake = { '-1': 0, '1': 0 };
     this.goals = [-1, 1].map((side) => {
       const g = bakeGoal(side);
@@ -66,7 +69,7 @@ export class WorldView {
     const key = `${venue}|${logo}`;
     if (key === this.key) return;
     this.key = key;
-    this.rink = bakeRink({ venue, logo });
+    if (!FIXED) this.rink = bakeRink({ venue, logo });
   }
 
   /**

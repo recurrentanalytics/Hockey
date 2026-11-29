@@ -14,6 +14,8 @@ import { ladeSzenen, aufgeloest, besetzung, reaktion, kalenderSchmuck } from '..
 import { schmuckAssets } from '../welt/schmuck.js';
 import { stelleSchmuck3 } from './schmuck3.js';
 import { starteAnflug } from '../welt/anflug.js';
+import { ANFLUG_VIDEO, videoFuer, sparsam, wolkenSchleier, unterWolken } from '../welt/anflugvideo.js';
+import { spieleAnflugVideo3 } from './anflugvideo3.js';
 import { starteErde3, ankunft, flugZustand, flugTiefe } from './erde3.js';
 import { starteNachmittag, HERAUSFORDERUNG, trikotFarben, bildFarben } from '../welt/nachmittag.js';
 import { load as ladeSpeicher, save as speichere } from '../engine/storage.js';
@@ -53,7 +55,10 @@ const melde = starteMeldung(); // the one place for messages, as in the world (s
 async function main() {
   melde('Lade die Welt …');
   const GEO = new URL('../../locations/boni/geo/', import.meta.url), ASSETS = new URL('../../assets/', import.meta.url);
+  // where the start is (a start that hangs says where: globalThis.BONI_LADEN, read by tools/diag/profil.mjs)
+  const ladeSchritt = (n) => { globalThis.BONI_LADEN = n; };
   const json = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json(); });
+  ladeSchritt('geodaten');
   const [frame, gebaeude, wege, baeume, einfriedungen, platz, ausstattung, nutzung, flaechen, manifest, saetze, daecher, foto, bodenRegeln] = await Promise.all([
     ...['rahmen.json', 'gebaeude.geojson', 'wege.geojson', 'baeume.geojson', 'einfriedungen.geojson', 'platz.geojson', 'ausstattung.geojson', 'nutzung.geojson', 'flaechen.geojson'].map((f) => json(new URL(f, GEO))),
     json(new URL('manifest.json', ASSETS)), json(new URL('welt/haeuser/bausaetze.json', ASSETS)).catch(() => null), json(new URL('daecher.json', GEO)).catch(() => null), ladeLuftbild(ASSETS),
@@ -105,6 +110,7 @@ async function main() {
   welt.add(haeuser.gruppe);
   // ---- the trees: one batch per species, the summer picture
   const baumArten = usable(manifest, false).filter((a) => a.place.layer === 'baeume');
+  ladeSchritt('kronenkarte');
   const krKarte = await kronenkarte(new URL('intro/boni_schatten_hoehen.png', ASSETS).href);
   const hausRinge = gebaeude.features.flatMap((f) => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []).map((v) => v[0]));
   const baumListe = haltAbstand(hain(baeume.features, frame, baumArten, krKarte, { sperre: (a, b) => Math.abs(a) < 13.4 && Math.abs(b) < 9.8 }), hausRinge,
@@ -146,6 +152,7 @@ async function main() {
     schatten?.baeume(neu.filter((x) => x.satz).flatMap((x) => x.baeume.map((tt) => ({ t: tt, fuss: lokal(tt.en), bild: x.satz }))));
   }
   let schatten = null, sonneJetzt = null; // the shadows of houses and trees (schatten3.js), once the houses stand; the sun the weather last set
+  ladeSchritt('baeume');
   await kleideBaeume(null);
   // ---- the drawn grounds, as in the CesiumJS world (Schritt 3 of docs/UMZUG-THREE.md, boden3.js): the pixel ground
   // round the court with the court's lines, and the drawn ground of streets, pavements, yards and lawns over it
@@ -195,6 +202,7 @@ async function main() {
     }
   }
   // ---- the people of the scene: one batch per figure, their flipbooks run in the shader
+  ladeSchritt('szenen');
   const szenen = await ladeSzenen(new URL('../../locations/boni/szenen/', import.meta.url)).catch(() => null);
   let leute = 0, szene = null, schmuckJetzt = null, besetzungJetzt = []; // besetzungJetzt: the scene's figures, who can wave (nachmittag.js) // schmuckJetzt: the scene's pennants, lights and balloons (schmuck3.js)
   // the crowd cheers a goal as the scene says (szene.js, reaktion): until jubelBis it plays twice as fast and hops
@@ -255,6 +263,7 @@ async function main() {
   }
   // ---- the figure: the club's skater, with the world's own physics (spieler.js, schritt) and walls (hindernisse.js)
   const figurAsset = manifest.assets.find((a) => a.id === 'character.skater.stride');
+  ladeSchritt('figur');
   const figur = spriteBatch(THREE, await ladeBild(new URL(figurAsset.file, ASSETS).href), { bilder: figurAsset.frames ?? 8, anzahl: 1 });
   welt.add(figur.mesh);
   const hindernisse = baueHindernisse({ gebaeude, einfriedungen, platz, frame });
@@ -331,6 +340,7 @@ async function main() {
     if (flugJetzt) { // the approach: from space down to the court; deep enough for the whole earth behind it
       const k = perspektive(kameraW, flugJetzt), t = flugTiefe(stand(flugJetzt, aspekt()).abstand);
       k.near = t.near; k.far = t.far; k.updateProjectionMatrix();
+      k.layers.mask = anflugVideo?.verdeckt ? 2 : 3; // under the video only its own layer (the video, the snow); then the whole world
       return k;
     }
     const w = innerWidth, h = innerHeight, f = zuLokal(z.ab);
@@ -473,8 +483,12 @@ async function main() {
   // the sky: the weather's colour, turning to the black of space on the way up (the approach: ankunftJetzt.all)
   let himmelJetzt = [0.6, 0.7, 0.8], ankunftJetzt = null;
   const himmelSetze = () => { const a = ankunftJetzt?.all ?? 0, all = [0.01, 0.012, 0.035]; scene.background.setRGB(...himmelJetzt.map((c, i) => c + (all[i] - c) * a)); };
+  let jahrestag = Math.floor((Date.now() - Date.UTC(new Date().getUTCFullYear(), 0, 0)) / 864e5), wetterLook = 'sun', schneeAmBoni = 0; // the weather's day of the year and its look (the approach takes them)
   licht = starteUmwelt3({ THREE, renderer, haeuser, himmelSetzen: (f) => { himmelJetzt = f; himmelSetze(); }, beiWetter: (st) => {
     zaehler.wetter++;
+    if (Number.isFinite(st.visuals?.season?.tag)) { jahrestag = st.visuals.season.tag; erde?.jahreszeit(jahrestag); }
+    schneeAmBoni = bodenZustand(st.visuals).schnee ?? 0; erde?.schnee?.amBoni(schneeAmBoni); // round Hannover the snow of the approach is the world's own
+    wetterLook = st.look ?? wetterLook;
     const v = st.visuals, az = (v.sun.az * Math.PI) / 180;
     if (v.sunlit < 0.04 || v.sun.alt < 1) globalThis.BONI_3D.shadow = null;
     else {
@@ -631,13 +645,14 @@ async function main() {
       renderer.getDrawingBufferSize(puffer);
       fenster.value.set(...fensterWerte({ ndc: [ndc.x, ndc.y], tiefe, ortho: !!kam.isOrthographicCamera, fov: kam.fov ?? 50, breiteM: kam.isOrthographicCamera ? kam.right - kam.left : 1, breitePx: puffer.x, hoehePx: puffer.y }));
     }
-    marke('kacheln'); if (!flugJetzt || ankunftJetzt?.google) kacheln?.takt(kam);
-    if (flugJetzt) erde?.takt(kam, flugWeite);
+    marke('kacheln'); if (!flugJetzt || (ankunftJetzt?.google && !anflugVideo?.verdeckt)) kacheln?.takt(kam);
+    if (flugJetzt) { if (anflugVideo?.verdeckt) erde?.schnee?.takt(flugWeite); else erde?.takt(kam, flugWeite); }
     marke('boden'); if (!fahrt.laeuft && (!flugJetzt || ankunftJetzt?.viertel)) bodenGezeichnet?.takt(kam);
     marke('lampen'); lampenLicht(kam, f, fahrt.laeuft && wechselZustand ? wechselZustand.neigung : ansicht === 'iso' ? ISO.neigung : ansicht === 'schraeg' ? ueber.neigung : neigungBei(abstand)); // not while the view changes: every tile would want another fineness at once (measured: 18 % of frames late)
     marke('zeichnen'); kameraJetzt = kam; licht.zeichne(scene, kam);
     requestAnimationFrame(bild);
   }
+  ladeSchritt('haeuser');
   await haeuser.gemalt;
   melde('bereit');
 
@@ -726,7 +741,7 @@ async function main() {
   // ---- the approach (src/welt/anflug.js, erde3.js), as in the world: from the whole planet down onto the Boni, told in
   // the words of the intro, ending over the court; then the title with „Losfahren“ and „Gleich ein Spiel“. Seen
   // before: straight to the title (the menu or ?anflug=1 shows it again); ?sicht=… or ?ohneanflug opens without it.
-  let erde = null, flugWeite = 0, viertelAn = true, googleFlug = null;
+  let erde = null, flugWeite = 0, viertelAn = true, googleFlug = null, anflugVideo = null; // anflugVideo: the video of the approach while it plays
   /** The quarter (everything drawn round the court) hides while the camera is far up; the earth and Google's tiles stay. */
   const viertelZeigen = (ja) => {
     if (ja === viertelAn) return; viertelAn = ja;
@@ -741,14 +756,35 @@ async function main() {
     viertelZeigen(a.viertel);
     if (kacheln && googleFlug !== a.viertel) { googleFlug = a.viertel; kacheln.flug(!a.viertel); }
     if (kacheln?.tiles) kacheln.tiles.group.visible = kacheln.istAn && (a.google || a.viertel);
-    licht.roh(a.roh); himmelSetze();
+    licht.roh(Q.has('roh') ? 1 : a.roh); himmelSetze(); // (?roh: the satellite's own colours all the way, for the recording of the approach)
+    // through the cloud deck on a dull day (anflugvideo.js); rain and snow only below it
+    const nebel = Q.has('roh') ? 0 : wolkenSchleier(weite, wetterLook), nacht = sonneJetzt?.nacht ?? 0;
+    schleier.material.opacity = nebel; schleier.visible = nebel > 0.005;
+    schleier.material.color.setRGB(...[0.8, 0.82, 0.85].map((c, i) => c + ([0.1, 0.11, 0.14][i] - c) * nacht));
+    document.body.classList.toggle('unterwolken', unterWolken(weite));
   };
+  // the cloud deck: a veil over the whole picture (both layers), drawn last
+  const schleier = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, opacity: 0 }));
+  schleier.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', 'vec4 mvPosition = vec4(transformed, 1.0); gl_Position = vec4(position.xy, 0.0, 1.0);'); };
+  schleier.frustumCulled = false; schleier.renderOrder = 2000; schleier.visible = false; schleier.layers.enable(1);
+  scene.add(schleier);
   const mitFlug = !Q.has('sicht') && !Q.has('ohneanflug') && Q.get('anflug') !== '0';
   if (mitFlug) {
     document.body.classList.add('anflug');
     const ecken = Object.values(ORT.geo.ecken_wgs84), mitteGeo = [0, 1].map((i) => ecken.reduce((s, e) => s + e[i], 0) / ecken.length);
     $('quellenEox').hidden = false; // the satellite picture is on screen: its source too
     erde = await starteErde3({ THREE, welt, renderer, ursprung: [E0, N0], ort: mitteGeo, assets: ASSETS, fehler: Number(Q.get('erdefehler')) || undefined }).catch((e) => { console.error(e); melde('Erde nicht geladen: ' + e.message); return null; });
+    if (!Q.has('roh')) erde?.jahreszeit(jahrestag); // (the recording keeps the summer picture: the season comes when it plays)
+    if (erde?.schnee) { $('quellenSchnee').hidden = false; erde.schnee.amBoni(schneeAmBoni); }
+    // the quarter's shaders and pictures made ready now, while it still shows: hidden for the flight, it came all at once
+    // on landing, in one frame (measured with tools/diag/profil.mjs, CPU slowed 4×: 210–220 ms, texSubImage2D, image
+    // decoding and shader compiling)
+    {
+      const kam = stelleKamera(); renderer.compile(scene, kam);
+      const vorbereitet = new Set(), bereite = (t) => { if (t?.isTexture && !vorbereitet.has(t)) { vorbereitet.add(t); renderer.initTexture(t); } };
+      scene.traverse((o) => { for (const m of [].concat(o.material ?? [])) { for (const k of ['map', 'alphaMap', 'normalMap']) bereite(m[k]); for (const u of Object.values(m.uniforms ?? {})) bereite(u?.value); } });
+      licht.zeichne(scene, kam); // and drawn once (its geometry goes up to the graphics card), still under the loading screen
+    }
     flug = starteAnflug({
       setze: (k) => { flugWeite = k.weite; flugJetzt = flugZustand(k, [0, 0, 0], fovRig(aspekt()), aspekt()); landen(k.weite); },
       untertitel: $('untertitel'), stimmen: new URL('voice/', ASSETS), renderEreignis: { addEventListener: (fn) => vorBild.push(fn) },
@@ -763,7 +799,7 @@ async function main() {
     // off the title: into the remembered view (smoothly, out of the approach's last picture), or straight into a match
     const los = (mitSpiel) => {
       document.body.classList.remove('gelandet'); $('los').blur(); $('losSpiel').blur();
-      const fertig = () => { flugJetzt = null; ankunftJetzt = null; erde?.an(false); $('quellenEox').hidden = true; licht.roh(0); himmelSetze(); rahmen.frisch(); };
+      const fertig = () => { flugJetzt = null; ankunftJetzt = null; erde?.an(false); $('quellenEox').hidden = true; $('quellenSchnee').hidden = true; licht.roh(0); himmelSetze(); kameraW.layers.mask = 1; schleier.visible = false; document.body.classList.remove('unterwolken'); rahmen.frisch(); };
       if (mitSpiel) { fertig(); starteSpiel(); return; }
       const nach = ansicht;
       fahrt.wechsle({ nach: () => zustand(nach), amEnde: fertig, wohin: nach });
@@ -774,6 +810,16 @@ async function main() {
     $('losSpiel').onclick = () => los(true);
     const gesehen = (() => { try { return localStorage.getItem('boni.anflug') === 'gesehen'; } catch { return false; } })();
     if (gesehen && Q.get('anflug') !== '1') flug.ueberspringe();
+    // from space to above the city as a video (anflugvideo.js), when it is there in time; else all of it live.
+    // ?video=0 flies live; the recording (?roh) never plays it
+    else if (Q.get('video') !== '0' && !Q.has('roh') && erde) {
+      const art = videoFuer({ breite: innerWidth, hoehe: innerHeight, dpr: devicePixelRatio || 1, sparen: sparsam(navigator.connection) });
+      if (art) {
+        flug.setze(0); // held at the start until the video plays or is given up
+        anflugVideo = spieleAnflugVideo3({ THREE, url: new URL(ANFLUG_VIDEO.dateien[art], ASSETS).href, flug, szene: scene, jahreszeitU: erde.jahreszeitU, jedesBild: (fn) => vorBild.push(fn) });
+        anflugVideo.bereit.then((laeuft) => { if (!laeuft && !flug.fertig) flug.laufe(0); });
+      }
+    }
   }
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); bedienung.markiere();

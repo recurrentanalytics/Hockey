@@ -6,6 +6,8 @@
 // Oben rein rechnend (tests/erde3.test.mjs), unten die Seite.
 import { breiteBei } from '../welt/rig.js';
 import { geoZuEcef, gitterZuEcef, umkehren } from './kacheln3.js';
+import { JAHRESZEIT_GLSL, jahreszeitWerte } from '../welt/jahreszeit.js';
+import { starteSchnee3 } from './schnee3.js';
 
 /** Das Satellitenbild: dieselbe Quelle wie die CesiumJS-Welt (welt.js), Web-Mercator-Kacheln bis Stufe 14. */
 export const EOX = {
@@ -68,6 +70,16 @@ export async function starteErde3({ THREE, welt, renderer, ursprung, ort, assets
   const gruppe = new THREE.Group(); // in our metres: the earth-fixed globe turned and moved so the court is at the origin
   gruppe.matrixAutoUpdate = false; gruppe.matrix.fromArray(umkehren(gitterZuEcef(ursprung, 0))); gruppe.matrixWorldNeedsUpdate = true;
   gruppe.add(tiles.group); welt.add(gruppe);
+  // the season over the summer picture (jahreszeit.js), one uniform for every tile and the coarse earth below
+  const jahreszeitU = { value: new THREE.Vector3(0, 0, 0) };
+  const mitJahreszeit = (m, schluessel) => {
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.u_jahreszeit = jahreszeitU;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + JAHRESZEIT_GLSL)
+        .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = jahreszeit(diffuseColor.rgb);');
+    };
+    m.customProgramCacheKey = () => schluessel;
+  };
   // the picture's own colours, drawn first
   tiles.addEventListener('load-model', ({ scene: s }) => s.traverse((o) => {
     if (!o.material) return;
@@ -76,6 +88,7 @@ export async function starteErde3({ THREE, welt, renderer, ursprung, ort, assets
     // thin dashed line over the next tile); pushed a little back, so Google's tiles and the quarter win where they meet
     o.material.side = THREE.FrontSide; o.renderOrder = -40;
     o.material.polygonOffset = true; o.material.polygonOffsetFactor = 2; o.material.polygonOffsetUnits = 4;
+    mitJahreszeit(o.material, 'boni-erde');
   }));
   // under the tiles a plain earth, a little lower: where two tiles of different fineness meet, the seam shows this
   // instead of the black of space (seen in the recording of the approach)
@@ -83,7 +96,10 @@ export async function starteErde3({ THREE, welt, renderer, ursprung, ort, assets
   unter.material.color.setRGB(0.13, 0.2, 0.3); unter.renderOrder = -41;
   let grund = false; // the coarse picture of the whole earth is on the sphere below
   unter.rotation.x = Math.PI / 2; unter.scale.set(6378137 - 3000, 6356752 - 3000, 6378137 - 3000); // WGS84: the sphere's poles (y) turned onto z
+  mitJahreszeit(unter.material, 'boni-erde-unten');
   gruppe.add(unter);
+  // where snow lies today (schnee3.js): white over the picture, as long as the camera is high up
+  const schnee = new URLSearchParams(globalThis.location?.search ?? '').get('schnee') === '0' ? null : starteSchnee3({ THREE, gruppe, ort });
   // ... dressed in a coarse picture of the whole earth from the same source (8 × 8 tiles of level 3, turned from
   // Web Mercator into longitude and latitude), so a seam shows nearly the colour round it
   (async () => {
@@ -116,7 +132,10 @@ export async function starteErde3({ THREE, welt, renderer, ursprung, ort, assets
   const stadtOrt = new THREE.Vector3(...geoZuEcef(ort[0], ort[1], 0)), p = new THREE.Vector3();
   let an = true, kamera = null;
   return {
-    gruppe, quelle: EOX.quelle, tiles, get grund() { return grund; }, // (tiles: for the recording of the approach, tools/anflug/aufnahme.mjs: is everything loaded?)
+    gruppe, quelle: EOX.quelle, tiles, schnee, get grund() { return grund; },
+    /** The season over the summer picture, for day `tag` of the year (jahreszeit.js); the video of the approach takes the same. */
+    jahreszeit(tag) { jahreszeitU.value.set(...jahreszeitWerte(tag)); },
+    jahreszeitU, // (tiles: for the recording of the approach, tools/anflug/aufnahme.mjs: is everything loaded?)
     an(ja) { an = ja; gruppe.visible = ja; if (!ja) stadt.hidden = true; },
     /** Each frame of the flight: load what this camera sees, show the outline and the city at the heights the story names them. */
     takt(k, weite) {
@@ -125,6 +144,7 @@ export async function starteErde3({ THREE, welt, renderer, ursprung, ort, assets
       tiles.setResolutionFromRenderer(k, renderer);
       k.updateMatrixWorld(); gruppe.updateMatrixWorld();
       tiles.update();
+      schnee?.takt(weite);
       const a = ankunft(weite);
       land.visible = a.land;
       stadt.hidden = !a.stadt;

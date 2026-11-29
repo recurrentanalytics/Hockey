@@ -179,3 +179,21 @@ Stand 104 auf dem Handy (ohne Google-Kacheln, im Zug, 74 s mit Spiel): Fahren 10
 
 Stand 106 auf dem Handy (Hochformat, ohne Google-Kacheln, mit dem ganzen Anflug, 75 s): Nach der Landung Fahren 88 Bilder/s, Wechsel 64 ohne Ruckler, Iso 64 (im Hochformat; frühere Iso-Werte waren quer). Die meisten der 84 Hänger fielen in den Anflug und den Titel, der Bericht zählte sie noch als „steht“. Seit Stand 107 haben Anflug und Titel eigene Abschnitte (`anflug`, `titel`), und die Erde baut ihre Kacheln in einer eigenen Warteschlange, eine zur Zeit und gröber (`ERDE3` in `src/drei/erde3.js`).
 
+## Hänger gesucht und behoben (Stand 109)
+
+Weil sich auf dem Mac keine Telefonmessung machen lässt, gibt es `tools/diag/profil.mjs`: Google Chrome ohne Fenster im Format des Telefons (919 × 413 quer oder 413 × 792 hochkant, Bildpunktdichte 2,625), die CPU vierfach gedrosselt, dazu ein Chrome-Leistungsprotokoll und ein CPU-Profil. Für jede Aufgabe über 50 ms nennt es, woraus sie bestand (Skript, Zeichnen, Bilder entpacken, Speicherbereinigung) und welche Funktionen die Zeit brauchten. Es zeigt, *was* lange dauert; wie lange genau auf dem Telefon, zeigt nur das Telefon (die Grafikkarte ist die des Macs). Szenarien: fahren, iso, menue, anpfiff, spiel, tor, flug, flugvideo, start, startvideo.
+
+Nachgewiesen und behoben (lange Aufgaben, CPU vierfach gedrosselt, vorher → nachher):
+
+| Moment | vorher | Ursache im Profil | Änderung | nachher |
+|---|---|---|---|---|
+| Platz betreten (Spielmenü) | 214 ms | `bakeRink`, `floorColor`, `bakeCrowd`: das Hallenfeld gebacken | am echten Platz (`FIXED`) nicht mehr gebacken, dort wird es nie gezeichnet (`src/world/view.js`) | keine |
+| erster Anpfiff | 306 ms | dasselbe Feld erneut (`configure`), dazu alle Trikots auf einmal eingefärbt | wie oben; das Spielmenü färbt die Figuren der Partie im Leerlauf vor (`vorbacken` in `src/scenes/rink.js`) | keine |
+| erster Tastendruck | 86–155 ms | `new AudioContext()` (10 ms ungedrosselt) | im Leerlauf stumm angelegt, die erste Taste schaltet nur ein (`vorbereiten` in `src/engine/audio.js`) | keine |
+| Anflug (live und Video) | 20 über 50 ms, 8 über 100 ms, längste 306 ms | Schneemasken auf dem Hauptthread (250–310 ms); bei der Landung alle Shader, Texturen und Geometrien des Viertels auf einmal (222 ms) | Schneemasken in einem Hintergrund-Thread (`src/drei/schneewerk.js`), Welthülle gröber; das Viertel wird vor dem Abflug vorbereitet und einmal gezeichnet | 1 mit 56 ms (Bodenkacheln malen) |
+| Fahren, Iso quer und hochkant, Torjubel mit Konfetti, laufendes Spiel | – | – | – | keine Aufgabe über 50 ms |
+
+**Speicherbereinigung ist als Ursache nicht belegt:** in keinem Profil länger als 36 ms, im Spiel höchstens 13 ms. Die wiederkehrenden Aufgaben von 50–60 ms, die das Telefon im Spiel meldet, gibt es im Profil des Macs nicht; sie kommen also nicht aus dem Skript der Seite. Offen, ob sie vom Warten auf die Grafikkarte kommen (das lässt sich hier nicht nachstellen).
+
+Nebenbei gefunden: Der Testserver `serve.py` arbeitet Anfragen nacheinander ab und ließ unter Last Seiten hängen; für Profile ein Server mit Threads (`python3 -m http.server`). Im fensterlosen Chrome begann die Probe etwa jedes dritte Mal gar nicht (vor dem ersten Ladeschritt, keine Anfrage offen); auf dem Telefon kam das in keiner Messung vor. Seither markiert die Probe ihre Ladeschritte (`globalThis.BONI_LADEN`).
+
