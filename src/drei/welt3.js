@@ -13,9 +13,12 @@ import { usable } from '../welt/bibliothek.js';
 import { ladeSzenen, aufgeloest, besetzung } from '../welt/szene.js';
 import { baueHindernisse } from '../welt/hindernisse.js';
 import { schritt, neigungBei } from '../welt/spieler.js';
-import { amBoden } from '../welt/rig.js';
+import { amBoden, fuehrung, stand, sichtwinkel, breiteBei, RIG } from '../welt/rig.js';
 import { ISO, richtung, sichtBreite } from '../welt/iso.js';
-import { padRichtung, glaette } from '../welt/bedienung.js';
+import { starteBedienung, naechsteAnsicht } from '../welt/bedienung.js';
+import { starteRahmen, starteMeldung, padNamen } from '../welt/rahmen.js';
+import { hoere, PULT } from '../welt/steuerpult.js';
+import { settings, saveSettings } from '../settings.js';
 import { ladeBild } from '../welt/bild.js';
 import { ausschnitt, tokenAufGeraet, KACHELN } from './kacheln3.js';
 import { starteSpiel3 } from './spiel3.js';
@@ -24,10 +27,10 @@ import ORT from '../../locations/boni/ort.js';
 
 const Q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
-const melde = (t) => { const m = $('meldung'); if (m) { m.textContent = t; m.hidden = !t; } };
+const melde = starteMeldung(); // the one place for messages, as in the world (src/welt/rahmen.js)
 
 async function main() {
-  melde('Lade …');
+  melde('Lade die Welt …');
   const GEO = new URL('../../locations/boni/geo/', import.meta.url), ASSETS = new URL('../../assets/', import.meta.url);
   const json = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json(); });
   const [frame, gebaeude, wege, baeume, einfriedungen, platz, ausstattung, manifest, saetze, daecher, foto] = await Promise.all([
@@ -94,6 +97,13 @@ async function main() {
   let leute = 0;
   if (szenen) {
     const name = Q.get('szene') || (() => { try { return localStorage.getItem('boni.szene'); } catch { return null; } })() || szenen.standard;
+    // the choice in the menu: remembered on the device like in the world; the probe builds its people once, so it loads anew
+    const wahl = $('szene');
+    if (wahl) {
+      for (const n of Object.keys(szenen.szenen)) wahl.append(Object.assign(document.createElement('option'), { value: n, textContent: szenen.szenen[n].titel ?? n }));
+      wahl.value = szenen.szenen[name] ? name : szenen.standard;
+      wahl.onchange = () => { try { localStorage.setItem('boni.szene', wahl.value); } catch { /* private window */ } const u = new URL(location.href); u.searchParams.delete('szene'); location.href = u.href; };
+    }
     const szene = aufgeloest(szenen.szenen[name] ? name : szenen.standard, szenen.szenen);
     const frei = new Set(manifest.assets.filter((a) => a.approved).map((a) => a.id));
     const geo = { baeume, ausstattung, einfriedungen, wege, platz };
@@ -116,66 +126,149 @@ async function main() {
   const z = { ab: [0, -2], tasten: [0, 0], ziel: null, rechts: true, faehrt: false, phase: 0, gas: 1, sprint: false };
   const fh = figurAsset.worldHeight ?? 1.44, fw = fh * (figurAsset.frame.w / figurAsset.frame.h);
 
-  // ---- cameras: behind the figure, or isometric
-  const kameraP = new THREE.PerspectiveCamera(50, 1, 0.5, 4000), kameraO = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 5000);
-  let ansicht = Q.get('sicht') === 'iso' ? 'iso' : 'fahren', kurs = KAMERA.richtung, abstand = 11, dreh = 0, stufe = ISO.start;
+  // ---- cameras: behind the figure (Fahren), isometric (Iso), free over the quarter (Überblick). A change of view runs
+  // smoothly over the world's rig (src/welt/rig.js, fuehrung): one perspective that closes to the orthographic one as
+  // a dolly zoom, while the figure drives on. Only the in-between perspective (kameraW) is the rig's.
+  const kameraP = new THREE.PerspectiveCamera(50, 1, 0.5, 4000), kameraO = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 5000), kameraW = new THREE.PerspectiveCamera(50, 1, 1, 4000);
+  const merke = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* private window */ } return null; };
+  let ansicht = Q.get('sicht') === 'iso' || Q.get('sicht') === 'schraeg' ? Q.get('sicht') : !Q.has('sicht') && merke(ISO.schluessel) === 'iso' ? 'iso' : 'fahren';
+  let kurs = KAMERA.richtung, abstand = 11, dreh = 0, stufe = ISO.start, isoVersatz = [0, 0]; // isoVersatz: dragged away from the figure (metres); driving brings it back
+  const ueber = { kurs: 25, neigung: 38, abstand: 330, ziel: [0, 0, 0] }; // the overview, as in the CesiumJS world (VIEWS.schraeg)
   const rad = (g) => (g * Math.PI) / 180;
   const inSzene = ([x, y, h]) => new THREE.Vector3(x, h, -y); // east/north/up → the scene's x/y/z
+  let kacheln = null; // the Google tiles, once loaded (further down)
+  const fern = () => (kacheln?.istAn ? KACHELN.fern : 4000);
+  const aspekt = () => innerWidth / Math.max(1, innerHeight);
+  // the rig counts a field of view across the wider side (as CesiumJS does), Three.js counts the height
+  const FOV = 50, fovRig = (a) => (a >= 1 ? 2 * Math.atan(Math.tan(rad(FOV) / 2) * a) : rad(FOV));
+  const fovThree = (r, a) => ((a >= 1 ? 2 * Math.atan(Math.tan(r / 2) / a) : r) * 180) / Math.PI;
+  /** What a view shows now, in the rig's terms (local metres east/north/up, compass degrees). */
+  function zustand(name) {
+    const f = zuLokal(z.ab), a = aspekt();
+    if (name === 'iso') return { ziel: [f[0] + isoVersatz[0], f[1] + isoVersatz[1], 0], kurs: richtung(frame.kompassrichtung_b_grad, dreh), neigung: ISO.neigung, breite: sichtBreite(innerWidth, ISO.stufen[stufe]), fov: RIG.fovMin, ortho: true };
+    if (name === 'schraeg') return { ziel: [...ueber.ziel], kurs: ueber.kurs, neigung: ueber.neigung, breite: breiteBei(ueber.abstand, fovRig(a), a), fov: fovRig(a), ortho: false };
+    return { ziel: [f[0], f[1], 1], kurs, neigung: neigungBei(abstand), breite: breiteBei(abstand, fovRig(a), a), fov: fovRig(a), ortho: false };
+  }
+  let wechselZustand = null;
+  const fahrt = fuehrung({ lese: () => zustand(ansicht), setze: (s) => { wechselZustand = s; }, gesten: () => null, sperre() {}, gib() {}, ruhe() {} });
+  /** A perspective camera for a rig state (the one in between two views). */
+  function perspektive(kam, s) {
+    const a = aspekt(), { auge, abstand: d } = stand(s, a);
+    kam.fov = fovThree(sichtwinkel(s), a); kam.aspect = a; kam.near = Math.max(0.5, d * 0.05); kam.far = d + fern();
+    kam.updateProjectionMatrix();
+    kam.position.copy(inSzene(auge)); kam.lookAt(inSzene(s.ziel));
+    return kam;
+  }
+  let breiteJetzt = 0;
   function stelleKamera() {
+    if (fahrt.laeuft && wechselZustand) return perspektive(kameraW, wechselZustand);
     const w = innerWidth, h = innerHeight, f = zuLokal(z.ab);
     if (ansicht === 'fahren') {
       const p = rad(neigungBei(abstand)), k = rad(kurs), ziel = [f[0], f[1], 1];
       const auge = [ziel[0] - Math.sin(k) * Math.cos(p) * abstand, ziel[1] - Math.cos(k) * Math.cos(p) * abstand, ziel[2] + Math.sin(p) * abstand];
-      kameraP.aspect = w / h; kameraP.updateProjectionMatrix();
+      kameraP.fov = FOV; kameraP.aspect = w / h; kameraP.near = 0.5; kameraP.far = fern(); kameraP.updateProjectionMatrix();
       kameraP.position.copy(inSzene(auge)); kameraP.lookAt(inSzene(ziel));
       return kameraP;
     }
+    if (ansicht === 'schraeg') return perspektive(kameraP, zustand('schraeg'));
     const hd = rad(richtung(frame.kompassrichtung_b_grad, dreh)), p = rad(ISO.neigung), breite = sichtBreite(w, ISO.stufen[stufe]);
     breiteJetzt = breite;
     const weit = Math.max(900, breite * 1.5); // far enough back that the lower edge of a wide view is not behind the eye
-    const auge = [f[0] - Math.sin(hd) * Math.cos(p) * weit, f[1] - Math.cos(hd) * Math.cos(p) * weit, Math.sin(p) * weit];
+    const m = [f[0] + isoVersatz[0], f[1] + isoVersatz[1]];
+    const auge = [m[0] - Math.sin(hd) * Math.cos(p) * weit, m[1] - Math.cos(hd) * Math.cos(p) * weit, Math.sin(p) * weit];
     Object.assign(kameraO, { left: -breite / 2, right: breite / 2, top: (breite * h) / w / 2, bottom: -(breite * h) / w / 2, near: 1, far: weit + (kacheln?.istAn ? KACHELN.fern : 5000) });
     kameraO.updateProjectionMatrix();
-    kameraO.position.copy(inSzene(auge)); kameraO.lookAt(inSzene([f[0], f[1], 0]));
+    kameraO.position.copy(inSzene(auge)); kameraO.lookAt(inSzene([m[0], m[1], 0]));
     return kameraO;
   }
-  let breiteJetzt = 0;
-  // ---- the match on the court (spiel3.js): the game's own see-through canvas over this scene, its fixed camera
-  let kacheln = null; // the Google tiles, once loaded (further down)
-  const spiel = starteSpiel3({ THREE, ort: ORT, A, B, zuLokal, inSzene, baeume: baumOrte, fern: () => (kacheln?.istAn ? KACHELN.fern : 4000),
-    beiWechsel: (an) => { document.body.classList.toggle('imspiel', an); gedrueckt.clear(); padZiel = [0, 0]; } });
-  const bildKurs = () => (ansicht === 'fahren' ? kurs : richtung(frame.kompassrichtung_b_grad, dreh));
+  /** The bearing the screen is turned to: keys and the stick mean the screen, also while a change of view runs. */
+  const bildKurs = () => (fahrt.laeuft && wechselZustand ? wechselZustand.kurs : ansicht === 'fahren' ? kurs : ansicht === 'iso' ? richtung(frame.kompassrichtung_b_grad, dreh) : ueber.kurs);
+  const ansichtJetzt = () => fahrt.wohin ?? ansicht;
+  function view(name) {
+    if (spiel.imSpiel || name === ansichtJetzt()) return;
+    if (name === 'iso' || name === 'fahren') merke(ISO.schluessel, name === 'iso' ? 'iso' : 'a'); // remembered for the next visit, however it was chosen
+    if (name === 'schraeg') ueber.ziel = [...zuLokal(z.ab), 0]; // the overview opens over the figure
+    fahrt.wechsle({ nach: () => zustand(name), amEnde: () => { ansicht = name; }, wohin: name });
+    rahmen?.frisch();
+  }
 
-  // ---- input: keys, the touch pad, dragging to turn, the wheel to zoom
+  // ---- the match on the court (spiel3.js): the game's own see-through canvas over this scene, its fixed camera
+  const spiel = starteSpiel3({ THREE, ort: ORT, A, B, zuLokal, inSzene, baeume: baumOrte, fern,
+    beiWechsel: (an) => { document.body.classList.toggle('imspiel', an); gedrueckt.clear(); padWert = [0, 0]; stick = [0, 0]; fahrt.stoppe(); rahmen?.frisch(); } });
+  const amPlatz = () => aufDemPlatz(z.ab) && ansichtJetzt() !== 'schraeg'; // the match starts from a view that shows the figure
+  const starteSpiel = () => { if (amPlatz()) spiel.betrete(); };
+
+  // ---- input. The keys, the touch pad and the gamepad as in the world; the frame (menu, messages, help) is the world's
   const gedrueckt = new Set();
+  let padWert = [0, 0], stick = [0, 0], kameraStick = [0, 0], padSprint = false;
+  const iso = { zoom: (r) => { stufe = Math.min(ISO.stufen.length - 1, Math.max(0, stufe + r)); }, dreh: (r) => { dreh += r; } };
+  const bedienung = starteBedienung({ Q, ansicht: ansichtJetzt, view, iso: () => (ansicht === 'iso' ? iso : null), spieler: () => ({ beruehre(v) { padWert = v; } }),
+    imSpiel: () => spiel.imSpiel, geraet: () => ({ art: rahmen?.geraetJetzt ?? 'tastatur', namen: rahmen?.namen ?? padNamen() }) });
+  let tonZuletzt = settings.sound > 0 ? settings.sound : 0.75;
+  const rahmen = starteRahmen({
+    ton: { an: () => (settings.sound ?? 0.75) > 0, setze: (an) => { if (!an && settings.sound > 0) tonZuletzt = settings.sound; settings.sound = an ? tonZuletzt : 0; saveSettings(); } },
+    anflug: () => {}, // the approach comes with step 7 of the move (docs/UMZUG-THREE.md)
+    zeigeHilfe: (an) => bedienung.zeigeHilfe(an),
+    zustand: () => ({ ansicht: ansichtJetzt(), aufPlatz: amPlatz(), imSpiel: spiel.imSpiel }),
+  });
   addEventListener('keydown', (e) => {
-    if (spiel.imSpiel) return; // the game reads the keys itself
-    if (e.key === 'Enter' && !e.repeat && aufDemPlatz(z.ab) && !e.target?.closest?.('button')) { spiel.betrete(); return; }
+    if (spiel.imSpiel || rahmen.menue.offen || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName ?? '')) return; // the game, the menu or a field have the keys
+    if (e.key === 'Enter' && !e.repeat && !e.target?.closest?.('button, summary, a')) { starteSpiel(); return; }
+    if (e.key === 'Shift') z.sprint = true;
     gedrueckt.add(e.code);
-    if (e.key === 'v' || e.key === 'V') ansicht = ansicht === 'fahren' ? 'iso' : 'fahren';
-    if (ansicht === 'iso' && (e.key === 'q' || e.key === 'Q')) dreh -= 1;
-    if (ansicht === 'iso' && (e.key === 'e' || e.key === 'E')) dreh += 1;
-    if (ansicht === 'iso' && (e.key === '+' || e.key === '=')) stufe = Math.min(ISO.stufen.length - 1, stufe + 1);
-    if (ansicht === 'iso' && e.key === '-') stufe = Math.max(0, stufe - 1);
+    if (ansicht === 'iso' && (e.key === 'q' || e.key === 'Q')) iso.dreh(-1);
+    if (ansicht === 'iso' && (e.key === 'e' || e.key === 'E')) iso.dreh(1);
+    if (ansicht === 'iso' && (e.key === '+' || e.key === '=')) iso.zoom(1);
+    if (ansicht === 'iso' && e.key === '-') iso.zoom(-1);
+    if (/^(Arrow|Key[QE])/.test(e.code) || e.key === '+' || e.key === '-') fahrt.beende(); // the player takes over: straight to where the change was going
     if (/^Arrow/.test(e.code)) e.preventDefault();
   });
-  addEventListener('keyup', (e) => gedrueckt.delete(e.code));
+  addEventListener('keyup', (e) => { gedrueckt.delete(e.code); if (e.key === 'Shift') z.sprint = false; });
+  addEventListener('blur', () => { gedrueckt.clear(); z.sprint = false; });
   const taste = () => [(gedrueckt.has('ArrowRight') || gedrueckt.has('KeyD') ? 1 : 0) - (gedrueckt.has('ArrowLeft') || gedrueckt.has('KeyA') ? 1 : 0), (gedrueckt.has('ArrowUp') || gedrueckt.has('KeyW') ? 1 : 0) - (gedrueckt.has('ArrowDown') || gedrueckt.has('KeyS') ? 1 : 0)];
-  let padZiel = [0, 0], padWert = [0, 0];
-  const pad = $('fahrpad');
-  if (pad) {
-    let finger = null;
-    const setze = (ev) => { const r = pad.getBoundingClientRect(), rad2 = r.width / 2; padZiel = padRichtung(ev.clientX - r.left - rad2, ev.clientY - r.top - rad2, rad2 * 0.8); };
-    pad.addEventListener('pointerdown', (ev) => { finger = ev.pointerId; pad.setPointerCapture?.(ev.pointerId); setze(ev); ev.preventDefault(); });
-    pad.addEventListener('pointermove', (ev) => { if (ev.pointerId === finger) setze(ev); });
-    for (const art of ['pointerup', 'pointercancel']) pad.addEventListener(art, (ev) => { if (ev.pointerId === finger) { finger = null; padZiel = [0, 0]; } });
-  }
+  // a gamepad (steuerpult.js), as in the world: drive, turn and zoom the camera, START opens the menu, the stick walks
+  // its rows, the north button changes the view, the confirm button starts the match on the court
+  hoere((s, f) => {
+    if (f.irgendein || s.fahren[0] || s.fahren[1] || s.kamera[0] || s.kamera[1]) rahmen.geraet('controller', padNamen(s.stil));
+    if (spiel.imSpiel || document.body.classList.contains('laedt')) { stick = [0, 0]; kameraStick = [0, 0]; return; } // the game reads the pad itself
+    if (f.start) rahmen.menue.zeige(!rahmen.menue.offen, { fokus: true });
+    if (rahmen.menue.offen) {
+      stick = [0, 0]; kameraStick = [0, 0];
+      if (f.hoch) rahmen.menue.schritt(-1);
+      if (f.runter) rahmen.menue.schritt(1);
+      if (f.ok) rahmen.menue.druecke();
+      if (f.zurueck) rahmen.menue.zeige(false);
+      return;
+    }
+    if (f.wechsel) view(naechsteAnsicht(ansichtJetzt()));
+    stick = s.fahren; kameraStick = s.kamera; padSprint = !!s.r;
+    if (f.ok) starteSpiel();
+  });
   let zug = null;
-  $('drei').addEventListener('pointerdown', (ev) => { zug = [ev.clientX, ev.clientY]; });
+  $('drei').addEventListener('pointerdown', (ev) => { zug = [ev.clientX, ev.clientY]; fahrt.beende(); });
   addEventListener('pointerup', () => { zug = null; });
-  addEventListener('pointermove', (ev) => { if (!zug) return; if (ansicht === 'fahren') kurs = (kurs - (ev.clientX - zug[0]) * 0.3 + 360) % 360; zug = [ev.clientX, ev.clientY]; });
-  $('drei').addEventListener('wheel', (ev) => { if (ansicht === 'fahren') abstand = Math.min(400, Math.max(6.5, abstand * Math.exp(ev.deltaY * 0.001))); else stufe = Math.min(ISO.stufen.length - 1, Math.max(0, stufe + (ev.deltaY < 0 ? 1 : -1))); ev.preventDefault(); }, { passive: false });
-  for (const b of document.querySelectorAll('[data-sicht]')) b.onclick = () => { ansicht = b.dataset.sicht; };
+  /** A drag of (dx, dy) screen pixels as metres on the ground, for a view at bearing `kursG` and tilt `neigungG` that is `breite` metres wide. */
+  const amBodenGezogen = (dx, dy, kursG, neigungG, breite) => {
+    const mpp = breite / innerWidth, h = rad(kursG), rechts = [Math.cos(h), -Math.sin(h)], vor = [Math.sin(h), Math.cos(h)], tief = 1 / Math.max(0.2, Math.sin(rad(neigungG)));
+    return [-(rechts[0] * dx * mpp) + vor[0] * dy * mpp * tief, -(rechts[1] * dx * mpp) + vor[1] * dy * mpp * tief];
+  };
+  addEventListener('pointermove', (ev) => {
+    if (!zug) return;
+    const dx = ev.clientX - zug[0], dy = ev.clientY - zug[1];
+    if (ansicht === 'fahren') kurs = (kurs - dx * 0.3 + 360) % 360;
+    else if (ansicht === 'iso') { const d = amBodenGezogen(dx, dy, richtung(frame.kompassrichtung_b_grad, dreh), ISO.neigung, sichtBreite(innerWidth, ISO.stufen[stufe])); isoVersatz = [isoVersatz[0] + d[0], isoVersatz[1] + d[1]]; }
+    else if (ansicht === 'schraeg' && (ev.ctrlKey || ev.metaKey)) { ueber.kurs = (ueber.kurs - dx * 0.3 + 360) % 360; ueber.neigung = Math.min(89, Math.max(12, ueber.neigung + dy * 0.2)); } // Ctrl + drag: turn and tilt
+    else if (ansicht === 'schraeg') { const s = zustand('schraeg'), d = amBodenGezogen(dx, dy, ueber.kurs, ueber.neigung, s.breite); ueber.ziel = [ueber.ziel[0] + d[0], ueber.ziel[1] + d[1], 0]; }
+    zug = [ev.clientX, ev.clientY];
+  });
+  $('drei').addEventListener('wheel', (ev) => {
+    fahrt.beende();
+    if (ansicht === 'fahren') abstand = Math.min(400, Math.max(6.5, abstand * Math.exp(ev.deltaY * 0.001)));
+    else if (ansicht === 'schraeg') ueber.abstand = Math.min(2500, Math.max(60, ueber.abstand * Math.exp(ev.deltaY * 0.001)));
+    else iso.zoom(ev.deltaY < 0 ? 1 : -1);
+    ev.preventDefault();
+  }, { passive: false });
+  for (const b of document.querySelectorAll('#ansicht [data-sicht]')) b.onclick = () => view(b.dataset.sicht);
 
   // ---- the frame: move, place the camera, draw. Nothing else runs per frame.
   const groesse = () => { renderer.setSize(innerWidth, innerHeight, false); };
@@ -183,7 +276,8 @@ async function main() {
   let zuletzt = performance.now();
   const start = zuletzt;
   const startKnopf = $('spielstart');
-  if (startKnopf) startKnopf.onclick = () => spiel.betrete();
+  startKnopf.onclick = starteSpiel;
+  let amPlatzWar = null;
   function bild(jetzt) {
     const dt = Math.min(0.1, (jetzt - zuletzt) / 1000); zuletzt = jetzt;
     if (spiel.imSpiel) { // the match has the court: the world stands, seen through the game camera
@@ -194,37 +288,50 @@ async function main() {
       requestAnimationFrame(bild);
       return;
     }
-    if (startKnopf) startKnopf.hidden = !aufDemPlatz(z.ab);
-    padWert = glaette(padWert, padZiel, dt);
-    const k = taste(), wahl = padWert[0] || padWert[1] ? padWert : k;
-    z.gas = padWert[0] || padWert[1] ? Math.min(1, Math.hypot(...padWert)) : 1;
-    const en = amBoden(wahl, bildKurs()); // the way on the screen, on the ground
+    const drin = amPlatz();
+    if (drin !== amPlatzWar) { amPlatzWar = drin; startKnopf.style.display = drin ? 'block' : 'none'; rahmen.frisch(); }
+    // the way: the stick, else a finger on the pad, else the keys; a stick or pad pushed a little drives slowly
+    const k = rahmen.menue.offen ? [0, 0] : taste(), quelle = stick[0] || stick[1] ? stick : padWert[0] || padWert[1] ? padWert : k;
+    if ((quelle[0] || quelle[1]) && ansicht === 'schraeg' && !fahrt.laeuft) view('fahren'); // driving wants a view that follows
+    z.gas = quelle === k ? 1 : Math.min(1, Math.hypot(...quelle));
+    const sprint = z.sprint; z.sprint = sprint || padSprint;
+    const en = amBoden(quelle, bildKurs()); // the way on the screen, on the ground
     z.tasten = [en[0] * A[0] + en[1] * A[1], en[0] * B[0] + en[1] * B[1]];
     schritt(z, dt, baumListe, hindernisse);
+    z.sprint = sprint;
+    if (z.faehrt && (isoVersatz[0] || isoVersatz[1])) isoVersatz = [isoVersatz[0] * Math.exp(-4 * dt), isoVersatz[1] * Math.exp(-4 * dt)].map((v) => (Math.abs(v) < 0.05 ? 0 : v)); // driving: the view comes back over the figure
     const r = rad(bildKurs()), rechtsBild = [Math.cos(r), -Math.sin(r)];
     if (Math.abs(en[0] * rechtsBild[0] + en[1] * rechtsBild[1]) > 0.1) z.rechts = en[0] * rechtsBild[0] + en[1] * rechtsBild[1] > 0;
+    // the right stick turns the camera and runs it nearer or farther
+    if (kameraStick[0] || kameraStick[1]) {
+      fahrt.beende();
+      if (ansicht === 'fahren') { kurs = (kurs + kameraStick[0] * PULT.drehen * dt + 360) % 360; abstand = Math.min(400, Math.max(6.5, abstand * Math.exp(-kameraStick[1] * 1.5 * dt))); }
+      else if (ansicht === 'schraeg') { ueber.kurs = (ueber.kurs + kameraStick[0] * PULT.drehen * dt + 360) % 360; ueber.abstand = Math.min(2500, Math.max(60, ueber.abstand * Math.exp(-kameraStick[1] * 1.5 * dt))); }
+    }
+    fahrt.takt(dt);
     const f = zuLokal(z.ab);
     figur.setze(0, { ort: [f[0], f[1], 0], w: fw, h: fh, spiegel: !z.rechts, fest: z.faehrt ? Math.floor(z.phase) % (figurAsset.frames ?? 8) : 0 });
     const s = (jetzt - start) / 1000;
     for (const b of batches) b.zeit(s);
+    bedienung.markiere();
     const kam = stelleKamera();
     kacheln?.takt(kam);
     renderer.render(scene, kam);
     requestAnimationFrame(bild);
   }
   await haeuser.gemalt;
-  melde('');
+  melde('bereit');
 
   // ---- the Google 3D tiles round the quarter (kacheln3.js, 3DTilesRendererJS): only with the club's Cesium token on
   // this device, never stored. ?google=0 leaves them out; the button switches them.
-  const token = tokenAufGeraet(Q), knopf = $('googleKnopf'), himmel = scene.background.clone(), dunst = new THREE.Color(...KACHELN.farbe.map((v) => v / 255));
+  const token = tokenAufGeraet(Q), knopf = $('googleZeile'), himmel = scene.background.clone(), dunst = new THREE.Color(...KACHELN.farbe.map((v) => v / 255));
   const rechteck = ausschnitt(frame, haeuser.liste.map((h) => h.ring));
   function googleAn(ja) {
     kacheln?.an(ja);
     bodenAuf(ja ? rechteck : null);
     scene.background = ja ? dunst : himmel; // the haze becomes the sky, so the horizon melts into it
     kameraP.far = ja ? KACHELN.fern : 4000; kameraP.updateProjectionMatrix();
-    if (knopf) knopf.setAttribute('aria-pressed', String(ja));
+    if (knopf) { knopf.setAttribute('aria-pressed', String(ja)); $('googleWert').textContent = ja ? 'an' : 'aus'; }
   }
   async function ladeGoogle() {
     melde('Lade Google-3D-Kacheln …');
@@ -232,7 +339,7 @@ async function main() {
       const { starteKacheln } = await import('./kacheln3.js');
       kacheln = await starteKacheln({ THREE, welt, scene, renderer, frame, rechteck, token, melde });
       googleAn(true);
-      melde('');
+      melde('bereit');
     } catch (e) { console.error(e); melde('Google-3D-Kacheln nicht geladen: ' + e.message); }
   }
   if (token && knopf) {
@@ -243,9 +350,10 @@ async function main() {
   // the sources of what is on screen: Google's own line while its tiles show
   setInterval(() => { const q = kacheln?.istAn ? kacheln.quellen() : []; $('quellenGoogle').textContent = q.length ? ' · ' + q.join(' · ') : kacheln?.istAn ? ' · Google' : ''; }, 1000);
   window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
-    get lage() { return { imSpiel: spiel.imSpiel, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : abstand > 60 }; },
-    get kacheln() { return kacheln; }, googleAn, get ansicht() { return ansicht; }, set ansicht(a) { ansicht = a; }, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
-  document.body.classList.remove('laedt');
+    get lage() { return { imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
+    get kacheln() { return kacheln; }, googleAn, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+  document.body.classList.remove('laedt'); // the world stands: its controls may show
+  melde('bereit'); rahmen.frisch(); bedienung.markiere();
   requestAnimationFrame(bild);
 }
-main().catch((e) => { console.error(e); melde('Fehler: ' + e.message); });
+main().catch((e) => { console.error(e); melde(`Die Welt konnte nicht geladen werden. (${e.message})`); });

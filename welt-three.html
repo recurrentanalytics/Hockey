@@ -18,39 +18,49 @@
     welt-three.html?google=0       ohne Google-3D-Kacheln (sonst an, wenn ein Cesium-Token auf dem Gerät liegt)
     welt-three.html?kachelfehler=30  gröbere Google-Kacheln (Bildpunkte Fehler, Standard 20)
   -->
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/rahmen.css" />
   <style>
-    :root { --gelb: #ffd23f; --tinte: #14151f; }
-    html, body { margin: 0; height: 100%; background: #0e0f1a; overflow: hidden; font: 600 15px/1.35 'Pixelify Sans', system-ui, sans-serif; color: #f4f1e8; }
+    /* what only this page has (the frame of the controls: css/rahmen.css, the same as in welt.html) */
     #drei { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; display: block; }
-    #ansicht { position: fixed; left: 10px; top: 10px; display: flex; gap: 0; z-index: 3; }
-    #ansicht button { font: inherit; color: #fff; background: #14151fcc; border: 2px solid #ffffff44; padding: 8px 12px; cursor: pointer; }
-    #ansicht button:first-child { border-radius: 10px 0 0 10px; } #ansicht button:last-child { border-radius: 0 10px 10px 0; }
-    #meldung { position: fixed; left: 50%; top: 60px; transform: translateX(-50%); z-index: 4; background: #fffaf0; color: var(--tinte); padding: 6px 12px; border-radius: 10px; border: 3px solid var(--tinte); }
-    #meldung[hidden] { display: none; }
-    #quellen { position: fixed; left: 10px; bottom: 6px; z-index: 3; max-width: calc(100vw - 20px); font: 11px/1.3 system-ui, sans-serif; color: #ffffffd0; text-shadow: 0 1px 1px #000; pointer-events: none; }
-    #ansicht button[aria-pressed="true"] { border-color: var(--gelb); color: var(--gelb); }
-    #hinweis { position: fixed; right: 10px; bottom: 22px; z-index: 3; font-size: 12px; color: #ffffffcc; text-shadow: 0 1px 0 #000; }
-    #fahrpad { display: none; position: fixed; left: 14px; bottom: 40px; z-index: 3; width: 140px; height: 140px; border-radius: 50%; touch-action: none; background: radial-gradient(circle, #14151f99 0 55%, #14151fcc 56%); border: 2px solid #ffffff44; }
-    /* the match: the game's own see-through canvas over the scene (src/drei/spiel3.js) */
-    #screen { display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 4; background: transparent; touch-action: none; user-select: none; -webkit-user-select: none; image-rendering: pixelated; outline: none; }
-    body.imspiel #screen { display: block; }
-    body.imspiel :is(#ansicht, #hinweis, #fahrpad, #spielstart, #meldung) { display: none !important; }
-    #spielstart { position: fixed; left: 50%; bottom: max(44px, calc(env(safe-area-inset-bottom) + 36px)); transform: translateX(-50%); z-index: 3; font: 700 20px/1.2 'Pixelify Sans', system-ui, sans-serif;
-                  color: var(--tinte); background: var(--gelb); border: 3px solid var(--tinte); border-radius: 10px; box-shadow: 0 4px 0 var(--tinte); padding: 10px 22px; cursor: pointer; white-space: nowrap; }
-    #spielstart[hidden] { display: none; }
-    @media (pointer: coarse) { #spielstart { bottom: 196px; } }
-    @media (pointer: coarse) { #fahrpad { display: block; } #hinweis { display: none; } }
+    /* bottom right: the sources of what is on screen */
+    #quellen { position: fixed; right: var(--or); bottom: var(--ou); z-index: 3; max-width: calc(100vw - 20px); text-align: right; font: 11px/1.3 system-ui, sans-serif; color: #ffffffd0; text-shadow: 0 1px 1px #000; pointer-events: none; }
   </style>
 </head>
 <body class="laedt">
   <canvas id="drei"></canvas>
-  <div id="ansicht"><button type="button" data-sicht="fahren">Fahren</button><button type="button" data-sicht="iso">Iso</button><button type="button" id="googleKnopf" hidden aria-pressed="false" title="Google-3D-Kacheln rund um das Viertel">Google</button></div>
-  <div id="meldung">Lade …</div>
-  <button id="spielstart" type="button" hidden>Spiel starten ▶</button>
+  <!-- top left: the view (src/welt/bedienung.js) -->
+  <div id="obenLinks">
+    <div id="ansicht" role="toolbar" aria-label="Ansicht">
+      <button class="k" type="button" data-sicht="fahren" title="Fahren: hinter der Figur">Fahren</button><button class="k" type="button" data-sicht="iso" title="Iso: die Welt von schräg oben">Iso</button><button class="k" type="button" data-sicht="schraeg" title="Überblick: frei drehen und zoomen">Überblick</button>
+    </div>
+    <span class="nurIso"><button class="k" type="button" data-iso="zoom:1" title="Näher (+)">＋</button><button class="k" type="button" data-iso="zoom:-1" title="Weiter weg (−)">－</button><button class="k" type="button" data-iso="dreh:-1" title="Drehen (Q)">↺</button><button class="k" type="button" data-iso="dreh:1" title="Drehen (E)">↻</button></span>
+  </div>
+  <!-- top right: the menu (src/welt/rahmen.js); the weather comes with step 4 of the move (docs/UMZUG-THREE.md) -->
+  <div id="obenRechts">
+    <button class="k" id="wxBtn" type="button" hidden aria-label="Wetter und Uhrzeit">⛅</button>
+    <button class="k" id="menueKnopf" type="button" aria-expanded="false" aria-controls="menue" aria-label="Menü">☰<span class="wort"> Menü</span></button>
+  </div>
+  <div id="menue" hidden aria-label="Menü">
+    <button class="zeile" type="button" data-menue="hilfe">Hilfe <b>?</b></button>
+    <button class="zeile" type="button" data-menue="wetter" hidden>Wetter und Uhrzeit <b>⛅</b></button>
+    <button class="zeile" type="button" data-menue="ton" aria-pressed="true">Ton <b id="tonWert">an</b></button>
+    <button class="zeile" type="button" data-menue="vollbild" aria-pressed="false">Vollbild <b id="vollbildWert">aus</b></button>
+    <label class="zeile" id="szeneWahl">Szene <select id="szene" aria-label="Szene"></select></label>
+    <button class="zeile" type="button" id="googleZeile" hidden aria-pressed="false">Google-3D-Kacheln <b id="googleWert">aus</b></button>
+    <button class="zeile" type="button" data-menue="anflug" hidden>Anflug noch einmal ansehen <b>▶</b></button>
+    <div class="fuss"><small>Probe mit Three.js · Stand 91 · 29.11.</small></div>
+  </div>
+  <div id="hilfe" hidden></div>
+  <div id="meldung" role="status" aria-live="polite" hidden></div>
+  <!-- driving on a touch screen: a pad of direction keys; how far from its middle is how fast -->
+  <div id="fahrpad" aria-label="Steuerkreuz">
+    <span class="pfeil hoch">▲</span><span class="pfeil runter">▼</span><span class="pfeil links">◀</span><span class="pfeil rechts">▶</span><span class="knauf"></span>
+  </div>
+  <div id="hinweis" aria-hidden="true"></div>
+  <button class="haupt" id="spielstart" type="button">Spiel starten ▶</button>
   <canvas id="screen" tabindex="0"></canvas>
-  <div id="fahrpad" aria-label="Steuerkreuz"></div>
   <div id="quellen">© GeoBasis-DE / LGLN · OpenStreetMap-Mitwirkende<span id="quellenGoogle"></span></div>
-  <div id="hinweis">Probe mit Three.js · Pfeiltasten fahren · V Ansicht · Q/E drehen · Mausrad zoomt</div>
   <!-- Three.js from the CDN, a fixed version; no build step -->
   <!-- 3DTilesRendererJS for the Google 3D tiles (src/drei/kacheln3.js), a fixed version, loaded only when a token is there -->
   <script type="importmap">{ "imports": {
@@ -59,7 +69,8 @@
     "3d-tiles-renderer/three": "https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.three.js",
     "3d-tiles-renderer/three/plugins": "https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.three-plugins.js"
   } }</script>
-  <script type="module" src="src/drei/welt3.js?v=90"></script>
+  <script src="src/native/pads.js"></script>
+  <script type="module" src="src/drei/welt3.js?v=91"></script>
   <script type="module">if (new URLSearchParams(location.search).has('fps')) import('./src/diag/fps.js');</script>
 </body>
 </html>

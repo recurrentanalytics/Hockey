@@ -47,12 +47,23 @@ test('the page keeps its fixed places: one main button outside the title, no loo
   assert.match(body, /id="meldung" role="status" aria-live="polite"/);
   assert.match(body, /id="tafel" class="werkstatt"/, 'the makers\' panel only in the workshop');
   for (const weg of ['id="verlassen"', 'id="gegner"', 'id="tafelKnopf"', 'id="hilfeKnopf"', 'id="bedien"', 'href="test.html"']) assert.ok(!body.includes(weg), `${weg} is gone`);
-  // every state hides the same set of controls
-  const css = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
+  // every state hides the same set of controls (the frame's look is shared with the Three.js probe: css/rahmen.css)
+  assert.ok(html.includes('href="css/rahmen.css"'), 'the world uses the shared frame');
+  const css = readFileSync(new URL('../css/rahmen.css', import.meta.url), 'utf8');
   for (const zustand of ['anflug', 'gelandet', 'laedt', 'imspiel']) assert.ok(css.includes(`body.${zustand} :is(#obenLinks, #obenRechts, #menue, #wx, #hilfe, #spielstart, #hinweis, #fahrpad, #tafel)`), zustand);
   assert.ok(css.includes('env(safe-area-inset-left)') && css.includes('env(safe-area-inset-bottom)'), 'room for the notch and the home bar');
   assert.ok(QUELLEN_KURZ.length < 50 && QUELLEN_KURZ.includes('LGLN') && QUELLEN_KURZ.includes('OpenStreetMap') && QUELLEN_KURZ.includes('EOX'));
   // the state of the page and the address of the script carry the same number
   const stand = body.match(/Stand (\d+) ·/)?.[1], v = body.match(/welt\.js\?v=(\d+)/)?.[1];
   assert.ok(stand && stand === v, `Stand ${stand} and welt.js?v=${v}`);
+});
+
+test('the Three.js probe has the same frame: the shared look, the same places, the same menu', () => {
+  const html = readFileSync(new URL('../welt-three.html', import.meta.url), 'utf8'), body = html.slice(html.indexOf('<body'));
+  assert.ok(html.includes('href="css/rahmen.css"'), 'the shared look');
+  for (const id of ['obenLinks', 'ansicht', 'obenRechts', 'menueKnopf', 'menue', 'hilfe', 'meldung', 'hinweis', 'fahrpad', 'spielstart', 'quellen', 'screen']) assert.ok(body.includes(`id="${id}"`), `#${id}`);
+  for (const s of ['fahren', 'iso', 'schraeg']) assert.ok(body.includes(`data-sicht="${s}"`), `view ${s}`);
+  for (const m of ['hilfe', 'ton', 'vollbild']) assert.ok(body.includes(`data-menue="${m}"`), `menu row ${m}`);
+  assert.equal((body.match(/class="haupt"/g) ?? []).length, 1, 'one yellow button');
+  assert.match(body, /<body class="laedt">/);
 });
