@@ -1,6 +1,6 @@
 # Plan: die Welt zieht auf Three.js um
 
-Stand 91 · 29.11. · Vom Besitzer am 29.11. freigegeben („Ja, Schritt 1“). Die Grafik baut diese Sitzung; die neue Welt wird erst nach Schritt 7 Startseite.
+Stand 92 · 29.11. · Vom Besitzer am 29.11. freigegeben („Ja, Schritt 1“). Die Grafik baut diese Sitzung; die neue Welt wird erst nach Schritt 7 Startseite.
 
 ## Warum
 
@@ -51,7 +51,7 @@ Aufwand: **S** etwa ein Stand, **M** zwei bis drei Stände, **L** vier und mehr.
 |---|---|---|---|---|
 | 1 ✅ | **Spiel auf dem Platz** (Stand 89) | Die Brücke `BONI_3D` für Three.js (`toCss` über die Kamera, die feste Spielkamera, Pause beim Verlassen); das Spielmenü über dem Platz | M | in der Probe Hockey spielen |
 | 2 ✅ | **Bedienung** (Stand 91) | Menü, Meldezeile, Hilfe, Hinweiszeile, Controller, Steuerkreuz aus der Welt übernehmen (`rahmen.js`, `bedienung.js`, `steuerpult.js`); weicher Wechsel Fahren ↔ Iso | M | die Probe wie die Welt bedienen |
-| 3 | **Boden** | Pixelboden und gezeichneter Boden statt des Luftbilds im Viertel (`pixelboden.js`, `bodenzier.js`), Spuren auf dem Platz | M | ohne verschwommene Straßen fahren |
+| 3 ✅ | **Boden** (Stand 92) | Pixelboden und gezeichneter Boden statt des Luftbilds im Viertel (`pixelboden.js`, `bodenzier.js`), Spuren auf dem Platz | M | ohne verschwommene Straßen fahren |
 | 4 | **Licht** | Tageszeit, Sonne, Himmel, Wetter, Regen und Schnee, Farbfilter; Schatten der Häuser und Figuren in einer sparsamen Form (eine Schattenkarte nur ums Viertel, auf schwachen Geräten aus) | L | Tag, Nacht und Wetter sehen |
 | 5 | **Leben** | Passanten, Verkehr und parkende Autos, Schmuck (Lichterketten, Kürbisse), die Menge am Zaun antwortet auf Tore | M | durch ein belebtes Viertel fahren |
 | 6 | **Nachmittag** | Begegnungen, Herausforderung am Platz, Erlebnisse und Trikots (`nachmittag.js`) | S | den ganzen Nachmittag spielen |
@@ -80,3 +80,5 @@ Aufwand: **S** etwa ein Stand, **M** zwei bis drei Stände, **L** vier und mehr.
 - **Schritt 1 (Stand 89):** In `welt-three.html` öffnet „Spiel starten“ (oder Enter auf dem Platz) das Spielmenü über dem Platz; die Partie läuft durch die feste Spielkamera der Welt (`src/drei/spiel3.js`). Bäume, die den Platz verdecken, treten für das Spiel beiseite. „Zurück ins Viertel“ führt in die Probe zurück; der nächste Besuch beginnt wieder im Menü. Geprüft im Browser bei 1280 × 720 und 812 × 375, mit und ohne Google-Kacheln. Noch ohne Linien auf dem Platz (die kommen mit dem Pixelboden in Schritt 3), ohne Sonnenschatten der Figuren (Schritt 4) und ohne jubelnde Menge (Schritt 5).
 - **Schritt 2 (Stand 91):** Die Probe hat dieselbe Bedienung wie die Welt. Das Aussehen liegt für beide Seiten in `css/rahmen.css`; Menü, Meldezeile, Hinweiszeile, Hilfe und Steuerkreuz kommen aus denselben Modulen (`rahmen.js`, `bedienung.js`). Drei Ansichten (Fahren, Iso, Überblick) mit weichem Wechsel über den Kamera-Rig der Welt (`rig.js`, `fuehrung`), die gewählte Ansicht wird gemerkt. Ziehen verschiebt in Iso und im Überblick, Strg + Ziehen dreht und kippt im Überblick. Der Controller fährt, dreht und zoomt die Kamera, öffnet mit START das Menü, wechselt mit der oberen Taste die Ansicht und startet auf dem Platz das Spiel. Google-Kacheln schaltet eine Menüzeile. Nebenbei behoben: `hidden` wurde von den Knopfregeln überschrieben (Befund 75), auch in der Welt.
   - **Noch nicht:** Zwei-Finger-Gesten (zoomen, kippen) auf dem Handy; am Controller L (Kamera hinter die Figur), ZL (Überblick halten), ZR (umsehen) und Zoomen in Iso; Antippen des Bodens zum Hinfahren.
+- **Schritt 3 (Stand 92):** Die Probe hat dieselben Böden wie die Welt, in derselben Reihenfolge: Luftbild, Pixelboden um den Platz mit den Linien des Spielfelds (`pixelboden.js`), darüber der gezeichnete Boden mit Straßen, Gehwegen, Höfen, Rasen, Gullys und Kreide (`boden.js`, `bodenzier.js`). Der Maler des gezeichneten Bodens ist aus dem CesiumJS-Kachelanbieter herausgelöst (`bodenMaler`); beide Welten malen mit ihm. In Three.js (`src/drei/boden3.js`) liegt der Boden in 8 × 8 Kacheln zu 82 m; jede wird so fein gemalt, wie die Kamera sie gerade sieht (64 bis 1024 Bildpunkte, höchstens zwei neue Kacheln je Bild, Kacheln außerhalb des Blickfelds grob). Grafikspeicher für den Boden im Browser gemessen: Überblick 6 MB, Fahren 23 MB, Iso 49 MB.
+  - **Noch nicht:** Wetter auf dem Boden (nass, Pfützen, Laub, Schnee): kommt mit Schritt 4 (`zustand()` ist schon da). Die Spuren und Teilchen (`spuren.js`) gehören zu Schritt 4 und 5.

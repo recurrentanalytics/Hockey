@@ -43,7 +43,6 @@ Wir brauchen ein Viertel von etwa 1 km.
 
 ## Was fehlt (bewusst, für die Probe)
 Es fehlen:
-- Pixelboden und gezeichneter Boden
 - Wetter, Tageszeit, Schatten
 - Passanten und Verkehr
 - Nachmittag

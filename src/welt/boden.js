@@ -85,12 +85,14 @@ export function bodenplan({ nutzung, flaechen, wege, platz }, regeln) {
 }
 
 /**
- * The plan as map tiles, painted when Cesium asks for them: a square round the place, cut into 256-pixel tiles;
- * on the finest level one pixel is 1 / pxJeM metres, the pixel size of the house fronts. Returns an imagery provider.
- * `zier(zuBild, fahrbahnPfad)` may return a painter of small things and weather (bodenzier.js); what it paints follows
- * the provider's `zustand`, so a new state needs a new layer of the same provider (its tiles are painted afresh).
+ * The painter of the drawn ground, for any engine: a square round the place, `seite` pixels wide on the finest level,
+ * where one pixel is 1 / pxJeM metres (the pixel size of the house fronts). The square is a longitude/latitude
+ * rectangle (west … north). `male(g, x0, y0, x1, y1)` paints the plan's shapes that touch a box of finest pixels into
+ * a canvas whose transform maps finest pixels; `maler` (from `zier(zuBild, fahrbahnPfad)`, bodenzier.js) paints the
+ * small things and the weather on top, after a state. `zuBild([e, n])`: UTM metres → finest pixels.
+ * Used by bodenKacheln (CesiumJS) and src/drei/boden3.js (Three.js).
  */
-export function bodenKacheln({ Cesium, plan, frame, bilder, pxJeM = 12.5, kachel = 256, stufen = 5, zier = null }) {
+export function bodenMaler({ plan, frame, bilder, pxJeM = 12.5, kachel = 256, stufen = 5, zier = null }) {
   const seite = kachel * 2 ** stufen, halb = seite / pxJeM / 2;
   const [lon, lat] = fromUtm32(...frame.ursprung_utm32), dLat = halb / 111320, dLon = halb / (111320 * Math.cos((lat * Math.PI) / 180));
   const west = lon - dLon, east = lon + dLon, south = lat - dLat, north = lat + dLat;
@@ -127,6 +129,25 @@ export function bodenKacheln({ Cesium, plan, frame, bilder, pxJeM = 12.5, kachel
       g.restore();
     }
   }
+  /** One square tile of the finest pixel box (x0, y0) … (x0 + n, y0 + n), painted at `r` × `r` pixels, after `zustand`. */
+  function kachelBild(x0, y0, n, r, zustand = {}) {
+    const c = leinwand(r, r), g = c.getContext('2d'), s = r / n;
+    g.imageSmoothingEnabled = s < 1; // far away the textures are averaged, close up every pixel stays whole
+    g.setTransform(s, 0, 0, s, -x0 * s, -y0 * s);
+    male(g, x0, y0, x0 + n, y0 + n);
+    maler?.male(g, x0, y0, x0 + n, y0 + n, s, zustand);
+    return c;
+  }
+  return { seite, west, south, east, north, zuBild, male, maler, kachelBild };
+}
+
+/**
+ * The plan as map tiles, painted when Cesium asks for them: the painter's square (bodenMaler), cut into 256-pixel
+ * tiles. Returns an imagery provider. What the painter of small things paints follows the provider's `zustand`, so a
+ * new state needs a new layer of the same provider (its tiles are painted afresh).
+ */
+export function bodenKacheln({ Cesium, plan, frame, bilder, pxJeM = 12.5, kachel = 256, stufen = 5, zier = null }) {
+  const { seite, west, south, east, north, zuBild, male, maler, kachelBild } = bodenMaler({ plan, frame, bilder, pxJeM, kachel, stufen, zier });
   const rectangle = Cesium.Rectangle.fromDegrees(west, south, east, north);
   return {
     tilingScheme: new Cesium.GeographicTilingScheme({ rectangle, numberOfLevelZeroTilesX: 1, numberOfLevelZeroTilesY: 1 }),
@@ -134,13 +155,8 @@ export function bodenKacheln({ Cesium, plan, frame, bilder, pxJeM = 12.5, kachel
     tileDiscardPolicy: undefined, errorEvent: new Cesium.Event(), credit: undefined, proxy: undefined,
     getTileCredits: () => undefined, pickFeatures: () => undefined,
     requestImage(x, y, level) {
-      const c = leinwand(kachel, kachel), g = c.getContext('2d'), s = 2 ** (level - stufen);
-      g.imageSmoothingEnabled = s < 1; // far away the textures are averaged, close up every pixel stays whole
-      g.setTransform(s, 0, 0, s, -x * kachel, -y * kachel);
-      const box = [(x * kachel) / s, (y * kachel) / s, ((x + 1) * kachel) / s, ((y + 1) * kachel) / s];
-      male(g, ...box);
-      maler?.male(g, ...box, s, this.zustand);
-      return Promise.resolve(c);
+      const n = kachel / 2 ** (level - stufen); // finest pixels this tile covers
+      return Promise.resolve(kachelBild(x * n, y * n, n, kachel, this.zustand));
     },
     zustand: {}, maler, male, seite, zuBild,
   };

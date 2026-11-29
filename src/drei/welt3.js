@@ -22,7 +22,12 @@ import { settings, saveSettings } from '../settings.js';
 import { ladeBild } from '../welt/bild.js';
 import { ausschnitt, tokenAufGeraet, KACHELN } from './kacheln3.js';
 import { starteSpiel3 } from './spiel3.js';
-import { aufDemPlatz } from '../welt/hindernisse.js';
+import { aufDemPlatz, PLATZ_EINGAENGE } from '../welt/hindernisse.js';
+import { bodenplan, bodenMaler } from '../welt/boden.js';
+import { kleinteile, bodenZier } from '../welt/bodenzier.js';
+import { pixelboden } from '../welt/pixelboden.js';
+import { platzmeter } from '../welt/baeume.js';
+import { bodenKacheln3, pixelboden3, BODEN3 } from './boden3.js';
 import ORT from '../../locations/boni/ort.js';
 
 const Q = new URLSearchParams(location.search);
@@ -33,9 +38,10 @@ async function main() {
   melde('Lade die Welt …');
   const GEO = new URL('../../locations/boni/geo/', import.meta.url), ASSETS = new URL('../../assets/', import.meta.url);
   const json = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json(); });
-  const [frame, gebaeude, wege, baeume, einfriedungen, platz, ausstattung, manifest, saetze, daecher, foto] = await Promise.all([
-    ...['rahmen.json', 'gebaeude.geojson', 'wege.geojson', 'baeume.geojson', 'einfriedungen.geojson', 'platz.geojson', 'ausstattung.geojson'].map((f) => json(new URL(f, GEO))),
+  const [frame, gebaeude, wege, baeume, einfriedungen, platz, ausstattung, nutzung, flaechen, manifest, saetze, daecher, foto, bodenRegeln] = await Promise.all([
+    ...['rahmen.json', 'gebaeude.geojson', 'wege.geojson', 'baeume.geojson', 'einfriedungen.geojson', 'platz.geojson', 'ausstattung.geojson', 'nutzung.geojson', 'flaechen.geojson'].map((f) => json(new URL(f, GEO))),
     json(new URL('manifest.json', ASSETS)), json(new URL('welt/haeuser/bausaetze.json', ASSETS)).catch(() => null), json(new URL('daecher.json', GEO)).catch(() => null), ladeLuftbild(ASSETS),
+    json(new URL('welt/boden/boden.json', ASSETS)).catch(() => null),
   ]);
   const [E0, N0] = frame.ursprung_utm32, A = frame.achse_a, B = frame.achse_b;
   const lokal = (en) => [en[0] - E0, en[1] - N0];
@@ -54,8 +60,9 @@ async function main() {
   // With the Google tiles only the part over the drawn quarter shows (bodenAuf): round it lies Google's city.
   const [uw, us, ue, un] = foto.meta.utm32;
   const fotoTextur = new THREE.Texture(foto.img); fotoTextur.colorSpace = THREE.NoColorSpace; fotoTextur.anisotropy = 4; fotoTextur.needsUpdate = true;
-  const boden = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: fotoTextur }));
-  boden.position.z = -0.02;
+  // the grounds lie flat at 0 and are drawn first, without depth, in their order (boden3.js): photo, pixel ground, drawn ground
+  const boden = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: fotoTextur, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+  boden.renderOrder = BODEN3.reihenfolge.foto;
   welt.add(boden);
   /** The photo over a rectangle in metres round the court ([w, s, e, n]); null: the whole photo. */
   function bodenAuf(r) {
@@ -91,6 +98,32 @@ async function main() {
     const b = spriteBatch(THREE, await ladeBild(new URL(a.file, ASSETS).href), { bilder: a.frames ?? 1, anzahl: meine.length });
     meine.forEach((t, i) => { const args = { ort: [...lokal(t.en), 0], w: t.hoehe * (a.frame.w / a.frame.h), h: t.hoehe, spiegel: t.spiegeln }; b.setze(i, args); baumOrte.push({ batch: b, i, args }); });
     welt.add(b.mesh); batches.push(b);
+  }
+  // ---- the drawn grounds, as in the CesiumJS world (Schritt 3 of docs/UMZUG-THREE.md, boden3.js): the pixel ground
+  // round the court with the court's lines, and the drawn ground of streets, pavements, yards and lawns over it
+  let bodenGezeichnet = null;
+  if (bodenRegeln && Q.get('boden') !== '0') {
+    try {
+      const bilder = Object.fromEntries(await Promise.all(Object.entries(bodenRegeln.texturen).map(async ([name, tx]) => [name, await ladeBild(new URL('welt/boden/' + tx.datei, ASSETS).href)])));
+      const plan = bodenplan({ nutzung, flaechen, wege, platz }, bodenRegeln);
+      const teile = bodenRegeln.kleinteile && Q.get('kleinteile') !== '0' ? kleinteile({ plan, nutzung, wege, ausstattung, baeume: baumListe, frame, tueren: PLATZ_EINGAENGE }, bodenRegeln.kleinteile)
+        : { gullys: [], scheiben: [], absenkungen: [], buchten: [], kreide: [], pfuetzen: [], lampen: [] };
+      const zier = (zuBild, fahrbahnPfad) => bodenZier({ teile, baeume: baumListe, zuBild, pxJeM: bodenRegeln.px_je_m, fahrbahnPfad });
+      const maler = bodenMaler({ plan, frame, bilder, pxJeM: bodenRegeln.px_je_m, zier });
+      bodenGezeichnet = bodenKacheln3({ THREE, welt, maler, ursprung: [E0, N0], renderer });
+    } catch (e) { console.error(e); melde('Gezeichneter Boden nicht geladen: ' + e.message); }
+  }
+  if (Q.get('pixelboden') !== '0') {
+    const inMetern = (ring) => ring.map((q) => platzmeter(frame, q)), nah = (ring) => ring.some((q) => Math.hypot(...q) < 75);
+    const platzFlaeche = flaechen.features.find((f) => f.properties.leisure === 'playground' && f.geometry.type === 'Polygon' && f.geometry.coordinates[0].some((q) => Math.hypot(...platzmeter(frame, q)) < 30));
+    const umrisse = [
+      ...platz.features.filter((f) => f.properties.art === 'zaun').map((f) => inMetern(f.geometry.coordinates[0])),
+      ...flaechen.features.filter((f) => f.properties.leisure === 'playground' && f.geometry.type === 'Polygon').map((f) => inMetern(f.geometry.coordinates[0])),
+      ...nutzung.features.filter((f) => f.properties.nutzart === 'Weg' && f.geometry.type === 'Polygon').map((f) => inMetern(f.geometry.coordinates[0])),
+    ].filter(nah);
+    pixelboden({ frame, foto, baeume: baumListe, linien: umrisse, platzRing: platzFlaeche ? inMetern(platzFlaeche.geometry.coordinates[0]) : null })
+      .then((b) => pixelboden3({ THREE, welt, b, ursprung: [E0, N0] }))
+      .catch((e) => { console.error(e); melde('Pixelboden nicht erzeugt: ' + e.message); });
   }
   // ---- the people of the scene: one batch per figure, their flipbooks run in the shader
   const szenen = await ladeSzenen(new URL('../../locations/boni/szenen/', import.meta.url)).catch(() => null);
@@ -283,7 +316,7 @@ async function main() {
     if (spiel.imSpiel) { // the match has the court: the world stands, seen through the game camera
       figur.setze(0, { ort: [0, 0, 0], w: 0, h: 0 });
       for (const b of batches) b.zeit((jetzt - start) / 1000);
-      spiel.takt(); kacheln?.takt(spiel.kamera);
+      spiel.takt(); kacheln?.takt(spiel.kamera); bodenGezeichnet?.takt(spiel.kamera);
       renderer.render(scene, spiel.kamera);
       requestAnimationFrame(bild);
       return;
@@ -316,6 +349,7 @@ async function main() {
     bedienung.markiere();
     const kam = stelleKamera();
     kacheln?.takt(kam);
+    bodenGezeichnet?.takt(kam);
     renderer.render(scene, kam);
     requestAnimationFrame(bild);
   }
@@ -351,7 +385,7 @@ async function main() {
   setInterval(() => { const q = kacheln?.istAn ? kacheln.quellen() : []; $('quellenGoogle').textContent = q.length ? ' · ' + q.join(' · ') : kacheln?.istAn ? ' · Google' : ''; }, 1000);
   window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
     get lage() { return { imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
-    get kacheln() { return kacheln; }, googleAn, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); bedienung.markiere();
   requestAnimationFrame(bild);
