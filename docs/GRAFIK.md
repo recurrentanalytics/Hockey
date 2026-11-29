@@ -64,3 +64,5 @@ Code: `src/welt/bedienung.js`, Test: `tests/bedienung.test.mjs`.
   - Die Kamera drehen und zoomen weiterhin mit den Fingern im Bild.
 - **⚙ oben links:** Einstellungen, beim Start zugeklappt. Darin Szene, Google-3D-Kacheln, Schlagschatten, Stand.
 - **Werkstatt:** alle Ebenen, Koordinaten, Objekt-Info und die Prüfansichten (Von oben, Platz, Spielkamera). Nur mit `?werkstatt` oder dem Schalter in den Einstellungen.
+
+**Stand 77:** „Spiel starten“ erscheint auch in Iso, sobald die Figur auf dem Platz steht (auch mit dem Steuerkreuz). Nach dem Spiel geht es weich zurück nach Iso.

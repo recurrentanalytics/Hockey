@@ -91,6 +91,8 @@ export const SCHULTER = { sprint: 1.6, ueberblick: 320, umsehenRate: 75, hoch: 5
  * figure it is seen from (`sichtKurs`: the isometric view, a change of view in progress); else the game camera's.
  */
 export const bezugsKurs = (z) => (z.folgt ? z.kurs : z.sichtKurs ?? KAMERA.richtung);
+/** Is the figure on the court in a view that shows it (the follow camera, or the isometric view): then the match can start. */
+export const amPlatzSichtbar = (z) => (z.folgt || z.sichtKurs !== null) && aufDemPlatz(z.ab);
 /** The compass bearing a camera has when it looks along `v` (court metres): the inverse of blickBei. */
 export const kursEntlang = (v) => (KAMERA.richtung + (Math.atan2(v[0], v[1]) * 180) / Math.PI + 360) % 360;
 /**
@@ -223,7 +225,7 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
     z.tasten = [fest.rechts[0] * wahl[0] + fest.vor[0] * wahl[1], fest.rechts[1] * wahl[0] + fest.vor[1] * wahl[1]];
     const vorher = z.ab, sahRechts = z.rechts;
     schritt(z, dt, hain().baeume, welt);
-    const drin = z.folgt && aufDemPlatz(z.ab);
+    const drin = amPlatzSichtbar(z);
     if (drin !== z.aufPlatz) { z.aufPlatz = drin; aufPlatz(drin); }
     if (z.faehrt || z.ziel) viewer.scene.requestRender(); // the scene draws on demand: a moving figure is a change
     if (!z.folgt && z.sichtKurs === null) { hain().fenster?.(null); hain().zeige(z.ab, festerBlick); return; }
@@ -304,6 +306,7 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
     blickVon(kurs, neigung = 30) {
       if (kurs === null && z.sichtKurs !== null) { hain().fenster?.(null); zeigeHaeuser(new Set()); }
       z.sichtKurs = kurs; z.sichtNeigung = neigung;
+      if (!amPlatzSichtbar(z) && z.aufPlatz) { z.aufPlatz = false; aufPlatz(false); } // out of view: no button to start the match
     },
     /** Where the follow camera will stand once folge(true, kurs) starts it: { en (UTM), hoehe, kurs, neigung, abstand }. */
     startBlick(kurs = KAMERA.richtung) {

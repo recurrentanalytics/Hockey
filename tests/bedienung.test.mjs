@@ -53,3 +53,12 @@ test('gamepad: the north button (Y on an Xbox pad) is the change of view', () =>
   assert.equal(lies(pad([3])).wechsel, true);
   assert.equal(lies(pad([0])).wechsel, false, 'A is not it');
 });
+
+test('match: the start button shows on the court in the follow view and in the isometric view, not in the overview', async () => {
+  const { amPlatzSichtbar } = await import('../src/welt/spieler.js');
+  const mitte = [0, 0], draussen = [30, 0];
+  assert.equal(amPlatzSichtbar({ folgt: true, sichtKurs: null, ab: mitte }), true, 'driving');
+  assert.equal(amPlatzSichtbar({ folgt: false, sichtKurs: 163.4, ab: mitte }), true, 'isometric');
+  assert.equal(amPlatzSichtbar({ folgt: false, sichtKurs: null, ab: mitte }), false, 'overview: the figure is not what one looks at');
+  assert.equal(amPlatzSichtbar({ folgt: false, sichtKurs: 163.4, ab: draussen }), false, 'off the court');
+});
