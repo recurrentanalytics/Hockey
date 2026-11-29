@@ -122,6 +122,8 @@ Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 - Elf animierte Figuren (Zuschauer und Tiere), alle freigegeben, jede in eigenen Farben.
 - Szenen-Baukasten mit drei Szenen (leer, Alltag, Volksfest als Standard), Jubel der Menge bei Toren.
 
+- Stand 74: Kamera-Rig (`src/welt/rig.js`), weicher Wechsel zwischen der 3D-Welt und Grafik B (Dolly-Zoom), Steuerung in Bildschirmrichtung und Sichtfreiheit in B, Baumschatten in B (`docs/GRAFIK.md`, `docs/KAMERA_AUDIT.md`).
+
 **Nicht geprüft:**
 
 - Jubel bei einem echten Tor im Spiel (das Ereignis wurde von Hand ausgelöst) und die Spielkamera mit voller Menge als Bild.

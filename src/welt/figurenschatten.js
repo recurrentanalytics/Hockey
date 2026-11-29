@@ -24,12 +24,14 @@ void main() {
   v_st = st;
   gl_Position = czm_modelViewProjectionRelativeToEye * p;
 }`;
-// drawn into the shadow map only: its camera has no perspective, that tells the shadow pass from the view
+// drawn into the shadow map only (CesiumJS defines SHADOW_MAP in the shader of that pass; an orthographic view is no shadow pass)
 const WURF_FS = `
 in vec2 v_st;
 uniform sampler2D u_bild;
 void main() {
-  if (czm_projection[3][3] < 0.5) discard;
+#ifndef SHADOW_MAP
+  discard;
+#endif
   if (texture(u_bild, v_st).a < 0.5) discard;
   out_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
 }`;
@@ -38,7 +40,9 @@ const FLECK_FS = `
 in vec2 v_st;
 uniform float u_deckung;
 void main() {
-  if (czm_projection[3][3] > 0.5) discard;
+#ifdef SHADOW_MAP
+  discard;
+#endif
   float d = length(v_st);
   if (d > 1.0) discard;
   out_FragColor = vec4(0.04, 0.05, 0.04, u_deckung * (1.0 - smoothstep(0.3, 1.0, d)));

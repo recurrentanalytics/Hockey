@@ -90,10 +90,10 @@ export function starteIso({ Cesium, viewer, pos, ursprung, ziel, achse, anstosse
   const { scene, camera } = viewer, canvas = scene.canvas, ssc = scene.screenSpaceCameraController;
   let stufe = ISO.start, dreh = 0, punkt = [...ziel], aktiv = false, perspektive = null, pass = null, vorher = null, folgt = false;
   const px = () => ISO.stufen[stufe], heading = () => richtung(achse, dreh);
+  const mitteJetzt = () => { const [e, n] = einrasten([punkt[0] - ursprung[0], punkt[1] - ursprung[1]], heading(), px()); return [ursprung[0] + e, ursprung[1] + n]; };
   function stellen() {
     if (!aktiv) return;
-    const [e, n] = einrasten([punkt[0] - ursprung[0], punkt[1] - ursprung[1]], heading(), px());
-    const mitte = [ursprung[0] + e, ursprung[1] + n], h = rad(heading()), p = rad(ISO.neigung), weit = 900;
+    const mitte = mitteJetzt(), h = rad(heading()), p = rad(ISO.neigung), weit = 900;
     // the camera stands far back along the view, so nothing of the quarter is behind it (orthographic: distance does not change the size)
     const stand = [mitte[0] - Math.sin(h) * Math.cos(p) * weit, mitte[1] - Math.cos(h) * Math.cos(p) * weit];
     camera.setView({ destination: pos(stand, Math.sin(p) * weit), orientation: { heading: h, pitch: -p, roll: 0 } });
@@ -120,6 +120,8 @@ export function starteIso({ Cesium, viewer, pos, ursprung, ziel, achse, anstosse
   const rad_ = (ev) => { if (!aktiv) return; ev.preventDefault(); stufe = zoomStufe(stufe, ev.deltaY < 0 ? 1 : -1); stellen(); };
   return {
     get aktiv() { return aktiv; }, get stufe() { return stufe; }, get dreh() { return dreh; }, get punkt() { return punkt; },
+    /** What the view shows (on or not): the point looked at (UTM, on whole pixels), bearing, tilt and width in metres. For the camera rig. */
+    blick: () => ({ en: mitteJetzt(), kurs: heading(), neigung: ISO.neigung, breite: sichtBreite(canvas.clientWidth, px()) }),
     an() {
       if (aktiv) return;
       aktiv = true;
@@ -148,9 +150,9 @@ export function starteIso({ Cesium, viewer, pos, ursprung, ziel, achse, anstosse
     dreh(r) { dreh += r; stellen(); },
     zoom(r) { stufe = zoomStufe(stufe, r); stellen(); },
     schiebe([de, dn]) { punkt = [punkt[0] + de, punkt[1] + dn]; stellen(); },
-    /** Look at a point (UTM), e.g. the roaming figure. */
     /** Follow the roaming figure (true) or look round freely (false). */
     set folgt(an) { folgt = an; },
+    /** Look at a point (UTM), e.g. the roaming figure; while the view is off this only sets the point. */
     folge(en) { if (!en || (Math.abs(en[0] - punkt[0]) < 1e-6 && Math.abs(en[1] - punkt[1]) < 1e-6)) return; punkt = [...en]; stellen(); },
   };
 }

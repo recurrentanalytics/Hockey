@@ -86,6 +86,11 @@ export function blickBei(kurs) {
  *            the rail has it, instead of running along the rail; on release the view settles back
  */
 export const SCHULTER = { sprint: 1.6, ueberblick: 320, umsehenRate: 75, hoch: 50, tief: 25, zurueck: 5, mitteRate: 7 };
+/**
+ * The bearing directions on the screen are taken against: the follow camera's own; else the bearing a view tells the
+ * figure it is seen from (`sichtKurs`: the isometric view, a change of view in progress); else the game camera's.
+ */
+export const bezugsKurs = (z) => (z.folgt ? z.kurs : z.sichtKurs ?? KAMERA.richtung);
 /** The compass bearing a camera has when it looks along `v` (court metres): the inverse of blickBei. */
 export const kursEntlang = (v) => (KAMERA.richtung + (Math.atan2(v[0], v[1]) * 180) / Math.PI + 360) % 360;
 /**
@@ -129,7 +134,7 @@ export function schritt(z, dt, baeume, welt = null) {
 }
 
 export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, hain, bodenpunkt, welt = null, zeigeHaeuser = () => {}, aufPlatz = () => {}, wind = () => 3 }) {
-  const z = { ab: [0, 0], tasten: [0, 0], ziel: null, rechts: true, faehrt: false, phase: 0, folgt: false, wunsch: { viertel: FAHRT.viertel, platz: FAHRT.platz }, abstand: FAHRT.viertel, gesetzt: 0, voraus: [0, 0], weiter: 1, kurs: KAMERA.richtung, kursGesetzt: null, roh: [0, 0], bezug: null, sicht: 'seite', pult: { fahren: [0, 0], kamera: [0, 0] }, gas: 1, hoch: 0, hochGesetzt: 0, sprint: false, umschalt: false, umsehen: 0, neigGesetzt: null, kursZiel: null, letzte: [0, 1] };
+  const z = { ab: [0, 0], tasten: [0, 0], ziel: null, rechts: true, faehrt: false, phase: 0, folgt: false, wunsch: { viertel: FAHRT.viertel, platz: FAHRT.platz }, abstand: FAHRT.viertel, gesetzt: 0, voraus: [0, 0], weiter: 1, kurs: KAMERA.richtung, kursGesetzt: null, roh: [0, 0], bezug: null, sicht: 'seite', pult: { fahren: [0, 0], kamera: [0, 0] }, gas: 1, hoch: 0, hochGesetzt: 0, sprint: false, sichtKurs: null, sichtNeigung: 30, basisZuletzt: null, umschalt: false, umsehen: 0, neigGesetzt: null, kursZiel: null, letzte: [0, 1] };
   try { const w = JSON.parse(localStorage.getItem('boni.zoom') ?? 'null'); if (w) for (const k of ['viertel', 'platz']) if (w[k] > 0) z.wunsch[k] = Math.min(FAHRT.ferne[0][0], inGrenzen(w[k])); } catch { /* private window, or nothing stored */ }
   const kameraZiel = new Cesium.Cartesian3();
   const zuGitter = ([a, b]) => [frame.ursprung_utm32[0] + a * frame.achse_a[0] + b * frame.achse_b[0], frame.ursprung_utm32[1] + a * frame.achse_a[1] + b * frame.achse_b[1]];
@@ -163,7 +168,7 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
   addEventListener('keyup', (e) => { gedrueckt.delete(e.code); richtung(); });
   const festerBlick = [0, 1]; // the game camera looks along court axis b: for the views that do not follow the figure
   let zuletzt = performance.now();
-  const figurPunkt = new Cesium.Cartesian3(), bildPunkt = new Cesium.Cartesian2();
+  const figurPunkt = new Cesium.Cartesian3(), bildPunkt = new Cesium.Cartesian2(), bildRichtung = new Cesium.Cartesian3();
   // is the picture being touched? Dragging turns the camera (CesiumJS does it, and lets it run on a little after the release)
   const zeiger = { unten: false, bis: 0 }, flaeche = viewer.canvas ?? viewer.scene.canvas;
   flaeche?.addEventListener?.('pointerdown', () => { zeiger.unten = true; });
@@ -208,21 +213,30 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
     // that way on the ground while it is held. The camera swings in behind the drive and comes to rest there. (Taken
     // from the turning picture instead, "right" would never end: the camera would circle for as long as it is held.)
     // A clearly new direction, or turning the camera by hand, takes the picture as it is now.
-    z.bezug = eingabeBezug(z.bezug, wahl, z.folgt ? z.kurs : KAMERA.richtung, vonHand);
-    const { vor: blick, rechts } = blickBei(z.folgt ? z.kurs : KAMERA.richtung), fest = blickBei(z.bezug?.kurs ?? (z.folgt ? z.kurs : KAMERA.richtung));
+    // (a view that turns by itself, Q and E in the isometric view or a change of view, takes the picture as it is now)
+    const basis = bezugsKurs(z);
+    if (!z.folgt && z.basisZuletzt !== null && Math.abs(drehung(z.basisZuletzt, basis)) > 0.01) vonHand = true;
+    z.basisZuletzt = basis;
+    z.bezug = eingabeBezug(z.bezug, wahl, basis, vonHand);
+    const { vor: blick, rechts } = blickBei(basis), fest = blickBei(z.bezug?.kurs ?? basis);
     z.tasten = [fest.rechts[0] * wahl[0] + fest.vor[0] * wahl[1], fest.rechts[1] * wahl[0] + fest.vor[1] * wahl[1]];
     const vorher = z.ab, sahRechts = z.rechts;
     schritt(z, dt, hain().baeume, welt);
     const drin = z.folgt && aufDemPlatz(z.ab);
     if (drin !== z.aufPlatz) { z.aufPlatz = drin; aufPlatz(drin); }
     if (z.faehrt || z.ziel) viewer.scene.requestRender(); // the scene draws on demand: a moving figure is a change
-    if (!z.folgt) { hain().fenster?.(null); hain().zeige(z.ab, festerBlick); return; }
+    if (!z.folgt && z.sichtKurs === null) { hain().fenster?.(null); hain().zeige(z.ab, festerBlick); return; }
     // the way the figure really moves (along a wall, too), in the camera's own directions
     const weg = [z.ab[0] - vorher[0], z.ab[1] - vorher[1]], lang = Math.hypot(weg[0], weg[1]), faehrt = z.faehrt && lang > 1e-6;
     const r = faehrt ? [weg[0] / lang, weg[1] / lang] : [0, 0], seitlich = r[0] * rechts[0] + r[1] * rechts[1];
     z.rechts = Math.abs(seitlich) > 0.08 ? seitlich > 0 : sahRechts; // the sprite looks the way it drives on the screen
     if (faehrt) z.letzte = r;
     if (faehrt) { const hinein = r[0] * blick[0] + r[1] * blick[1]; z.sicht = hinein > SICHT.grenze ? 'hinten' : hinein < -SICHT.grenze ? 'vorn' : 'seite'; }
+    if (!z.folgt) { // seen from a view that does not follow (graphics B): houses step aside, crowns open a window, as for the follow camera
+      if (welt) zeigeHaeuser(davor(z.ab, welt, blick, 90 - z.sichtNeigung));
+      fenster(z.ab, [z.ab[0] - blick[0] * 60, z.ab[1] - blick[1] * 60]);
+      return;
+    }
     if (faehrt && Math.abs(seitlich) > DREHEN.ruhe) z.kurs = (z.kurs + (seitlich * DREHEN.rate * dt * 180) / Math.PI + 360) % 360; // the camera swings in behind, and rests once it nearly is
     // the stick let go: the distance is the wish for next time (a view from far out is not: the next visit begins near the figure)
     if (z.zoomOffen && !z.pult.kamera[1]) { z.zoomOffen = false; try { localStorage.setItem('boni.zoom', JSON.stringify(z.wunsch)); } catch { /* private window */ } }
@@ -255,23 +269,45 @@ export function starte({ Cesium, viewer, entities, frame, pos, bilder, hoehe, ha
     }
     // crowns between the camera and the figure open a round window around it, where the figure is in the picture
     // (not always its middle: the camera looks ahead of it)
-    const s = viewer.scene, hoch = s.drawingBufferHeight, brenn = hoch / 2 / Math.tan((viewer.camera.frustum.fovy ?? 0.7) / 2), mass = s.drawingBufferWidth / Math.max(1, s.canvas.clientWidth);
-    pos(zuGitter(z.ab), 1).clone(figurPunkt);
-    const b = s.cartesianToCanvasCoordinates(figurPunkt, bildPunkt), tiefe = Cesium.Cartesian3.distance(viewer.camera.positionWC, figurPunkt);
-    hain().fenster?.({ punkt: z.ab, kamera: [vorn[0] - jetzt[0] * flach, vorn[1] - jetzt[1] * flach], mitte: b ? [b.x * mass, hoch - b.y * mass] : [s.drawingBufferWidth / 2, hoch / 2], radius: (FAHRT.fenster / tiefe) * brenn, tiefe }, performance.now() / 1000, wind());
+    fenster(z.ab, [vorn[0] - jetzt[0] * flach, vorn[1] - jetzt[1] * flach]);
+  };
+  // The window in the crowns round the figure at `ab`, for a camera standing over `kamera` (both court metres). In an
+  // orthographic view a metre is the same number of pixels at every depth, and depth is measured along the view.
+  const fenster = (ab, kamera) => {
+    const s = viewer.scene, cam = viewer.camera, hoch = s.drawingBufferHeight, mass = s.drawingBufferWidth / Math.max(1, s.canvas.clientWidth);
+    pos(zuGitter(ab), 1).clone(figurPunkt);
+    const b = s.cartesianToCanvasCoordinates(figurPunkt, bildPunkt), ortho = cam.frustum.fovy === undefined;
+    const tiefe = ortho ? Cesium.Cartesian3.dot(Cesium.Cartesian3.subtract(figurPunkt, cam.positionWC, bildRichtung), cam.directionWC) : Cesium.Cartesian3.distance(cam.positionWC, figurPunkt);
+    const radius = ortho ? (FAHRT.fenster * s.drawingBufferWidth) / cam.frustum.width : (FAHRT.fenster / tiefe) * (hoch / 2 / Math.tan(cam.frustum.fovy / 2));
+    hain().fenster?.({ punkt: ab, kamera, mitte: b ? [b.x * mass, hoch - b.y * mass] : [s.drawingBufferWidth / 2, hoch / 2], radius, tiefe }, performance.now() / 1000, wind());
   };
   viewer.scene.preUpdate.addEventListener(() => { const jetzt = performance.now(); takt(Math.min(0.1, (jetzt - zuletzt) / 1000)); zuletzt = jetzt; });
   return {
     zustand: z, takt,
     /** The match begins or ends: hide the roaming figure and ignore its keys meanwhile. */
     spielt(an) { z.spielt = an; figur.show = !an; if (an) hain().fenster?.(null); z.tasten = [0, 0]; z.roh = [0, 0]; z.pult = { fahren: [0, 0], kamera: [0, 0] }; z.ziel = null; gedrueckt.clear(); },
-    folge(an) {
+    /** Follow the figure (true) or not. `kurs`: the bearing the follow view begins on (else the game camera's: the same picture as after a match). */
+    folge(an, kurs = KAMERA.richtung) {
       z.folgt = an; z.kamera = null; z.gesetzt = 0; z.kursGesetzt = null; z.neigGesetzt = null; z.umsehen = 0; z.kursZiel = null;
       z.voraus = [0, 0]; z.weiter = 1;
-      if (an) z.kurs = KAMERA.richtung; // the view begins on the game camera's bearing: the same picture as after a match
+      if (an) { z.kurs = kurs; z.sichtKurs = null; }
       z.hoch = 0;
       if (an) z.abstand = z.wunsch[aufDemPlatz(z.ab) ? 'platz' : 'viertel']; // straight to the distance of the place: no gliding in and out when the view begins
       if (!an) { hain().fenster?.(null); viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); zeigeHaeuser(new Set()); z.aufPlatz = false; aufPlatz(false); }
+    },
+    /**
+     * The view the figure is seen from when the camera does not follow it: compass bearing and degrees below the horizon
+     * (the isometric view, a change of view in progress); null for none. Keys then mean the screen of that view, and
+     * houses and crowns in front of the figure make way.
+     */
+    blickVon(kurs, neigung = 30) {
+      if (kurs === null && z.sichtKurs !== null) { hain().fenster?.(null); zeigeHaeuser(new Set()); }
+      z.sichtKurs = kurs; z.sichtNeigung = neigung;
+    },
+    /** Where the follow camera will stand once folge(true, kurs) starts it: { en (UTM), hoehe, kurs, neigung, abstand }. */
+    startBlick(kurs = KAMERA.richtung) {
+      const abstand = z.wunsch[aufDemPlatz(z.ab) ? 'platz' : 'viertel'], b = schiene(abstand);
+      return { en: zuGitter(z.ab), hoehe: b.ziel, kurs, neigung: b.neigung, abstand: b.abstand };
     },
     /** A gamepad's sticks, each [x, y] of length ≤ 1: `fahren` to the right and into the picture, `kamera` turn and distance; and its shoulder buttons ({ sprint, ueberblick, umsehen } held, `mitte` just pressed: SCHULTER). */
     pult(fahren, kamera, schulter = {}) {

@@ -31,6 +31,7 @@ import { gehwege, passanten, zeigePassanten, wo as passantWo } from './passanten
 import { strassen, fahrten, fahre, draussen, eiswagenDa, eiswagenFahrt, scheinwerfer } from './verkehr.js';
 import { starteGeraeusche } from './geraeusche.js';
 import { ISO, istIso, starteIso } from './iso.js';
+import { RIG, breiteBei, fuehrung, kameraAdapter } from './rig.js';
 import { PLATZ_EINGAENGE } from './hindernisse.js';
 import { ladeBild, tafelmass } from './bild.js';
 
@@ -490,7 +491,7 @@ async function main() {
     // With cast shadows on and a drawn ground, the trees throw their own outline (baeume.js, schattenwerfer) instead of
     // the drawn ellipse: on the sand, the streets, the houses and the court alike.
     const fotoBoden = (lokal?.show || luftbild.show) && (!google.on || rundum) && !bodenAn();
-    const baumWurf = LAYERS.find((l) => l.id === 'wurf').on && sources.baeume.show && !fotoBoden && Q.get('baumschatten') !== '0' && current !== 'iso' && !PIXELWELT; // the trees' shadow casters show as dark blots in the orthographic view (iso, pixel world)
+    const baumWurf = LAYERS.find((l) => l.id === 'wurf').on && sources.baeume.show && !fotoBoden && Q.get('baumschatten') !== '0' && !PIXELWELT; // (the pixel world bakes without them)
     const wirft = (t) => baumWurf && !!bildVon(t)?.bild;
     for (const p of baumwerfer) scene.primitives.remove(p);
     baumwerfer = baumWurf ? schattenwerfer({ Cesium, scene, baeume: baumListe, bilder: baumBilder, bildVon, frame, pos, licht: LICHT, welche: wirft }) : [];
@@ -671,19 +672,42 @@ async function main() {
   let iso = null;
   const isoGemerkt = (() => { try { return localStorage.getItem(ISO.schluessel); } catch { return null; } })();
   const isoGewuenscht = istIso(Q, isoGemerkt);
-  function view(name) {
+  // Changing to or from the isometric view runs smoothly over the camera rig (rig.js): one perspective, closing to
+  // the orthographic one as a dolly zoom, while the figure and the world go on. A drag, the wheel, Q/E or +/- end it
+  // at once where it was going. Other changes of view stay as they were: at once.
+  let kameraRig = null, fahrt = null;
+  const rig = () => {
+    kameraRig ??= kameraAdapter({ Cesium, viewer, ursprung: () => pos([E0, N0], 0), freiFov: FREIFOV });
+    fahrt ??= fuehrung(kameraRig);
+    return fahrt;
+  };
+  const rigZiel = {
+    iso: () => {
+      if (spieler?.zustand?.faehrt) iso.folge(platzmeterZuGitter(spieler.zustand.ab));
+      const b = iso.blick();
+      return { ziel: kameraRig.lokal(pos(b.en, 0)), kurs: b.kurs, neigung: b.neigung, breite: b.breite, fov: RIG.fovMin, ortho: true };
+    },
+    fahren: (kurs) => () => {
+      const b = spieler.startBlick(kurs);
+      return { ziel: kameraRig.lokal(pos(b.en, b.hoehe)), kurs: b.kurs, neigung: b.neigung, breite: breiteBei(b.abstand, FREIFOV, kameraRig.aspekt()), fov: FREIFOV };
+    },
+    ansicht: (v) => () => ({ ziel: kameraRig.lokal(pos([E0, N0], 0)), kurs: v.heading, neigung: -v.pitch, breite: breiteBei(v.range, FREIFOV, kameraRig.aspekt()), fov: FREIFOV }),
+  };
+  const ISO_STATUS = 'Isometrisch (Grafik B): Ziehen verschiebt, Mausrad zoomt in Stufen, Q und E drehen, die Pfeiltasten fahren die Figur';
+  function view(name, { sofort = false } = {}) {
+    const war = current, f = rig();
+    if (!sofort && !imSpiel && war !== name && (war === 'iso' || name === 'iso' || f.laeuft) && (name !== 'fahren' || spieler)) { wechsleSanft(name); return; }
+    f.stoppe();
     if (name === 'iso') {
       iso ??= starteIso({ Cesium, viewer, pos, ursprung: [E0, N0], ziel: [E0, N0], achse: frame.kompassrichtung_b_grad, anstossen });
-      const warIso = current === 'iso';
       current = name; takte(); spieler?.folge(false); iso.an(); iso.folgt = true;
-      if (!warIso) build(); // without the trees' shadow casters
-      status('Isometrisch (Grafik B): Ziehen verschiebt, Mausrad zoomt in Stufen, Q und E drehen, die Pfeiltasten fahren die Figur');
+      spieler?.blickVon(iso.blick().kurs, ISO.neigung);
+      status(ISO_STATUS);
       return;
     }
-    const warIso = current === 'iso';
     iso?.aus();
+    spieler?.blickVon(null);
     current = name;
-    if (warIso) build(); // the trees' shadow casters back
     takte();
     spieler?.folge(name === 'fahren');
     if (name === 'fahren') { status(spieler ? 'Losfahren: Pfeiltasten oder WASD, oder auf den Boden tippen' : 'Kein freigegebener Spieler in der Art-Bibliothek'); return; }
@@ -692,6 +716,39 @@ async function main() {
     camera.lookAtTransform(Cesium.Matrix4.IDENTITY); // free the camera again: drag, zoom and tilt as usual
     scene.requestRender();
   }
+  function wechsleSanft(name) {
+    iso ??= starteIso({ Cesium, viewer, pos, ursprung: [E0, N0], ziel: [E0, N0], achse: frame.kompassrichtung_b_grad, anstossen });
+    const f = rig();
+    current = name; takte();
+    spieler?.folge(false);
+    if (name === 'iso' && spieler) iso.folge(platzmeterZuGitter(spieler.zustand.ab)); // the isometric view opens over the figure
+    f.wechsle({
+      wohin: name,
+      nach: name === 'iso' ? rigZiel.iso : name === 'fahren' ? rigZiel.fahren() : rigZiel.ansicht(VIEWS[name]),
+      vorher: () => iso.aus(),
+      amEnde: () => {
+        if (name === 'iso') { iso.an(); iso.folgt = true; spieler?.blickVon(iso.blick().kurs, ISO.neigung); status(ISO_STATUS); return; }
+        spieler?.blickVon(null);
+        if (name === 'fahren') spieler.folge(true); // on the game camera's bearing, as the follow view always begins
+        scene.requestRender();
+      },
+    });
+    status(name === 'iso' ? 'Wechsel in die isometrische Ansicht …' : 'Wechsel aus der isometrischen Ansicht …');
+  }
+  // the rig's frame, after the figure's step (spieler.js runs on preUpdate too, and was added first)
+  let rigZuletzt = performance.now();
+  scene.preUpdate.addEventListener(() => {
+    const jetzt = performance.now(), dt = Math.min(0.25, (jetzt - rigZuletzt) / 1000); rigZuletzt = jetzt; // (a slow frame may take a big step: the change stays about as long as asked)
+    if (fahrt?.laeuft) {
+      fahrt.takt(dt); anstossen(300);
+      if (fahrt.laeuft) spieler?.blickVon(fahrt.zustand.kurs, fahrt.zustand.neigung); // keys mean the screen as it turns
+    } else if (iso?.aktiv) spieler?.blickVon(iso.blick().kurs, ISO.neigung); // Q and E turn the isometric view
+  });
+  // the player takes over: straight to where the change was going, with that view's own controls
+  const uebernimm = () => { if (fahrt?.laeuft) fahrt.beende(); };
+  scene.canvas.addEventListener('pointerdown', uebernimm);
+  scene.canvas.addEventListener('wheel', uebernimm, { passive: true });
+  addEventListener('keydown', (ev) => { if (fahrt?.laeuft && ['q', 'Q', 'e', 'E', '+', '=', '-'].includes(ev.key)) uebernimm(); }, true);
 
   // ---- panel
   const list = $('ebenen');
@@ -797,7 +854,8 @@ async function main() {
   let isoNachSpiel = false;
   async function betrete() {
     if (imSpiel) return;
-    isoNachSpiel = !!iso?.aktiv; iso?.aus(); // the match keeps its own camera
+    isoNachSpiel = !!iso?.aktiv || fahrt?.wohin === 'iso'; fahrt?.stoppe(); iso?.aus(); spieler?.blickVon(null); // the match keeps its own camera
+    if (current === 'iso') current = 'fahren'; // (the way back to the isometric view after the match is a change of view)
     imSpiel = true;
     spieler?.spielt(true);
     document.body.classList.add('imspiel');
@@ -834,14 +892,13 @@ async function main() {
   function verlasse() {
     if (!imSpiel) return;
     imSpiel = false;
-    if (isoNachSpiel) setTimeout(() => view('iso'), 0); // back to the isometric view the match was started from
     if (globalThis.BONI_3D) globalThis.BONI_3D.pausiert = true; // the match sleeps where it was
     try { window.app?.audio?.setAmbient?.(false); } catch { /* no sound running */ }
     document.body.classList.remove('imspiel');
     spielgrafik(false);
-    camera.frustum.fov = FREIFOV;
     spieler?.spielt(false);
-    view('fahren');
+    if (isoNachSpiel) view('iso'); // back to the isometric view the match was started from: smoothly, from the match camera as it is (its narrow field of view too)
+    else { camera.frustum.fov = FREIFOV; view('fahren'); }
   }
   // ---- sun, weather and season: the intro's own module with the intro's own rules (src/intro/environment.js).
   // Colour grade, rain and snow, live weather, the weather panel; and passed on from here: the figures' sun
@@ -1126,7 +1183,7 @@ async function main() {
       titelFokus = false;
       if (imSpiel) { spieler?.pult([0, 0], [0, 0]); if (f.select) verlasse(); return; }
       if (!spieler) return;
-      if ((s.fahren[0] || s.fahren[1]) && current !== 'fahren') view('fahren'); // driving wants the view that follows
+      if ((s.fahren[0] || s.fahren[1]) && current !== 'fahren' && current !== 'iso') view('fahren'); // driving wants the view that follows
       spieler.pult(s.fahren, s.kamera, { sprint: s.r, ueberblick: s.zl, umsehen: s.zr, mitte: f.l });
       if (f.ok && spieler.zustand.aufPlatz) betrete().catch((err) => { status('Spiel nicht geladen: ' + err.message); verlasse(); if (window.boniHeile?.passt(err.message)) window.boniHeile.heile(); });
     });
@@ -1227,7 +1284,7 @@ async function main() {
     setInterval(() => { hinweis.textContent = `Pixelwelt (Test) · Pfeiltasten oder WASD fahren, Umschalt sprintet, Esc zurück zur Welt · ${buehne.fps.toFixed(0)} Bilder/s · ${buehne.ms.toFixed(1)} ms`; }, 500);
   }
   if (PIXELWELT) startePixelwelt().catch((e) => { console.error(e); status('Pixelwelt: ' + e.message); });
-  if (isoGewuenscht) view('iso'); // graphics option B opens straight in its own view, without the approach
+  if (isoGewuenscht) view('iso', { sofort: true }); // graphics option B opens straight in its own view, without the approach
   else if (Q.has('sicht') || Q.has('ohneanflug')) view(Q.get('sicht') in VIEWS ? Q.get('sicht') : 'schraeg');
   else {
     document.body.classList.add('anflug');
@@ -1274,7 +1331,7 @@ async function main() {
   }
   status('bereit');
   window.welt = { get flug() { return flug; }, get baumtafeln() { return buendel.baeume?.length ?? 0; }, // sprites of the grove in the scene: trunk and crown per tree
-    get umwelt() { return umwelt; }, viewer, Cesium, frame, view, LAYERS, sources, pos, fromUtm32, toUtm32, betrete, verlasse, toCss, get imSpiel() { return imSpiel; }, get spieler() { return spieler; }, get hain() { return grove; }, get haeuser() { return viertelHaeuser; }, get boden() { return bodenLayer; },
+    get umwelt() { return umwelt; }, viewer, Cesium, frame, view, LAYERS, sources, pos, fromUtm32, toUtm32, betrete, verlasse, toCss, get imSpiel() { return imSpiel; }, get spieler() { return spieler; }, get kameraFahrt() { return fahrt; }, get iso() { return iso; }, get ansicht() { return current; }, get hain() { return grove; }, get haeuser() { return viertelHaeuser; }, get boden() { return bodenLayer; },
     /** The scene: welt.szene.setze('alltag') swaps the people of the quarter; .name, .liste, .figuren, .stimmung for stories and tests. */
     get schatten() { return figSchatten; }, get wolken() { return himmelWolken; }, get spuren() { return kleines; }, // shadows of the sprites, clouds over the horizon
     szene: { get name() { return szeneAkt?.name ?? null; }, get liste() { return Object.keys(szenenDaten.szenen); }, get figuren() { return figurenZahl; }, stimmung, setze: (name) => setzeSzene(name) } }; // for the console and tests

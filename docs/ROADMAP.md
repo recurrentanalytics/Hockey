@@ -122,6 +122,7 @@ Nach dem belebten Viertel: nicht mehr Inhalt, sondern wie man ihn sieht. Beschri
 | Spielkamera folgt dem Geschehen | offen |
 | Bildvergleich an festen Kameras (Roadmap 0.4) | offen |
 | Grafik B zum Testen: isometrische Pixel-Optik (`docs/GRAFIK.md`, `welt.html?grafik=iso`) | gebaut (Stand 70) |
+| Kamera-Rig: weicher Wechsel A ↔ B (Dolly-Zoom), Steuerung und Sichtfreiheit in B (`docs/KAMERA_AUDIT.md`, Phasen 0–4) | gebaut (Stand 74) |
 | Pixelwelt: die vorhandene Welt pixelgenau, eine feste Blickrichtung, mit Cesium gebacken (`docs/PIXELWELT.md`, `welt.html?pixel=1`) | Stand 72: Kulisse gebacken, Figur, Menge, Passanten; Verkehr, Spiel und Wetterwechsel offen |
 
 ### Phase 3 – Technische Erweiterbarkeit

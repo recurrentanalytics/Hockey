@@ -307,7 +307,9 @@ uniform sampler2D u_bild;
 uniform vec2 u_bildMass;
 uniform vec4 u_fenster; // centre in drawing-buffer pixels (from the bottom left), radius in pixels, the player's distance from the eye in metres
 void main() {
-  if (czm_projection[3][3] > 0.5) discard; // not into the shadow map: the cast-only faces throw the tree's shadow
+#ifdef SHADOW_MAP
+  discard; // not into the shadow map: the cast-only faces throw the tree's shadow
+#endif
   vec4 f = texture(u_bild, v_st);
   if (f.a < 0.5) discard;
   if (u_fenster.z > 0.0 && v_tiefe < u_fenster.w - 0.3) {
@@ -427,8 +429,9 @@ void main() {
   v_krone = dot(wiege.xyz, wiege.xyz) > 0.0 ? 1.0 : 0.0;
   gl_Position = czm_modelViewProjectionRelativeToEye * p;
 }`;
-// Drawn into the shadow map only. Its camera looks along the sun's parallel rays, so its projection has no
-// perspective: that is how this shader tells the shadow pass from the view, where nothing of these faces shows.
+// Drawn into the shadow map only: CesiumJS defines SHADOW_MAP in the shader it derives for that pass; in the view
+// nothing of these faces shows. (Telling the passes apart by a projection without perspective, as before, drew the
+// faces black into an orthographic view: graphics B.)
 // u_luecken opens gaps in the crown (clusters of 2 x 2 sprite pixels, each coming and going slowly): sun flecks
 // on the ground. Only where the shadow map is fine enough to show them (a match); 0 leaves the crown whole.
 const WERFER_FS = `
@@ -439,7 +442,9 @@ uniform vec2 u_bildMass;
 uniform float u_zeit;
 uniform float u_luecken;
 void main() {
-  if (czm_projection[3][3] < 0.5) discard;
+#ifndef SHADOW_MAP
+  discard;
+#endif
   if (texture(u_bild, v_st).a < 0.5) discard;
   if (u_luecken > 0.0 && v_krone > 0.5) {
     float h = fract(sin(dot(floor(v_st * u_bildMass * 0.5), vec2(12.9898, 78.233))) * 43758.5453);
