@@ -484,7 +484,7 @@ async function main() {
     // With cast shadows on and a drawn ground, the trees throw their own outline (baeume.js, schattenwerfer) instead of
     // the drawn ellipse: on the sand, the streets, the houses and the court alike.
     const fotoBoden = (lokal?.show || luftbild.show) && (!google.on || rundum) && !bodenAn();
-    const baumWurf = LAYERS.find((l) => l.id === 'wurf').on && sources.baeume.show && !fotoBoden && Q.get('baumschatten') !== '0';
+    const baumWurf = LAYERS.find((l) => l.id === 'wurf').on && sources.baeume.show && !fotoBoden && Q.get('baumschatten') !== '0' && current !== 'iso'; // the trees' shadow casters show as dark blots in the orthographic view
     const wirft = (t) => baumWurf && !!bildVon(t)?.bild;
     for (const p of baumwerfer) scene.primitives.remove(p);
     baumwerfer = baumWurf ? schattenwerfer({ Cesium, scene, baeume: baumListe, bilder: baumBilder, bildVon, frame, pos, licht: LICHT, welche: wirft }) : [];
@@ -668,12 +668,16 @@ async function main() {
   function view(name) {
     if (name === 'iso') {
       iso ??= starteIso({ Cesium, viewer, pos, ursprung: [E0, N0], ziel: [E0, N0], achse: frame.kompassrichtung_b_grad, anstossen });
+      const warIso = current === 'iso';
       current = name; takte(); spieler?.folge(false); iso.an(); iso.folgt = true;
+      if (!warIso) build(); // without the trees' shadow casters
       status('Isometrisch (Grafik B): Ziehen verschiebt, Mausrad zoomt in Stufen, Q und E drehen, die Pfeiltasten fahren die Figur');
       return;
     }
+    const warIso = current === 'iso';
     iso?.aus();
     current = name;
+    if (warIso) build(); // the trees' shadow casters back
     takte();
     spieler?.folge(name === 'fahren');
     if (name === 'fahren') { status(spieler ? 'Losfahren: Pfeiltasten oder WASD, oder auf den Boden tippen' : 'Kein freigegebener Spieler in der Art-Bibliothek'); return; }
