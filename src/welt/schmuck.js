@@ -23,7 +23,6 @@ const STANDARD = {
   // small warm dots, at night the colour grade keeps them bright
   lichterkette: { hoehe: 3.3, durchhang: 0.35, feld: 4.2, abstand: 0.6, farben: [LICHTFARBE] },
 };
-const PENNANT = { breite: 0.32, hoehe: 0.42 }, BALLON = { breite: 0.36, hoehe: 0.46 }, BIRNE = { breite: 0.16, hoehe: 0.24 };
 
 /** A decoration with its defaults filled in. */
 export const mitStandard = (s) => ({ ...(STANDARD[s.art] ?? {}), ...s });
@@ -53,27 +52,54 @@ export function ballons(s, name = '') {
   });
 }
 
+/** How big the drawn pieces are (m): a pennant, a balloon, a bulb. */
+export const SCHMUCK_MASS = { wimpel: { breite: 0.32, hoehe: 0.42 }, ballon: { breite: 0.36, hoehe: 0.46 }, birne: { breite: 0.16, hoehe: 0.24 } };
+
+/**
+ * Everything a scene's pennant strings, fairy lights and balloons are made of, for either engine: `stuecke` the
+ * pieces as pictures [{ art: 'wimpel' | 'birne' | 'ballon', farbe, court, hoehe, haengt, name }] (haengt: the piece
+ * hangs from `hoehe`, else it stands on it), `linien` the strings [{ punkte: [{ court, hoehe }], breite (px) }].
+ */
+export function schmuckTeile(schmuck) {
+  const stuecke = [], linien = [];
+  for (const [name, roh] of Object.entries(schmuck ?? {})) {
+    const s = mitStandard(roh);
+    if (s.art === 'wimpelkette' || s.art === 'lichterkette') {
+      const { faehnchen, schnur } = wimpel(s), art = s.art === 'wimpelkette' ? 'wimpel' : 'birne';
+      linien.push({ punkte: schnur, breite: art === 'wimpel' ? 1.5 : 1 });
+      for (const f of faehnchen) stuecke.push({ art, farbe: f.farbe, court: f.court, hoehe: f.hoehe, haengt: true, name });
+    } else if (s.art === 'ballons') {
+      for (const b of ballons(s, name)) {
+        linien.push({ punkte: [{ court: s.court, hoehe: 1.0 }, { court: b.court, hoehe: b.hoehe }], breite: 1 });
+        stuecke.push({ art: 'ballon', farbe: b.farbe, court: b.court, hoehe: b.hoehe, haengt: false, name });
+      }
+    }
+  }
+  return { stuecke, linien };
+}
+
 /** The stalls (and other assets) of a scene's decoration, as cast entries for the art library: { id, court, kennung }. */
 export const schmuckAssets = (schmuck) => Object.entries(schmuck ?? {}).filter(([, s]) => s.art === 'asset').map(([name, s]) => ({ id: s.asset, court: s.court, kennung: `schmuck|${name}` }));
 
-// ------------------------------------------------------------------ drawing (browser, CesiumJS)
+// ------------------------------------------------------------------ drawing (browser)
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const KONTUR = '#3a2a20';
+/** The colour of the strings and outlines. */
+export const KONTUR = '#3a2a20';
 
-/** A pixel picture as a data URL: `zeichne(g)` paints on a w × h canvas, enlarged k times with hard pixels. */
-function bild(w, h, zeichne, k = 8) {
+/** A pixel picture: `zeichne(g)` paints on a w × h canvas, enlarged k times with hard pixels; as a data URL, or the canvas itself. */
+function bild(w, h, zeichne, k = 8, alsLeinwand = false) {
   const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d');
   zeichne(g);
   const gross = Object.assign(document.createElement('canvas'), { width: w * k, height: h * k }), gg = gross.getContext('2d');
   gg.imageSmoothingEnabled = false; gg.drawImage(c, 0, 0, w * k, h * k);
-  return gross.toDataURL();
+  return alsLeinwand ? gross : gross.toDataURL();
 }
 const px = (g, farbe, x, y, w = 1, h = 1) => { g.fillStyle = farbe; g.fillRect(x, y, w, h); };
 const dunkler = (farbe, f = 0.72) => `rgb(${hex(farbe).map((v) => Math.round(v * f)).join(',')})`;
 
 /** A pennant, 8 × 10 pixels: a triangle hanging from its top edge, outlined, one shade step on the right. */
-const pennantBild = (farbe) => bild(8, 10, (g) => {
+const pennantBild = (farbe, leinwand) => bild(8, 10, (g) => {
   for (let y = 0; y < 10; y++) {
     const halb = Math.max(0, Math.round(4 - (y * 4) / 9)), x0 = 4 - halb, x1 = 4 + halb;
     if (x1 <= x0) { px(g, KONTUR, 3, y, 2, 1); continue; }
@@ -81,18 +107,22 @@ const pennantBild = (farbe) => bild(8, 10, (g) => {
     if (y > 0 && y < 9 && x1 - x0 > 2) { px(g, farbe, x0 + 1, y, x1 - x0 - 2, 1); px(g, dunkler(farbe), x1 - 2, y, 1, 1); }
   }
   px(g, KONTUR, 0, 0, 8, 1);
-});
+}, 8, leinwand);
 
 /** A bulb of a fairy light, 4 × 6 pixels: a dark socket, the glass in one flat colour (no shade: it shines). */
-const birneBild = (farbe) => bild(4, 6, (g) => { px(g, KONTUR, 1, 0, 2, 2); px(g, farbe, 1, 2, 2, 4); px(g, farbe, 0, 3, 4, 2); });
+const birneBild = (farbe, leinwand) => bild(4, 6, (g) => { px(g, KONTUR, 1, 0, 2, 2); px(g, farbe, 1, 2, 2, 4); px(g, farbe, 0, 3, 4, 2); }, 8, leinwand);
 
 /** A balloon, 9 × 12 pixels: round, outlined, a highlight top left, a little knot below. */
-const ballonBild = (farbe) => bild(9, 12, (g) => {
+const ballonBild = (farbe, leinwand) => bild(9, 12, (g) => {
   const reihen = [[3, 6], [2, 7], [1, 8], [1, 8], [1, 8], [1, 8], [2, 7], [2, 7], [3, 6], [4, 5]];
   reihen.forEach(([a, b], y) => { px(g, KONTUR, a - 1, y, 1, 1); px(g, KONTUR, b, y, 1, 1); px(g, farbe, a, y, b - a, 1); px(g, dunkler(farbe), b - 1, y, 1, 1); });
   px(g, KONTUR, 2, 0, 5, 1); px(g, KONTUR, 3, 9, 3, 1); px(g, '#ffffff', 3, 2, 1, 2); px(g, '#ffffff', 2, 3, 1, 1);
   px(g, dunkler(farbe, 0.6), 4, 10, 1, 1); px(g, KONTUR, 4, 11, 1, 1);
-});
+}, 8, leinwand);
+
+/** The picture of a piece (schmuckTeile): a data URL, or with `leinwand` the canvas. */
+export const schmuckBild = (art, farbe, leinwand = false) => (art === 'wimpel' ? pennantBild : art === 'birne' ? birneBild : ballonBild)(farbe, leinwand);
+const TEXT = { wimpel: 'Wimpelkette', birne: 'Lichterkette', ballon: 'Ballons' };
 
 /**
  * Draw a scene's pennant strings and balloons. `court(ab)` turns court metres into grid metres, `pos(en, hoehe)` into a
@@ -100,26 +130,12 @@ const ballonBild = (farbe) => bild(9, 12, (g) => {
  * `entities` as thin lines. Returns how many pieces were drawn.
  */
 export function zeichneSchmuck({ Cesium, entities, billboards, schmuck, court, pos }) {
-  let n = 0;
-  const bilder = new Map(), einmal = (art, farbe) => { const k = `${art}|${farbe}`; if (!bilder.has(k)) bilder.set(k, art === 'wimpel' ? pennantBild(farbe) : art === 'birne' ? birneBild(farbe) : ballonBild(farbe)); return bilder.get(k); };
-  const linie = (punkte, breite = 1.5) => entities.add({ polyline: { positions: punkte, width: breite, material: Cesium.Color.fromCssColorString(KONTUR), arcType: Cesium.ArcType.NONE } });
-  for (const [name, roh] of Object.entries(schmuck ?? {})) {
-    const s = mitStandard(roh);
-    if (s.art === 'wimpelkette') {
-      const { faehnchen, schnur } = wimpel(s);
-      linie(schnur.map((p) => pos(court(p.court), p.hoehe)));
-      for (const f of faehnchen) { billboards.add({ position: pos(court(f.court), f.hoehe), image: einmal('wimpel', f.farbe), ...tafelmass(PENNANT.breite, PENNANT.hoehe), verticalOrigin: Cesium.VerticalOrigin.TOP, id: { properties: { text: { getValue: () => `Wimpelkette „${name}“` } } } }); n++; }
-    } else if (s.art === 'lichterkette') {
-      const { faehnchen, schnur } = wimpel(s);
-      linie(schnur.map((p) => pos(court(p.court), p.hoehe)), 1);
-      for (const f of faehnchen) { billboards.add({ position: pos(court(f.court), f.hoehe), image: einmal('birne', f.farbe), ...tafelmass(BIRNE.breite, BIRNE.hoehe), verticalOrigin: Cesium.VerticalOrigin.TOP, id: { properties: { text: { getValue: () => `Lichterkette „${name}“` } } } }); n++; }
-    } else if (s.art === 'ballons') {
-      for (const b of ballons(s, name)) {
-        linie([pos(court(s.court), 1.0), pos(court(b.court), b.hoehe)], 1);
-        billboards.add({ position: pos(court(b.court), b.hoehe), image: einmal('ballon', b.farbe), ...tafelmass(BALLON.breite, BALLON.hoehe), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, id: { properties: { text: { getValue: () => `Ballons „${name}“` } } } });
-        n++;
-      }
-    }
+  const bilder = new Map(), einmal = (art, farbe) => { const k = `${art}|${farbe}`; if (!bilder.has(k)) bilder.set(k, schmuckBild(art, farbe)); return bilder.get(k); };
+  const { stuecke, linien } = schmuckTeile(schmuck);
+  for (const l of linien) entities.add({ polyline: { positions: l.punkte.map((p) => pos(court(p.court), p.hoehe)), width: l.breite, material: Cesium.Color.fromCssColorString(KONTUR), arcType: Cesium.ArcType.NONE } });
+  for (const x of stuecke) {
+    const m = SCHMUCK_MASS[x.art];
+    billboards.add({ position: pos(court(x.court), x.hoehe), image: einmal(x.art, x.farbe), ...tafelmass(m.breite, m.hoehe), verticalOrigin: x.haengt ? Cesium.VerticalOrigin.TOP : Cesium.VerticalOrigin.BOTTOM, id: { properties: { text: { getValue: () => `${TEXT[x.art]} „${x.name}“` } } } });
   }
-  return n;
+  return stuecke.length;
 }

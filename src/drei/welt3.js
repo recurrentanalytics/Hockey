@@ -9,8 +9,10 @@ import { baueHaeuser3 } from './haeuser3.js';
 import { spriteBatch } from './figuren3.js';
 import { ladeLuftbild } from '../welt/luftbild.js';
 import { hain, haltAbstand, kronenkarte, KAMERA, baumbilder, baumstand, standName } from '../welt/baeume.js';
-import { usable, fahrbahnen, vomFahrdamm, bibliotheksPlan, frameImages, ersatzfarben, flucht } from '../welt/bibliothek.js';
-import { ladeSzenen, aufgeloest, besetzung, reaktion } from '../welt/szene.js';
+import { usable, fahrbahnen, vomFahrdamm, bibliotheksPlan, frameImages, ersatzfarben, flucht, spots } from '../welt/bibliothek.js';
+import { ladeSzenen, aufgeloest, besetzung, reaktion, kalenderSchmuck } from '../welt/szene.js';
+import { schmuckAssets } from '../welt/schmuck.js';
+import { stelleSchmuck3 } from './schmuck3.js';
 import { baueHindernisse, ersetzeZusatz } from '../welt/hindernisse.js';
 import { schritt, neigungBei } from '../welt/spieler.js';
 import { amBoden, fuehrung, stand, sichtwinkel, breiteBei, RIG } from '../welt/rig.js';
@@ -190,7 +192,7 @@ async function main() {
   }
   // ---- the people of the scene: one batch per figure, their flipbooks run in the shader
   const szenen = await ladeSzenen(new URL('../../locations/boni/szenen/', import.meta.url)).catch(() => null);
-  let leute = 0, szene = null;
+  let leute = 0, szene = null, schmuckJetzt = null; // schmuckJetzt: the scene's pennants, lights and balloons (schmuck3.js)
   // the crowd cheers a goal as the scene says (szene.js, reaktion): until jubelBis it plays twice as fast and hops
   const stimmung = { jubelBis: 0 };
   let menschenZeit = 0, letzteZeit = performance.now();
@@ -208,6 +210,13 @@ async function main() {
     const frei = new Set(manifest.assets.filter((a) => a.approved).map((a) => a.id));
     const geo = { baeume, ausstattung, einfriedungen, wege, platz };
     const auftritt = besetzung(szene, szenen.orte, frei, geo, frame);
+    // the scene's decoration (schmuck.js), with what the calendar hangs up today under it (fairy lights in Advent,
+    // pumpkins in October): the stalls join the cast like figures, pennants, lights and balloons are drawn (schmuck3.js).
+    // The probe builds its people once: the calendar of the day it was loaded (?tag= for another day of the year)
+    const tag = Q.has('tag') ? Number(Q.get('tag')) : Math.floor((Date.now() - Date.UTC(new Date().getUTCFullYear(), 0, 0)) / 864e5);
+    const schmuck = Q.get('kalender') === '0' ? szene.schmuck : { ...kalenderSchmuck(szenen.kalender, tag), ...(szene.schmuck ?? {}) };
+    for (const b of schmuckAssets(schmuck)) auftritt.push({ id: b.id, en: spots({ place: { court: b.court } }, geo, frame)[0], gruppe: 'schmuck', kennung: b.kennung, kartiert: false, ersetzt: false });
+    try { if (schmuck) schmuckJetzt = stelleSchmuck3({ THREE, welt, schmuck, zuLokal, fenster }); } catch (e) { console.error(e); melde('Schmuck: ' + e.message); }
     globalThis.BONI_3D.ereignis = (e) => { const r = reaktion(szene, e); if (r) stimmung.jubelBis = performance.now() + r.dauer; };
     // ---- the art library and the scene's figures, as in the world (bibliothek.js, bibliotheksPlan): one batch per
     // asset; a figure with colours of its own takes a strip of its own in that batch's picture
@@ -614,7 +623,7 @@ async function main() {
   setInterval(() => { const q = kacheln?.istAn ? kacheln.quellen() : []; $('quellenGoogle').textContent = q.length ? ' · ' + q.join(' · ') : kacheln?.istAn ? ' · Google' : ''; }, 1000);
   window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
     get lage() { return { imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
-    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get verkehr() { return verkehr; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); bedienung.markiere();
   requestAnimationFrame(bild);
