@@ -1,0 +1,87 @@
+# Die Story: grober Ablauf
+
+Stand 29.11.2026 · Entwurf nach den Vorgaben des Besitzers vom 29.11. Noch nichts davon ist gebaut.
+Grundgedanke: **Alles, was wir schon gebaut haben (die bunten Pixel-Häuser, die Leute, die Tiere, die Autos), ist
+nicht verloren: Es ist das Ziel.** Das Spiel beginnt mit allem weiß und still, und die Kinder holen es Stück für Stück
+zurück.
+
+---
+
+## 1. Der Anfang: der Anflug (neuer Text)
+
+Winter. Es schneit. Von außen lebt der Planet (Satellitenbild, Wolken, Schnee). Unten: Hannover ganz weiß. **Überall**
+weiße Häuser, auch die, die heute bunt sind; weiße Bäume, weiße Bänke, weiße Laternen. **Keine Menschen, keine
+Tiere**, auch nicht die Pixel-Figuren, die es schon gibt. Kein Verkehr. Nur fallender Schnee und Stille.
+
+Gesprochen von Thorsten (Entwurf; die ersten Sätze wie heute, damit der Anfang vertraut bleibt):
+
+| # | Bild | Text |
+|---|---|---|
+| 1 | das Weltall, die Erde | „Ganz weit draußen, im großen, dunklen Weltall … schwebt eine kleine blaue Kugel.“ |
+| 2 | Europa, Deutschland | „Auf dieser Kugel gibt es ein Land.“ |
+| 3 | Hannover kommt näher, alles weiß | „In diesem Land eine Stadt. Weiß und still.“ |
+| 4 | Schnee fällt durchs Bild | „Es ist Winter. Und es ist so still, als hätte die Stadt vergessen, wie man lacht.“ |
+| 5 | der Platz unter großen, kahlen Bäumen | „Mitten in der Stadt liegt ein kleiner Platz unter großen Bäumen. Und unter dem Schnee …“ |
+| 6 | ganz nah: ein rotes Leuchten im Schnee, das pulsiert | „… pulsiert etwas. Ein roter Ball. So groß wie eine Kinderhand.“ |
+| 7 | (Erinnerung, leise) | „Einst haben hier Kinder gespielt. Man hörte sie lachen, bis spät in den Abend.“ |
+| 8 | das Leuchten | „Die Legende sagt: Wenn unerschrockene Kinder den Ball wieder ins Spiel bringen, wacht die Stadt auf.“ |
+
+Unklar aus der Vorlage: „Die Legende besagt, dass unerschrockene Kinder wieder fdsrsn arbeiten“. Ich habe es als
+„den Ball wieder ins Spiel bringen“ gelesen. Bitte bestätigen oder richtigstellen. Ebenso: „Kinderhand“ (neu) oder
+„Kinderfaust“ (heutiger Text)?
+
+## 2. Die erste Szene: der Ball
+
+1. Das Kind (die Spielfigur) steht allein am weißen, verschneiten Platz. Nur der rote Ball pulsiert unter dem Schnee in
+   der Mitte.
+2. Es gräbt den Ball aus. Bei der ersten Berührung: ein Pulsschlag. Die Linien des Platzes leuchten auf, werden
+   Pixel. Ein Stück Asphalt taut, das erste bisschen Farbe.
+3. Erste Schüsse, erste Stürze (lustig, nie strafend). Mit jedem Treffer pulsiert der Ball, und der Platz wird bunter:
+   Tore, Zaun, Bande.
+4. **Papa** kommt dazu. Er hat eine Theorie (die erste von vielen) und Inlineskates, die er nicht bremsen kann.
+5. **Mama** schreibt die erste Seite der Chronik: „Tag 1. Ein roter Ball im Schnee. Papa sagt, das ist Physik.“
+6. Das Ende der ersten Szene: Ein einziger Mensch kehrt zurück, **Oma auf ihrer Bank**. Sie sagt: „Na endlich.“
+
+## 3. Der große Ablauf
+
+| Akt | Name | Was erwacht | Woran man es sieht |
+|---|---|---|---|
+| I | **Der Ball** | der Platz | Linien, Tore, Zaun, Bande in Pixel; das erste Tauwetter auf dem Asphalt |
+| II | **Der Boni** | der Platz und seine Bäume, die ersten Zuschauer | Bäume bekommen Laub, Oma, Opa, die Kinder am Zaun, Tauben, Dackel; Lachen ist wieder zu hören |
+| III | **Das Viertel** | Haus für Haus das heutige Pixel-Viertel | weiße Häuser werden die bunten Pixel-Häuser, die es schon gibt; Passanten, Autos, Eiswagen |
+| IV | **Die List** | Straßen und Plätze rundum | der Saum wächst über die Straßen hinaus, Pixel-Häuser in neuen Blöcken |
+| V | **Hannover** | grüne Bänder zur Eilenriede, zu Parks und Wasser | Stück für Stück die Stadt, mit Festen und Lichtern |
+
+Die Jahreszeit läuft mit: Das Spiel beginnt im Winter; mit dem Erwachen kommt der Frühling.
+
+## 4. Was die Stadt erweckt
+
+Vom Boni ausgehend wird die Stadt Stück für Stück pixeliger und süßer, durch:
+
+- **Missionen**: Geschichten mit Anfang, Wendung, Pointe (siehe GESCHICHTEN.md, z. B. Papas Theorien, Omas Linde)
+- **Aufgaben**: kleine Dinge im Viertel (einen Ball zurückbringen, eine Pirouette, eine Herausforderung annehmen)
+- **Werte aufbauen**: die Spielfigur wird besser (Vorgabe vom 29.11.: „Stats-Aufbau“)
+- **Gewonnene Spiele**: Siege gegen die Kinder vom Platz, gegen andere Teams, im Turnier
+- **Gemeinsames**: was der Verein in echt tut (erwachen.json)
+
+Jeder Schritt zeigt sich in der Welt: ein Haus wird bunt, eine Figur kehrt zurück, ein Geräusch ist wieder da.
+
+## 5. Was das für den Bestand heißt
+
+- Alle Assets bleiben. Am Anfang sind sie **weiß oder fehlen**; das Erwachen bringt sie zurück.
+- Die bunten Pixel-Häuser des Viertels (Bestand) sind das Ziel von Akt III; außerhalb des Viertels müssten neue
+  Pixel-Häuser entstehen (dasselbe Bauwerkzeug, größerer Umkreis).
+- Die Szenen „leer“, „Alltag“, „Volksfest“ (Bestand) passen zu den Akten II bis V.
+- Der Nachmittag (Bestand: Ball zum Platz, Herausforderung, Revanche) wird zu den ersten Aufgaben.
+- Die Geräusche des Viertels (Bestand) kommen mit dem Erwachen nach und nach zurück. Am Anfang: nur Wind und Schnee.
+
+## 6. Was sich gegenüber der Bibel ändert
+
+| | bisher | jetzt |
+|---|---|---|
+| Der Boni am Anfang | bunt, die einzige Ausnahme | **auch weiß**; nur der rote Ball pulsiert unter dem Schnee |
+| Häuser beim Erwachen (E7) | bleiben weiß, bekommen Leben | **werden pixelig und bunt** („pixeliger und süßer“) |
+| Fortschritt | Fertigkeiten statt Zahlen; Sieg und Niederlage gleich (GAME_DESIGN §3) | **Werte aufbauen, gewonnene Spiele zählen** |
+| Jahreszeit beim Start | live | **Winter, Schnee** |
+
+Die dritte Zeile widerspricht einem früheren Grundsatz (Lebenswege, keine Wertung). Siehe ENTSCHEIDUNGEN.md, E13.

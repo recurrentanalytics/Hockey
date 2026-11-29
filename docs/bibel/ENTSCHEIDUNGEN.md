@@ -27,12 +27,15 @@ Stand 29.11.2026. Was gilt, was du entscheiden musst, was offen bleibt.
 | **E4** | **Gemeinsame Welt.** Bisher: alles nur auf dem Gerät, kein Konto | Zuerst ohne Server: Der Verein pflegt `erwachen.json` nach echten Ereignissen. Ein Online-Speicher erst später und nur ohne Kinderdaten |
 | **E5** | **Fortschritt und Lebenswege.** Eine Stadtstufe ist eine Art Fortschritt | Erlaubt, weil gemeinsam: keine Einzelwertung, nichts geht verloren, nichts ist Pflicht |
 | **E6** | Woher das Weiß kommt | bewusst offen lassen; eine leise Spur über Episoden |
-| **E7** | Häuser im erweckten Viertel: bekommen sie Farbe? | Nein, sie bekommen Leben (Fenster, Blumenkästen, Efeu). Die Pixel-Häuser des Viertels bleiben |
+| **E7** ✅ | Häuser beim Erwachen | **Entschieden 29.11. (Story):** Die Stadt wird vom Boni aus Stück für Stück „pixeliger und süßer“: weiße Häuser werden Pixel-Häuser. Am Anfang ist auch der Boni weiß; nur der rote Ball pulsiert unter dem Schnee (STORY.md) |
 | **E8** | Aussehen von Papa und Mama | Vergleichsblatt mit SpriteCook; deine Wahl. Papa vielleicht mit Brille (Nähe zu den Balding Borstis), Mama mit Notizbuch |
 | **E9** | Figurenauswahl: Freiheit oder Vorlagen | Eine Grundfigur mit Umfärben und Teilen, keine Spielwerte |
 | **E10** | Kind Bs eigener Weg | entscheidet die Familie, am besten das Kind |
 | **E11** | Mamas Stimme | erst nur Text; später eine geprüfte Piper-Stimme oder Mama selbst (Aufnahmen nie im öffentlichen Repository) |
 | **E12** | Persönlichkeiten der Viertel-Figuren (FIGUREN.md) | die Vorschläge annehmen, ändern oder streichen |
+
+| **E13** | **Werte und Siege** (STORY.md §4): „Stats-Aufbau“ und „gewonnene Spiele“ erwecken die Stadt. Früher galt: Fertigkeiten statt Zahlen, Sieg und Niederlage gleichwertig (GAME_DESIGN §3) | Werte ja, als sichtbare Fertigkeiten mit Zahl (Schuss, Tempo, Technik, Ausdauer); Siege zählen mehr, aber jedes Spiel zählt etwas, und Verlieren nimmt nichts weg. So bleibt „kein Frust“ erhalten |
+| **E14** | Der Anflugtext (STORY.md §1): die Legende („unerschrockene Kinder …“) und „Kinderhand“ oder „Kinderfaust“ | Entwurf in STORY.md; deine Worte entscheiden |
 
 ## Offene kreative Fragen
 

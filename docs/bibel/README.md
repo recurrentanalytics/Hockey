@@ -11,3 +11,4 @@ Die gemeinsame Quelle für Geschichte, Figuren und Aussehen (Stand 29.11.2026, E
 | [ART_DIRECTION.md](ART_DIRECTION.md) | die drei Bildschichten und wie sie sich treffen |
 | [FAHRPLAN.md](FAHRPLAN.md) | Schritte ins Spiel, getrennte Bausteine |
 | [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md) | was gilt, was zu entscheiden ist, was nicht ohne Zustimmung kommt |
+| [STORY.md](STORY.md) | die Story: Anflug im Winter, der rote Ball, der Ablauf in fünf Akten |
