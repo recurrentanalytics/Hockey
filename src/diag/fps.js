@@ -61,6 +61,7 @@ mount();
 
 function restart() {
   n = 0; total = 0; pauses = 0; skipNext = true; secFrames = []; cesiumFrames = []; je.leeren();
+  window.welt3?.zaehlerNeu?.(); // the probe's counters start afresh with the measurement
 }
 
 // ------------------------------------------------------------------ Abschnitte (Welt)
@@ -93,6 +94,7 @@ function berichtJetzt() {
     einstellungen: { seite: location.pathname.split('/').pop(), adresse: location.search, aufloesung3d: ce?.size ?? null, faktor: v?.resolutionScale ?? null, schatten: ce?.shadows ?? null, msaa: ce?.msaa ?? null, google: !!google, szene: window.welt?.szene?.name ?? null, bildstufe: window.welt?.leistung?.stufe ?? null, automatisch: window.welt?.leistung?.automatisch ?? null },
     ladezeit,
     abschnitte: { gesamt: auswerten(dts.subarray(0, Math.min(n, BUF))), ...je.auswertung() },
+    zaehler: window.welt3?.zaehler ?? null,
   });
 }
 

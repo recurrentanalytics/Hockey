@@ -157,3 +157,16 @@ Kein Hänger über 100 ms. Der Farbfilter kostet etwas: Die „Ruckler“ (Bilde
 ## Messung mit Schatten und Bäumen der Jahreszeit (Stand 95)
 
 Dasselbe Handy, 36 s: im Schnitt 105 Bilder/s, Median 8,4 ms, 95 % unter 16,7 ms, 99 % unter 25,1 ms, Ruckler 9,9 %, ein Hänger von 100 ms (in Iso, vermutlich beim Neumalen der Bodenkacheln oder der Schattenkarte). Ob die Sonne schien (dann gibt es Schatten), steht nicht im Bericht.
+
+## Messung mit Passanten, Autos und Schmuck (Stand 101 und 102)
+
+Dasselbe Handy, Querformat, mit Google-Kacheln. Mit allem aus Schritt 5 (Stand 101, Hochformat) fiel die Probe auf 50 Bilder/s: Fahren 54, Iso 70, Median 16,7 ms, 102 Hänger über 100 ms. Zum Eingrenzen einzelne Teile abgeschaltet (je 30–60 s):
+
+| Adresse | Fahren | Iso | Hänger im Fahren | Hänger im Stehen / Spiel |
+|---|---|---|---|---|
+| alles (Stand 101) | 54 | 70 | 22 | 24 / – |
+| `autos=0&passanten=0&kalender=0` | 114 | 117 | 0 | 2 / 0 |
+| `autos=0` (Passanten und Schmuck an) | 96 | 114 | 0 | 38 / 22 |
+| `verkehr=0&passanten=0&kalender=0` (nur geparkte Autos) | 110 | 114 | 0 | 1 / 5 |
+
+Die geparkten Autos kosten wenig. Teuer waren die fahrenden Autos (je Auto ein eigenes Netz) und die Passanten (je Passant ein eigenes Bündel: 30 Zeichenaufrufe und 120 kleine Uploads je Bild); zusammen drückten sie das Handy unter die 8,3 ms, die ein Bild bei 120 Hz haben darf, dann zeigt es nur noch jedes zweite. Seit Stand 102 sind alle Passanten ein Bündel und die fahrenden Autos Plätze in einem Netz je Typ (im Prüf-Browser 62 statt 92 Zeichenaufrufe je Bild). Woher die Hänger im Stehen und im Spiel kommen, ist noch offen; der Bericht zählt dafür seit Stand 102 mit (`zaehler`: wie oft das Wetter kam und was es erneuerte, lange Bilder, lange Aufgaben des Browsers, gebaute Shader).

@@ -434,7 +434,12 @@ async function main() {
   // the weather does to the rest, as in the world (welt.js, beiUmwelt): the ground, the court for the game's physics,
   // the figures' sun shadows in the match, the weather button
   let bodenStand = null, licht = null; // (licht is set once starteUmwelt3 returns; a picked weather is applied at once, before that)
+  // what happened while measuring (src/diag/fps.js puts it into the report): how often the weather came and what it
+  // renewed, how many frames took long in JavaScript, the browser's long tasks, how many shaders were built
+  const zaehler = { wetter: 0, schatten: 0, passanten: 0, verkehr: 0, baeume: 0, boden: 0, bilderLang: 0, jsMax: 0, langeAufgaben: [] };
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { zaehler.langeAufgaben.push(Math.round(e.duration)); if (zaehler.langeAufgaben.length > 40) zaehler.langeAufgaben.shift(); } }).observe({ type: 'longtask' }); } catch { /* not every browser */ }
   licht = starteUmwelt3({ THREE, renderer, haeuser, himmelSetzen: (f) => scene.background.setRGB(...f), beiWetter: (st) => {
+    zaehler.wetter++;
     const v = st.visuals, az = (v.sun.az * Math.PI) / 180;
     if (v.sunlit < 0.04 || v.sun.alt < 1) globalThis.BONI_3D.shadow = null;
     else {
@@ -459,7 +464,7 @@ async function main() {
     const zeichen = { sun: '☀️', partly: '🌤️', clouds: '☁️', rain: '🌧️', snow: '❄️', fog: '🌫️' }[st.look] ?? '⛅', grad = st.air?.temp, wx = $('wxBtn'), echt = (st.mode ?? 'live') === 'live';
     wx.textContent = Number.isFinite(grad) ? `${zeichen} ${Math.round(grad)}°` : zeichen; wx.classList.toggle('an', !echt);
     wx.title = `${belag.label}${echt ? '' : ' (gewähltes Wetter, nicht das echte)'}`;
-    sonneJetzt = hausLicht(v); schatten?.sonne(sonneJetzt); // the sun's shadows follow the hour and the weather
+    sonneJetzt = hausLicht(v); if (schatten) { schatten.sonne(sonneJetzt); zaehler.schatten++; } // the sun's shadows follow the hour and the weather
     if (lampenSchein) lampenSchein.mesh.visible = sonneJetzt.nacht > 0.3; // the lanterns glow at night
     autos?.sonne(sonneJetzt);
     // the moving cars of this day, as many as the scene says, fewer at night and in rain; on a warm summer afternoon the ice-cream van
@@ -467,19 +472,19 @@ async function main() {
       const tag = Math.floor(v.season?.tag ?? 172), anzahl = Math.round((szene?.fahrzeuge?.fahrend ?? verkehrRegeln.anzahl) * draussen(v, st.look));
       const eis = Q.get('eiswagen') === '1' || (!!st.date && eiswagenDa({ stunde: st.date.getHours() + st.date.getMinutes() / 60, monat: st.date.getMonth(), look: st.look, temp: st.air?.temp ?? 15 }, verkehrRegeln));
       const k = `${tag}|${anzahl}|${eis}`;
-      if (k !== verkehrStand) { verkehrStand = k; verkehrNeu(anzahl, tag, eis); }
+      if (k !== verkehrStand) { verkehrStand = k; verkehrNeu(anzahl, tag, eis); zaehler.verkehr++; }
     }
     // the passers-by of this day, as many as the scene says, fewer at night and in rain (verkehr.js, draussen)
     if (passantenLauf) {
       const tagJetzt = Math.floor(v.season?.tag ?? 172), wieviel = Math.round((szene?.passanten?.anzahl ?? passantenRegeln.anzahl) * draussen(v, st.look)), k = `${tagJetzt}|${wieviel}`;
-      if (k !== passantenStand) { passantenStand = k; passantenLauf.neu(wieviel, tagJetzt).catch((e) => console.error('Passanten:', e)); }
+      if (k !== passantenStand) { passantenStand = k; zaehler.passanten++; passantenLauf.neu(wieviel, tagJetzt).catch((e) => console.error('Passanten:', e)); }
     }
     // the trees in the dress of this day of the year
     const tagImJahr = Math.round(v.season?.tag);
-    if (Number.isFinite(tagImJahr) && tagImJahr !== baumTag) { baumTag = tagImJahr; kleideBaeume(tagImJahr).catch((e) => console.error('Bäume:', e)); }
+    if (Number.isFinite(tagImJahr) && tagImJahr !== baumTag) { baumTag = tagImJahr; zaehler.baeume++; kleideBaeume(tagImJahr).catch((e) => console.error('Bäume:', e)); }
     // wet asphalt and puddles, leaves, snow on the drawn ground (bodenzier.js): a new state paints its tiles afresh
     const z = Q.get('bodenwetter') === '0' ? {} : bodenZustand(v), schluessel = JSON.stringify(z);
-    if (schluessel !== bodenStand) { bodenStand = schluessel; bodenGezeichnet?.zustand(z); autos?.wetter(z); }
+    if (schluessel !== bodenStand) { bodenStand = schluessel; zaehler.boden++; bodenGezeichnet?.zustand(z); autos?.wetter(z); }
   } });
 
   // ---- the frame: move, place the camera, draw. Nothing else runs per frame.
@@ -521,7 +526,15 @@ async function main() {
     lichterAn = true;
   }
   const puffer = new THREE.Vector2();
+  /** One frame, and how long its JavaScript took (for the report). */
   function bild(jetzt) {
+    const a = performance.now();
+    bildInnen(jetzt);
+    const d = performance.now() - a;
+    if (d > 8) zaehler.bilderLang++;
+    if (d > zaehler.jsMax) zaehler.jsMax = Math.round(d);
+  }
+  function bildInnen(jetzt) {
     const dt = Math.min(0.1, (jetzt - zuletzt) / 1000); zuletzt = jetzt;
     if (spiel.imSpiel) { // the match has the court: the world stands, seen through the game camera
       figur.setze(0, { ort: [0, 0, 0], w: 0, h: 0 });
@@ -623,7 +636,7 @@ async function main() {
   setInterval(() => { const q = kacheln?.istAn ? kacheln.quellen() : []; $('quellenGoogle').textContent = q.length ? ' · ' + q.join(' · ') : kacheln?.istAn ? ' · Google' : ''; }, 1000);
   window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
     get lage() { return { imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
-    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get zaehler() { return { ...zaehler, shader: renderer.info.programs?.length ?? null }; }, zaehlerNeu() { for (const k of Object.keys(zaehler)) zaehler[k] = Array.isArray(zaehler[k]) ? [] : 0; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); bedienung.markiere();
   requestAnimationFrame(bild);

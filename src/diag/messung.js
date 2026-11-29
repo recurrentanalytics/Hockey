@@ -74,11 +74,12 @@ export function sammler(grenze = 20000) {
 export const gerundet = (k) => k && Object.fromEntries(Object.entries(k).map(([s, v]) => [s, typeof v === 'number' ? Math.round(v * (s === 'ruckler' ? 1000 : 10)) / (s === 'ruckler' ? 1000 : 10) : v]));
 
 /** Der Bericht zum Kopieren: Gerät, Einstellungen, Ladezeit, Werte je Abschnitt. */
-export function bericht({ geraet = {}, einstellungen = {}, ladezeit = null, abschnitte = {}, notiz = '' } = {}) {
+export function bericht({ geraet = {}, einstellungen = {}, ladezeit = null, abschnitte = {}, notiz = '', zaehler = null } = {}) {
   return {
     art: 'BORSTENBOOM Messung', version: 1, zeit: new Date().toISOString(),
     geraet, einstellungen, ladezeitSekunden: ladezeit === null ? null : Math.round(ladezeit / 100) / 10,
     abschnitte: Object.fromEntries(Object.entries(abschnitte).map(([n, k]) => [n, gerundet(k)])),
     notiz,
+    ...(zaehler ? { zaehler } : {}), // what the page counted meanwhile (the Three.js probe: welt3.zaehler)
   };
 }

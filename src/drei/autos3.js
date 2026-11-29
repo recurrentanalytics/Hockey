@@ -1,9 +1,9 @@
 // Die Autos in der Three.js-Probe (welt-three.html), Schritt 5c von docs/UMZUG-THREE.md: die geparkten in den
 // markierten Buchten, die Fahrräder an den Ständern und die fahrenden auf den Straßen. Was ein Auto ist (Formen, Bild,
 // Lack) und wo es steht oder fährt, ist die Welt selbst (src/welt/autos.js: typen, netz, zeichneAtlas, besetze,
-// fahrraeder; src/welt/verkehr.js: fahre). Hier nur das Zeichnen: ein Instanzen-Netz je Typ für die geparkten, ein
-// eigenes für jedes fahrende, alle mit demselben Shader wie in der Welt (Lack in der Farbe des Autos, Licht der Sonne,
-// Schnee obenauf, nass dunkler). Ein Auto, das zwischen Kamera und Figur steht, lässt durchsehen (fenster3.js).
+// fahrraeder; src/welt/verkehr.js: fahre). Hier nur das Zeichnen: ein Instanzen-Netz je Typ für die geparkten, eines
+// je Typ mit ein paar Plätzen für die fahrenden (ein eigenes Netz je Auto war auf dem Telefon zu teuer), alle mit
+// demselben Shader wie in der Welt (Lack in der Farbe des Autos, Licht der Sonne, Schnee obenauf, nass dunkler). Ein Auto, das zwischen Kamera und Figur steht, lässt durchsehen (fenster3.js).
 import { typen, mitBild, fahrradBild, fahrrad, zeichneAtlas, netz, pixel } from '../welt/autos.js';
 import { lichtvektor } from '../bau/haus.js';
 import { FENSTER_GLSL } from './fenster3.js';
@@ -100,17 +100,29 @@ export function stelleAutos3({ THREE, welt, autos, stil, bilder = {}, lokal, fen
   const jeTyp = new Map();
   for (const a of autos) if (alle[a.typ]) (jeTyp.get(a.typ) ?? jeTyp.set(a.typ, []).get(a.typ)).push(a);
   for (const [typ, liste] of jeTyp) { const m = netzFuer(typ, liste); m.castShadow = true; gruppe.add(m); }
-  const fahrende = new Set();
+  // the moving cars: per type a mesh with a few places; a place that is free or hidden is folded to nothing
+  const PLAETZE = 6, nichts = new THREE.Matrix4().makeScale(0, 0, 0), pools = {}, fahrende = new Set();
+  const neuerPool = (typ) => {
+    const m = netzFuer(typ, Array.from({ length: PLAETZE }, () => ({ p: [0, 0], achse: [1, 0], farbe: '#000000' })));
+    for (let i = 0; i < PLAETZE; i++) m.setMatrixAt(i, nichts);
+    m.frustumCulled = false; gruppe.add(m);
+    return { m, frei: Array.from({ length: PLAETZE }, (_, i) => PLAETZE - 1 - i) };
+  };
   return {
     anzahl: autos.length, atlas: atlas.canvas, liste: autos, gruppe,
-    /** A car that moves: its own mesh in the same look. No shadow: the sun's map is not drawn every frame. */
+    /** A car that moves: a place in its type's mesh, in the same look. No shadow: the sun's map is not drawn every frame. */
     fahrzeug(typ, farbeCss) {
-      const m = netzFuer(typ, [{ p: [0, 0], achse: [1, 0], farbe: farbeCss }]);
-      m.frustumCulled = false; m.visible = false; gruppe.add(m);
+      const liste = (pools[typ] ??= []);
+      let pool = liste.find((x) => x.frei.length);
+      if (!pool) liste.push((pool = neuerPool(typ)));
+      const i = pool.frei.pop(), { m } = pool, farbe = m.geometry.getAttribute('farbe');
+      farbe.array.set(farbwerte(farbeCss), i * 3); farbe.needsUpdate = true;
+      let an = false, ort = null;
+      const stelle = () => { m.setMatrixAt(i, an && ort ? matrix.fromArray(autoMatrix(lokal(ort.p), ort.achse)) : nichts); m.instanceMatrix.needsUpdate = true; };
       const auto = {
-        setze(p, achse) { m.setMatrixAt(0, matrix.fromArray(autoMatrix(lokal(p), achse))); m.instanceMatrix.needsUpdate = true; },
-        zeige(an) { m.visible = an; },
-        weg() { gruppe.remove(m); m.geometry.dispose(); fahrende.delete(auto); },
+        setze(p, achse) { ort = { p, achse }; if (an) stelle(); },
+        zeige(ja) { if (ja !== an) { an = ja; stelle(); } },
+        weg() { an = false; stelle(); pool.frei.push(i); fahrende.delete(auto); },
       };
       fahrende.add(auto);
       return auto;
