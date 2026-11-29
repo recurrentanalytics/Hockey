@@ -64,7 +64,7 @@ async function main() {
   const zuLokal = ([a, b]) => [a * A[0] + b * B[0], a * A[1] + b * B[1]]; // court metres → metres east/north of the origin
 
   // ---- the renderer: drawn in CSS pixels (as CesiumJS does), ?aufl=0.5 draws coarser and enlarges with hard pixels
-  const aufl = Math.min(1, Math.max(0.25, Number(Q.get('aufl')) || 1));
+  const aufl = Math.min(2, Math.max(0.25, Number(Q.get('aufl')) || 1)); // (2: twice as fine, for the recording of the approach, tools/anflug/aufnahme.mjs)
   const renderer = new THREE.WebGLRenderer({ canvas: $('drei'), antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(aufl);
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the pictures' own colours, untouched (as in the CesiumJS world)
@@ -748,7 +748,7 @@ async function main() {
     document.body.classList.add('anflug');
     const ecken = Object.values(ORT.geo.ecken_wgs84), mitteGeo = [0, 1].map((i) => ecken.reduce((s, e) => s + e[i], 0) / ecken.length);
     $('quellenEox').hidden = false; // the satellite picture is on screen: its source too
-    erde = await starteErde3({ THREE, welt, renderer, ursprung: [E0, N0], ort: mitteGeo, assets: ASSETS }).catch((e) => { console.error(e); melde('Erde nicht geladen: ' + e.message); return null; });
+    erde = await starteErde3({ THREE, welt, renderer, ursprung: [E0, N0], ort: mitteGeo, assets: ASSETS, fehler: Number(Q.get('erdefehler')) || undefined }).catch((e) => { console.error(e); melde('Erde nicht geladen: ' + e.message); return null; });
     flug = starteAnflug({
       setze: (k) => { flugWeite = k.weite; flugJetzt = flugZustand(k, [0, 0, 0], fovRig(aspekt()), aspekt()); landen(k.weite); },
       untertitel: $('untertitel'), stimmen: new URL('voice/', ASSETS), renderEreignis: { addEventListener: (fn) => vorBild.push(fn) },

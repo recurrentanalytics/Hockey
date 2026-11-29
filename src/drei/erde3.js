@@ -1,7 +1,7 @@
 // Die Erde für den Anflug der Three.js-Probe (welt-three.html), Schritt 7 von docs/UMZUG-THREE.md: eine Kugel mit dem
 // Satellitenbild von EOX (EOxCloudless, wie in der CesiumJS-Welt), ganz ohne Token; dazu Deutschlands Umriss und die
-// Marke „Hannover“, solange die Geschichte sie nennt (wie src/welt/welt.js). Die Kugel liegt hinter allem: Sie
-// schreibt keine Tiefe und wird zuerst gezeichnet, so legen sich die Google-Kacheln und das gezeichnete Viertel darüber.
+// Marke „Hannover“, solange die Geschichte sie nennt (wie src/welt/welt.js). Die Kugel wird zuerst gezeichnet und ein
+// wenig nach hinten versetzt, so legen sich die Google-Kacheln und das gezeichnete Viertel darüber.
 // Wie die Kamera fliegt und was sie erzählt, ist die Welt selbst (src/welt/anflug.js).
 // Oben rein rechnend (tests/erde3.test.mjs), unten die Seite.
 import { breiteBei } from '../welt/rig.js';
@@ -54,13 +54,13 @@ export const flugTiefe = (abstand) => ({ near: Math.max(0.5, abstand * 0.05), fa
 /**
  * Die Erde an die Probe hängen. `welt`: die Gruppe in Metern um den Platz (x Ost, y Nord, z hoch); `ursprung` [E, N]
  * (UTM 32) des Platzes; `ort` [Länge, Breite] für die Marke. Lädt die Bibliothek erst jetzt.
- * Gibt { an(ja), takt(kamera, weite), quelle, gruppe }.
+ * `fehler`: wie fein (ERDE3.fehler; die Aufnahme des Videos nimmt 1). Gibt { an(ja), takt(kamera, weite), quelle, gruppe, tiles }.
  */
-export async function starteErde3({ THREE, welt, renderer, ursprung, ort, assets }) {
+export async function starteErde3({ THREE, welt, renderer, ursprung, ort, assets, fehler = ERDE3.fehler }) {
   const [{ TilesRenderer }, { GeneratedSurfacePlugin, XYZTilesOverlay }] = await Promise.all([import('3d-tiles-renderer/three'), import('3d-tiles-renderer/three/plugins')]);
   const tiles = new TilesRenderer();
   tiles.registerPlugin(new GeneratedSurfacePlugin({ overlay: new XYZTilesOverlay({ url: EOX.url, levels: EOX.stufen }), applyOverlayTexture: true }));
-  tiles.errorTarget = ERDE3.fehler;
+  tiles.errorTarget = fehler;
   // a queue of its own, one tile built at a time: on a phone each built tile is a long task (measured: 80–120 ms during
   // the approach), and the shared queues would hold up Google's tiles too
   const eigene = (q, n) => { const neu = new q.constructor(); neu.maxJobs = n; neu.priorityCallback = q.priorityCallback; return neu; };
@@ -68,12 +68,40 @@ export async function starteErde3({ THREE, welt, renderer, ursprung, ort, assets
   const gruppe = new THREE.Group(); // in our metres: the earth-fixed globe turned and moved so the court is at the origin
   gruppe.matrixAutoUpdate = false; gruppe.matrix.fromArray(umkehren(gitterZuEcef(ursprung, 0))); gruppe.matrixWorldNeedsUpdate = true;
   gruppe.add(tiles.group); welt.add(gruppe);
-  // behind everything: the picture's own colours, no depth, drawn first
+  // the picture's own colours, drawn first
   tiles.addEventListener('load-model', ({ scene: s }) => s.traverse((o) => {
     if (!o.material) return;
     if (o.material.map) { o.material.map.colorSpace = THREE.NoColorSpace; o.material.map.needsUpdate = true; }
-    o.material.depthWrite = false; o.material.side = THREE.FrontSide; o.renderOrder = -40;
+    // depth, so each tile hides the skirts its neighbours hang down to cover cracks (without it every tile edge drew a
+    // thin dashed line over the next tile); pushed a little back, so Google's tiles and the quarter win where they meet
+    o.material.side = THREE.FrontSide; o.renderOrder = -40;
+    o.material.polygonOffset = true; o.material.polygonOffsetFactor = 2; o.material.polygonOffsetUnits = 4;
   }));
+  // under the tiles a plain earth, a little lower: where two tiles of different fineness meet, the seam shows this
+  // instead of the black of space (seen in the recording of the approach)
+  const unter = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 48), new THREE.MeshBasicMaterial({ depthWrite: false }));
+  unter.material.color.setRGB(0.13, 0.2, 0.3); unter.renderOrder = -41;
+  let grund = false; // the coarse picture of the whole earth is on the sphere below
+  unter.rotation.x = Math.PI / 2; unter.scale.set(6378137 - 3000, 6356752 - 3000, 6378137 - 3000); // WGS84: the sphere's poles (y) turned onto z
+  gruppe.add(unter);
+  // ... dressed in a coarse picture of the whole earth from the same source (8 × 8 tiles of level 3, turned from
+  // Web Mercator into longitude and latitude), so a seam shows nearly the colour round it
+  (async () => {
+    const n = 8, k = 256, merc = Object.assign(document.createElement('canvas'), { width: n * k, height: n * k }), g = merc.getContext('2d');
+    await Promise.all(Array.from({ length: n * n }, (_, i) => new Promise((fertig) => {
+      const x = i % n, y = Math.floor(i / n), img = new Image();
+      img.crossOrigin = 'anonymous'; img.onload = () => { g.drawImage(img, x * k, y * k); fertig(); }; img.onerror = fertig;
+      img.src = EOX.url.replace('{z}', 3).replace('{x}', x).replace('{y}', y);
+    })));
+    const W = 2048, H = 1024, platt = Object.assign(document.createElement('canvas'), { width: W, height: H }), p2 = platt.getContext('2d');
+    for (let j = 0; j < H; j++) { // a row of latitude takes the row of the Mercator picture at that latitude
+      const lat = Math.max(-85.05, Math.min(85.05, 90 - ((j + 0.5) / H) * 180)) * (Math.PI / 180);
+      const my = ((1 - Math.log(Math.tan(Math.PI / 4 + lat / 2)) / Math.PI) / 2) * merc.height;
+      p2.drawImage(merc, 0, Math.min(merc.height - 1, Math.max(0, Math.floor(my))), merc.width, 1, 0, j, W, 1);
+    }
+    const t = new THREE.CanvasTexture(platt); t.colorSpace = THREE.NoColorSpace;
+    unter.material.map = t; unter.material.color.setRGB(1, 1, 1); unter.material.needsUpdate = true;
+  })().catch(() => {}).finally(() => { grund = true; });
   // Germany's outline, lit while the story says "a country"
   const land = new THREE.Group(); gruppe.add(land);
   fetch(new URL('intro/deutschland.json', assets)).then((r) => r.json()).then((de) => {
@@ -88,7 +116,7 @@ export async function starteErde3({ THREE, welt, renderer, ursprung, ort, assets
   const stadtOrt = new THREE.Vector3(...geoZuEcef(ort[0], ort[1], 0)), p = new THREE.Vector3();
   let an = true, kamera = null;
   return {
-    gruppe, quelle: EOX.quelle,
+    gruppe, quelle: EOX.quelle, tiles, get grund() { return grund; }, // (tiles: for the recording of the approach, tools/anflug/aufnahme.mjs: is everything loaded?)
     an(ja) { an = ja; gruppe.visible = ja; if (!ja) stadt.hidden = true; },
     /** Each frame of the flight: load what this camera sees, show the outline and the city at the heights the story names them. */
     takt(k, weite) {
