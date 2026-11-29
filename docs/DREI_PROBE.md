@@ -43,7 +43,7 @@ Wir brauchen ein Viertel von etwa 1 km.
 
 ## Was fehlt (bewusst, für die Probe)
 Es fehlen:
-- Wetter, Tageszeit, Schatten
+- Schatten (Häuser, Bäume, Wolken), Bäume im Kleid der Jahreszeit, Laternen in der Nacht
 - Passanten und Verkehr
 - Nachmittag
 - Anflug

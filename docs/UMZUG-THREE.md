@@ -1,6 +1,6 @@
 # Plan: die Welt zieht auf Three.js um
 
-Stand 92 · 29.11. · Vom Besitzer am 29.11. freigegeben („Ja, Schritt 1“). Die Grafik baut diese Sitzung; die neue Welt wird erst nach Schritt 7 Startseite.
+Stand 94 · 29.11. · Vom Besitzer am 29.11. freigegeben („Ja, Schritt 1“). Die Grafik baut diese Sitzung; die neue Welt wird erst nach Schritt 7 Startseite.
 
 ## Warum
 
@@ -52,7 +52,7 @@ Aufwand: **S** etwa ein Stand, **M** zwei bis drei Stände, **L** vier und mehr.
 | 1 ✅ | **Spiel auf dem Platz** (Stand 89) | Die Brücke `BONI_3D` für Three.js (`toCss` über die Kamera, die feste Spielkamera, Pause beim Verlassen); das Spielmenü über dem Platz | M | in der Probe Hockey spielen |
 | 2 ✅ | **Bedienung** (Stand 91) | Menü, Meldezeile, Hilfe, Hinweiszeile, Controller, Steuerkreuz aus der Welt übernehmen (`rahmen.js`, `bedienung.js`, `steuerpult.js`); weicher Wechsel Fahren ↔ Iso | M | die Probe wie die Welt bedienen |
 | 3 ✅ | **Boden** (Stand 92) | Pixelboden und gezeichneter Boden statt des Luftbilds im Viertel (`pixelboden.js`, `bodenzier.js`), Spuren auf dem Platz | M | ohne verschwommene Straßen fahren |
-| 4 | **Licht** | Tageszeit, Sonne, Himmel, Wetter, Regen und Schnee, Farbfilter; Schatten der Häuser und Figuren in einer sparsamen Form (eine Schattenkarte nur ums Viertel, auf schwachen Geräten aus) | L | Tag, Nacht und Wetter sehen |
+| 4 (4a ✅ Stand 94) | **Licht** | Tageszeit, Sonne, Himmel, Wetter, Regen und Schnee, Farbfilter; Schatten der Häuser und Figuren in einer sparsamen Form (eine Schattenkarte nur ums Viertel, auf schwachen Geräten aus) | L | Tag, Nacht und Wetter sehen |
 | 5 | **Leben** | Passanten, Verkehr und parkende Autos, Schmuck (Lichterketten, Kürbisse), die Menge am Zaun antwortet auf Tore | M | durch ein belebtes Viertel fahren |
 | 6 | **Nachmittag** | Begegnungen, Herausforderung am Platz, Erlebnisse und Trikots (`nachmittag.js`) | S | den ganzen Nachmittag spielen |
 | 7 | **Anflug** | Aus dem All bis zum Platz mit den Google-Kacheln; ohne Token mit dem Satellitenbild von EOX; Titel mit „Losfahren“ und „Spiel starten“ | M | den Einstieg wie heute erleben |
@@ -82,3 +82,5 @@ Aufwand: **S** etwa ein Stand, **M** zwei bis drei Stände, **L** vier und mehr.
   - **Noch nicht:** Zwei-Finger-Gesten (zoomen, kippen) auf dem Handy; am Controller L (Kamera hinter die Figur), ZL (Überblick halten), ZR (umsehen) und Zoomen in Iso; Antippen des Bodens zum Hinfahren.
 - **Schritt 3 (Stand 92):** Die Probe hat dieselben Böden wie die Welt, in derselben Reihenfolge: Luftbild, Pixelboden um den Platz mit den Linien des Spielfelds (`pixelboden.js`), darüber der gezeichnete Boden mit Straßen, Gehwegen, Höfen, Rasen, Gullys und Kreide (`boden.js`, `bodenzier.js`). Der Maler des gezeichneten Bodens ist aus dem CesiumJS-Kachelanbieter herausgelöst (`bodenMaler`); beide Welten malen mit ihm. In Three.js (`src/drei/boden3.js`) liegt der Boden in 8 × 8 Kacheln zu 82 m; jede wird so fein gemalt, wie die Kamera sie gerade sieht (64 bis 1024 Bildpunkte, höchstens zwei neue Kacheln je Bild, Kacheln außerhalb des Blickfelds grob). Grafikspeicher für den Boden im Browser gemessen: Überblick 6 MB, Fahren 23 MB, Iso 49 MB.
   - **Noch nicht:** Wetter auf dem Boden (nass, Pfützen, Laub, Schnee): kommt mit Schritt 4 (`zustand()` ist schon da). Die Spuren und Teilchen (`spuren.js`) gehören zu Schritt 4 und 5.
+- **Schritt 4a (Stand 94):** Das Wetter ist ein gemeinsamer Teil beider Welten (`wetterLauf` in `src/intro/environment.js`: live von Open-Meteo, gewählt oder von früher; Regen und Schnee über allem; die Figuren des Spiels im selben Licht), dazu das gemeinsame Wetterfeld. In der Probe (`src/drei/umwelt3.js`): der Farbfilter der Welt als ein Durchgang über das fertige Bild, die Farbe des Himmels nach Tag, Nacht und Wolken, das Licht der Häuser mit erleuchteten Fenstern, nasser, verschneiter und belaubter Boden, die Spielfläche für die Physik und der Sonnenschatten der Figuren im Spiel. Wetterknopf und Menüzeile „Wetter“ wie in der Welt.
+  - **Noch offen (4b):** Schatten der Häuser und Bäume auf dem Boden, Wolkenschatten, die Bäume im Kleid der Jahreszeit (im Winter noch grün), Laternen und Scheinwerfer in der Nacht, Fernseher hinter den Fenstern.

@@ -159,6 +159,87 @@ async function fetchWeather(date = null) {
 }
 
 // ------------------------------------------------------------------ the environment
+/**
+ * The weather as it runs, the same for every engine (CesiumJS: createEnvironment below; Three.js: src/drei/umwelt3.js):
+ * the state (live from Open-Meteo, picked by hand, or a day of the past) kept on the device, refreshed every ten
+ * minutes when live; the falling rain or snow over everything (#weatherFx); the pixel figures of the game in the same
+ * light (#screen). `anwenden(look, date, amount, visuals)` is what the engine makes of a state; `onChange` hears every
+ * new state with its visuals and the air (temperature, wind, leaves) for the game's physics.
+ * Returns { state, air, set(p), refresh() }.
+ */
+export function wetterLauf({ anwenden = () => {}, onChange }) {
+  // falling rain or snow over everything (3D view and game)
+  const fx = document.getElementById('weatherFx');
+  const fctx = fx.getContext('2d');
+  let drops = [], falling = null, amount = 0, last = performance.now();
+  const sizeFx = () => { fx.width = innerWidth; fx.height = innerHeight; };
+  addEventListener('resize', sizeFx); sizeFx();
+  const tick = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    fctx.clearRect(0, 0, fx.width, fx.height);
+    if (falling) {
+      const want = Math.round((falling === 'rain' ? 260 : 170) * amount * (fx.width * fx.height) / (1280 * 720));
+      while (drops.length < want) drops.push({ x: Math.random() * fx.width, y: Math.random() * fx.height, v: 0.6 + Math.random() * 0.8, p: Math.random() * 6 });
+      drops.length = Math.min(drops.length, want);
+      fctx.strokeStyle = 'rgba(200,215,235,0.55)'; fctx.fillStyle = 'rgba(255,255,255,0.9)'; fctx.lineWidth = 1.2;
+      fctx.beginPath();
+      for (const d of drops) {
+        if (falling === 'rain') { d.y += 900 * d.v * dt; d.x += 160 * d.v * dt; fctx.moveTo(d.x, d.y); fctx.lineTo(d.x - 4 * d.v, d.y - 18 * d.v); }
+        else { d.p += dt * 1.5; d.y += 55 * d.v * dt; d.x += Math.sin(d.p) * 18 * dt; fctx.moveTo(d.x + 1.8 * d.v, d.y); fctx.arc(d.x, d.y, 1.8 * d.v, 0, Math.PI * 2); }
+        if (d.y > fx.height + 20) { d.y = -20; d.x = Math.random() * fx.width; }
+        if (d.x > fx.width + 20) d.x = -20;
+      }
+      if (falling === 'rain') fctx.stroke(); else fctx.fill();
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+
+  let state = { mode: 'live', look: 'sun', hour: 15, date: null, info: '' };
+  try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* defaults */ }
+
+  let lastAir = null;
+  function apply(look, date, amt = 0, air = {}) {
+    const v = visuals(look, date, amt);
+    anwenden(look, date, amt, v);
+    falling = v.falling; amount = v.precip;
+    // the pixel figures get the same light
+    const screen = document.getElementById('screen');
+    if (screen) screen.style.filter = `brightness(${(0.25 + v.exposure * 0.75).toFixed(2)}) saturate(${v.sat.toFixed(2)}) sepia(${(v.golden * 0.3).toFixed(2)})`;
+    // the air for the game's physics (temperature, wind) and the leaves lying on the court
+    const leaves = v.snow ? 0 : Math.min(1, v.season.autumn * 0.7 + v.season.bare * v.season.autumn * 2);
+    lastAir = { temp: 15, wind: 2, windDir: 240, amount: amt, leaves, ...air };
+    onChange?.({ ...state, look, date, visuals: v, air: lastAir });
+  }
+
+  async function refresh() {
+    try {
+      if (state.mode === 'pick') {
+        // picked by hand: a midsummer day, so noon has high sun and the evening golden light
+        const [mo, dd] = SEASONS[state.season ?? 'sommer'].day;
+        const d = new Date(new Date().getFullYear(), mo, dd, Math.floor(state.hour), Math.round((state.hour % 1) * 60));
+        const air = { temp: state.temp ?? guessTemp(state.season ?? 'sommer', state.look, state.hour), wind: state.wind ?? { sun: 2, partly: 3, clouds: 4, rain: 6, snow: 5, fog: 1 }[state.look], windDir: 240 };
+        state.info = `${SEASONS[state.season ?? 'sommer'].name} · ${LOOKS[state.look]} · ${Math.round(air.temp)} °C · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} Uhr`;
+        apply(state.look, d, state.look === 'rain' || state.look === 'snow' ? 1 : 0, air);
+      } else {
+        const when = state.mode === 'hist' && state.date ? new Date(`${state.date}T${String(Math.floor(state.hour)).padStart(2, '0')}:00`) : null;
+        const w = await fetchWeather(when);
+        const look = lookOf(w.code);
+        const t = w.when;
+        state.info = `${state.mode === 'live' ? 'Live' : t.toLocaleDateString('de-DE')} · ${LOOKS[look]} · ${Math.round(w.temp)} °C · ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')} Uhr`;
+        apply(look, t, w.amount, { temp: w.temp, wind: w.wind, windDir: w.windDir });
+      }
+    } catch {
+      state.info = 'Wetterdaten nicht erreichbar – Sonne';
+      apply('sun', new Date(new Date().setHours(15, 0, 0, 0)));
+    }
+    try { localStorage.setItem(KEY, JSON.stringify({ mode: state.mode, look: state.look, hour: state.hour, date: state.date, season: state.season, temp: state.temp, wind: state.wind })); } catch { /* ignore */ }
+  }
+  setInterval(() => { if (state.mode === 'live') refresh(); }, 10 * 60 * 1000);
+  refresh();
+  return { get state() { return state; }, get air() { return lastAir; }, set(p) { Object.assign(state, p); return refresh(); }, refresh };
+}
+
 export function createEnvironment({ Cesium, viewer, ground, onChange }) {
   const { scene } = viewer;
   // cloud shadows need the place: its origin and its east and north in world coordinates (wolkenschatten() below)
@@ -266,39 +347,8 @@ export function createEnvironment({ Cesium, viewer, ground, onChange }) {
   });
   ground.customShader = floor;
 
-  // falling rain or snow over everything (3D view and game)
-  const fx = document.getElementById('weatherFx');
-  const fctx = fx.getContext('2d');
-  let drops = [], falling = null, amount = 0, last = performance.now();
-  const sizeFx = () => { fx.width = innerWidth; fx.height = innerHeight; };
-  addEventListener('resize', sizeFx); sizeFx();
-  const tick = (now) => {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    fctx.clearRect(0, 0, fx.width, fx.height);
-    if (falling) {
-      const want = Math.round((falling === 'rain' ? 260 : 170) * amount * (fx.width * fx.height) / (1280 * 720));
-      while (drops.length < want) drops.push({ x: Math.random() * fx.width, y: Math.random() * fx.height, v: 0.6 + Math.random() * 0.8, p: Math.random() * 6 });
-      drops.length = Math.min(drops.length, want);
-      fctx.strokeStyle = 'rgba(200,215,235,0.55)'; fctx.fillStyle = 'rgba(255,255,255,0.9)'; fctx.lineWidth = 1.2;
-      fctx.beginPath();
-      for (const d of drops) {
-        if (falling === 'rain') { d.y += 900 * d.v * dt; d.x += 160 * d.v * dt; fctx.moveTo(d.x, d.y); fctx.lineTo(d.x - 4 * d.v, d.y - 18 * d.v); }
-        else { d.p += dt * 1.5; d.y += 55 * d.v * dt; d.x += Math.sin(d.p) * 18 * dt; fctx.moveTo(d.x + 1.8 * d.v, d.y); fctx.arc(d.x, d.y, 1.8 * d.v, 0, Math.PI * 2); }
-        if (d.y > fx.height + 20) { d.y = -20; d.x = Math.random() * fx.width; }
-        if (d.x > fx.width + 20) d.x = -20;
-      }
-      if (falling === 'rain') fctx.stroke(); else fctx.fill();
-    }
-    requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-
-  let state = { mode: 'live', look: 'sun', hour: 15, date: null, info: '' };
-  try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* defaults */ }
-
-  let lastAir = null;
-  function apply(look, date, amt = 0, air = {}) {
-    const v = visuals(look, date, amt);
+  // what this engine makes of a state of the weather (wetterLauf puts it into effect; the rest is the same for every engine)
+  function anwenden(look, date, amt, v) {
     viewer.clock.currentTime = Cesium.JulianDate.fromDate(date);
     const u = grade.uniforms;
     u.u_exposure = v.exposure; u.u_tint = new Cesium.Cartesian3(...v.tint); u.u_sat = v.sat;
@@ -318,43 +368,11 @@ export function createEnvironment({ Cesium, viewer, ground, onChange }) {
     floor.setUniform('u_shade', 1 - 0.7 * Math.min(1, v.sunlit * 1.2));
     viewer.shadows = v.sunlit > 0.04;
     viewer.scene.shadowMap.darkness = shade;
-    falling = v.falling; amount = v.precip;
-    // the pixel figures get the same light
-    const screen = document.getElementById('screen');
-    if (screen) screen.style.filter = `brightness(${(0.25 + v.exposure * 0.75).toFixed(2)}) saturate(${v.sat.toFixed(2)}) sepia(${(v.golden * 0.3).toFixed(2)})`;
     scene.requestRender();
-    // the air for the game's physics (temperature, wind) and the leaves lying on the court
-    const leaves = v.snow ? 0 : Math.min(1, v.season.autumn * 0.7 + v.season.bare * v.season.autumn * 2);
-    lastAir = { temp: 15, wind: 2, windDir: 240, amount: amt, leaves, ...air };
-    onChange?.({ ...state, look, date, visuals: v, air: lastAir });
   }
+  const lauf = wetterLauf({ anwenden, onChange });
 
-  async function refresh() {
-    try {
-      if (state.mode === 'pick') {
-        // picked by hand: a midsummer day, so noon has high sun and the evening golden light
-        const [mo, dd] = SEASONS[state.season ?? 'sommer'].day;
-        const d = new Date(new Date().getFullYear(), mo, dd, Math.floor(state.hour), Math.round((state.hour % 1) * 60));
-        const air = { temp: state.temp ?? guessTemp(state.season ?? 'sommer', state.look, state.hour), wind: state.wind ?? { sun: 2, partly: 3, clouds: 4, rain: 6, snow: 5, fog: 1 }[state.look], windDir: 240 };
-        state.info = `${SEASONS[state.season ?? 'sommer'].name} · ${LOOKS[state.look]} · ${Math.round(air.temp)} °C · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} Uhr`;
-        apply(state.look, d, state.look === 'rain' || state.look === 'snow' ? 1 : 0, air);
-      } else {
-        const when = state.mode === 'hist' && state.date ? new Date(`${state.date}T${String(Math.floor(state.hour)).padStart(2, '0')}:00`) : null;
-        const w = await fetchWeather(when);
-        const look = lookOf(w.code);
-        const t = w.when;
-        state.info = `${state.mode === 'live' ? 'Live' : t.toLocaleDateString('de-DE')} · ${LOOKS[look]} · ${Math.round(w.temp)} °C · ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')} Uhr`;
-        apply(look, t, w.amount, { temp: w.temp, wind: w.wind, windDir: w.windDir });
-      }
-    } catch {
-      state.info = 'Wetterdaten nicht erreichbar – Sonne';
-      apply('sun', new Date(new Date().setHours(15, 0, 0, 0)));
-    }
-    try { localStorage.setItem(KEY, JSON.stringify({ mode: state.mode, look: state.look, hour: state.hour, date: state.date, season: state.season, temp: state.temp, wind: state.wind })); } catch { /* ignore */ }
-  }
-  setInterval(() => { if (state.mode === 'live') refresh(); }, 10 * 60 * 1000);
-  refresh();
-  return { floor, surfaceLabel: '', get air() { return lastAir; }, get state() { return state; }, set(p) { Object.assign(state, p); return refresh(); },
+  return { floor, surfaceLabel: '', get air() { return lauf.air; }, get state() { return lauf.state; }, set: (p) => lauf.set(p),
     /**
      * Pools of light on the screen for this picture (street lamps at night): up to eight [x, y, reach, strength], x and y
      * 0 … 1 from the bottom left, reach in screen heights. `seiten`: the picture's width by height; `flach`: how flat a

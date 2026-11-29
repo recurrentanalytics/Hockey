@@ -24,7 +24,9 @@ import { ausschnitt, tokenAufGeraet, KACHELN } from './kacheln3.js';
 import { starteSpiel3 } from './spiel3.js';
 import { aufDemPlatz, PLATZ_EINGAENGE } from '../welt/hindernisse.js';
 import { bodenplan, bodenMaler } from '../welt/boden.js';
-import { kleinteile, bodenZier } from '../welt/bodenzier.js';
+import { kleinteile, bodenZier, bodenZustand } from '../welt/bodenzier.js';
+import { starteUmwelt3 } from './umwelt3.js';
+import { surfaceFor, setSurface } from '../game/surface.js';
 import { pixelboden } from '../welt/pixelboden.js';
 import { platzmeter } from '../welt/baeume.js';
 import { bodenKacheln3, pixelboden3, BODEN3 } from './boden3.js';
@@ -303,6 +305,40 @@ async function main() {
   }, { passive: false });
   for (const b of document.querySelectorAll('#ansicht [data-sicht]')) b.onclick = () => view(b.dataset.sicht);
 
+  // ---- light and weather (umwelt3.js): the world's own weather, its colour grade, the sky, the houses' light; and what
+  // the weather does to the rest, as in the world (welt.js, beiUmwelt): the ground, the court for the game's physics,
+  // the figures' sun shadows in the match, the weather button
+  let bodenStand = null, licht = null; // (licht is set once starteUmwelt3 returns; a picked weather is applied at once, before that)
+  licht = starteUmwelt3({ THREE, renderer, haeuser, himmelSetzen: (f) => scene.background.setRGB(...f), beiWetter: (st) => {
+    const v = st.visuals, az = (v.sun.az * Math.PI) / 180;
+    if (v.sunlit < 0.04 || v.sun.alt < 1) globalThis.BONI_3D.shadow = null;
+    else {
+      const k = Math.min(4, 1 / Math.tan((Math.max(v.sun.alt, 8) * Math.PI) / 180)), dE = -Math.sin(az), dN = -Math.cos(az); // away from the sun
+      const a = dE * A[0] + dN * A[1], b = dE * B[0] + dN * B[1], steigung = Math.tan((v.sun.alt * Math.PI) / 180);
+      globalThis.BONI_3D.shadow = {
+        x: a * k, y: -b * k, alpha: 0.22 + 0.33 * v.sunlit, leaf: v.leaf,
+        /** 0 in the shade of a tree or house … 1 in full sun, for a figure at game position (x, y): a ray towards the sun through the canopy survey */
+        lit(x, y) {
+          let treffer = 0;
+          for (let t = 0.5; t < 45; t += 0.5) if (krKarte.roh(x - a * t, -y - b * t) > 0.9 + t * steigung && ++treffer > 1) break;
+          const laub = this.leaf ?? 0.85;
+          return treffer > 1 ? Math.max(0, 1 - laub * 1.1) : treffer ? 1 - laub * 0.5 : 1;
+        },
+      };
+    }
+    const hin = ((st.air.windDir + 180) * Math.PI) / 180, wE = Math.sin(hin), wN = Math.cos(hin);
+    const belag = surfaceFor({ look: st.look, temp: st.air.temp, wind: st.air.wind, windTo: { x: wE * A[0] + wN * A[1], y: -(wE * B[0] + wN * B[1]) }, leaves: st.air.leaves, amount: st.air.amount });
+    setSurface(belag);
+    if (licht) licht.umwelt.surfaceLabel = belag.label;
+    $('surface').textContent = belag.label;
+    const zeichen = { sun: '☀️', partly: '🌤️', clouds: '☁️', rain: '🌧️', snow: '❄️', fog: '🌫️' }[st.look] ?? '⛅', grad = st.air?.temp, wx = $('wxBtn'), echt = (st.mode ?? 'live') === 'live';
+    wx.textContent = Number.isFinite(grad) ? `${zeichen} ${Math.round(grad)}°` : zeichen; wx.classList.toggle('an', !echt);
+    wx.title = `${belag.label}${echt ? '' : ' (gewähltes Wetter, nicht das echte)'}`;
+    // wet asphalt and puddles, leaves, snow on the drawn ground (bodenzier.js): a new state paints its tiles afresh
+    const z = Q.get('bodenwetter') === '0' ? {} : bodenZustand(v), schluessel = JSON.stringify(z);
+    if (schluessel !== bodenStand) { bodenStand = schluessel; bodenGezeichnet?.zustand(z); }
+  } });
+
   // ---- the frame: move, place the camera, draw. Nothing else runs per frame.
   const groesse = () => { renderer.setSize(innerWidth, innerHeight, false); };
   addEventListener('resize', groesse); groesse();
@@ -317,7 +353,7 @@ async function main() {
       figur.setze(0, { ort: [0, 0, 0], w: 0, h: 0 });
       for (const b of batches) b.zeit((jetzt - start) / 1000);
       spiel.takt(); kacheln?.takt(spiel.kamera); bodenGezeichnet?.takt(spiel.kamera);
-      renderer.render(scene, spiel.kamera);
+      licht.zeichne(scene, spiel.kamera);
       requestAnimationFrame(bild);
       return;
     }
@@ -350,7 +386,7 @@ async function main() {
     const kam = stelleKamera();
     kacheln?.takt(kam);
     if (!fahrt.laeuft) bodenGezeichnet?.takt(kam); // not while the view changes: every tile would want another fineness at once (measured: 18 % of frames late)
-    renderer.render(scene, kam);
+    licht.zeichne(scene, kam);
     requestAnimationFrame(bild);
   }
   await haeuser.gemalt;
@@ -358,12 +394,12 @@ async function main() {
 
   // ---- the Google 3D tiles round the quarter (kacheln3.js, 3DTilesRendererJS): only with the club's Cesium token on
   // this device, never stored. ?google=0 leaves them out; the button switches them.
-  const token = tokenAufGeraet(Q), knopf = $('googleZeile'), himmel = scene.background.clone(), dunst = new THREE.Color(...KACHELN.farbe.map((v) => v / 255));
+  const token = tokenAufGeraet(Q), knopf = $('googleZeile');
   const rechteck = ausschnitt(frame, haeuser.liste.map((h) => h.ring));
   function googleAn(ja) {
     kacheln?.an(ja);
     bodenAuf(ja ? rechteck : null);
-    scene.background = ja ? dunst : himmel; // the haze becomes the sky, so the horizon melts into it
+    licht.dunstig(ja); // the haze becomes the sky, so the horizon melts into it
     kameraP.far = ja ? KACHELN.fern : 4000; kameraP.updateProjectionMatrix();
     if (knopf) { knopf.setAttribute('aria-pressed', String(ja)); $('googleWert').textContent = ja ? 'an' : 'aus'; }
   }
@@ -385,7 +421,7 @@ async function main() {
   setInterval(() => { const q = kacheln?.istAn ? kacheln.quellen() : []; $('quellenGoogle').textContent = q.length ? ' · ' + q.join(' · ') : kacheln?.istAn ? ' · Google' : ''; }, 1000);
   window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
     get lage() { return { imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
-    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); bedienung.markiere();
   requestAnimationFrame(bild);

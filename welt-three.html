@@ -36,20 +36,20 @@
     </div>
     <span class="nurIso"><button class="k" type="button" data-iso="zoom:1" title="Näher (+)">＋</button><button class="k" type="button" data-iso="zoom:-1" title="Weiter weg (−)">－</button><button class="k" type="button" data-iso="dreh:-1" title="Drehen (Q)">↺</button><button class="k" type="button" data-iso="dreh:1" title="Drehen (E)">↻</button></span>
   </div>
-  <!-- top right: the menu (src/welt/rahmen.js); the weather comes with step 4 of the move (docs/UMZUG-THREE.md) -->
+  <!-- top right: the weather now and the menu (src/welt/rahmen.js, src/drei/umwelt3.js) -->
   <div id="obenRechts">
     <button class="k" id="wxBtn" type="button" hidden aria-label="Wetter und Uhrzeit">⛅</button>
     <button class="k" id="menueKnopf" type="button" aria-expanded="false" aria-controls="menue" aria-label="Menü">☰<span class="wort"> Menü</span></button>
   </div>
   <div id="menue" hidden aria-label="Menü">
     <button class="zeile" type="button" data-menue="hilfe">Hilfe <b>?</b></button>
-    <button class="zeile" type="button" data-menue="wetter" hidden>Wetter und Uhrzeit <b>⛅</b></button>
+    <button class="zeile" type="button" data-menue="wetter">Wetter und Uhrzeit <b>⛅</b></button>
     <button class="zeile" type="button" data-menue="ton" aria-pressed="true">Ton <b id="tonWert">an</b></button>
     <button class="zeile" type="button" data-menue="vollbild" aria-pressed="false">Vollbild <b id="vollbildWert">aus</b></button>
     <label class="zeile" id="szeneWahl">Szene <select id="szene" aria-label="Szene"></select></label>
     <button class="zeile" type="button" id="googleZeile" hidden aria-pressed="false">Google-3D-Kacheln <b id="googleWert">aus</b></button>
     <button class="zeile" type="button" data-menue="anflug" hidden>Anflug noch einmal ansehen <b>▶</b></button>
-    <div class="fuss"><small>Probe mit Three.js · Stand 93 · 29.11.</small></div>
+    <div class="fuss"><small>Probe mit Three.js · Stand 94 · 29.11.</small></div>
   </div>
   <div id="hilfe" hidden></div>
   <div id="meldung" role="status" aria-live="polite" hidden></div>
@@ -60,6 +60,21 @@
   <div id="hinweis" aria-hidden="true"></div>
   <button class="haupt" id="spielstart" type="button">Spiel starten ▶</button>
   <canvas id="screen" tabindex="0"></canvas>
+  <!-- the weather: rain or snow over everything, and its box (the same as in welt.html: src/intro/environment.js) -->
+  <canvas id="weatherFx"></canvas>
+  <div id="surface" hidden></div>
+    <div id="wx" hidden>
+      <div class="row"><button data-mode="live">Live</button><button data-mode="pick">Wählen</button><button data-mode="hist">Damals</button></div>
+      <div id="wxPick"><div class="row"><button data-look="sun">☀️</button><button data-look="partly">🌤️</button><button data-look="clouds">☁️</button><button data-look="rain">🌧️</button><button data-look="snow">❄️</button><button data-look="fog">🌫️</button></div>
+        <div class="row season"><button data-season="fruehling">Frühling</button><button data-season="sommer">Sommer</button><button data-season="herbst">Herbst</button><button data-season="winter">Winter</button></div>
+        <label>Uhrzeit <span id="wxHourLbl"></span><input id="wxHour" type="range" min="0" max="24" step="0.25" /></label>
+        <label>Temperatur <span id="wxTempLbl"></span><input id="wxTemp" type="range" min="-10" max="36" step="1" /></label>
+        <label>Wind <span id="wxWindLbl"></span><input id="wxWind" type="range" min="0" max="20" step="1" /></label></div>
+      <div id="wxHist"><label>Datum <input id="wxDate" type="date" min="1940-01-01" /></label>
+        <label>Uhrzeit <span id="wxHourLbl2"></span><input id="wxHour2" type="range" min="0" max="23" step="1" /></label></div>
+      <div id="wxInfo"></div>
+      <div id="wxSurf"></div>
+    </div>
   <div id="quellen">© GeoBasis-DE / LGLN · OpenStreetMap-Mitwirkende<span id="quellenGoogle"></span></div>
   <!-- Three.js from the CDN, a fixed version; no build step -->
   <!-- 3DTilesRendererJS for the Google 3D tiles (src/drei/kacheln3.js), a fixed version, loaded only when a token is there -->
@@ -70,7 +85,7 @@
     "3d-tiles-renderer/three/plugins": "https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.three-plugins.js"
   } }</script>
   <script src="src/native/pads.js"></script>
-  <script type="module" src="src/drei/welt3.js?v=93"></script>
+  <script type="module" src="src/drei/welt3.js?v=94"></script>
   <script type="module">if (new URLSearchParams(location.search).has('fps')) import('./src/diag/fps.js');</script>
 </body>
 </html>
