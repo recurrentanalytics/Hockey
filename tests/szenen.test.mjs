@@ -16,7 +16,7 @@ const platz = ([e, n]) => { const [e0, n0] = frame.ursprung_utm32, a = frame.ach
 
 test('scenes: the files say only what a scene can say, about figures and spot groups that exist', () => {
   assert.ok(szenen[index.standard], 'the standard scene exists');
-  assert.deepEqual(fs.readdirSync(new URL('../' + D, import.meta.url)).filter((f) => f.endsWith('.json')).sort(), [...index.szenen.map((n) => n + '.json'), 'index.json', 'orte.json'].sort(), 'every scene file is listed in index.json');
+  assert.deepEqual(fs.readdirSync(new URL('../' + D, import.meta.url)).filter((f) => f.endsWith('.json')).sort(), [...index.szenen.map((n) => n + '.json'), 'index.json', 'kalender.json', 'orte.json'].sort(), 'every scene file is listed in index.json');
   for (const [name, o] of Object.entries(orte)) {
     for (const k of Object.keys(o)) assert.ok(ORT_SCHLUESSEL.includes(k), `orte.json, ${name}: unknown key "${k}"`);
     assert.equal(['court', 'reihe', 'layer'].filter((k) => o[k]).length, 1, `${name}: exactly one of court, reihe, layer`);
@@ -165,4 +165,41 @@ test('scenes: a pigeon flies up and away from the figure and lands on its spot a
   const mitte = flucht(0.5, [0, 1], sc);
   assert.ok(Math.abs(mitte[1] - sc.weit) < 1e-9 && Math.abs(mitte[0]) < 1e-9 && mitte[2] === sc.hoehe, 'farthest and highest halfway, away from the figure');
   for (let s = 0.05; s < 1; s += 0.05) assert.ok(flucht(s, [1, 0], sc)[2] > 0, 'in the air the whole way');
+});
+
+test('calendar: fairy lights in Advent, pumpkins in October, nothing in between; a scene\'s own decoration wins', async () => {
+  const { kalenderSchmuck, tagImJahr } = await import('../src/welt/szene.js');
+  const { SCHMUCK_ARTEN, LICHTFARBE, wimpel, mitStandard, schmuckAssets } = await import('../src/welt/schmuck.js');
+  const { LEUCHT_FARBE } = await import('../src/intro/environment.js');
+  const fs2 = await import('node:fs');
+  const lies = (rel) => JSON.parse(fs2.readFileSync(new URL('../' + rel, import.meta.url), 'utf8'));
+  const kalender = lies('locations/boni/szenen/kalender.json'), manifest = lies('assets/manifest.json');
+  assert.equal(tagImJahr('01-01'), 1); assert.equal(tagImJahr('12-31'), 365); assert.equal(tagImJahr('03-01'), 60);
+  const am = (mmtt) => Object.keys(kalenderSchmuck(kalender, tagImJahr(mmtt)));
+  assert.ok(am('12-06').some((k) => k.startsWith('lichter.')), 'St Nicholas: lights');
+  assert.ok(am('11-27').length && am('01-06').length && am('12-31').length && am('01-01').length, 'from the first day to the last, over New Year');
+  assert.deepEqual(am('01-07'), []); assert.deepEqual(am('11-26'), []); assert.deepEqual(am('07-15'), []);
+  assert.ok(am('10-31').every((k) => k.startsWith('kuerbis.')) && am('10-31').length >= 2, 'Halloween: pumpkins');
+  assert.deepEqual(am('10-14'), []); assert.deepEqual(am('11-03'), []);
+  assert.deepEqual(Object.keys(kalenderSchmuck(null, 100)), []); assert.deepEqual(Object.keys(kalenderSchmuck({ zeiten: [] }, 100)), []);
+  // day numbers past the year's end wrap round
+  assert.deepEqual(Object.keys(kalenderSchmuck(kalender, 365 + tagImJahr('12-06'))), am('12-06'));
+  // every piece is written like a scene's decoration, and its assets are in the library
+  for (const z of kalender.zeiten) {
+    assert.match(z.von, /^\d\d-\d\d$/); assert.match(z.bis, /^\d\d-\d\d$/); assert.ok(z.name);
+    for (const [k, s] of Object.entries(z.schmuck)) {
+      assert.ok(SCHMUCK_ARTEN[s.art], `${z.name}, ${k}: unknown kind "${s.art}"`);
+      for (const f of Object.keys(s)) assert.ok(SCHMUCK_ARTEN[s.art].includes(f), `${z.name}, ${k}: "${f}" is no key of a ${s.art}`);
+    }
+    for (const b of schmuckAssets(z.schmuck)) assert.ok(manifest.assets.some((a) => a.id === b.id), `${b.id} is in the library`);
+  }
+  // fairy lights: bulbs along the fence above head height, in exactly the colour the night keeps bright
+  const kette = wimpel(kalender.zeiten[0].schmuck['lichter.nord']);
+  assert.ok(kette.faehnchen.length > 30 && kette.faehnchen.every((f) => f.hoehe > 2.8 && f.hoehe <= 3.31 && f.farbe === LICHTFARBE));
+  const rgb = [1, 3, 5].map((i) => parseInt(LICHTFARBE.slice(i, i + 2), 16) / 255);
+  assert.ok(Math.hypot(...rgb.map((v, i) => v - LEUCHT_FARBE[i])) < 0.01, 'the bulb is the key colour of what shines');
+  assert.equal(mitStandard({ art: 'lichterkette' }).abstand, 0.6);
+  // the scene over the calendar: the same name is the scene's
+  const gemischt = { ...kalenderSchmuck(kalender, tagImJahr('12-06')), ...{ 'lichter.nord': { art: 'wimpelkette', wozu: 'x', von: [0, 9], bis: [8, 9] } } };
+  assert.equal(gemischt['lichter.nord'].art, 'wimpelkette'); assert.equal(gemischt['lichter.west'].art, 'lichterkette');
 });

@@ -12,7 +12,7 @@ import { wolken } from './wolken.js';
 import '../native/pads.js'; // inside the Android app the pads come from the app itself (no effect anywhere else)
 import { hoere } from './steuerpult.js';
 import { spuren } from './spuren.js';
-import { ladeSzenen, aufgeloest, besetzung, reaktion } from './szene.js';
+import { ladeSzenen, aufgeloest, besetzung, reaktion, kalenderSchmuck } from './szene.js';
 import { zeichneSchmuck, schmuckAssets } from './schmuck.js';
 import { hain, haltAbstand, kronenkarte, baumbilder, pflanze, schattenwerfer, wiegeMass, baumstand, standName, laubfall, laubtreiben, LICHT } from './baeume.js';
 import { createEnvironment, weatherPanel, LEUCHT_FARBE } from '../intro/environment.js';
@@ -391,7 +391,9 @@ async function main() {
   // still sprites of a layer in one collection (drawn together, nothing evaluated per frame); it follows the layer's switch
   const gebuendelt = (id) => { const c = scene.primitives.add(new Cesium.BillboardCollection({ scene })); c.show = sources[id]?.show ?? true; buendel[id] = c; return c; };
   // The art library and the scene's figures. On their own, so another scene only swaps the people, not the quarter.
-  let aufstellung = 0, figurenZahl = 0;
+  let aufstellung = 0, figurenZahl = 0, schmuckTag = null;
+  // the day of the year the world shows (the weather's date), for the calendar's decorations; today until it is known
+  const kalenderTag = () => passantenTag ?? Math.floor((Date.now() - Date.UTC(new Date().getUTCFullYear(), 0, 0)) / 864e5);
   function bevoelkere() {
     const nr = ++aufstellung;
     if (sources.bibliothek) viewer.dataSources.remove(sources.bibliothek, true);
@@ -403,8 +405,11 @@ async function main() {
     figurenZahl = auftritt.length;
     // the scene's decoration: stalls join the cast like figures, pennants and balloons are drawn (schmuck.js)
     const vomPlatz = (ab) => spots({ place: { court: ab } }, geo, frame)[0];
-    for (const b of schmuckAssets(szeneAkt?.schmuck)) auftritt.push({ id: b.id, en: vomPlatz(b.court), gruppe: 'schmuck', kennung: b.kennung, kartiert: false, ersetzt: false });
-    try { if (szeneAkt?.schmuck) zeichneSchmuck({ Cesium, entities: library, billboards: tafeln, schmuck: szeneAkt.schmuck, court: vomPlatz, pos }); }
+    // what the calendar hangs up today (fairy lights in Advent, pumpkins in October) lies under the scene's own
+    schmuckTag = kalenderTag();
+    const schmuck = Q.get('kalender') === '0' ? szeneAkt?.schmuck : { ...kalenderSchmuck(szenenDaten.kalender, schmuckTag), ...(szeneAkt?.schmuck ?? {}) };
+    for (const b of schmuckAssets(schmuck)) auftritt.push({ id: b.id, en: vomPlatz(b.court), gruppe: 'schmuck', kennung: b.kennung, kartiert: false, ersetzt: false });
+    try { if (schmuck) zeichneSchmuck({ Cesium, entities: library, billboards: tafeln, schmuck, court: vomPlatz, pos }); }
     catch (e) { console.error(e); status('Schmuck: ' + e.message); }
     placeLibrary({ Cesium, entities: library, billboards: tafeln, manifest, geo, frame, pos, preview, auftritt, stimmung, schatten: (liste) => { if (nr !== aufstellung) return; figSchatten?.feste(liste).catch((e) => console.error(e)); atmerListe = liste.filter((f) => f.asset.kind === 'character' && f.hoehe > 0.6); kleines?.atmer(atmerListe); }, wo: () => (spieler?.zustand?.folgt ? platzmeterZuGitter(spieler.zustand.ab) : null), bewegt: () => anstossen(300), aufgeflogen: () => ton?.flatter(), skip: (a) => a.place?.layer === 'baeume' || a.id === figur?.id, stelle: (en) => vomFahrdamm(en, fahrdamm, hausRinge) })
       .then((n) => { if (nr === aufstellung) $('bibliothek').textContent = `${n} Sprites aus der Art-Bibliothek` + (preview ? ' (mit wartenden)' : '') + (szeneAkt ? `, Szene „${szeneAkt.titel}“` : ''); anstossen(1500); });
@@ -829,7 +834,8 @@ async function main() {
     setSurface(belag);
     umweltJetzt = { v, look: st.look, temp: st.air?.temp };
     if (Q.get('bodenwetter') !== '0') bodenWetter(bodenZustand(v)); // wet asphalt and puddles, leaves, snow (bodenzier.js)
-    if (Number.isFinite(v.season?.tag) && Math.floor(v.season.tag) !== passantenTag) { passantenTag = Math.floor(v.season.tag); passantenNeu?.(); verkehrNeu?.(); } // a new day, new plans
+    if (Number.isFinite(v.season?.tag) && Math.floor(v.season.tag) !== passantenTag) { passantenTag = Math.floor(v.season.tag); passantenNeu?.(); verkehrNeu?.(); // a new day, new plans
+      if (schmuckTag !== null && JSON.stringify(Object.keys(kalenderSchmuck(szenenDaten.kalender, passantenTag))) !== JSON.stringify(Object.keys(kalenderSchmuck(szenenDaten.kalender, schmuckTag)))) bevoelkere(); } // and the calendar may hang up something else
     { const d = draussen(v, st.look); if (d !== draussenJetzt) { draussenJetzt = d; passantenNeu?.(); verkehrNeu?.(); } } // night, rain, snow: fewer out
     if (verkehrRegelnJetzt && st.date) { const da = Q.get('eiswagen') === '1' || eiswagenDa({ stunde: st.date.getHours() + st.date.getMinutes() / 60, monat: st.date.getMonth(), look: st.look, temp: st.air?.temp ?? 15 }, verkehrRegelnJetzt); if (da !== eisJetzt) { eisJetzt = da; verkehrNeu?.(); } } // a warm summer afternoon: the ice-cream van
     if (umwelt) umwelt.surfaceLabel = belag.label;

@@ -1,4 +1,4 @@
-// Decorations of a scene: pennant strings, balloons, stalls. A scene says what hangs where (`schmuck` in
+// Decorations of a scene: pennant strings, fairy lights, balloons, stalls. A scene says what hangs where (`schmuck` in
 // locations/<ort>/szenen/<name>.json, docs/SZENEN.md); this module turns it into points and draws them.
 // Pennants and balloons are drawn here (pixel art made on a canvas, like the falling leaves); a stall is an
 // asset of the art library and goes into the scene's cast like a figure. The upper part is pure (tested under
@@ -6,17 +6,24 @@
 import { streuung } from '../bau/streuung.js';
 import { tafelmass } from './bild.js';
 
+/** The colour of a burning bulb: environment.js keeps exactly this colour bright at night (LEUCHT_FARBE). */
+export const LICHTFARBE = '#ffdc8d';
+
 /** The kinds of decoration and what each may say. Anything else is a typing mistake (tests/szenen.test.mjs). */
 export const SCHMUCK_ARTEN = {
   wimpelkette: ['art', 'wozu', 'von', 'bis', 'hoehe', 'durchhang', 'feld', 'abstand', 'farben'],
+  lichterkette: ['art', 'wozu', 'von', 'bis', 'hoehe', 'durchhang', 'feld', 'abstand', 'farben'],
   ballons: ['art', 'wozu', 'court', 'hoehe', 'anzahl', 'farben'],
   asset: ['art', 'wozu', 'asset', 'court'],
 };
 const STANDARD = {
   wimpelkette: { hoehe: 3.7, durchhang: 0.5, feld: 4.2, abstand: 0.42, farben: ['#d64933', '#f2c14e', '#3a86c8', '#4c9f50', '#ecd9a4'] },
   ballons: { hoehe: 2.6, anzahl: 5, farben: ['#d64933', '#f2c14e', '#3a86c8', '#e07ab0', '#4c9f50'] },
+  // fairy lights: the bulbs are the key colour of everything that shines (environment.js, LEUCHT_FARBE): by day
+  // small warm dots, at night the colour grade keeps them bright
+  lichterkette: { hoehe: 3.3, durchhang: 0.35, feld: 4.2, abstand: 0.6, farben: [LICHTFARBE] },
 };
-const PENNANT = { breite: 0.32, hoehe: 0.42 }, BALLON = { breite: 0.36, hoehe: 0.46 };
+const PENNANT = { breite: 0.32, hoehe: 0.42 }, BALLON = { breite: 0.36, hoehe: 0.46 }, BIRNE = { breite: 0.16, hoehe: 0.24 };
 
 /** A decoration with its defaults filled in. */
 export const mitStandard = (s) => ({ ...(STANDARD[s.art] ?? {}), ...s });
@@ -76,6 +83,9 @@ const pennantBild = (farbe) => bild(8, 10, (g) => {
   px(g, KONTUR, 0, 0, 8, 1);
 });
 
+/** A bulb of a fairy light, 4 × 6 pixels: a dark socket, the glass in one flat colour (no shade: it shines). */
+const birneBild = (farbe) => bild(4, 6, (g) => { px(g, KONTUR, 1, 0, 2, 2); px(g, farbe, 1, 2, 2, 4); px(g, farbe, 0, 3, 4, 2); });
+
 /** A balloon, 9 × 12 pixels: round, outlined, a highlight top left, a little knot below. */
 const ballonBild = (farbe) => bild(9, 12, (g) => {
   const reihen = [[3, 6], [2, 7], [1, 8], [1, 8], [1, 8], [1, 8], [2, 7], [2, 7], [3, 6], [4, 5]];
@@ -91,7 +101,7 @@ const ballonBild = (farbe) => bild(9, 12, (g) => {
  */
 export function zeichneSchmuck({ Cesium, entities, billboards, schmuck, court, pos }) {
   let n = 0;
-  const bilder = new Map(), einmal = (art, farbe) => { const k = `${art}|${farbe}`; if (!bilder.has(k)) bilder.set(k, art === 'wimpel' ? pennantBild(farbe) : ballonBild(farbe)); return bilder.get(k); };
+  const bilder = new Map(), einmal = (art, farbe) => { const k = `${art}|${farbe}`; if (!bilder.has(k)) bilder.set(k, art === 'wimpel' ? pennantBild(farbe) : art === 'birne' ? birneBild(farbe) : ballonBild(farbe)); return bilder.get(k); };
   const linie = (punkte, breite = 1.5) => entities.add({ polyline: { positions: punkte, width: breite, material: Cesium.Color.fromCssColorString(KONTUR), arcType: Cesium.ArcType.NONE } });
   for (const [name, roh] of Object.entries(schmuck ?? {})) {
     const s = mitStandard(roh);
@@ -99,6 +109,10 @@ export function zeichneSchmuck({ Cesium, entities, billboards, schmuck, court, p
       const { faehnchen, schnur } = wimpel(s);
       linie(schnur.map((p) => pos(court(p.court), p.hoehe)));
       for (const f of faehnchen) { billboards.add({ position: pos(court(f.court), f.hoehe), image: einmal('wimpel', f.farbe), ...tafelmass(PENNANT.breite, PENNANT.hoehe), verticalOrigin: Cesium.VerticalOrigin.TOP, id: { properties: { text: { getValue: () => `Wimpelkette „${name}“` } } } }); n++; }
+    } else if (s.art === 'lichterkette') {
+      const { faehnchen, schnur } = wimpel(s);
+      linie(schnur.map((p) => pos(court(p.court), p.hoehe)), 1);
+      for (const f of faehnchen) { billboards.add({ position: pos(court(f.court), f.hoehe), image: einmal('birne', f.farbe), ...tafelmass(BIRNE.breite, BIRNE.hoehe), verticalOrigin: Cesium.VerticalOrigin.TOP, id: { properties: { text: { getValue: () => `Lichterkette „${name}“` } } } }); n++; }
     } else if (s.art === 'ballons') {
       for (const b of ballons(s, name)) {
         linie([pos(court(s.court), 1.0), pos(court(b.court), b.hoehe)], 1);

@@ -93,8 +93,30 @@ export function reaktion(szene, e) {
 }
 
 /** Load a place's scenes: { standard, orte, szenen: { name: file } }. `basis`: URL of locations/<ort>/szenen/. */
+/** Day of the year (1 … 365) of a date written "MM-DD". */
+export function tagImJahr(mmtt) {
+  const [m, t] = mmtt.split('-').map(Number), vor = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+  return vor[m - 1] + t;
+}
+
+/**
+ * What the calendar hangs up on a day: the decorations of every time of the year the day falls into, by name.
+ * `kalender.zeiten` is a list of { name, von, bis ("MM-DD", both included; a time may run over New Year), schmuck }.
+ * A scene's own decoration of the same name wins (welt.js merges the scene over this).
+ */
+export function kalenderSchmuck(kalender, tag) {
+  const d = ((Math.floor(tag) - 1) % 365 + 365) % 365 + 1, aus = {};
+  for (const z of kalender?.zeiten ?? []) {
+    const von = tagImJahr(z.von), bis = tagImJahr(z.bis);
+    if (von <= bis ? d >= von && d <= bis : d >= von || d <= bis) Object.assign(aus, z.schmuck);
+  }
+  return aus;
+}
+
 export async function ladeSzenen(basis, hole = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json(); })) {
   const index = await hole(new URL('index.json', basis)), orte = await hole(new URL('orte.json', basis));
   const szenen = Object.fromEntries(await Promise.all(index.szenen.map(async (n) => [n, await hole(new URL(`${n}.json`, basis))])));
-  return { standard: index.standard, orte, szenen };
+  // the calendar is optional: a place without one has no decorations by date
+  const kalender = await hole(new URL('kalender.json', basis)).catch(() => ({ zeiten: [] }));
+  return { standard: index.standard, orte, szenen, kalender };
 }

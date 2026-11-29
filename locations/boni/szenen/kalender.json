@@ -1,0 +1,25 @@
+{
+  "erklaerung": "Was der Kalender aufhängt (src/welt/szene.js, kalenderSchmuck; docs/SZENEN.md). Jede Zeit gilt von–bis (MM-TT, beide Tage eingeschlossen, auch über Neujahr) und bringt Schmuck in derselben Schreibweise wie eine Szene mit. Er liegt unter dem Schmuck der gezeigten Szene: Trägt die Szene denselben Namen, gewinnt sie. Platzmeter [a, b].",
+  "zeiten": [
+    {
+      "name": "Advent",
+      "von": "11-27",
+      "bis": "01-06",
+      "schmuck": {
+        "lichter.nord": { "art": "lichterkette", "wozu": "Lichterkette am Zaun gegenüber der Spielkamera", "von": [-12.4, 9.0], "bis": [12.4, 9.0] },
+        "lichter.west": { "art": "lichterkette", "wozu": "Lichterkette am Zaun hinter dem linken Tor", "von": [-12.6, -8.8], "bis": [-12.6, 8.8] },
+        "lichter.ost": { "art": "lichterkette", "wozu": "Lichterkette am Zaun hinter dem rechten Tor", "von": [12.6, -8.8], "bis": [12.6, 8.8] }
+      }
+    },
+    {
+      "name": "Kürbiszeit",
+      "von": "10-15",
+      "bis": "11-02",
+      "schmuck": {
+        "kuerbis.nordost": { "art": "asset", "wozu": "Kürbislaterne an der Zaunecke", "asset": "prop.kuerbis", "court": [13.1, 9.5] },
+        "kuerbis.nordwest": { "art": "asset", "wozu": "Kürbislaterne an der Zaunecke", "asset": "prop.kuerbis", "court": [-13.1, 9.5] },
+        "kuerbis.suedost": { "art": "asset", "wozu": "Kürbislaterne neben der Tür", "asset": "prop.kuerbis", "court": [12.0, -9.6] }
+      }
+    }
+  ]
+}

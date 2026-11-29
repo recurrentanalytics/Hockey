@@ -130,6 +130,22 @@ Eine Gruppe ist genau eines von dreien:
 
 Die Tests halten für jede Szene fest: Niemand steht auf dem Platz, vor einer Tür, zwischen Spielkamera und Platz oder näher als 0,8 m an einem anderen.
 
+## Der Kalender (`kalender.json`, Stand 64)
+
+Manches hängt nicht an einer Szene, sondern am Datum. `locations/boni/szenen/kalender.json` nennt Zeiten im Jahr und was dann hängt, in derselben Schreibweise wie `schmuck` in einer Szene:
+
+```json
+{ "name": "Advent", "von": "11-27", "bis": "01-06",
+  "schmuck": { "lichter.nord": { "art": "lichterkette", "wozu": "…", "von": [-12.4, 9.0], "bis": [12.4, 9.0] } } }
+```
+
+- `von` und `bis` als Monat-Tag, beide Tage eingeschlossen. Eine Zeit darf über Neujahr laufen.
+- Der Tag ist der Tag, den die Welt zeigt (Live-Wetter: heute; historisches oder gewähltes Wetter: dessen Datum).
+- Der Kalenderschmuck liegt **unter** dem Schmuck der Szene: Trägt die Szene denselben Namen, gewinnt sie. So kann eine Storyszene den Advent abhängen oder ersetzen, ohne den Kalender zu ändern.
+- Heute gibt es zwei Zeiten: **Advent** (27.11. bis 6.1.) mit Lichterketten an drei Zaunseiten und **Kürbiszeit** (15.10. bis 2.11.) mit drei Kürbislaternen (`prop.kuerbis`, Freigabe offen).
+- **Lichterkette** ist eine neue Schmuckart (`lichterkette`, Schlüssel wie `wimpelkette`). Die Birnen tragen die Leuchtfarbe (`LICHTFARBE` in `src/welt/schmuck.js`), die die Farbstimmung nachts hell lässt: am Tag kleine warme Punkte, nachts leuchten sie.
+- Abschaltbar mit `?kalender=0`. Geprüft: `tests/szenen.test.mjs`, Abschnitt „calendar“.
+
 ## Umschalten
 
 - **In der Tafel:** Auswahl „Szene“. Die Wahl bleibt auf dem Gerät gespeichert.

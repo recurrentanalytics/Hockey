@@ -1,4 +1,4 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 63“)
+# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 64“)
 
 Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
 
@@ -31,13 +31,17 @@ Mit Stand 63 kam die zweite Lichtrunde: Wolkenschatten, Scheinwerfer der fahrend
 
 **Zum Prüfen des Wetters von Hand:** `welt.umwelt.set({ mode: 'pick', look: 'rain', season: 'sommer', hour: 23 })`. Die Jahreszeiten heißen deutsch (`SEASONS` in `environment.js`), die Wetterlagen `sun, partly, clouds, rain, snow, fog`. Ein falscher Schlüssel fällt still auf „Sonne, 15 Uhr“ zurück.
 
+Mit Stand 64 gibt es den **Kalender** (`locations/boni/szenen/kalender.json`, `docs/SZENEN.md`): Lichterketten im Advent, Kürbislaternen Ende Oktober (`prop.kuerbis`, Freigabe offen).
+
+**Offene Freigaben (Stand 64):** `character.hockey.feld`, `character.hockey.torwart`, sechs `character.passant.*-hinten|-vorn`, `prop.kuerbis`. Alle sind mit `?preview=art` zu sehen.
+
 Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 
 - Hecken mit Höhe an den Vorgärten (heute ein flacher dunkler Saum).
 - Im Spiel eine Kamera, die dem Geschehen leicht folgt; größere Figuren.
 - Seit Stand 51 dreht die Fahrkamera mit der Figur (`DREHEN` in `src/welt/spieler.js`). Die Figur zeigt sich dabei von hinten, vorn oder der Seite (freigegeben mit Stand 52). Offen: ein weicher Übergang von der gedrehten Fahrsicht in die Spielkamera.
 - Roadmap 0.4: Bildvergleich an festen Kameras.
-- Kalenderschmuck (Lichterketten im Dezember, Kürbisse im Oktober) und Leben im Erdgeschoss (Läden, Markisen, Blumenkästen): vom Besitzer gewünscht, noch nicht gebaut.
+- Leben im Erdgeschoss (Läden mit Schildern und Markisen, wo die Karte sie kennt, Türen, Blumenkästen): vom Besitzer gewünscht, noch nicht gebaut. Braucht neue Assets und einen Blick in die Kartendaten (`shop`, `amenity` in OpenStreetMap).
 
 - Müllabfuhr als Ereignis. Der Eiswagen (Stand 45) ist noch der rosa Lieferwagen; er ist nicht im Bild geprüft und seine Melodie nicht angehört.
 - Autos biegen ab, statt an Straßenenden auf- und abzutauchen.

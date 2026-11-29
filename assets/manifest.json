@@ -2684,6 +2684,28 @@
         }
       },
       "frameMs": 125
+    },
+    {
+      "id": "prop.kuerbis",
+      "kind": "prop",
+      "file": "props/kuerbis.png",
+      "frame": {
+        "w": 16,
+        "h": 16
+      },
+      "frames": 1,
+      "density": 2,
+      "anchor": {
+        "x": 8,
+        "y": 15
+      },
+      "worldHeight": 0.5,
+      "source": {
+        "asset_id": "bfc6bd1e-bcb8-4996-a305-b54556d36a5a",
+        "model": "pixel-engine-image-v1",
+        "prompt": "docs/art/prompts/kalender.md"
+      },
+      "sha12": "72cc853ad951"
     }
   ]
 }
