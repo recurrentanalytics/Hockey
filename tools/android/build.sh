@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Android app (APK) of the game.
 #   ANDROID_HOME   Android SDK with platforms;android-35 and build-tools;35.0.0
-#   BONI_KEYSTORE / BONI_KEYSTORE_PASS   optional release keystore (otherwise debug-signed)
+#   BONI_KEYSTORE / BONI_KEYSTORE_PASS   the club's release keystore (outside the repository; without it: debug-signed, see below)
 # Output: android/app/build/outputs/apk/release/app-release.apk
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -32,3 +32,24 @@ done
 
 (cd android && gradle --quiet assembleRelease)
 ls -la android/app/build/outputs/apk/release/
+
+# Signature check (docs/AUSLIEFERUNG.md): an update installs over the app on a device only when it is signed with
+# the same key. Without BONI_KEYSTORE the build is signed with this machine's debug key: fine for a test, but it does
+# not install over a release (and uninstalling first deletes the token and the saved game on the device).
+APK=android/app/build/outputs/apk/release/app-release.apk
+SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 || true)
+FP=""
+[ -n "$SIGNER" ] && FP=$("$SIGNER" verify --print-certs "$APK" 2>/dev/null | sed -n 's/.*SHA-256 digest: //p' | head -1)
+if [ -z "${BONI_KEYSTORE:-}" ]; then
+  cp "$APK" android/app/build/outputs/apk/release/app-debug-signiert.apk
+  echo "ACHTUNG: ohne BONI_KEYSTORE gebaut, mit dem Debug-Schlüssel dieses Rechners signiert (${FP:-Fingerabdruck unbekannt})."
+  echo "         Diese APK installiert sich NICHT als Update über die Vereins-App. Nur zum Testen auf einem Gerät ohne App."
+elif [ -f android/signatur.txt ]; then
+  SOLL=$(grep -v '^#' android/signatur.txt | tr -d ' \n' | tr 'A-F' 'a-f')
+  if [ "$FP" != "$SOLL" ]; then echo "FEHLER: falscher Schlüssel (SHA-256 $FP, erwartet $SOLL). Die APK wäre kein gültiges Update."; exit 1; fi
+  echo "Signatur geprüft: Vereinsschlüssel (SHA-256 $FP). Installiert sich als Update."
+else
+  echo "Signiert mit BONI_KEYSTORE, SHA-256 $FP."
+  echo "Einmal prüfen, dass das der Vereinsschlüssel ist, und den Fingerabdruck in android/signatur.txt eintragen (öffentlich, kein Geheimnis):"
+  echo "  echo $FP > android/signatur.txt"
+fi

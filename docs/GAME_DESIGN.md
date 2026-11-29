@@ -51,8 +51,13 @@ Folgen für Design und Technik:
 - **Verein:** die Boni Borstentiere sind fest eingebaut, mit ihren Teams (Borstentiere, Balding Borstis), Maskottchen Bonny (Wildschwein, Nummer 61), Hymne als Torsong und Kommentar von „Thorsten“.
 - **Ort:** der echte Boni in 3D, mit Wetter, Jahreszeiten, Licht und Untergrundphysik.
 - **Intro:** Flug vom Planeten auf den Boni mit gesprochener Erzählung.
+- **Ein Nachmittag am Boni** (seit Stand 82, `src/welt/nachmittag.js`, `docs/SPIELTEST.md`):
+  - kleine Begegnungen im Viertel: ein Ball liegt herum, Leute winken, ein Trick ums Klettergerüst
+  - eine Herausforderung am Platz: „Wer zuerst 3 Tore schießt?“, danach eine Revanche
+  - Erlebnisse und sieben Trikots, jedes auf einem anderen Weg (Siegen und Verlieren gleichwertig)
+  - Das ist ein erster Keim des Fortschritts als Netz (Abschnitt 10), noch kein Familienalbum.
 
-Noch nicht da: Charaktere mit eigener Geschichte, Fortschritt, Familienalbum, weitere Orte, weitere Sportarten.
+Noch nicht da: Charaktere mit eigener Geschichte, Familienalbum, weitere Orte, weitere Sportarten.
 
 ---
 

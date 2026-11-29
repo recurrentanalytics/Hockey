@@ -1,0 +1,97 @@
+{
+ "art": "BORSTENBOOM Messung",
+ "version": 1,
+ "zeit": "2026-11-29T08:59:56.766Z",
+ "geraet": {
+  "ua": "HeadlessChrome (Playwright)",
+  "bildschirm": "1200×750",
+  "fenster": "1200×750",
+  "dpr": 1,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "hz": 30
+ },
+ "einstellungen": {
+  "seite": "welt.html",
+  "adresse": "?cesiumBase=/_cesium/&fps&messfahrt&ohneanflug=1&sicht=fahren&satellit=0",
+  "aufloesung3d": "1200×750",
+  "faktor": 1,
+  "schatten": "an",
+  "msaa": 1,
+  "google": false,
+  "szene": "volksfest"
+ },
+ "ladezeitSekunden": 9.8,
+ "abschnitte": {
+  "gesamt": {
+   "bilder": 76,
+   "sekunden": 114.7,
+   "fps": 0.7,
+   "p50": 1516.6,
+   "p95": 2249.9,
+   "p99": 2383.2,
+   "max": 3449.8,
+   "streuung": 490,
+   "low1": 0.3,
+   "hz": 30,
+   "ruckler": 0.053,
+   "haenger": 76
+  },
+  "3d-bewegt": {
+   "bilder": 10,
+   "sekunden": 15.9,
+   "fps": 0.6,
+   "p50": 1516.6,
+   "p95": 1766.6,
+   "p99": 1766.6,
+   "max": 1766.7,
+   "streuung": 109.6,
+   "low1": 0.6,
+   "hz": 30,
+   "ruckler": 0,
+   "haenger": 10
+  },
+  "iso": {
+   "bilder": 10,
+   "sekunden": 17.3,
+   "fps": 0.6,
+   "p50": 1533.3,
+   "p95": 1683.2,
+   "p99": 1683.2,
+   "max": 3449.8,
+   "streuung": 574.8,
+   "low1": 0.3,
+   "hz": 30,
+   "ruckler": 0.1,
+   "haenger": 10
+  },
+  "iso-weit": {
+   "bilder": 12,
+   "sekunden": 10,
+   "fps": 1.2,
+   "p50": 750,
+   "p95": 1083.3,
+   "p99": 1083.3,
+   "max": 1566.6,
+   "streuung": 253.7,
+   "low1": 0.6,
+   "hz": 30,
+   "ruckler": 0.083,
+   "haenger": 12
+  },
+  "wechsel": {
+   "bilder": 16,
+   "sekunden": 23.5,
+   "fps": 0.7,
+   "p50": 1383.3,
+   "p95": 1916.6,
+   "p99": 1916.6,
+   "max": 2383.2,
+   "streuung": 425.6,
+   "low1": 0.4,
+   "hz": 30,
+   "ruckler": 0.063,
+   "haenger": 16
+  }
+ },
+ "notiz": "Software-Grafik (SwiftShader) in der Entwicklungsumgebung, Kopfloser Browser: sagt nichts über echte Geräte. Nur als Probe, dass die Messfahrt durchläuft."
+}

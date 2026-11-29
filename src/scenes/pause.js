@@ -22,6 +22,7 @@ export class PauseScene {
       value: () => (this.sure === key ? 'NOCHMAL DRÜCKEN' : ''),
       onSelect: () => { if (this.sure !== key) { this.sure = key; return; } this.sure = null; run(); },
     });
+    const isMenu = (s) => s.isTournament || s.isMainMenu, hasMenu = app.scenes.some(isMenu);
     const items = [{ label: 'WEITER', onSelect: () => app.pop() }];
     // One time-out item per side with a human player. It is taken at the next stoppage.
     for (const side of [...new Set((m?.humans ?? []).map((h) => h.side))]) {
@@ -38,7 +39,11 @@ export class PauseScene {
       ...(under.restart && !under.onFinish ? [twice('neu', 'NEU STARTEN', null, () => { app.audio.stopSong(); under.restart(); })] : []), // (not in a tournament: its matches count)
       { label: 'STEUERUNG', value: () => '>', onSelect: () => app.push(new ControlsScene(app)) },
       { label: 'EINSTELLUNGEN', value: () => '>', onSelect: () => app.push(new SettingsScene(app)) },
-      twice('menue', 'ZUM MENÜ', PAL.red, () => { app.audio.stopSong(); app.popTo((s) => s.isTournament || s.isMainMenu); }),
+      // a match without a menu under it (the world's challenge at the court) ends back in the world
+      twice('menue', hasMenu ? 'ZUM MENÜ' : 'SPIEL BEENDEN', PAL.red, () => {
+        app.audio.stopSong();
+        if (hasMenu) app.popTo(isMenu); else if (globalThis.BONI_3D?.zurWelt) globalThis.BONI_3D.zurWelt(); else app.pop();
+      }),
     );
     this.menu = new Menu(items, { width: 190, top: 74 });
   }

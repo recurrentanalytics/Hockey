@@ -42,8 +42,10 @@ export class RinkScene {
    * humans:  [{ controller, side }]
    * camera:  'single' | 'shared' | 'split'
    */
-  constructor(app, { title, mode = 'practice', humans, camera = 'single', teams = null, onFinish = null }) {
-    this.opts = { title, mode, humans, camera, teams, onFinish };
+  // `regeln`: changes to the resolved rules for this match (e.g. the world's challenge: one short period, first to three);
+  // `schwierigkeit`: the AI's level for this match instead of the setting
+  constructor(app, { title, mode = 'practice', humans, camera = 'single', teams = null, onFinish = null, regeln = null, schwierigkeit = null }) {
+    this.opts = { title, mode, humans, camera, teams, onFinish, regeln, schwierigkeit }; // "once more" builds the same match anew
     this.onFinish = onFinish;
     this.app = app;
     this.title = title;
@@ -51,7 +53,7 @@ export class RinkScene {
     // on the real Boni court the camera is fixed, so there is never a split screen
     this.cameraMode = humans.length > 1 && !FIXED ? camera : 'single';
     this.zoom = fixedZoom(CLOSE_ZOOM);
-    this.rules = mode === 'practice' ? null : resolveRules(settings.ruleset, settings.periodLength);
+    this.rules = mode === 'practice' ? null : { ...resolveRules(settings.ruleset, settings.periodLength), ...(regeln ?? {}) };
     let homeKey = teams?.home ?? settings.homeTeam;
     let awayKey = teams?.away ?? (mode === 'practice' ? otherTeam(settings.homeTeam) : settings.awayTeam);
     // Kit clash (same colours): the away side wears its cream away kit.
@@ -65,7 +67,7 @@ export class RinkScene {
       away: { ...lineup.away, team: awayKey },
       rules: this.rules,
       ball: settings.gameBall !== 'puck',
-      difficulty: settings.difficulty,
+      difficulty: schwierigkeit ?? settings.difficulty,
       humans: humans.map((h, i) => ({ ...h, tag: `P${i + 1}`, color: PLAYER_COLORS[i] })),
     });
     for (const sk of this.match.roster) sk.sprites.warm();

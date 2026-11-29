@@ -85,3 +85,25 @@ test('figure: in the isometric view the pictures drawn from above, turned the wa
   assert.equal(bildSatz({ folgt: false, sichtKurs: null, sicht: 'seite', rechts: false }, b), 'L', 'the overview too');
   assert.equal(bildSatz({ ...iso, oben: true, rechts: true, sicht: 'seite' }, { ...b, isoVorn: null }), 'R', 'without the iso pictures: as before');
 });
+
+test('pad: the figure comes up to speed quickly, rolls out a little slower, and the arrows show the way', async () => {
+  const { glaette, pfeileFuer, PAD } = await import('../src/welt/bedienung.js');
+  let v = [0, 0];
+  for (let i = 0; i < 3; i++) v = glaette(v, [0, 1], 1 / 60);
+  assert.ok(v[1] > 0.3 && v[1] < 0.8, `after 50 ms about half way: ${v[1]}`);
+  for (let i = 0; i < 30; i++) v = glaette(v, [0, 1], 1 / 60);
+  assert.deepEqual(v, [0, 1], 'after half a second: the finger\'s speed exactly');
+  let w = [0, 1];
+  for (let i = 0; i < 3; i++) w = glaette(w, [0, 0], 1 / 60);
+  assert.ok(w[1] > 1 - v[1] * 0 - 0.8 && w[1] < 1, 'letting go: still rolling');
+  let a = [0, 0], b = [0, 1];
+  for (let i = 0; i < 3; i++) { a = glaette(a, [0, 1], 1 / 60); b = glaette(b, [0, 0], 1 / 60); }
+  assert.ok(1 - b[1] < a[1], 'rolling out is gentler than starting');
+  for (let i = 0; i < 120; i++) w = glaette(w, [0, 0], 1 / 60);
+  assert.deepEqual(w, [0, 0], 'and then it stands still exactly');
+  assert.deepEqual(glaette([0.5, 0], [0.5, 0], 0.1), [0.5, 0]);
+  assert.ok(PAD.anlauf < PAD.auslauf);
+  assert.deepEqual(pfeileFuer([0, 1]), { hoch: true, runter: false, rechts: false, links: false });
+  assert.deepEqual(pfeileFuer([0.7, 0.7]), { hoch: true, runter: false, rechts: true, links: false }, 'diagonal: two arrows');
+  assert.deepEqual(pfeileFuer([0.1, -0.1]), { hoch: false, runter: false, rechts: false, links: false });
+});

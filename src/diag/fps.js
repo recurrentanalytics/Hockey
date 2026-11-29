@@ -6,6 +6,12 @@
 // zeichnen im selben Bildtakt. Die Werte werden in einem Ringpuffer gesammelt und nur einmal pro
 // Sekunde als Text angezeigt. Pausen (Tab im Hintergrund, Bildschirm aus) zählen nicht mit.
 // Nichts wird gespeichert oder übertragen.
+//
+// In der Welt (welt.html) zählt jedes Bild zusätzlich zu einem Abschnitt: 3D stehend, in Bewegung, weit draußen,
+// Iso, Iso weit, mitten im Wechsel, im Spiel (messung.js, abschnitt). „Kopieren“ legt einen Bericht mit Gerät,
+// Einstellungen, Ladezeit und den Werten je Abschnitt in die Zwischenablage. Mit „?fps&messfahrt“ fährt eine
+// feste Messrunde von selbst ab (messfahrt.js).
+import { auswerten, abschnitt, sammler, bericht, gerundet } from './messung.js';
 
 const BUF = 8192;                     // reicht für > 60 s bei 120 Hz
 const dts = new Float32Array(BUF);    // Bildabstände in ms
@@ -44,12 +50,49 @@ const button = (label, action) => {
 };
 const reset = button('Neu messen', () => { restart(); render(); });
 const more = button(details ? 'Weniger' : 'Details', (b) => { details = !details; b.textContent = details ? 'Weniger' : 'Details'; render(); });
-box.append(text, reset, more);
+const kopie = button('Kopieren', async (b) => {
+  const t = JSON.stringify(berichtJetzt(), null, 1);
+  try { await navigator.clipboard.writeText(t); b.textContent = 'Kopiert ✓'; } catch { console.log(t); b.textContent = 'In der Konsole'; }
+  setTimeout(() => { b.textContent = 'Kopieren'; }, 2500);
+});
+box.append(text, reset, more, kopie);
 const mount = () => (document.body ? document.body.appendChild(box) : requestAnimationFrame(mount));
 mount();
 
 function restart() {
-  n = 0; total = 0; pauses = 0; skipNext = true; secFrames = []; cesiumFrames = [];
+  n = 0; total = 0; pauses = 0; skipNext = true; secFrames = []; cesiumFrames = []; je.leeren();
+}
+
+// ------------------------------------------------------------------ Abschnitte (Welt)
+const je = sammler();
+let gezwungen = null, ladezeit = null, abschnittJetzt = null;
+const vorher = { x: 0, y: 0, z: 0, h: 0 };
+/** Was die Welt gerade zeigt: für die Zuordnung eines Bildes zu einem Abschnitt. Ohne Welt: null. */
+function lage() {
+  const w = window.welt, v = w?.viewer;
+  if (!v?.camera) return null;
+  const c = v.camera, p = c.positionWC;
+  const bewegt = Math.abs(p.x - vorher.x) + Math.abs(p.y - vorher.y) + Math.abs(p.z - vorher.z) > 0.02 || Math.abs(c.heading - vorher.h) > 1e-4;
+  vorher.x = p.x; vorher.y = p.y; vorher.z = p.z; vorher.h = c.heading;
+  const ortho = c.frustum && c.frustum.fovy === undefined;
+  const weit = ortho ? (c.frustum.width ?? 0) > 600 : (c.positionCartographic?.height ?? 0) - 60 > 400;
+  return { imSpiel: !!w.imSpiel, ansicht: w.ansicht, wechsel: !!w.kameraFahrt?.laeuft, bewegt, weit };
+}
+// for the measuring run (messfahrt.js): name the section yourself, and get the report
+window.boniMessung = {
+  zwinge(name) { gezwungen = name; },
+  bericht: () => berichtJetzt(),
+  neu: () => restart(),
+};
+function berichtJetzt() {
+  const v = window.welt?.viewer, ce = cesiumInfo(performance.now());
+  const google = window.welt?.LAYERS?.find?.((l) => l.id === 'google')?.on;
+  return bericht({
+    geraet: { ua: navigator.userAgent, bildschirm: `${screen.width}×${screen.height}`, fenster: `${innerWidth}×${innerHeight}`, dpr: devicePixelRatio || 1, gpu: gpuName(), hz: stats()?.hz ?? null },
+    einstellungen: { seite: location.pathname.split('/').pop(), adresse: location.search, aufloesung3d: ce?.size ?? null, faktor: v?.resolutionScale ?? null, schatten: ce?.shadows ?? null, msaa: ce?.msaa ?? null, google: !!google, szene: window.welt?.szene?.name ?? null },
+    ladezeit,
+    abschnitte: { gesamt: auswerten(dts.subarray(0, Math.min(n, BUF))), ...je.auswertung() },
+  });
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -65,10 +108,14 @@ function frame(now) {
       dts[n % BUF] = dt;
       n++;
       total += dt;
+      const l = gezwungen ? null : lage();
+      abschnittJetzt = gezwungen ?? (l ? abschnitt(l) : null);
+      if (abschnittJetzt) je.add(abschnittJetzt, dt);
     }
     skipNext = false;
     last = now;
     secFrames.push(now);
+    if (ladezeit === null && window.welt?.haeuser?.primitive?.ready && !document.body.classList.contains('laedt')) ladezeit = now; // Szenario 1: geöffnet bis die Welt steht
     while (secFrames.length && now - secFrames[0] > 1000) secFrames.shift();
   }
   requestAnimationFrame(frame);
@@ -77,31 +124,9 @@ requestAnimationFrame(frame);
 
 // ------------------------------------------------------------------ Auswertung
 
-/** Typische Bildwiederholraten von Displays; die gemessene wird auf die nächste gerundet. */
-const RATES = [30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165];
 function stats() {
-  const m = Math.min(n, BUF);
-  if (m < 10) return null;
-  const s = dts.slice(0, m).sort();   // typed array: numeric sort, no garbage per value
-  const q = (p) => s[Math.min(m - 1, Math.floor(p * (m - 1)))];
-  // the display's refresh interval: the fast end of the distribution (10 %), where unhindered frames sit
-  const fast = q(0.1);
-  const hz = RATES.reduce((b, r) => (Math.abs(1000 / r - fast) < Math.abs(1000 / b - fast) ? r : b), 60);
-  // a stutter is a frame clearly longer than the usual beat. The beat is the median, not the display
-  // rate: a 120 Hz screen that steadily shows 60 frames is smooth, not stuttering.
-  const slot = Math.max(1000 / hz, q(0.5));
-  let long = 0, hitch = 0;
-  for (let i = 0; i < m; i++) { if (dts[i] > slot * 1.5) long++; if (dts[i] > 100) hitch++; }
-  // 1%-Low: the frame rate during the slowest 1 % of frames (their average duration), as benchmarks use it
-  const k = Math.max(1, Math.round(m * 0.01));
-  let worst = 0;
-  for (let i = m - k; i < m; i++) worst += s[i];
-  return {
-    avg: (n * 1000) / total,
-    p99: q(0.99), p50: q(0.5), max: s[m - 1],
-    low1: (1000 * k) / worst,
-    hz, longShare: long / m, hitch,
-  };
+  const k = auswerten(dts.subarray(0, Math.min(n, BUF)));
+  return k && { avg: (n * 1000) / total, p99: k.p99, p50: k.p50, max: k.max, low1: k.low1, hz: k.hz, longShare: k.ruckler, hitch: k.haenger };
 }
 
 function gpuName() {
@@ -157,8 +182,10 @@ function render() {
   lines.push(`FPS ${String(secFrames.length).padStart(3)}   Ø ${st ? f1(st.avg) : '–'}   1%-Low ${st ? f0(st.low1) : '–'}`);
   lines.push(`Bild ${st ? f1(st.p50) : '–'} ms (Median)  99% ${st ? f1(st.p99) : '–'} ms  max ${st ? f0(st.max) : '–'} ms`);
   lines.push(`Ruckler ${st ? (st.longShare * 100).toFixed(1) : '–'} %   Hänger >100 ms: ${st ? st.hitch : 0}   Takt ~${st ? st.hz : '?'} Hz`);
-  lines.push(`Messzeit ${mmss(total)}   Bilder ${n}${pauses ? `   Pausen ${pauses}` : ''}`);
+  lines.push(`Messzeit ${mmss(total)}   Bilder ${n}${pauses ? `   Pausen ${pauses}` : ''}${ladezeit !== null ? `   Laden ${f1(ladezeit / 1000)} s` : ''}`);
+  if (abschnittJetzt) lines.push(`Abschnitt ${abschnittJetzt}${gezwungen ? ' (Messfahrt)' : ''}`);
   if (!details) { text.textContent = lines.join('\n'); return; }
+  for (const [name, k] of Object.entries(je.auswertung())) { const r = gerundet(k); lines.push(`  ${name.padEnd(9)} ${f0(r.fps)} fps  99% ${r.p99} ms  Ruckler ${(r.ruckler * 100).toFixed(1)} %  Hänger ${r.haenger}`); }
   lines.push(`Bildschirm ${screen.width}×${screen.height}  Fenster ${innerWidth}×${innerHeight}  DPR ${+dpr.toFixed(2)}`);
   if (game) lines.push(`Spiel-Canvas ${game.width}×${game.height}${game.style.display === 'none' ? ' (verborgen)' : ''}`);
   const ce = cesiumInfo(now);

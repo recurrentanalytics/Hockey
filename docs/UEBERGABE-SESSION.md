@@ -47,6 +47,13 @@ Mit Stand 70 gibt es **Grafik B zum Testen**: die Welt in isometrischer Pixel-Op
 
 Mit Stand 74/75 laufen die Wechsel zwischen der 3D-Welt und Grafik B weich über das Kamera-Rig (`src/welt/rig.js`). B zeichnet seit Stand 75 ohne eigenen Farbpass und zoomt bis etwa 2,4 km. Die Pixelwelt (`?pixel=1`) ist gelöscht (`docs/GRAFIK.md`). Seit Stand 76 stehen die Ansichten (Fahren, Iso, Überblick) und eine Hilfe als Knöpfe im Bild. Auf Touch-Geräten gibt es ein Steuerkreuz; Entwickler-Ebenen liegen in der „Werkstatt“ (`?werkstatt`).
 
+**Stand 80–83 (Sprint „echte Geräte und erster Nachmittag“):**
+- **Messen:** `welt.html?fps` misst je Abschnitt (3D steht oder fährt, weit, Iso, Wechsel, Spiel); „Kopieren“ liefert einen Bericht; `&messfahrt` fährt die Runde von selbst (`docs/PERFORMANCE_TEST.md`, G).
+- **Steuerkreuz:** sanftes Anfahren und Auslaufen, leuchtende Pfeile; Stellschrauben in `PAD` (`src/welt/bedienung.js`).
+- **Auslieferung:** `docs/AUSLIEFERUNG.md`; `tools/android/build.sh` warnt bei Debug-Signatur und prüft den Vereinsschlüssel gegen `android/signatur.txt` (noch anzulegen).
+- **Der Nachmittag:** `src/welt/nachmittag.js`. Herausforderung über `RinkScene({ regeln, schwierigkeit })` und `torGrenze` im Schiedsrichter. Spielstand im localStorage (`inline-hockey:nachmittag`).
+- **Spieltest:** `docs/SPIELTEST.md`; `welt.html?spieltest` schreibt lokal eine Zeitleiste mit (📝).
+
 Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 
 - Hecken mit Höhe an den Vorgärten (heute ein flacher dunkler Saum).
