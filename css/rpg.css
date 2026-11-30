@@ -135,11 +135,11 @@
 #rpgFamilie .chip, #rpgFamilie .tab, #rpgFamilie .namenknopf, #rpgFamilie .aktion button { min-height: 44px; padding: 0 14px; color: #fff; background: #2a2b3dd9; border: 3px solid transparent; border-radius: 12px; font-size: 15px; }
 #rpgFamilie [aria-pressed="true"].chip, #rpgFamilie [aria-pressed="true"].tab, #rpgFamilie .aktion .an { border-color: var(--gelb); color: var(--gelb); }
 /* the framed picture: the family stands on the snow */
-#rpgFamilie .buehne { position: relative; flex: none; align-self: center; width: 100%; max-width: 800px; box-sizing: border-box; height: var(--kh, 300px); overflow: hidden; border: 8px solid #d9d4c6; border-radius: 6px; box-shadow: 0 6px 0 #0004; touch-action: pan-y;
+#rpgFamilie .buehne { position: relative; flex: none; align-self: center; width: 100%; max-width: 980px; box-sizing: border-box; height: var(--kh, 300px); overflow: hidden; border: 8px solid #d9d4c6; border-radius: 6px; box-shadow: 0 6px 0 #0004; touch-action: pan-y;
   background: linear-gradient(#6f7480 0 55%, #8d919c 55% 100%); }
 #rpgFamilie .bandflaeche { position: absolute; left: 0; top: 0; pointer-events: none; }
 #rpgFamilie .bandflaeche.hinten { z-index: 2; } #rpgFamilie .bandflaeche.vorn { z-index: 6; }
-#rpgFamilie .kreispfeil { position: absolute; bottom: 38%; z-index: 8; width: 44px; height: 44px; padding: 0; color: #fff; background: #14151fb0; border: 3px solid transparent; border-radius: 50%; font-size: 16px; cursor: pointer; }
+#rpgFamilie .kreispfeil { position: absolute; top: 6px; z-index: 8; width: 44px; height: 44px; padding: 0; color: #fff; background: #14151fb0; border: 3px solid transparent; border-radius: 50%; font-size: 16px; cursor: pointer; }
 #rpgFamilie .kreispfeil.links { left: 6px; } #rpgFamilie .kreispfeil.rechts { right: 6px; }
 #rpgFamilie .buehne[hidden] { display: none; }
 #rpgFamilie .steuer { display: flex; flex-direction: column; gap: 10px; }
