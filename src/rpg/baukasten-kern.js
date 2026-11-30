@@ -2,7 +2,7 @@
 // (tests/baukasten.test.mjs). Die Familie als Foto: Es gibt eine kleine Auswahl an Figurenbildern (die Kandidaten:
 // Kinderbilder, Erwachsenenbilder, Tiere mit Bild); ein Tipp holt eine Figur ins Bild oder nimmt sie wieder heraus.
 // Das Datenmodell bleibt das aus familie.js, hier entstehen nur neue Profile daraus.
-import { normalisiere, baukastenKanten, kindDazu, erwachseneDazu, tierDazu, entferne, TIERARTEN, GRENZEN } from './familie.js';
+import { normalisiere, baukastenKanten, kindDazu, erwachseneDazu, tierDazu, entferne, TIERARTEN, GRENZEN, GROESSEN } from './familie.js';
 import { ALTER, altersZahl } from './figuren.js';
 
 /** What a first-time adult or child is called and said (the neutral standard family's own pictures). */
@@ -70,9 +70,17 @@ export function wechsleBild(profil, id, d, liste) {
   return Object.keys(m.aussehen ?? {}).some((x) => x !== 'basis') ? set({ figur: 'eigenes', aussehen: { ...m.aussehen, basis: k.figur } }) : set({ figur: k.figur, aussehen: {} });
 }
 
-/** A colour for a child (group: haar, jacke, muetze): it is then an own child on its base picture. */
+/** The skin tones as the builder shows them when the data does not hand them over (names as in figuren.json, paletten.haut). */
+export const HAUT_STANDARD = [
+  { name: 'natur', farbe: '#edb47d' }, { name: 'porzellan', farbe: '#f8d7c0' }, { name: 'gold', farbe: '#dba46b' },
+  { name: 'braun', farbe: '#ab7343' }, { name: 'dunkel', farbe: '#7b4b2d' }, { name: 'tiefbraun', farbe: '#56341f' },
+];
+
+/** A look for a member (group: haar, jacke, muetze, haut): a child is then an own child on its base picture; a grown-up
+ *  keeps its picture and only takes the group (skin). Pets have none. */
 export function setzeFarbe(profil, id, gruppe, name) {
-  const p = normalisiere(profil), m = p.mitglieder.find((x) => x.id === id); if (!m || m.art !== 'kind') return p;
+  const p = normalisiere(profil), m = p.mitglieder.find((x) => x.id === id); if (!m || m.art === 'tier') return p;
+  if (m.art === 'erwachsen') return baukastenKanten({ ...p, mitglieder: p.mitglieder.map((x) => (x.id === id ? { ...x, aussehen: { ...(x.aussehen ?? {}), [gruppe]: name } } : x)) });
   const basis = m.aussehen?.basis ?? m.figur;
   return baukastenKanten({ ...p, mitglieder: p.mitglieder.map((x) => (x.id === id ? { ...x, figur: 'eigenes', aussehen: { basis, ...(m.aussehen ?? {}), [gruppe]: name } } : x)) });
 }
@@ -82,6 +90,12 @@ export function setzeAnrede(profil, id, d) {
   const p = normalisiere(profil), m = p.mitglieder.find((x) => x.id === id); if (!m || m.art !== 'erwachsen') return p;
   const i = ANREDE_WAHL.findIndex((a) => a.text === m.anrede), a = ANREDE_WAHL[(i < 0 ? (d > 0 ? 0 : ANREDE_WAHL.length - 1) : (i + d + ANREDE_WAHL.length) % ANREDE_WAHL.length)];
   return baukastenKanten({ ...p, mitglieder: p.mitglieder.map((x) => (x.id === id ? { ...x, anrede: a.text, bezug: a.bezug, pronomen: a.pronomen } : x)) });
+}
+
+/** A grown-up's size flipped: klein, mittel, groß (a whole figure scaled). */
+export function setzeGroesse(profil, id, d) {
+  const p = normalisiere(profil), liste = Object.keys(GROESSEN);
+  return normalisiere({ ...p, mitglieder: p.mitglieder.map((m) => (m.id === id && m.art === 'erwachsen' ? { ...m, groesse: liste[(Math.max(0, liste.indexOf(m.groesse ?? 'mittel')) + d + liste.length) % liste.length] } : m)) });
 }
 
 /** Age ±1 in the allowed range. */
@@ -106,3 +120,20 @@ export const fotoOrdnung = (p, ich = null) => [
   ...imFotoListe(p).filter((m) => m.art === 'kind').sort((a, b) => (b.id === ich) - (a.id === ich)),
   ...imFotoListe(p).filter((m) => m.art === 'tier'),
 ];
+
+/**
+ * Where the family stands in the circle: the one in front (`vorn`, an index) big in the middle, the others on an arc
+ * behind, the next one (index + 1) front right, the previous one front left, the rest behind. For each index:
+ * { x (−1 … 1, right is plus), tiefe (0 front … 1 back), skala (1 for the front one, 0.46 … 0.6 for the others), vorn }.
+ */
+export function kreisPlaetze(n, vorn = 0) {
+  const aus = new Array(Math.max(0, n)), m = n - 1;
+  if (n < 1) return aus;
+  const v = ((vorn % n) + n) % n;
+  aus[v] = { x: 0, tiefe: 0, skala: 1, vorn: true };
+  for (let j = 0; j < m; j++) {
+    const phi = ((m === 1 ? 60 : 50 + (260 * j) / (m - 1)) * Math.PI) / 180, c = Math.cos(phi);
+    aus[(v + 1 + j) % n] = { x: Math.sin(phi), tiefe: (1 - c) / 2, skala: 0.46 + 0.14 * ((c + 1) / 2), vorn: false };
+  }
+  return aus;
+}

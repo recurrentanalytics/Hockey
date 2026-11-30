@@ -2,7 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalisiere, fehlerFamilie, TIERARTEN, profilAus } from '../src/rpg/familie.js';
-import { kandidaten, kandidatKey, zaehle, dazuKandidat, wegKandidat, wechsleBild, setzeFarbe, setzeAnrede, setzeAlter, nocheins, voll, fotoOrdnung, probe } from '../src/rpg/baukasten-kern.js';
+import { kreisPlaetze, kandidaten, kandidatKey, zaehle, dazuKandidat, wegKandidat, wechsleBild, setzeFarbe, setzeAnrede, setzeAlter, nocheins, voll, fotoOrdnung, probe } from '../src/rpg/baukasten-kern.js';
+import { ersetzePixel } from '../src/rpg/faerben.js';
+import { figurenRegister, aussehenVon, fehlerFiguren } from '../src/rpg/figuren.js';
+import { groesseFaktor, GROESSEN } from '../src/rpg/familie.js';
+import { setzeGroesse, HAUT_STANDARD } from '../src/rpg/baukasten-kern.js';
 import { fotoAufstellung, datumText, FOTO } from '../src/rpg/familienfoto.js';
 import fs from 'node:fs';
 
@@ -103,4 +107,74 @@ test('Foto: alle Figuren passen in den Bildrand, nebeneinander ohne Überlappung
 test('Datum steht deutsch im Foto', () => {
   assert.equal(datumText(new Date(2026, 10, 30)), '30. November 2026');
   assert.equal(datumText(new Date(2027, 2, 5)), '5. März 2027');
+});
+
+test('Kreis: die gewählte Person steht groß vorn in der Mitte, der Rest kleiner dahinter, der nächste rechts', () => {
+  for (const n of [1, 2, 3, 6, 14]) for (const v of [0, n - 1]) {
+    const a = kreisPlaetze(n, v);
+    assert.equal(a.length, n); assert.deepEqual([a[v].x, a[v].tiefe, a[v].skala, a[v].vorn], [0, 0, 1, true]);
+    a.forEach((x, i) => { if (i !== v) { assert.ok(x.skala < 0.7 && x.skala > 0.4 && !x.vorn); assert.ok(Math.abs(x.x) <= 1 && x.tiefe >= 0 && x.tiefe <= 1); } });
+  }
+  const a = kreisPlaetze(4, 1);
+  assert.ok(a[2].x > 0, 'der nächste (Index + 1) steht rechts'); assert.ok(a[0].x < 0, 'der vorherige links');
+  assert.ok(kreisPlaetze(5, 0)[3].tiefe > kreisPlaetze(5, 0)[1].tiefe, 'die hinteren stehen höher');
+  assert.deepEqual(kreisPlaetze(0), []);
+});
+
+// ---- Vielfalt, Stufe 1: Hautfarben, Größe
+const figDaten = JSON.parse(fs.readFileSync(new URL('../locations/boni/geschichte/figuren.json', import.meta.url)));
+const register = figurenRegister(figDaten);
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+
+test('Hautfarben: die Daten und die Liste des Baukastens haben dieselben sechs Töne, die Figurendaten sind gültig', () => {
+  assert.deepEqual(Object.keys(figDaten.paletten.haut), HAUT_STANDARD.map((h) => h.name));
+  for (const h of HAUT_STANDARD) assert.equal(figDaten.paletten.haut[h.name][0], h.farbe);
+  assert.deepEqual(fehlerFiguren(figDaten), []);
+});
+
+test('Hautfarben: jede Figur kann jeden Ton; hell bleibt hell, dunkel bleibt dunkel (die Schattierung bleibt)', () => {
+  for (const id of ['kind_a', 'kind_b', 'mama', 'papa']) {
+    const [hell, dunkel] = figDaten.figuren[id].aussehen.haut.quelle;
+    const r = aussehenVon(register, id, { haut: 'dunkel' });
+    assert.equal(r.figur, id); assert.ok(r.ersatz[hell] && r.ersatz[dunkel], `${id}: beide Hauttöne werden getauscht`);
+    const l = (h) => hex(h).reduce((a, b) => a + b, 0);
+    assert.ok(l(r.ersatz[hell]) > l(r.ersatz[dunkel]), 'Licht bleibt heller als Schatten');
+    assert.deepEqual(aussehenVon(register, id, { haut: 'natur' }).ersatz, {}, 'der eigene Ton bleibt unberührt');
+    assert.deepEqual(aussehenVon(register, id, {}).ersatz, {});
+  }
+  // ein eigenes Kind: Haut und Jacke zusammen
+  const k = aussehenVon(register, 'eigenes', { basis: 'kind_a', haut: 'braun', jacke: 'blau' });
+  assert.equal(k.figur, 'kind_a'); assert.ok(k.ersatz['#edb47d'] && k.ersatz['#e17f36']);
+});
+
+test('Palettentausch: nur die Hautpixel ändern sich, Schatten bleibt Schatten, Durchsichtiges und Fremdes bleiben', () => {
+  const px = new Uint8ClampedArray([...hex('#edb47d'), 255, ...hex('#d08d5e'), 255, ...hex('#3d6542'), 255, ...hex('#edb47d'), 0]);
+  const kopie = Uint8ClampedArray.from(px);
+  ersetzePixel(px, [['#edb47d', '#7b4b2d'], ['#d08d5e', '#5f3921']]);
+  assert.deepEqual([...px.slice(0, 3)], hex('#7b4b2d')); assert.deepEqual([...px.slice(4, 7)], hex('#5f3921'));
+  assert.deepEqual([...px.slice(8, 12)], [...kopie.slice(8, 12)], 'die Mütze bleibt');
+  assert.deepEqual([...px.slice(12, 16)], [...kopie.slice(12, 16)], 'Durchsichtiges bleibt');
+  const nah = Uint8ClampedArray.from([...hex('#eeb47e'), 255]); ersetzePixel(nah, [['#edb47d', '#7b4b2d']]);
+  assert.deepEqual([...nah.slice(0, 3)], [0x7c, 0x4b, 0x2e], 'ein naher Ton behält seinen kleinen Unterschied');
+});
+
+test('Größe: Erwachsene klein, mittel, groß als ganze Figur; Kinder bleiben beim Alter; alte Stände laden ohne', () => {
+  assert.deepEqual(Object.keys(GROESSEN), ['klein', 'mittel', 'gross']);
+  assert.ok(GROESSEN.klein < GROESSEN.mittel && GROESSEN.mittel < GROESSEN.gross && GROESSEN.mittel === 1);
+  let p = standard; assert.equal(groesseFaktor(p.mitglieder.find((m) => m.id === 'm3')), 1, 'ohne Feld: mittel');
+  p = setzeGroesse(p, 'm3', 1); assert.equal(p.mitglieder.find((m) => m.id === 'm3').groesse, 'gross');
+  p = setzeGroesse(p, 'm3', 1); assert.equal(p.mitglieder.find((m) => m.id === 'm3').groesse, 'klein');
+  p = setzeGroesse(p, 'm3', 1); assert.equal(p.mitglieder.find((m) => m.id === 'm3').groesse, undefined, 'mittel wird nicht gespeichert');
+  assert.equal(groesseFaktor({ art: 'kind', groesse: 'gross' }), 1); assert.equal(groesseFaktor({ art: 'erwachsen', groesse: 'quatsch' }), 1);
+  assert.equal(setzeGroesse(standard, 'm1', 1).mitglieder.find((m) => m.id === 'm1').groesse, undefined, 'Kinder haben keine Größenwahl');
+});
+
+test('Haut für Erwachsene und Kinder über setzeFarbe; ein Erwachsener behält sein Bild', () => {
+  const e = setzeFarbe(standard, 'm3', 'haut', 'braun').mitglieder.find((m) => m.id === 'm3');
+  assert.equal(e.figur, 'mama'); assert.equal(e.aussehen.haut, 'braun');
+  const kd = setzeFarbe(standard, 'm1', 'haut', 'gold').mitglieder.find((m) => m.id === 'm1');
+  assert.equal(kd.figur, 'eigenes'); assert.equal(kd.aussehen.basis, 'kind_a'); assert.equal(kd.aussehen.haut, 'gold');
+  const t = dazuKandidat(standard, kands.find((x) => x.key === 'tier:hund')).profil;
+  assert.deepEqual(setzeFarbe(t, t.mitglieder.at(-1).id, 'haut', 'gold'), t, 'Tiere haben keine');
+  gesund(setzeFarbe(standard, 'm3', 'haut', 'dunkel'));
 });

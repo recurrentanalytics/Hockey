@@ -64,6 +64,13 @@
        "#233e2b"
       ]
      }
+    },
+    "haut": {
+     "quelle": [
+      "#edb47d",
+      "#d08d5e"
+     ],
+     "standard": "natur"
     }
    },
    "rolle": {
@@ -140,6 +147,13 @@
        "#c1a073"
       ]
      }
+    },
+    "haut": {
+     "quelle": [
+      "#eeb47e",
+      "#cd8958"
+     ],
+     "standard": "natur"
     }
    },
    "rolle": {
@@ -165,7 +179,8 @@
     "basis": true,
     "haar": true,
     "jacke": true,
-    "muetze": true
+    "muetze": true,
+    "haut": true
    },
    "editor_spaeter": [
     "frisur",
@@ -192,6 +207,15 @@
     "stehen": {
      "winter": "character.mama.winter"
     }
+   },
+   "aussehen": {
+    "haut": {
+     "quelle": [
+      "#f9c8a8",
+      "#eea686"
+     ],
+     "standard": "natur"
+    }
    }
   },
   "papa": {
@@ -206,6 +230,15 @@
    "animationen": {
     "stehen": {
      "winter": "character.papa.winter"
+    }
+   },
+   "aussehen": {
+    "haut": {
+     "quelle": [
+      "#f4bb95",
+      "#dd9b7b"
+     ],
+     "standard": "natur"
     }
    }
   }
@@ -285,6 +318,32 @@
     "#e87b3a",
     "#c65a20",
     "#8e3c12"
+   ]
+  },
+  "haut": {
+   "natur": [
+    "#edb47d",
+    "#d08d5e"
+   ],
+   "porzellan": [
+    "#f8d7c0",
+    "#e4b498"
+   ],
+   "gold": [
+    "#dba46b",
+    "#bb8250"
+   ],
+   "braun": [
+    "#ab7343",
+    "#8b5832"
+   ],
+   "dunkel": [
+    "#7b4b2d",
+    "#5f3921"
+   ],
+   "tiefbraun": [
+    "#56341f",
+    "#412616"
    ]
   }
  },
