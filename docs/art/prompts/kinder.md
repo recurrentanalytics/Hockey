@@ -29,3 +29,19 @@ Kind B ist im Bild nicht kleiner als Kind A; den Unterschied macht die Figurenh�
   Kind A liegen einzelne graue Pixel neben der Figur.
 
 Noch offen: Laufen in weiteren Richtungen, Knien und Graben, Hockeyfassung in Bewegung, Porträts mit Ausdrücken.
+
+# Mama und Papa (2026-11-30)
+
+Aussehen nach den Angaben des Besitzers; die Aufträge beschreiben nur das Aussehen und stehen hier nicht im Wortlaut.
+
+**Porträt-Vorlage** (feines Raster, etwa 96 Pixel; abgeleitet aus `character.zuschauer.eltern`, Standbild
+`ca3b4c27-8504-4a5f-bd3e-314eaddc468b`, `gemini-nano-banana-2.1`, 24 Credits je Figur), vom Besitzer gewählt:
+Mama Variante 1 `3e8948d8-b4a0-4824-9845-49ab510dcecb`, Papa Variante 1 `2b9a5d46-c681-40b2-8424-108b2f723e7c`.
+Dienen als Grundlage der Dialog-Porträts; für die Welt zu fein.
+
+**Weltfassung** (grobes Raster wie alle Figuren, `pixel-engine-image-v1`, exakt 24 × 38 bzw. 30 × 44 Pixel, je
+4 Varianten, 24 Credits): Mama `5db39421-…`, `c097aedd-…`, `777fdcfb-…`, `694546e0-…`; Papa `c55215e9-…`,
+`1d9667a9-…`, `2465a509-…`, `c30d23c0-…` (volle Kennungen in `art/candidates/2026-11-30-kinder/candidates.txt`).
+Vergleich lokal: `eltern-welt.png`. Auswahl offen.
+
+Bei etwa 23,5 Pixeln je Meter (wie die Spielfigur): Kinder 32 Pixel, Mama 38, Papa 44.
