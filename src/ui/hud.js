@@ -4,8 +4,8 @@ import { drawText, textWidth, drawTextOutlined, drawLogo } from '../engine/font.
 import { panel } from '../engine/draw.js';
 
 export function header(ctx, W, title, subtitle) {
-  if (title === 'BORSTENBOOM!') {
-    drawLogo(ctx, W / 2, 1, 50);
+  if (title === 'TAUWETTER') {
+    drawLogo(ctx, W / 2, 2, 44); // (the puck at its foot stays clear of the subtitle)
     if (subtitle) drawTextOutlined(ctx, subtitle, W / 2, 50, { color: PAL.cloud, align: 'center' });
     return;
   }

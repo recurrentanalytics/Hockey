@@ -24,7 +24,7 @@ export class MainMenuScene extends MenuScene {
   /** onBack: where "back" leads from here (the world view: off the court); without it, back to the title. */
   constructor(app, { onBack = null } = {}) {
     super(app, {
-      title: 'BORSTENBOOM!',
+      title: 'TAUWETTER',
       subtitle: FIXED ? 'SPIEL AUF DEM BONI' : 'SPIELMENÜ',
       top: 64,
       width: 216,

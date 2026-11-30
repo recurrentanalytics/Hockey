@@ -36,7 +36,7 @@ export class TitleScene {
         x += adv;
       });
     };
-    drawLogo(ctx, W / 2, 6 + Math.sin(this.t * 2) * 1.5, 104);
+    drawLogo(ctx, W / 2, 18 + Math.sin(this.t * 2) * 1.5, 80); // (about 2:1: at the narrowest view it just clears Bonny)
     drawArt(ctx, 'bonny', W / 2 + 112, 52 + Math.abs(Math.sin(this.t * 3)) * -4, 64);
     void word;
     // Taglines, including the Boni Borstentiere's own

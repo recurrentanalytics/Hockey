@@ -232,7 +232,7 @@ const baseline = (y, scale, big) => y + (big ? 7.4 : 5.4) * scale; // pixel glyp
 // pixel-art images (SpriteCook): logo, Bonny, goal burst
 const ART = {};
 if (typeof Image !== 'undefined') {
-  for (const name of ['logo', 'bonny', 'bonny_jubel', 'tor']) { const img = new Image(); img.src = new URL(`../../assets/pixel/${name}.png`, import.meta.url).href; ART[name] = img; }
+  for (const name of ['tauwetter', 'bonny', 'bonny_jubel', 'tor']) { const img = new Image(); img.src = new URL(`../../assets/pixel/${name}.png`, import.meta.url).href; ART[name] = img; }
 }
 /** Draw a pixel-art image on the full-resolution layer: centred at cx, top edge at top, height h (UI px). */
 export function drawArt(ctx, name, cx, top, h, { alpha = 1, scale = 1 } = {}) {
@@ -248,8 +248,8 @@ export function drawArt(ctx, name, cx, top, h, { alpha = 1, scale = 1 } = {}) {
   c.restore();
 }
 
-/** BORSTENBOOM! logo: the SpriteCook pixel-art lettering, the same image everywhere. */
+/** The game's logo „Tauwetter“ (docs/bibel/ENTSCHEIDUNGEN.md, E15): the SpriteCook pixel art, the same image everywhere. */
 export function drawLogo(ctx, cx, top, height) {
-  if (ART.logo?.complete && ART.logo.naturalWidth && hiresOn() && ctx === HI.ui) return drawArt(ctx, 'logo', cx, top, height);
-  return drawText(ctx, 'BORSTENBOOM!', cx, top, { big: true, scale: 2, align: 'center', color: '#ffd23f' });
+  if (ART.tauwetter?.complete && ART.tauwetter.naturalWidth && hiresOn() && ctx === HI.ui) return drawArt(ctx, 'tauwetter', cx, top, height);
+  return drawText(ctx, 'TAUWETTER', cx, top, { big: true, scale: 2, align: 'center', color: '#ffd23f' });
 }
