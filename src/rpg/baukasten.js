@@ -1,17 +1,21 @@
-// Der Familienbaukasten (docs/rpg/SCHEMA.md, Familien): Wer gehört zu eurer Familie? Kein Formular, ein Band: Links (am
-// Handy oben) beginnt das Herzband (derselbe rote Faden mit denselben Pixel-Herzen wie auf der
-// Straße, herzband.js) an jeder Figur der Familie vorbei. Die Familie steht nebeneinander, die gewählte Person tritt vor
-// (groß), die anderen sind kleiner. Der Puck ist der Zeiger: er fliegt am Band entlang zur gewählten Person und kreist um sie; wo er ankommt, färbt sie sich (Erwachsene sonst grau). Blättern mit Pfeilen, Stick, Wischen oder Antippen einer Figur; „dazu“ knüpft
-// das Band weiter, „raus“ schließt den Faden. Darunter gelten die Einstellungen der Person vorn (Aussehen, Haut, Größe,
-// Alter oder Anrede, Farben, ★ spielt, noch eins, raus); unten die Bank mit allen Figuren (ein Tipp holt eine ins Foto
-// oder nimmt sie wieder heraus). Namen erst am Ende und freiwillig, „Los!“ jederzeit. Maus, Tastatur (Pfeile, Enter =
-// Los), Finger und Gamepad (hoch/runter: Zeile, links/rechts: ändern, A: tun, B: zurück, START: Los). Nach „Los“: Blitz
-// und das Familienfoto (familienfoto.js), das auf dem Gerät bleibt. Das Familienmodell (familie.js) ist unverändert; die
-// Logik ohne Seite steht in baukasten-kern.js. Der Bildlauf läuft nur, solange der Baukasten offen ist.
+// Der Familienbaukasten (docs/rpg/SCHEMA.md, Familien): Wer gehört zu eurer Familie? Kein Formular, ein Band: Die Familie
+// steht auf einer flachen Ellipse (der Kreis entsteht nur aus dem Herzband, derselbe rote Faden mit denselben Pixel-Herzen
+// wie auf der Straße, herzband.js). Der Puck ist der Auswahlzeiger: er fliegt auf dem Kreis zur gewählten Person und kreist
+// klein um sie (dort wird sie farbig; Erwachsene sonst grau), zieht einen verblassenden Schweif, lässt Knäuel zurück, und
+// das Stück Band zwischen zwei Personen, das er durchflogen hat, wird fest. Sind alle verbunden, schließt sich der Ring.
+// Blättern mit Pfeilen, Stick, Wischen oder Antippen einer Figur; „dazu“ lässt eine Lücke im Band, „raus“ löst ihr Stück
+// auf. Darunter gelten die Einstellungen der gewählten Person (Aussehen, Haut, Größe, Alter oder Anrede, Farben, ★ spielt,
+// noch eins, raus); unten die Bank mit allen Figuren (ein Tipp holt eine ins Foto oder nimmt sie wieder heraus). Namen
+// erst am Ende und freiwillig, „Los!“ jederzeit. Maus, Tastatur (Pfeile, Enter = Los), Finger und Gamepad (hoch/runter:
+// Zeile, links/rechts: ändern, A: tun, B: zurück, START: Los). Nach „Los“: Blitz und das Familienfoto (familienfoto.js), das
+// auf dem Gerät bleibt. Das Familienmodell (familie.js) ist unverändert; die Logik ohne Seite steht in baukasten-kern.js.
+// Der Bildlauf läuft nur, solange der Baukasten offen ist; bei reduzierter Bewegung springt der Puck und das Band erscheint.
 import { normalisiere, baukastenKanten, entferne, TIERARTEN, GROESSEN, groesseFaktor } from './familie.js';
 import { RASTER, MAX_ZEICHEN, anfang, schritt } from './bildtastatur.js';
 import { machFoto } from './familienfoto.js';
-import { reihe, bandPfad, punktBei, zeichneBand, herzBild } from './herzband.js';
+import { personenWinkel, segmente, knuepfe, festBei, ringGeschlossen, ringPunkt, ringPfad, kuerzester, zeichneBand, herzBild } from './herzband.js';
+const glatt = (t) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
+const mod2 = (x) => ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
 import { kandidaten, kandidatKey, imFotoListe, zaehle, probe, dazuKandidat, wegKandidat, wechsleBild, setzeFarbe, setzeAnrede, setzeAlter, setzeGroesse, HAUT_STANDARD, nocheins, voll, fotoOrdnung } from './baukasten-kern.js';
 
 const el = (tag, attr = {}, ...kinder) => { const e = Object.assign(document.createElement(tag), attr); e.append(...kinder.filter((k) => k != null && k !== '')); return e; };
@@ -138,17 +142,19 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
       else { const r = wegKandidat(p, k); if (r.id) aendere(r.profil, auswahlDanach(r.id)); }
     };
 
-    // ---- the heart band: the family side by side, the chosen one steps forward (big, in colour), the others smaller; the
-    // band of the street (herzband.js) runs from the puck past everyone. The buttons stay in the page and glide (a frame
-    // loop while the builder is open), a change pulls them: no rebuilding
-    const kreisEl = el('div', { className: 'buehne band', role: 'group', ariaLabel: 'Eure Familie: die gewählte Person steht vorn, das Herzband verbindet alle' });
+    // ---- the heart band: the family stands on a flat ellipse (the circle exists only as the band). The puck is the pointer:
+    // it flies on the circle to the person chosen, circles her small, trails a fading tail and leaves tangles; the piece of
+    // band between two people it has flown over becomes fest, and with every way the circle gets fuller (herzband.js). The
+    // buttons stay in the page and glide (a frame loop while the builder is open): no rebuilding
+    const kreisEl = el('div', { className: 'buehne band', role: 'group', ariaLabel: 'Eure Familie auf einem Kreis: der Puck zeigt auf die gewählte Person' });
     const flaechen = [0, 1].map((i) => el('canvas', { className: `bandflaeche ${i ? 'vorn' : 'hinten'}`, ariaHidden: 'true' }));
     kreisEl.append(...flaechen);
-    for (const [d, text, titel] of [[-1, '◀', 'Eine Person zurück'], [1, '▶', 'Eine Person weiter']]) kreisEl.append(knopf(text, () => dreh(d), { klasse: `kreispfeil ${d < 0 ? 'links' : 'rechts'}`, titel }));
+    for (const [d, text, titel] of [[-1, '◀', 'Eine Person nach links'], [1, '▶', 'Eine Person nach rechts']]) kreisEl.append(knopf(text, () => dreh(d), { klasse: `kreispfeil ${d < 0 ? 'links' : 'rechts'}`, titel }));
     const kreisKnoepfe = new Map(), reduziert = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, herzBilder = {};
-    let bandZeit = 0, bis = 0, pS = 0, theta = 0.6, spur = [], blitze = [], raf = 0, letzte = 0, ersteMal = true, flaeche = { w: 0, h: 0 };
+    const bandZ = { zeit: 0, phi: null, flug: null, sel: null, ref: null, theta: 0.6, farbig: null, spur: [], knaeuel: [], knZeit: 0, blitze: [], glanz: 0, zu: false, fest: new Map() };
+    let raf = 0, letzte = 0, ersteMal = true, flaeche = { w: 0, h: 0 };
     const kreisSync = () => {
-      const liste = kreisListe(), hoehe = Math.max(230, Math.min(innerHeight * (innerWidth < 600 ? 0.33 : 0.38), 400)), ziel = hoehe * 0.68;
+      const liste = kreisListe(), hoehe = Math.max(240, Math.min(innerHeight * (innerWidth < 600 ? 0.33 : 0.4), 400)), ziel = hoehe * 0.58;
       kreisEl.style.setProperty('--kh', `${hoehe}px`);
       const da = new Set(liste.map((m) => m.id));
       for (const [id, k] of kreisKnoepfe) if (!da.has(id)) { k.b.remove(); kreisKnoepfe.delete(id); }
@@ -167,50 +173,67 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
       ersteMal = false;
       if (reduziert) bandTakt(0);
     };
-    /** One frame: the places (they glide to their targets), the band's path, the drawing. */
+    /** One frame: the places on the ellipse (they glide), the puck's flight, the band getting fest, the drawing. */
     function bandTakt(dt) {
       if (kreisEl.hidden) return;
       const W = kreisEl.clientWidth, H = kreisEl.clientHeight; if (!W || !H) return;
-      const dpr = Math.min(2, devicePixelRatio || 1);
+      const dpr = Math.min(2, devicePixelRatio || 1), Z = bandZ;
       if (flaeche.w !== W || flaeche.h !== H) { flaeche = { w: W, h: H }; for (const f of flaechen) { f.width = Math.round(W * dpr); f.height = Math.round(H * dpr); f.style.width = `${W}px`; f.style.height = `${H}px`; f.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); } }
-      const liste = kreisListe(), vorn = Math.max(0, liste.findIndex((m) => m.id === auswahl)), hoch = W < 560;
-      const start = hoch ? { x: W * 0.5, y: H * 0.1 } : { x: W * 0.05, y: H * 0.62 };
-      const lay = reihe(liste.map((m) => kreisKnoepfe.get(m.id)?.b.offsetWidth || 50), { x0: hoch ? 8 : W * 0.05 + 50, x1: W - (hoch ? 8 : 56), luecke: hoch ? 4 : Math.max(12, W * 0.025), vorn, sAndere: 0.66 });
-      const a = reduziert ? 1 : 1 - Math.exp(-dt * 16), boden = H * 0.92, anker = [];
+      const liste = kreisListe(), n = liste.length, sel = Math.max(0, liste.findIndex((m) => m.id === auswahl)), selId = liste[sel]?.id, hoch = W < 560;
+      if (!n) return;
+      Z.ref ??= selId;
+      const winkel = personenWinkel(n, Math.max(0, liste.findIndex((m) => m.id === Z.ref)));
+      const cx = W / 2, rx = Math.max(60, W / 2 - 74), ry = 0.27 * H, cy = 0.62 * H, ring = { cx, cy: cy - 0.22 * H, rx, ry };
+      // the places: on the ellipse, the chosen one big, further back smaller and higher
+      const a = reduziert ? 1 : 1 - Math.exp(-dt * 12), anker = [];
       liste.forEach((m, i) => {
-        const k = kreisKnoepfe.get(m.id), t = lay[i], b = k.b, zielY = boden + (i === vorn ? 0.02 : -0.03) * H + 0.025 * H * Math.sin(i * 1.5);
-        if (k.x == null) { k.x = t.x; k.sk = t.s; k.y = zielY; }
-        k.x += (t.x - k.x) * a; k.sk += (t.s - k.sk) * a; k.y += (zielY - k.y) * a;
-        Object.assign(b.style, { left: `${k.x}px`, bottom: `${H - k.y}px`, zIndex: i === vorn ? '5' : '3', transform: `translateX(-50%) scale(${k.sk})`, opacity: String(k.alpha) });
-        anker.push({ x: k.x, y: k.y - 0.5 * (b.offsetHeight || 80) * k.sk, schicht: i === vorn || i % 2 ? 1 : 0 }); // (the chosen one always in front of the band: it stays in sight)
+        const k = kreisKnoepfe.get(m.id), b = k.b, tiefe = (1 - Math.sin(winkel[i])) / 2, ziel = { x: cx + rx * Math.cos(winkel[i]), y: cy + ry * Math.sin(winkel[i]) + (i === sel ? 0.03 * H : 0), s: i === sel ? 1 : 0.86 * (1 - 0.3 * tiefe) };
+        if (k.x == null) { k.x = ziel.x; k.y = ziel.y; k.sk = ziel.s; }
+        k.x += (ziel.x - k.x) * a; k.y += (ziel.y - k.y) * a; k.sk += (ziel.s - k.sk) * a;
+        Object.assign(b.style, { left: `${k.x}px`, bottom: `${H - k.y}px`, zIndex: String(i === sel ? 5 : 3 + Math.round(2 * (1 - tiefe) * 0.99)), transform: `translateX(-50%) scale(${k.sk})`, opacity: String(k.alpha) });
+        anker.push({ x: k.x, y: k.y, w: (b.offsetWidth || 50) * k.sk, h: (b.offsetHeight || 80) * k.sk });
+        k.alpha += ((1) - k.alpha) * Math.min(1, a * 0.5);
+        if (k.blitz && !reduziert) { k.blitz = false; Z.blitze.push({ x: k.x, y: k.y - 0.5 * anker[i].h, alter: 0 }); Z.zu = false; Z.glanz = Math.max(Z.glanz, 0.6); } // (a figure joined: the ring lights up)
       });
-      const pfad = bandPfad(start, anker, { sag: H * 0.05 });
-      bis = reduziert ? pfad.laenge : Math.min(pfad.laenge, bis + dt * 1200);
-      // the puck: flies along the band to the chosen one (never beyond what is tied) and circles it at hip height
-      const ziel = Math.min(pfad.ankerS[vorn] ?? 0, bis);
-      pS = reduziert ? ziel : Math.min(pfad.laenge, pS + (ziel - pS) * (1 - Math.exp(-dt * 5)));
-      const bp = punktBei(pfad, pS) ?? start, nah = reduziert ? (ziel >= (pfad.ankerS[vorn] ?? 0) ? 1 : 0) : Math.max(0, Math.min(1, 1 - Math.abs((pfad.ankerS[vorn] ?? 0) - pS) / 90)), w = nah * nah * (3 - 2 * nah);
-      if (!reduziert) theta += dt * 2.6;
-      const kv = kreisKnoepfe.get(liste[vorn]?.id), rx = 0.5 * (kv?.b.offsetWidth || 50) * (kv?.sk ?? 1) + 20, av = anker[vorn] ?? start;
-      const kreis = { x: av.x + rx * Math.cos(theta), y: av.y + rx * 0.34 * Math.sin(theta) }, sinT = Math.sin(theta);
-      const puck = { x: bp.x + (kreis.x - bp.x) * w, y: bp.y + (kreis.y - bp.y) * w, schicht: w > 0.5 && sinT < 0 ? 0 : 1 };
-      if (!reduziert) { spur.push({ x: puck.x, y: puck.y, alter: 0, schicht: puck.schicht }); for (const q of spur) q.alter += dt; spur = spur.filter((q) => q.alter < 0.55); }
-      puck.spur = spur;
-      liste.forEach((m, i) => {
-        const k = kreisKnoepfe.get(m.id), da = bis >= pfad.ankerS[i] - 12, farbig = i === vorn && w > 0.7;
-        if (da && k.alpha < 0.05 && k.blitz && !reduziert) { blitze.push({ x: anker[i].x, y: anker[i].y, alter: 0 }); k.blitz = false; }
-        k.alpha += ((da ? 1 : 0) - k.alpha) * Math.min(1, a * 0.7);
-        if (farbig !== k.farbig) { k.farbig = farbig; k.b.classList.toggle('farbig', farbig); if (farbig && !reduziert) blitze.push({ x: anker[i].x, y: anker[i].y, alter: 0 }); } // (where the puck arrives the figure takes its colour: a spark)
-      });
-      for (const f of blitze) f.alter += dt; blitze = blitze.filter((f) => f.alter < 0.45);
-      const px = 2;
-      zeichneBand(flaechen.map((f) => f.getContext('2d')), pfad, { bis, t: bandZeit, puck, blitze, herz: (herzBilder[px] ??= herzBild(px)), u: hoch ? 0.9 : 1.2, still: reduziert });
+      // the pieces of band between neighbours, kept by the pair of figures (a gap opens where a new one joins)
+      const seg = segmente(winkel), keys = seg.map((g) => `${liste[Math.min(g.a, g.b)].id}|${liste[Math.max(g.a, g.b)].id}`);
+      const fest = keys.map((key) => { let f = Z.fest.get(key); if (!f) { f = { f: 0, dir: 1 }; Z.fest.set(key, f); } return f; });
+      for (const key of [...Z.fest.keys()]) if (!keys.includes(key)) Z.fest.delete(key);
+      // the puck: where it holds, where it flies to
+      if (Z.phi == null) { Z.phi = winkel[sel]; Z.sel = selId; seg.forEach((g, k) => { if (g.a === sel || g.b === sel) { fest[k].f = 1; fest[k].dir = 1; } }); Z.farbig = null; }
+      if (Z.sel !== selId) { // a new choice: it flies on the circle by the shortest way
+        const d = kuerzester(Z.phi, winkel[sel]); Z.sel = selId; Z.farbig = null; Z.knZeit = 0;
+        if (reduziert) { knuepfe(seg, fest, mod2(Z.phi), mod2(Z.phi) + d); Z.phi = winkel[sel]; } else Z.flug = { phi0: Z.phi, d, tau: 0, dauer: Math.max(0.45, Math.abs(d) / 2.4) };
+      }
+      let fliegt = false;
+      if (Z.flug) {
+        const f = Z.flug, vorher = f.phi0 + f.d * glatt(f.tau); f.tau = Math.min(1, f.tau + dt / f.dauer);
+        const jetzt = f.phi0 + f.d * glatt(f.tau); knuepfe(seg, fest, mod2(vorher), mod2(vorher) + (jetzt - vorher)); Z.phi = jetzt; fliegt = f.tau < 1;
+        if (!fliegt) Z.flug = null;
+      } else if (!reduziert) { const d = kuerzester(Z.phi, winkel[sel]); Z.phi += d * Math.min(1, dt * 8); } // (holding: it follows its person when the places shift)
+      if (!fliegt && Z.farbig !== selId) { Z.farbig = selId; if (!reduziert) Z.blitze.push({ x: anker[sel].x, y: anker[sel].y - 0.5 * anker[sel].h, alter: 0 }); }
+      const zu = ringGeschlossen(seg, fest);
+      if (zu && !Z.zu) { Z.glanz = 1; if (!reduziert) Z.blitze.push({ x: ringPunkt(ring, Z.phi).x, y: ringPunkt(ring, Z.phi).y, alter: 0 }); }
+      Z.zu = zu; Z.glanz = Math.max(0, Z.glanz - dt * 0.8);
+      const mitte = ringPunkt(ring, Z.phi), umlauf = { x: anker[sel].w * 0.45 + 16, y: (anker[sel].w * 0.45 + 16) * 0.32 };
+      if (!reduziert && !fliegt) Z.theta += dt * 2.6;
+      const puck = fliegt ? mitte : { x: mitte.x + umlauf.x * Math.cos(Z.theta), y: mitte.y + umlauf.y * Math.sin(Z.theta), schicht: Math.sin(Z.theta) > 0 ? 1 : 0 };
+      if (!reduziert) {
+        Z.spur.push({ x: puck.x, y: puck.y, alter: 0, schicht: puck.schicht }); for (const q of Z.spur) q.alter += dt; Z.spur = Z.spur.filter((q) => q.alter < 0.7);
+        if (fliegt) { Z.knZeit += dt; if (Z.knZeit > 0.11) { Z.knZeit = 0; Z.knaeuel.push({ x: puck.x + (Math.random() - 0.5) * 8, y: puck.y + (Math.random() - 0.5) * 8, alter: 0, saat: Math.random() * 6, schicht: puck.schicht }); } }
+        for (const q of Z.knaeuel) q.alter += dt; Z.knaeuel = Z.knaeuel.filter((q) => q.alter < 2.6).slice(-30);
+        for (const f of Z.blitze) f.alter += dt; Z.blitze = Z.blitze.filter((f) => f.alter < 0.45);
+      }
+      puck.spur = Z.spur;
+      liste.forEach((m, i) => { const k = kreisKnoepfe.get(m.id), farbig = m.id === Z.farbig; if (farbig !== k.farbig) { k.farbig = farbig; k.b.classList.toggle('farbig', farbig); } });
+      const kv = anker[sel], warm = { x: kv.x, y: kv.y, rx: kv.w * 0.8 + 36 };
+      zeichneBand(flaechen.map((f) => f.getContext('2d')), ringPfad(ring), { fest: (phi) => festBei(seg, fest, phi), t: Z.zeit, puck, knaeuel: Z.knaeuel, warm, blitze: Z.blitze, glanz: Z.glanz, herz: (herzBilder[2] ??= herzBild(2)), u: hoch ? 0.9 : 1.2, still: reduziert });
     }
-    const bandLauf = (t) => { const dt = Math.min(0.05, (t - letzte) / 1000 || 0); letzte = t; bandZeit += dt; bandTakt(dt); raf = requestAnimationFrame(bandLauf); };
+    const bandLauf = (t) => { const dt = Math.min(0.05, (t - letzte) / 1000 || 0); letzte = t; bandZ.zeit += dt; bandTakt(dt); raf = requestAnimationFrame(bandLauf); };
     const bandStart = () => { if (!reduziert && !raf) raf = requestAnimationFrame(bandLauf); addEventListener('resize', bandNeu); };
     const bandStopp = () => { cancelAnimationFrame(raf); raf = 0; removeEventListener('resize', bandNeu); };
     const bandNeu = () => { kreisSync(); };
-    const dreh = (d) => { const l = kreisListe(), i = Math.max(0, l.findIndex((m) => m.id === auswahl)); auswahl = l[(i + d + l.length) % l.length].id; zeichne(); };
+    const dreh = (d) => { const l = kreisListe(), i = Math.max(0, l.findIndex((m) => m.id === auswahl)); auswahl = l[(i + d + l.length) % l.length].id; zeichne(); }; // (right: the next place, left: the one before)
     let wischX = null;
     kreisEl.addEventListener('pointerdown', (e) => { wischX = e.clientX; });
     kreisEl.addEventListener('pointerup', (e) => { if (wischX != null && Math.abs(e.clientX - wischX) > 40) { swipt = true; setTimeout(() => { swipt = false; }, 80); dreh(e.clientX < wischX ? 1 : -1); } wischX = null; });

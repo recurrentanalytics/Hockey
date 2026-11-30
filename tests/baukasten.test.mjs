@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalisiere, fehlerFamilie, TIERARTEN, profilAus } from '../src/rpg/familie.js';
-import { reihe, bandPfad, punktBei } from '../src/rpg/herzband.js';
+import { personenWinkel, segmente, knuepfe, festBei, ringGeschlossen, ringPunkt, ringPfad, punktBei, kuerzester } from '../src/rpg/herzband.js';
 import { kandidaten, kandidatKey, zaehle, dazuKandidat, wegKandidat, wechsleBild, setzeFarbe, setzeAnrede, setzeAlter, nocheins, voll, fotoOrdnung, probe } from '../src/rpg/baukasten-kern.js';
 import { ersetzePixel } from '../src/rpg/faerben.js';
 import { figurenRegister, aussehenVon, fehlerFiguren } from '../src/rpg/figuren.js';
@@ -110,26 +110,52 @@ test('Datum steht deutsch im Foto', () => {
   assert.equal(datumText(new Date(2027, 2, 5)), '5. März 2027');
 });
 
-test('Herzband: die Familie steht nebeneinander, die gewählte groß, die anderen kleiner, nichts überlappt und alles passt', () => {
-  for (const n of [1, 2, 4, 7, 14]) for (const v of [0, n - 1]) {
-    const r = reihe(Array(n).fill(60), { x0: 40, x1: 700, vorn: v, luecke: 8 });
-    assert.equal(r.length, n); assert.equal(r[v].s >= Math.max(...r.map((x) => x.s)) - 1e-9, true, 'die gewählte ist die größte');
-    r.forEach((x, i) => { if (i !== v) assert.ok(x.s < r[v].s, 'die anderen sind kleiner'); if (i) assert.ok(x.x - 30 * x.s >= r[i - 1].x + 30 * r[i - 1].s - 0.01, 'keine Überlappung'); });
-    assert.ok(r[0].x - 30 * r[0].s >= 40 - 0.01 && r[n - 1].x + 30 * r[n - 1].s <= 700 + 0.01, 'im Rahmen');
+const PI2 = 2 * Math.PI;
+
+test('Herzband: die Familie steht gleichmäßig auf der Ellipse, niemand genau hinter der Mitte vorn', () => {
+  for (const n of [1, 2, 3, 4, 5, 6, 14]) {
+    const w = personenWinkel(n, 0);
+    assert.equal(w.length, n); assert.ok(w.every((x) => x >= 0 && x < PI2));
+    if (n % 2) assert.ok(Math.abs(Math.sin(w[0]) - 1) < 1e-9, 'bei ungerader Zahl steht der Bezugspunkt vorn in der Mitte');
+    else for (const x of w) assert.ok(Math.abs(Math.cos(x)) > 1e-6, 'bei gerader Zahl steht niemand vorn oder hinten in der Mitte');
+    const xs = w.map((x) => Math.cos(x)).sort((a, b) => a - b); for (let i = 1; i < n; i++) assert.ok(xs[i] - xs[i - 1] > 0.02, 'keine zwei in derselben Spalte');
+    const s = [...w].sort((a, b) => a - b); for (let i = 1; i < n; i++) assert.ok(Math.abs(s[i] - s[i - 1] - PI2 / n) < 1e-9, 'gleich weit auseinander');
   }
-  assert.deepEqual(reihe([]), []);
+  assert.ok(personenWinkel(5, 0)[1] < personenWinkel(5, 0)[0] || personenWinkel(5, 0)[1] > Math.PI / 2 + 0.1, 'ein höherer Index steht weiter rechts');
+  assert.ok(Math.cos(mod(personenWinkel(5, 0)[1])) > 0, 'der nächste Index steht rechts');
+  assert.deepEqual(personenWinkel(0), []);
+});
+function mod(x) { return ((x % PI2) + PI2) % PI2; }
+
+test('Herzband: Stücke zwischen Nachbarn, rundherum, ohne Lücke und Überlappung', () => {
+  for (const n of [1, 2, 5, 7]) {
+    const seg = segmente(personenWinkel(n, 0)); assert.equal(seg.length, n);
+    seg.forEach((g, k) => { assert.ok(g.B > g.A); if (k) assert.ok(Math.abs(g.A - seg[k - 1].B) < 1e-9, 'Stück schließt an das vorige an'); });
+    assert.ok(Math.abs(seg.at(-1).B - seg[0].A - PI2) < 1e-9, 'zusammen genau eine Runde');
+  }
 });
 
-test('Herzband: der Pfad läuft durch jede Figur, in Reihenfolge, glatt; punktBei findet jede Stelle', () => {
-  const anker = [{ x: 100, y: 40, schicht: 0 }, { x: 200, y: 60, schicht: 1 }, { x: 300, y: 40, schicht: 0 }];
-  const pf = bandPfad({ x: 10, y: 80 }, anker);
-  assert.deepEqual([pf.p[0].x, pf.p[0].y], [10, 80]);
-  assert.equal(pf.ankerS.length, 3); assert.ok(pf.ankerS[0] < pf.ankerS[1] && pf.ankerS[1] < pf.ankerS[2] && Math.abs(pf.ankerS[2] - pf.laenge) < 1e-6);
-  anker.forEach((a, i) => { const q = punktBei(pf, pf.ankerS[i]); assert.ok(Math.hypot(q.x - a.x, q.y - a.y) < 1.5, `Anker ${i} liegt auf dem Pfad`); });
-  for (let i = 1; i < pf.s.length; i++) assert.ok(pf.s[i] > pf.s[i - 1], 'wächst');
-  assert.equal(punktBei(pf, -1), null); assert.equal(punktBei(pf, pf.laenge + 1), null);
-  assert.deepEqual(bandPfad({ x: 5, y: 5 }, []).laenge, 0);
-  assert.ok(pf.p.every((q) => q.schicht === 0 || q.schicht === 1));
+test('Herzband: der Puck knüpft nur, was er durchfliegt; mit jedem Weg wird der Kreis voller, am Ende schließt er sich', () => {
+  const w = personenWinkel(4, 0), seg = segmente(w), fest = [];
+  knuepfe(seg, fest, 0, 0); assert.ok(!ringGeschlossen(seg, fest) && fest.every((f) => f.f === 0), 'ohne Flug nichts fest');
+  const g = seg[1], mitte = (g.A + g.B) / 2;
+  knuepfe(seg, fest, g.A, mitte); assert.ok(Math.abs(fest[1].f - 0.5) < 1e-6 && fest[1].dir === 1, 'halbes Stück, von A her');
+  assert.ok(festBei(seg, fest, g.A + 0.1 * (g.B - g.A)) && !festBei(seg, fest, g.A + 0.9 * (g.B - g.A)), 'vorn fest, hinten noch offen');
+  knuepfe(seg, fest, mitte, g.B); assert.equal(fest[1].f, 1);
+  knuepfe(seg, fest, seg[2].B, seg[2].A); assert.ok(fest[2].f === 1 && fest[2].dir === -1, 'rückwärts durchflogen: von B her fest');
+  assert.ok(!ringGeschlossen(seg, fest));
+  knuepfe(seg, fest, seg[0].A, seg[0].B); knuepfe(seg, fest, seg[3].A - PI2 * 0, seg[3].B);
+  assert.ok(ringGeschlossen(seg, fest), 'alle Stücke fest: der Ring ist geschlossen');
+});
+
+test('Herzband: Ring, kürzester Weg und Punkte auf dem Pfad', () => {
+  const ring = { cx: 100, cy: 50, rx: 80, ry: 20 }, pf = ringPfad(ring, 120);
+  assert.deepEqual([pf.p[0].x, pf.p[0].y], [180, 50]); assert.ok(Math.hypot(pf.p.at(-1).x - pf.p[0].x, pf.p.at(-1).y - pf.p[0].y) < 1e-6, 'geschlossen');
+  assert.ok(pf.laenge > 2 * Math.PI * 20 && pf.laenge < 2 * Math.PI * 80);
+  assert.equal(ringPunkt(ring, Math.PI / 2).schicht, 1); assert.equal(ringPunkt(ring, -Math.PI / 2).schicht, 0);
+  const q = punktBei(pf, pf.laenge / 2); assert.ok(Math.abs(q.x - 20) < 1 && Math.abs(q.y - 50) < 1.5, 'die halbe Länge liegt gegenüber');
+  assert.ok(Math.abs(kuerzester(0.1, PI2 - 0.1) + 0.2) < 1e-9 && Math.abs(kuerzester(PI2 - 0.1, 0.1) - 0.2) < 1e-9, 'über die Naht der Runde');
+  assert.equal(punktBei(pf, -1), null);
 });
 
 // ---- Vielfalt, Stufe 1: Hautfarben, Größe
