@@ -99,7 +99,7 @@ export async function starteErde3({ THREE, welt, renderer, ursprung, ort, assets
   mitJahreszeit(unter.material, 'boni-erde-unten');
   gruppe.add(unter);
   // where snow lies today (schnee3.js): white over the picture, as long as the camera is high up
-  const schnee = new URLSearchParams(globalThis.location?.search ?? '').get('schnee') === '0' ? null : starteSchnee3({ THREE, gruppe, ort });
+  const schnee = new URLSearchParams(globalThis.location?.search ?? '').get('schnee') === '0' ? null : starteSchnee3({ THREE, gruppe, assets });
   // ... dressed in a coarse picture of the whole earth from the same source (8 × 8 tiles of level 3, turned from
   // Web Mercator into longitude and latitude), so a seam shows nearly the colour round it
   (async () => {
