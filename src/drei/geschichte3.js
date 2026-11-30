@@ -7,10 +7,12 @@
 import { ereignisse, sprache } from '../rpg/kern.js';
 import { starteDialog, fehlerDialog, geschichtenText } from '../rpg/dialog.js';
 import { starteRegie, fehlerRegie } from '../rpg/regie.js';
-import { weltzustand, auftraege } from '../rpg/welt.js';
+import { weltzustand, auftraege, fehlerAuftraege } from '../rpg/welt.js';
+import { faellig, fehlerVeraenderungen } from '../rpg/umwelt.js';
+import { pruefe, fehlerBedingung } from '../rpg/kern.js';
 import { figurenRegister, mitspieler, platzhalter, fehlerFiguren, aussehenVon, geschwister } from '../rpg/figuren.js';
 import { gefaerbtUrl, gefaerbt } from '../rpg/faerben.js';
-import { ladeSpielstand, speichereSpielstand } from '../rpg/spielstand.js';
+import { ladeSpielstand, speichereSpielstand, exportiere, importiere } from '../rpg/spielstand.js';
 import { dialogBox, figurenWahl, meldung } from '../rpg/anzeige.js';
 import { starteSturm3 } from './sturm3.js';
 import { schneeForm, fussSpuren, tauKreise } from './winter3.js';
@@ -48,7 +50,11 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   if (spieler.verworfen.length) console.warn('Gespeicherte Figur gibt es nicht mehr; das Spiel fragt neu.', spieler.verworfen.map((p) => p.figur));
   let q = null;
   const welt = weltzustand(stand.welt, { spieler, auftraege: { zustand: (id) => q?.zustand(id) ?? 'offen' } });
-  q = auftraege(aufDaten.auftraege, { stand: stand.auftraege, bus, welt });
+  q = auftraege(aufDaten.auftraege, { stand: stand.auftraege, verlauf: stand.auftragsverlauf, bus, welt });
+  melden('Aufträge', fehlerAuftraege(aufDaten.auftraege, fehlerBedingung));
+  melden('Veränderungen', fehlerVeraenderungen(orteDaten.veraenderungen, fehlerBedingung));
+  const PROLOG = ['prologue.red_ball', 'prologue.homecoming'];
+  const imProlog = () => PROLOG.some((id) => q.zustand(id) === 'aktiv');
   // the places: the home is the data's neutral one unless this device has its own (only here, never in the repository)
   const orte = structuredClone(orteDaten.orte);
   if (Array.isArray(stand.zuhause) && stand.zuhause.length === 2 && stand.zuhause.every(Number.isFinite)) orte.zuhause.ort = stand.zuhause;
@@ -59,7 +65,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   const text = geschichtenText({ namen: platzhalter(spieler, register, geraeteNamen), welt });
   let d = null, wahlOffen = null, waehlt = false, verlassen = null;
   const sichern = () => {
-    stand.spieler = spieler.liste; stand.welt = welt.daten; stand.auftraege = q.stand;
+    stand.spieler = spieler.liste; stand.welt = welt.daten; stand.auftraege = q.stand; stand.auftragsverlauf = q.verlauf;
     stand.dialoge.offen = d && !d.fertig ? (d.aktuell ? d.zustand() : verlassen) : null;
     stand.geschichte.ort = [...buehne.z.ab];
     speichereSpielstand(speicher, stand);
@@ -75,10 +81,11 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   const entdeckungen = orteDaten.entdeckungen.map((e) => {
     const form = schneeForm(THREE, e, lokal(e.ort), ((e.drehung ?? 0) * Math.PI) / 180 + buehne.achsenWinkel);
     buehne.gruppe.add(form);
-    return { ...e, form, gemacht: false };
+    return { ...e, form, gemacht: welt.entdeckt(e.id) }; // (seen before, on this save: no spark, no remark again)
   });
   // the melted places (welt.getaut), on the world's pixel ground once it is there
   let tau = null; const tauJetzt = new Map(); // id → radius now (grows to the saved one)
+  // (the world state keeps them in court metres; the ground is drawn in local metres)
   buehne.pixelBoden.then((b) => { if (!b) return; tau = tauKreise(THREE, b); buehne.gruppe.add(tau.mesh); for (const k of welt.daten.getaut ?? []) if (!tauJetzt.has(k.id)) tauJetzt.set(k.id, k.radius); }).catch((e) => console.error('Tauen:', e));
 
   // ---- the family in front of the house: sprites of the world's kind, standing; a child walks when it moves
@@ -224,12 +231,15 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   function tu(a, quelle) {
     switch (a.typ) {
       case 'figurwahl': if (quelle === 'dialog') wahlOffen = a.platz; break;
-      case 'auftrag_start': if (quelle === 'regie') q.starte(a.id); break; // (from a dialogue the quests hear it themselves)
+      case 'auftrag_start': q.starte(a.id); break; // (the quests know no dialogues: the stage starts them)
       case 'welt': if (quelle === 'regie') { const { typ, ereignis, regie, takt, ...rest } = a; bus.sende('welt', { ...rest, typ: ereignis }); } break;
       case 'kamera': buehne.kamera(a.cue); break;
       case 'wetter': sturm.sturm(a.sturm, a.sekunden ?? 0); welt.storyWetter(a.sturm > 0.3 ? 'sturm' : a.sturm > 0 ? 'schnee' : 'ruhig'); schneefall(a.sturm > 0); break;
-      case 'taue': welt.taue(lokal(a.mitte), a.radius, a.id); if (!tauJetzt.has(a.id)) tauJetzt.set(a.id, 0.2); sichern(); break;
-      case 'finde': welt.finde(a.ding); sichern(); break;
+      case 'taue': welt.taue(a.mitte, a.radius, a.id, { ziel: a.ziel, je_stunde: a.je_stunde }); if (!tauJetzt.has(a.id)) tauJetzt.set(a.id, 0.2); sichern(); break;
+      case 'finde': case 'berge': welt.berge(a.ding); q.pruefe(); sichern(); break;
+      case 'entdecke': welt.entdecke(a.ding); q.pruefe(); sichern(); break;
+      case 'ort_freischalten': welt.oeffne(a.ort); sichern(); break;
+      case 'zeit': if (Number.isFinite(a.stunde)) welt.uhr(a.stunde); if (a.vergehe > 0) welt.vergehe(a.vergehe); sichern(); break;
       case 'dialog': gespraech(a.id, a.ab ?? null); break;
       case 'szene': szene(a); break;
       default: console.debug('Geschichte: Aktion ohne Bühne', a);
@@ -250,12 +260,18 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   bus.an('dialog_aktion', (a) => tu(a, 'dialog'));
   bus.an('regie_aktion', (a) => tu(a, 'regie'));
   bus.an('dialog_ende', () => sichern());
-  bus.an('dialog_knoten', () => { if (d && d.aktuell && !d.aktuell.beilaeufig) sichern(); });
+  bus.an('dialog_knoten', (e) => {
+    if (dialoge[e.dialog]?.art === 'beilaeufig') return;
+    const v = stand.dialoge.verlauf; v.push(`${e.dialog}.${e.knoten}`); if (v.length > 300) v.splice(0, v.length - 300); // (what was said, for later chapters)
+    if (d && d.aktuell) sichern();
+  });
+  bus.an('dialog_wahl', (e) => { welt.waehle(`${e.dialog}.${e.knoten}`, e.wahl); sichern(); }); // (the answers stay: conditions can ask for them)
   bus.an('dialog_abbruch', (e) => { verlassen = e.zustand; });
-  const leise = new Set(aufDaten.auftraege['prolog.roter_ball'].ziele.filter((z) => !z.melden).map((z) => z.id));
+  // the quests' notes (the quests only send events; what shows is decided here): a quest's start, the objectives marked „melden“
   bus.an('auftrag_gestartet', (e) => { meldung({ titel: sprache(e.titel).toUpperCase(), zeile: sprache(e.ziel?.text) }); sichern(); });
-  bus.an('ziel_erledigt', (e) => { if (e.naechstes && !leise.has(e.naechstes.id)) meldung({ titel: 'ZIEL', zeile: sprache(e.naechstes.text), sekunden: 3.5 }); sichern(); });
+  bus.an('ziel_erledigt', (e) => { if (e.naechstes?.melden) meldung({ titel: 'ZIEL', zeile: sprache(e.naechstes.text), sekunden: 3.5 }); sichern(); });
   bus.an('auftrag_erledigt', () => sichern());
+  bus.an('auftrag_gescheitert', (e) => { meldung({ titel: sprache(e.titel).toUpperCase(), zeile: e.wiederholbar ? 'Nicht geschafft. Versuch es noch einmal.' : 'Nicht geschafft.', sekunden: 4 }); sichern(); });
 
   // ---- what the child can do here (the action key, the button at the fixed place)
   let hoch = 0, hopp = null, knien = 0, inWehe = null;
@@ -272,7 +288,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     }
     return best ? { art: best.aktion, e: best } : null;
   }
-  const entdeckt = (e) => { if (e.gemacht) return; e.gemacht = true; bus.sende('welt', { typ: 'entdeckt', ding: e.id }); if (e.dialog) gespraech(e.dialog, e.ab); };
+  const entdeckt = (e) => { if (e.gemacht) return; e.gemacht = true; welt.entdecke(e.id); bus.sende('welt', { typ: 'entdeckt', ding: e.id }); if (e.dialog) gespraech(e.dialog, e.ab); sichern(); };
   const figurAmBild = () => buehne.zumBild([...lokal(buehne.z.ab), 0.1]);
   function aktion() {
     const m = moeglich(); if (!m) return false;
@@ -295,11 +311,11 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   if (welt.wetter() === 'ruhig') schneefall(false);
   // ---- the state brought back: the puck carried, lying free, or still buried; the melted circle
   if (puck) {
-    if (welt.fund('roter_puck')) puck.tragen(true);
+    if (welt.geborgen('roter_puck')) puck.tragen(true);
     else if (welt.flag('regie.stille')) puck.frei();
   }
   // where the child starts: at home (a new story), where it was (a story under way)
-  const unterwegs = q.zustand('prolog.roter_ball') === 'aktiv' && Array.isArray(stand.geschichte.ort);
+  const unterwegs = imProlog() && Array.isArray(stand.geschichte.ort);
   const startOrt = () => (unterwegs ? stand.geschichte.ort : buehne.frei(plus(heim(), orteDaten.familie.tuer.kind_a ?? [0, 1]), heim()));
   buehne.setzeFigur(startOrt());
   if (spieler.figur(1)) await zeigeFigur(1); else buehne.figurZeigen(false); // (before the choice the children stand with the family)
@@ -310,9 +326,34 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     familieNach('tuer'); meldung({ titel: 'ZUHAUSE', zeile: 'Hier wohnt ihr jetzt (nur auf diesem Gerät).', sekunden: 3 });
   });
 
+  // the save as a file (a backup, another device) and back: the file holds the names given here, so it stays with the family
+  buehne.menueZeile?.('sichernZeile', () => {
+    sichern();
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([exportiere(stand)], { type: 'application/json' })), download: `borstenboom-spielstand-${new Date().toISOString().slice(0, 10)}.json` });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  buehne.menueZeile?.('ladenZeile', () => {
+    const wahl = Object.assign(document.createElement('input'), { type: 'file', accept: 'application/json,.json' });
+    wahl.onchange = async () => {
+      const datei = wahl.files?.[0]; if (!datei) return;
+      const r = importiere(await datei.text());
+      if (r.fehler) { meldung({ titel: 'SPIELSTAND', zeile: `Nicht geladen: ${r.fehler}.`, sekunden: 5 }); return; }
+      speicher.save('spielstand.vorher', ladeSpielstand(speicher).stand); // (the one it replaces is kept aside, never lost)
+      speichereSpielstand(speicher, r.stand); location.reload();
+    };
+    wahl.click();
+  });
+
   // ---- the direction starts once the world is shown (after the title); then every frame
   const regie = starteRegie(regieDaten, { orte, welt, bus });
-  let laeuft = false, speicherUhr = 0, fuehren = null, zeit = 0;
+  let laeuft = false, speicherUhr = 0, fuehren = null, zeit = 0, spurGefolgt = false;
+  /** A change the story makes to the world (umwelt.js, VERAENDERUNGEN): what this stage can show of it. */
+  function veraendere(v) {
+    if (v.art === 'taue') { welt.taue(v.mitte, v.radius, v.id, { ziel: v.ziel, je_stunde: v.je_stunde }); if (!tauJetzt.has(v.id)) tauJetzt.set(v.id, 0.2); }
+    else if (v.art === 'bereich') welt.oeffne(v.bereich);
+    else if (v.art === 'wetter') { sturm.sturm(v.sturm ?? 0, v.sekunden ?? 0); welt.storyWetter(v.wetter ?? null); }
+    else console.debug('Geschichte: Veränderung, die die Welt noch nicht zeigt', v); // (vegetation, season: interfaces for later)
+  }
   buehne.bereit.then(() => setTimeout(() => { laeuft = true; }, buehne.ohneFlug ? 300 : 4000));
   if (!unterwegs) familieNach('tuer').catch((e) => console.error('Familie:', e)); // (they stand there before the camera arrives)
   // the trail: from this device's home (if it has its own) to the nearest point of the data's trail, then on to the Boni
@@ -363,7 +404,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     if (tau) {
       const kreise = welt.daten.getaut ?? [];
       for (const k of kreise) tauJetzt.set(k.id, Math.min(k.radius, (tauJetzt.get(k.id) ?? k.radius) + dt * 1.6));
-      tau.setze(kreise.map((k) => ({ mitte: k.mitte, radius: tauJetzt.get(k.id) ?? k.radius })));
+      tau.setze(kreise.map((k) => ({ mitte: lokal(k.mitte), radius: tauJetzt.get(k.id) ?? k.radius })));
     }
     // ---- the layer over the picture: the storm, the light, the trail, the sparks
     const figur = buehne.zumBild([...kind, 0.7]), lichter = [];
@@ -379,6 +420,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     if (spurAn) {
       let naechst = 0, nd = 1e9; spurPunkte.forEach((p, i) => { const dd = Math.hypot(p[0] - buehne.z.ab[0], p[1] - buehne.z.ab[1]); if (dd < nd) { nd = dd; naechst = i; } });
       for (let i = naechst; i < spurPunkte.length; i++) { const p = buehne.zumBild([...lokal(spurPunkte[i]), 0.15]); if (p) spur.push({ x: p.x, y: p.y, r: 4, a: Math.max(0.25, 0.9 - (i - naechst) * 0.12) }); }
+      if (!spurGefolgt && nd < 3 && naechst >= spurPunkte.length - 6) { spurGefolgt = true; bus.sende('welt', { typ: 'spur_gefolgt' }); } // (on the trail where it leads to the court)
     }
     const funken = [], m = moeglich();
     if (m?.e) { const p = buehne.zumBild([...lokal(m.e.ort), 1.2]); if (p) funken.push(p); }
@@ -391,7 +433,13 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       if (kopf) { blase.style.left = `${Math.round(kopf.x)}px`; blase.style.top = `${Math.round(kopf.y)}px`; }
       if (performance.now() > blaseBis) { blaseLauf?.weiter(); naechsteBlase(); }
     }
-    speicherUhr += dt; if (speicherUhr > 2 && q.zustand('prolog.roter_ball') === 'aktiv') { speicherUhr = 0; stand.geschichte.ort = [...buehne.z.ab]; speichereSpielstand(speicher, stand); }
+    speicherUhr += dt;
+    if (speicherUhr > 2) {
+      speicherUhr = 0;
+      // the story's changes to the world that are due (orte.json, veraenderungen: umwelt.js, faellig)
+      for (const v of faellig(orteDaten.veraenderungen, { pruefe: (b) => pruefe(b, welt), gemacht: welt.daten.veraendert })) { veraendere(v); welt.veraendert(v.id); sichern(); }
+      if (imProlog()) { stand.geschichte.ort = [...buehne.z.ab]; speichereSpielstand(speicher, stand); }
+    }
   });
   return {
     bus,
@@ -401,6 +449,6 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     /** Before the camera leaves the title: the child at home, the red light running there from the Boni. */
     vorLos() { if (!unterwegs) { buehne.setzeFigur(spurPunkte.at(-1)); fuehren = { t: 0 }; } },
     /** For the browser tests: the running parts. */
-    get pruefung() { return { regie, welt, q, sturm, puck, orte, entdeckungen, get dialog() { return d; }, get blase() { return blase.hidden ? null : blase.textContent; }, aktion, moeglich, gespraech, get laeuft() { return laeuft; } }; },
+    get pruefung() { return { regie, welt, q, sturm, puck, orte, sichern, entdeckungen, get dialog() { return d; }, get blase() { return blase.hidden ? null : blase.textContent; }, aktion, moeglich, gespraech, get laeuft() { return laeuft; } }; },
   };
 }

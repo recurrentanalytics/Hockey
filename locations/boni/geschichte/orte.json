@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "hinweis": "Die Orte der Geschichte in Platzmetern [a, b] (rahmen.json: a längs des Platzes, b quer; der Mittelpunkt ist [0, 0]). Das Zuhause ist ein neutraler Platz in der Harnischstraße, nicht die Adresse einer Familie: das echte Zuhause legt man nur auf dem Gerät fest (Menü, „Zuhause hierher legen“). Die Familie steht relativ zum Zuhause. Entdeckungen liegen an echten Dingen (Bücherschrank, Bank), nie an Gedenksteinen.",
+  "hinweis": "Die Orte der Geschichte in Platzmetern [a, b] (rahmen.json: a längs des Platzes, b quer; der Mittelpunkt ist [0, 0]). Das Zuhause ist ein neutraler Platz in der Harnischstraße, nicht die Adresse einer Familie: das echte Zuhause legt man nur auf dem Gerät fest (Menü, „Zuhause hierher legen“). Die Familie steht relativ zum Zuhause. Entdeckungen liegen an echten Dingen (Bücherschrank, Bank), nie an Gedenksteinen. Veränderungen (veraenderungen): was die Geschichte an der Welt ändert, sobald ihre Bedingung gilt; einmal, im Weltzustand gemerkt (src/rpg/umwelt.js).",
   "orte": {
     "zuhause": {
       "ort": [
@@ -208,6 +208,32 @@
       "aktion": "springen",
       "dialog": "prolog.unterwegs",
       "ab": "wehe_101"
+    }
+  ],
+  "veraenderungen": [
+    {
+      "id": "mittelkreis_taut_weiter",
+      "hinweis": "Nach dem Prolog taut der Mittelkreis langsam weiter, in Spielstunden (Schnittstelle für allmähliches Tauen; die Uhr geht bisher nur in Schritten der Geschichte).",
+      "wenn": {
+        "flag": "prolog_fertig"
+      },
+      "art": "taue",
+      "mitte": [
+        0,
+        0
+      ],
+      "radius": 9,
+      "ziel": 11,
+      "je_stunde": 0.5
+    },
+    {
+      "id": "platz_offen",
+      "hinweis": "Der Platz gehört dem Kind: der Bereich ist offen für das nächste Kapitel.",
+      "wenn": {
+        "flag": "prolog_fertig"
+      },
+      "art": "bereich",
+      "bereich": "boni_platz"
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Erzähl-Rollenspiel: Datenschema (Version 1)
 
-Stand 133 · 30.11.2026. Der Kern liegt in `src/rpg/` (rein, getestet in `tests/rpg.test.mjs`), die Daten unter
+Stand 134 · 30.11.2026. Der Kern liegt in `src/rpg/` (rein, getestet in `tests/rpg.test.mjs`), die Daten unter
 `locations/boni/geschichte/`. Daten sind **nie Code**: keine Ausdrücke, kein `eval`, keine Funktionsaufrufe.
 Datenschutz: keine echten Namen; die Kinder heißen Kind A und Kind B, den Namen gibt man auf dem Gerät.
 
@@ -138,37 +138,77 @@ Wann etwas geschieht (`src/rpg/regie.js`). Ein Takt hat einen Auslöser, eine Be
 | `{ "flag": "n" }` | Flag gesetzt |
 | `{ "nicht": B }`, `{ "und": [B, …] }`, `{ "oder": [B, …] }` | logisch |
 | `{ "wert": ["n", ">=", 3] }`, `{ "beziehung": ["mama", ">", 0] }` | Vergleich `== != < <= > >=` |
-| `{ "auftrag": ["id", "offen" \| "aktiv" \| "erledigt"] }` | Stand eines Auftrags |
+| `{ "auftrag": ["id", "offen" \| "aktiv" \| "erledigt" \| "gescheitert"] }` | Stand eines Auftrags |
 | `{ "wetter": "snow" }`, `{ "tageszeit": ["nacht", "abend"] }` | Welt |
 | `{ "spieler": 2 }`, `{ "figur": [1, "kind_b"] }` | wer spielt |
-| `{ "fund": "roter_ball" }` | gefunden |
+| `{ "geborgen": "roter_puck" }` (auch `fund`), `{ "entdeckt": "roter_puck" }` | mitgenommen, gesehen |
+| `{ "bereich": "boni_platz" }` | ein Bereich ist offen |
+| `{ "kapitel": [">=", 1] }`, `{ "mission": "prologue.red_ball" }` | Stand der Geschichte |
+| `{ "wahl": ["prolog.x.knoten", 0] }` | die Antwort, die in einem Gespräch gewählt wurde |
 
 Unbekanntes ist falsch und wird von `fehlerBedingung()` gemeldet.
 
-## Aufträge (`auftraege.json`)
+## Aufträge (`auftraege.json`, Version 2)
 
 ```jsonc
-{ "version": 1, "auftraege": { "prolog.roter_ball": {
-  "titel": { "de": "Ein seltsames Leuchten" },
-  "ziele": [ { "id": "boni", "text": { "de": "Erreiche den Boni." }, "bei": { "typ": "ort_erreicht", "ort": "boni" }, "optional": false } ],
-  "belohnung": { "flags": { … }, "funde": ["roter_ball"], "kapitel": 1 } } } }
+{ "version": 2, "auftraege": { "prologue.red_ball": {
+  "titel": { "de": "Ein seltsames Leuchten" }, "art": "haupt",          // haupt: die laufende Mission; neben: daneben
+  "ziele": [
+    { "id": "leave_home", "text": { "de": "…" }, "bei": { "typ": "ort_verlassen", "ort": "zuhause" } },   // ein Weltereignis
+    { "id": "follow_trail", "bei": { "typ": "spur_gefolgt" }, "optional": true },
+    { "id": "find_glow", "wenn": { "entdeckt": "roter_puck" }, "melden": true } ],                     // eine Bedingung
+  "scheitert": { "bei": { "typ": "…" } },                              // oder { "wenn": {…} }; wahlweise
+  "wiederholbar": false,
+  "belohnung": { "flags": {…}, "entdeckt": [], "geborgen": [], "oeffne": ["boni_mittelkreis"], "kapitel": 1, "folgt": "prologue.homecoming" } } } }
 ```
-- Ziele nacheinander; ein optionales darf übersprungen werden. Erfüllt wird ein Ziel durch ein Weltereignis auf dem
-  Bus: `sende('welt', { typ: 'ort_erreicht', ort: 'boni' })`. Gestartet durch `auftrag_start` (auch aus einem
-  Gespräch). Es meldet `auftrag_gestartet`, `ziel_erledigt`, `auftrag_erledigt`.
+- Ziele nacheinander; ein optionales darf übersprungen werden, ein späteres Ereignis überspringt nie ein nötiges.
+  Erfüllt durch ein Weltereignis auf dem Bus (`sende('welt', { typ, … })`) oder eine Bedingung (geprüft bei jedem
+  Ereignis und mit `pruefe()`).
+- Der Verwalter (`auftraege()` in `src/rpg/welt.js`) kennt keine Gespräche und keine Anzeige: gestartet wird mit
+  `starte(id)` oder dem Ereignis `auftrag_start`; er meldet `auftrag_gestartet`, `ziel_erledigt`, `auftrag_erledigt`,
+  `auftrag_gescheitert`. Was davon zu sehen ist, entscheidet der Adapter (Ziele mit `melden`).
+- **Verlauf**: jede Änderung mit Tag und Stunde (`verlauf`, im Spielstand `auftragsverlauf`, höchstens 400 Einträge).
+- **Prolog**: `prologue.red_ball` (Haus verlassen, roter Spur folgen (optional), Boni erreichen, das Leuchten finden,
+  ausgraben, das Erwachen sehen), danach `prologue.homecoming` (mitnehmen, nach Hause, der Familie zeigen). Der Ball
+  der ersten Fassung ist ein Puck; die ID bleibt.
+- `fehlerAuftraege()` prüft Ziele ohne Ereignis und Bedingung, doppelte IDs, Folgeaufträge, Bedingungen.
 
-## Spielstand (nur Gerät, `inline-hockey:spielstand`)
+## Weltzustand (`weltzustand()` in `src/rpg/welt.js`, im Spielstand `welt`)
 
 ```jsonc
-{ "version": 2,
-  "spieler": [{ "platz": 1, "figur": "eigenes", "name": "…", "aussehen": { "basis": "kind_b", "haar": "blond" } }],   // bis zu 2
-  "zuhause": null,                                                              // auf dem Gerät gewählt
-  "welt": { "kapitel": 0, "tag": 1, "flags": {}, "werte": {}, "beziehungen": {}, "funde": [], "getaut": [{ "id": "mittelkreis", "mitte": [0, 0], "radius": 9 }], "wetter": null },
-  "auftraege": { "prolog.roter_ball": { "aktiv": true, "ziel": 2, "erledigt": ["losgehen"], "fertig": false } },
-  "dialoge": { "verlauf": [], "wahl": {} } }
+{ "kapitel": 0, "mission": "prologue.red_ball", "tag": 1, "stunde": 15, "wetter": "ruhig", "schnee": 1,
+  "getaut": [{ "id": "mittelkreis", "mitte": [0, 0], "radius": 9, "ziel": 11, "je_stunde": 0.5 }],   // Platzmeter
+  "entdeckt": ["roter_puck", "bank"], "geborgen": ["roter_puck"], "offen": ["boni_mittelkreis"], "veraendert": [],
+  "flags": {}, "werte": {}, "beziehungen": {}, "wahlen": { "beispiel.papas_theorie.papa_002": 1 } }
 ```
-- Version 2 (Stand 131): jeder Spieler hat `aussehen`, dazu `einstellungen` (`texttempo`, `tasten`); Version 1 wird
-  migriert. `dialoge.offen` (Stand 132): ein offenes Gespräch, das beim nächsten Start dort weitergeht.
-  `geschichte.ort` (Stand 133): wo das Kind unterwegs war; `zuhause`: das echte Zuhause, nur auf dem Gerät.
-- Neue Version: eine Migration in `MIGRATIONEN` (`spielstand.js`). Ein Stand, der nicht lesbar oder neuer ist, wird
-  unter `spielstand.alt` aufgehoben und nie stillschweigend überschrieben.
+- Getaute Stellen werden nie aus Versehen kleiner; mit `ziel` und `je_stunde` tauen sie weiter, wenn Spielstunden
+  vergehen (`vergehe(stunden)`; Aktion `zeit { vergehe | stunde }`). Gezeichnet auf dem Pixelboden der Welt, nur dort
+  (kein zweites Spielfeld); der Rest des Viertels bleibt gefroren (`schneeBei(ort)`).
+- **Schnittstellen für später** (`src/rpg/umwelt.js`): `tageszeit(stunde)`, `jahreszeit(tag)`, `vergehe`,
+  `schneeBei`, `schmelze`, `wetterUebergang(von, nach, anteil)`, und die Veränderungen der Geschichte
+  (`orte.json`, `veraenderungen`: `{ id, wenn, art: taue | bereich | wetter | vegetation | jahreszeit, … }`, fällig
+  mit `faellig()`, einmal, gemerkt in `veraendert`). Vegetation und Jahreszeit kennt die Welt noch nicht; sie meldet
+  sie in der Konsole. Eine Simulation der Jahreszeiten gibt es nicht.
+
+## Spielstand (nur Gerät, `inline-hockey:spielstand`, Version 3)
+
+```jsonc
+{ "version": 3,
+  "spieler": [{ "platz": 1, "figur": "eigenes", "name": "…", "aussehen": { "basis": "kind_b", "haar": "blond" } }],   // bis zu 2: wer und wie viele
+  "zuhause": null,                                   // das echte Zuhause, nur auf dem Gerät gewählt
+  "welt": { … },                                     // der Weltzustand (oben), mit Funden, Tauen, Antworten
+  "auftraege": { "prologue.red_ball": { "aktiv": true, "ziel": 2, "erledigt": ["leave_home"], "fertig": false, "gescheitert": false, "tag": 1 } },
+  "auftragsverlauf": [{ "id": "prologue.red_ball", "was": "gestartet", "tag": 1, "stunde": 15 }],
+  "dialoge": { "verlauf": ["prolog.zuhause.kind_001"], "offen": null },   // was gesagt wurde; ein offenes Gespräch
+  "geschichte": { "ort": [-20, 1] },                 // wo das Kind unterwegs war
+  "einstellungen": { "texttempo": 45, "tasten": ["Space"] } }
+```
+- **Migrationen** (`MIGRATIONEN` in `spielstand.js`): 1 → 2 (Stand 131: Aussehen, Einstellungen); 2 → 3 (Stand 134:
+  der eine Prolog-Auftrag wird zu zweien mit neuen Ziel-IDs, `funde` heißen `geborgen`, der rote Ball ein Puck, dazu
+  Entdecktes, Mission, Uhr, Schnee, offene Bereiche, die Antworten aus `dialoge.wahl` in `welt.wahlen`, der Verlauf
+  beginnt mit „migriert“). Getestet für jeden Stand des Prologs.
+- Ein Stand, der nicht lesbar oder neuer ist, wird unter `spielstand.alt` aufgehoben und nie stillschweigend
+  überschrieben.
+- **Sichern und laden** (Menü, nur in der Geschichte): „Spielstand sichern“ gibt eine Datei (`exportiere`), „Spielstand
+  laden“ liest eine (`importiere`: auch ältere Versionen, migriert; eine falsche Datei wird abgelehnt). Der Stand, den
+  sie ersetzt, bleibt unter `spielstand.vorher`. Die Datei enthält die auf dem Gerät gegebenen Namen.

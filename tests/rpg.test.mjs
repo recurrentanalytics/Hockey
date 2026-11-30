@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { ereignisse, pruefe, fehlerBedingung, fuelle, sprache } from '../src/rpg/kern.js';
 import { starteDialog, fehlerDialog } from '../src/rpg/dialog.js';
-import { weltzustand, auftraege } from '../src/rpg/welt.js';
+import { weltzustand, auftraege, fehlerAuftraege } from '../src/rpg/welt.js';
 import { figurenRegister, mitspieler, platzhalter, fehlerFiguren, aussehenVon } from '../src/rpg/figuren.js';
 import { neuerSpielstand, ladeSpielstand, speichereSpielstand, migriere, SPIELSTAND_VERSION } from '../src/rpg/spielstand.js';
 
@@ -43,8 +43,9 @@ test('the mission data is valid: every node, speaker and target exists, the ques
     const d = daten(`dialoge/${f}`);
     assert.deepEqual(fehlerDialog(d, { sprecher: (s) => /^spieler\d$/.test(s) || s === 'geschwister' || register.hat(s) }), [], f);
   }
-  const q = auftragsDaten['prolog.roter_ball'];
-  assert.deepEqual(q.ziele.map((z) => z.id), ['losgehen', 'spielen', 'boni', 'ausgraben', 'aufheben', 'heim', 'zeigen']);
+  assert.deepEqual(auftragsDaten['prologue.red_ball'].ziele.map((z) => z.id), ['leave_home', 'follow_trail', 'reach_boni', 'find_glow', 'excavate', 'witness_awakening']);
+  assert.deepEqual(auftragsDaten['prologue.homecoming'].ziele.map((z) => z.id), ['pick_up', 'go_home', 'show_family']);
+  assert.deepEqual(fehlerAuftraege(auftragsDaten, fehlerBedingung), []);
 });
 
 test('a broken dialogue is reported before it runs, and running it never throws', () => {
@@ -61,6 +62,7 @@ test('a broken dialogue is reported before it runs, and running it never throws'
 test('the prologue: the child asks, Mama asks for a name, the dialogue waits for the choice, then the quest starts', () => {
   const bus = ereignisse(), spieler = mitspieler([], register), w = weltzustand(undefined, { spieler });
   const q = auftraege(auftragsDaten, { bus, welt: w });
+  bus.an('dialog_aktion', (a) => { if (a.typ === 'auftrag_start') q.starte(a.id); }); // (the stage starts quests; quests know no dialogues)
   const ereig = []; bus.an('dialog_ereignis', (e) => ereig.push(e.typ));
   const d = starteDialog(daten('dialoge/prolog.zuhause.json'), { welt: w, text: platzhalter(spieler, register), bus });
   const sprecher = [];
@@ -75,9 +77,9 @@ test('the prologue: the child asks, Mama asks for a name, the dialogue waits for
   d.weiter(); assert.equal(d.aktuell.sprecher, 'geschwister', 'alone: the sibling says goodbye');
   assert.equal(d.aktuell.text, 'Bring mir was Schönes mit!');
   d.weiter(); assert.equal(d.aktuell.text, 'Mal sehen!');
-  assert.equal(q.zustand('prolog.roter_ball'), 'offen', 'the quest starts as the child goes');
+  assert.equal(q.zustand('prologue.red_ball'), 'offen', 'the quest starts as the child goes');
   d.weiter(); assert.equal(d.fertig, true);
-  assert.equal(q.zustand('prolog.roter_ball'), 'aktiv');
+  assert.equal(q.zustand('prologue.red_ball'), 'aktiv'); assert.equal(w.mission(), 'prologue.red_ball');
   assert.equal(w.flag('name_gegeben'), true);
   assert.equal(fuelle('{spieler1.name}, kommst du?', platzhalter(spieler, register)), 'Kim, kommst du?');
 });
@@ -97,22 +99,31 @@ test('two players: both choose, a character only once, Papa speaks to both', () 
   assert.equal(spieler.name(1), 'Kind A', 'no name given: the character\'s display name');
 });
 
-test('the quest follows the world\'s events in order; an optional step may be missed; the reward lands', () => {
+test('the prologue\'s quests follow the world\'s events and conditions in order; optional steps; rewards; the follow-up', () => {
   const bus = ereignisse(), w = weltzustand(), q = auftraege(auftragsDaten, { bus, welt: w });
-  const fertig = []; bus.an('auftrag_erledigt', (e) => fertig.push(e.id));
-  bus.sende('auftrag_start', { id: 'prolog.roter_ball' });
+  const fertig = [], ziele = []; bus.an('auftrag_erledigt', (e) => fertig.push(e.id)); bus.an('ziel_erledigt', (e) => ziele.push(e.ziel.id));
+  bus.sende('auftrag_start', { id: 'prologue.red_ball' });
   bus.sende('welt', { typ: 'ort_erreicht', ort: 'boni' });
-  assert.equal(q.ziel('prolog.roter_ball').id, 'losgehen', 'not before leaving home');
+  assert.equal(q.ziel('prologue.red_ball').id, 'leave_home', 'not before leaving home');
   bus.sende('welt', { typ: 'ort_verlassen', ort: 'zuhause' });
-  bus.sende('welt', { typ: 'ort_erreicht', ort: 'boni' }); // (nothing looked at on the way: optional)
+  bus.sende('welt', { typ: 'ort_erreicht', ort: 'boni' }); // (the trail not followed: optional)
+  assert.equal(q.ziel('prologue.red_ball').id, 'find_glow');
   bus.sende('welt', { typ: 'puck_ausgegraben' });
+  assert.equal(q.ziel('prologue.red_ball').id, 'find_glow', 'an event of a later objective does not jump a required one');
+  w.entdecke('roter_puck'); q.pruefe(); // (a condition: seen in the world state)
+  bus.sende('welt', { typ: 'puck_ausgegraben' });
+  bus.sende('welt', { typ: 'erwachen_gesehen' });
+  assert.deepEqual(ziele, ['leave_home', 'reach_boni', 'find_glow', 'excavate', 'witness_awakening']);
+  assert.deepEqual(fertig, ['prologue.red_ball']); assert.equal(w.bereich('boni_mittelkreis'), true);
+  assert.equal(q.zustand('prologue.homecoming'), 'aktiv', 'the follow-up starts'); assert.equal(w.mission(), 'prologue.homecoming');
   bus.sende('welt', { typ: 'ort_erreicht', ort: 'zuhause' });
-  assert.equal(q.ziel('prolog.roter_ball').id, 'aufheben', 'home without the puck does not count');
-  bus.sende('welt', { typ: 'puck_aufgehoben' });
+  assert.equal(q.ziel('prologue.homecoming').id, 'pick_up', 'home without the puck does not count');
+  w.berge('roter_puck'); bus.sende('welt', { typ: 'puck_aufgehoben' });
   bus.sende('welt', { typ: 'ort_erreicht', ort: 'zuhause' });
   bus.sende('welt', { typ: 'familie_gezeigt' });
-  assert.deepEqual(fertig, ['prolog.roter_ball']);
-  assert.equal(w.daten.kapitel, 1); assert.equal(w.fund('roter_puck'), true); assert.equal(w.flag('prolog_fertig'), true);
+  assert.deepEqual(fertig, ['prologue.red_ball', 'prologue.homecoming']);
+  assert.equal(w.daten.kapitel, 1); assert.equal(w.geborgen('roter_puck'), true); assert.equal(w.flag('prolog_fertig'), true); assert.equal(w.mission(), null);
+  assert.deepEqual(q.verlauf.map((x) => `${x.id}:${x.was}`).filter((x) => !x.includes(':ziel')), ['prologue.red_ball:gestartet', 'prologue.red_ball:erledigt', 'prologue.homecoming:gestartet', 'prologue.homecoming:erledigt']);
 });
 
 test('the save: versioned, round trip, a newer or broken one is kept aside and never overwritten unseen', () => {
@@ -122,7 +133,7 @@ test('the save: versioned, round trip, a newer or broken one is kept aside and n
   const w = weltzustand(s.welt); w.taue([0, 0], 8, 'mittelkreis'); w.taue([0, 0], 9, 'mittelkreis'); s.welt = w.daten;
   speichereSpielstand(speicher, s);
   const g = ladeSpielstand(speicher).stand;
-  assert.equal(g.spieler[0].name, 'Kim'); assert.deepEqual(g.welt.getaut, [{ id: 'mittelkreis', mitte: [0, 0], radius: 9 }]);
+  assert.equal(g.spieler[0].name, 'Kim'); assert.deepEqual(g.welt.getaut, [{ id: 'mittelkreis', mitte: [0, 0], radius: 9 }], 'the larger circle stays');
   ablage.set('spielstand', { version: SPIELSTAND_VERSION + 1, zukunft: true });
   const r = ladeSpielstand(speicher);
   assert.equal(r.unlesbar, true); assert.equal(ablage.get('spielstand.alt').zukunft, true);
@@ -186,11 +197,11 @@ test('a saved place whose character is gone is left out, so the game asks again'
   assert.equal(sp.setze(1, { figur: 'mama' }), false, 'Mama is not playable');
 });
 
-test('the save brings back exactly the same child, look and name; version 1 is migrated to 2', () => {
+test('the save brings back exactly the same child, look and name; version 1 is migrated up to the current one', () => {
   const ablage = new Map(), speicher = { load: (k, f) => (ablage.has(k) ? structuredClone(ablage.get(k)) : f), save: (k, v) => ablage.set(k, structuredClone(v)) };
   ablage.set('spielstand', { version: 1, spieler: [{ platz: 1, figur: 'kind_a', name: 'Alt' }], zuhause: null, welt: {}, auftraege: {}, dialoge: {} });
   const { stand } = ladeSpielstand(speicher);
-  assert.equal(stand.version, 2); assert.deepEqual(stand.spieler[0].aussehen, {}); assert.deepEqual(stand.einstellungen, {});
+  assert.equal(stand.version, SPIELSTAND_VERSION); assert.deepEqual(stand.spieler[0].aussehen, {}); assert.deepEqual(stand.einstellungen, {});
   const sp = mitspieler([], register); sp.setze(1, { figur: 'eigenes', name: 'Neu', aussehen: { basis: 'kind_a', jacke: 'rot' } });
   stand.spieler = sp.liste; speichereSpielstand(speicher, stand);
   const wieder = mitspieler(ladeSpielstand(speicher).stand.spieler, register);
@@ -372,12 +383,12 @@ test('the prologue is directed from home to the Boni and back: storm, light, dig
   q = auftraege(auftragsDaten, { bus, welt: w }); const takte = [];
   bus.an('regie_takt', (e) => takte.push(e.takt));
   // the stage, as the adapter does it: quests hear the world events; finds, the melted circle
-  bus.an('regie_aktion', (a) => { if (a.typ === 'welt') bus.sende('welt', { ort: a.ort, typ: a.ereignis }); if (a.typ === 'finde') w.finde(a.ding); if (a.typ === 'taue') w.taue(a.mitte, a.radius, a.id); });
+  bus.an('regie_aktion', (a) => { if (a.typ === 'welt') bus.sende('welt', { ort: a.ort, typ: a.ereignis }); if (a.typ === 'berge') w.berge(a.ding); if (a.typ === 'entdecke') w.entdecke(a.ding); if (a.typ === 'taue') w.taue(a.mitte, a.radius, a.id); });
   const regie = starteRegie(regieDaten, { orte: orteDaten.orte, welt: w, bus }), heim = orteDaten.orte.zuhause.ort;
   const geh = (ort, sek = 0.2, sturm = 0) => { for (let t = 0; t < sek; t += 0.1) regie.takt({ ort, dt: 0.1, sturm }); };
   geh(heim); assert.deepEqual(takte, ['anfang']);
-  bus.sende('auftrag_start', { id: 'prolog.roter_ball' });
-  geh([heim[0] + 12, heim[1]]); assert.ok(takte.includes('aufbruch')); assert.equal(q.ziel('prolog.roter_ball').id, 'spielen');
+  bus.sende('auftrag_start', { id: 'prologue.red_ball' });
+  geh([heim[0] + 12, heim[1]]); assert.ok(takte.includes('aufbruch')); assert.equal(q.ziel('prologue.red_ball').id, 'follow_trail');
   geh([-100, -1], 8); assert.ok(takte.includes('wind') && takte.includes('sturm'));
   geh([-60, -1], 34, 0.9); for (const t of ['verirrt_1', 'verirrt_2', 'verirrt_3', 'licht']) assert.ok(takte.includes(t), t);
   geh([0, 0]); assert.ok(takte.includes('boni') && takte.includes('mitte'));
@@ -388,7 +399,7 @@ test('the prologue is directed from home to the Boni and back: storm, light, dig
   bus.sende('welt', { typ: 'puck_aufgehoben' }); geh([0, 0]);
   assert.equal(w.fund('roter_puck'), true);
   geh([-100, -1]); assert.equal(takte.filter((t) => t === 'wind').length, 1, 'no storm on the way home');
-  geh(heim); assert.ok(takte.includes('heimkehr'));
+  geh(heim); assert.ok(takte.includes('heimkehr'), JSON.stringify([q.stand, takte.slice(-6)]));
 });
 
 test('the sibling: alone the other child stays in the story; two players: player 2; pronouns and roles', () => {
@@ -426,4 +437,122 @@ test('the storm: gusts, sight and easing stay in range', () => {
   assert.ok(sicht(0) > 0.9 && sicht(1) < 0.2 && sicht(0.5) < sicht(0.2));
   assert.equal(sturmJetzt(0, 1, 10, 0), 0); assert.equal(sturmJetzt(0, 1, 10, 10), 1); assert.equal(sturmJetzt(0.4, 0, 0, 0), 0, 'at once');
   assert.ok(Math.abs(sturmJetzt(0, 1, 10, 5) - 0.5) < 1e-9);
+});
+
+// ── Phase 5: quests, world state, persistence (welt.js, umwelt.js, spielstand.js version 3) ──
+import { tageszeit, jahreszeit, vergehe, schneeBei, schmelze, wetterUebergang, faellig, fehlerVeraenderungen } from '../src/rpg/umwelt.js';
+import { exportiere, importiere } from '../src/rpg/spielstand.js';
+
+test('quests: conditions, failure by event or condition, a retry, history and rewards', () => {
+  const bus = ereignisse(), w = weltzustand(), aus = [];
+  for (const n of ['auftrag_gestartet', 'ziel_erledigt', 'auftrag_erledigt', 'auftrag_gescheitert']) bus.an(n, (e) => aus.push(`${n}:${n === 'ziel_erledigt' ? e.ziel.id : e.id}`));
+  const defs = {
+    'neben.ball': { titel: 'Ball holen', art: 'neben', wiederholbar: true, scheitert: { bei: { typ: 'ball_verloren' } },
+      ziele: [{ id: 'finden', bei: { typ: 'gefunden', ding: 'ball' } }, { id: 'werfen', bei: { typ: 'wurf' }, optional: true }, { id: 'bringen', wenn: { geborgen: 'ball' } }],
+      belohnung: { entdeckt: ['tor'], geborgen: ['ball'], oeffne: ['hof'], kapitel: 2, flags: { ball: true } } },
+    'neben.nacht': { titel: 'Vor der Nacht', art: 'neben', scheitert: { wenn: { tageszeit: 'nacht' } }, ziele: [{ id: 'heim', bei: { typ: 'daheim' } }] },
+  };
+  assert.deepEqual(fehlerAuftraege(defs, fehlerBedingung), []);
+  const q = auftraege(defs, { bus, welt: w });
+  q.starte('neben.ball'); assert.equal(w.mission(), null, 'a side quest is no mission');
+  bus.sende('welt', { typ: 'gefunden', ding: 'ball' });
+  bus.sende('welt', { typ: 'ball_verloren' });
+  assert.equal(q.zustand('neben.ball'), 'gescheitert');
+  assert.equal(q.starte('neben.ball'), true, 'it may be tried again'); assert.equal(q.ziel('neben.ball').id, 'finden', 'from the start');
+  bus.sende('welt', { typ: 'gefunden', ding: 'ball' });
+  w.berge('ball'); q.pruefe();
+  assert.equal(q.zustand('neben.ball'), 'erledigt', 'the optional throw was skipped, the condition did the rest');
+  assert.equal(w.entdeckt('tor'), true); assert.equal(w.bereich('hof'), true); assert.equal(w.daten.kapitel, 2); assert.equal(w.flag('ball'), true);
+  q.starte('neben.nacht'); w.uhr(22); q.pruefe();
+  assert.equal(q.zustand('neben.nacht'), 'gescheitert'); assert.equal(q.starte('neben.nacht'), false, 'not to be repeated');
+  assert.deepEqual(aus.filter((x) => x.startsWith('auftrag')), ['auftrag_gestartet:neben.ball', 'auftrag_gescheitert:neben.ball', 'auftrag_gestartet:neben.ball', 'auftrag_erledigt:neben.ball', 'auftrag_gestartet:neben.nacht', 'auftrag_gescheitert:neben.nacht']);
+  assert.deepEqual(q.verlauf.map((x) => x.was), ['gestartet', 'ziel', 'gescheitert', 'gestartet', 'ziel', 'ziel', 'erledigt', 'gestartet', 'gescheitert']);
+  assert.ok(q.verlauf.every((x) => x.tag === 1));
+  const kaputt = fehlerAuftraege({ x: { titel: 't', ziele: [{ id: 'a' }, { id: 'a', bei: { typ: 'b' } }], belohnung: { folgt: 'y' } } }, fehlerBedingung).join('\n');
+  for (const t of ['weder bei', 'doppelt', 'Folgeauftrag „y“']) assert.ok(kaputt.includes(t), t);
+  const q2 = auftraege(defs, { stand: structuredClone(q.stand), verlauf: q.verlauf, welt: w });
+  assert.equal(q2.zustand('neben.ball'), 'erledigt'); assert.equal(q2.verlauf.length, 9, 'progress and history come back');
+});
+
+test('world state: clock, day, time of day, snow cover, melting that never shrinks, finds, areas, answers', () => {
+  const w = weltzustand();
+  assert.equal(w.daten.stunde, 15); assert.equal(w.tageszeit(), 'tag');
+  w.vergehe(10); assert.deepEqual([w.daten.tag, w.daten.stunde], [2, 1]); assert.equal(w.tageszeit(), 'nacht');
+  w.taue([0, 0], 9, 'mittelkreis', { ziel: 11, je_stunde: 0.5 }); w.taue([0, 0], 4, 'mittelkreis');
+  assert.equal(w.daten.getaut[0].radius, 9, 'a circle never shrinks by accident');
+  w.vergehe(2); assert.equal(w.daten.getaut[0].radius, 10); w.vergehe(10); assert.equal(w.daten.getaut[0].radius, 11, 'gradual, up to its target');
+  assert.equal(w.schneeBei([0, 0]), 0); assert.equal(w.schneeBei([50, 0]), 1, 'the rest stays frozen'); assert.ok(w.schneeBei([11.7, 0]) > 0 && w.schneeBei([11.7, 0]) < 1, 'a soft edge');
+  w.entdecke('bank'); w.berge('roter_puck'); w.oeffne('boni_platz'); w.waehle('beispiel.papas_theorie.papa_002', 1); w.mission('prologue.red_ball');
+  const k = w;
+  assert.ok(pruefe({ und: [{ entdeckt: 'bank' }, { entdeckt: 'roter_puck' }, { geborgen: 'roter_puck' }, { fund: 'roter_puck' }, { bereich: 'boni_platz' }, { kapitel: ['==', 0] }, { wahl: ['beispiel.papas_theorie.papa_002', 1] }, { mission: 'prologue.red_ball' }, { tageszeit: 'tag' }] }, k), 'day 2, 13 o’clock by now');
+  assert.equal(pruefe({ geborgen: 'bank' }, k), false, 'seen is not taken');
+  assert.deepEqual(fehlerBedingung({ kapitel: ['>', 'x'] }), []); assert.equal(fehlerBedingung({ wahl: ['x'] }).length, 1);
+});
+
+test('the environment\'s interfaces: time of day, season, weather between two, story changes due once', () => {
+  assert.deepEqual([6, 12, 18, 23, 3].map(tageszeit), ['morgen', 'tag', 'abend', 'nacht', 'nacht']);
+  assert.deepEqual([15, 100, 200, 300, 350].map(jahreszeit), ['winter', 'fruehling', 'sommer', 'herbst', 'winter']);
+  assert.deepEqual(vergehe({ tag: 1, stunde: 23 }, 2), { tag: 2, stunde: 1 });
+  assert.deepEqual(wetterUebergang({ sturm: 1, schnee: 1, look: 'snow' }, { sturm: 0, schnee: 0.5, look: 'sun' }, 0.5), { sturm: 0.5, schnee: 0.75, look: 'sun' });
+  assert.deepEqual(schmelze([{ id: 'a', mitte: [0, 0], radius: 2 }], 5), [{ id: 'a', mitte: [0, 0], radius: 2 }], 'no target: it stays');
+  assert.equal(schneeBei({ schnee: 0.4, getaut: [] }, [0, 0]), 0.4);
+  const liste = orteDaten.veraenderungen, w = weltzustand();
+  assert.deepEqual(fehlerVeraenderungen(liste, fehlerBedingung), []);
+  assert.deepEqual(faellig(liste, { pruefe: (b) => pruefe(b, w), gemacht: w.daten.veraendert }), [], 'nothing before the prologue ends');
+  w.setze({ flags: { prolog_fertig: true } });
+  const jetzt = faellig(liste, { pruefe: (b) => pruefe(b, w), gemacht: w.daten.veraendert });
+  assert.deepEqual(jetzt.map((v) => v.id), ['mittelkreis_taut_weiter', 'platz_offen']);
+  for (const v of jetzt) w.veraendert(v.id);
+  assert.deepEqual(faellig(liste, { pruefe: (b) => pruefe(b, w), gemacht: w.daten.veraendert }), [], 'once');
+  assert.ok(fehlerVeraenderungen([{ id: 'x', art: 'feuer' }, { id: 'x', art: 'taue' }], fehlerBedingung).length >= 3);
+});
+
+test('save version 3: everything the story needs comes back; the melted circle and the puck survive a reload and an import', () => {
+  const ablage = new Map(), speicher = { load: (k, f) => (ablage.has(k) ? structuredClone(ablage.get(k)) : f), save: (k, v) => ablage.set(k, structuredClone(v)) };
+  const s = neuerSpielstand(), sp = mitspieler([], register);
+  sp.setze(1, { figur: 'eigenes', name: 'Robin', aussehen: { basis: 'kind_b', jacke: 'rot' } }); sp.setze(2, { figur: 'kind_a', name: 'Zwei' });
+  const bus = ereignisse(), w = weltzustand(s.welt), q = auftraege(auftragsDaten, { bus, welt: w });
+  q.starte('prologue.red_ball'); bus.sende('welt', { typ: 'ort_verlassen', ort: 'zuhause' });
+  w.entdecke('roter_puck'); w.berge('roter_puck'); w.taue([0, 0], 9, 'mittelkreis'); w.storyWetter('ruhig'); w.setze({ flags: { 'regie.stille': true } }); w.waehle('prolog.x.y', 0);
+  Object.assign(s, { spieler: sp.liste, welt: w.daten, auftraege: q.stand, auftragsverlauf: q.verlauf, zuhause: [-10, 3] });
+  speichereSpielstand(speicher, s);
+  const g = ladeSpielstand(speicher).stand;
+  assert.equal(g.version, 3); assert.equal(g.spieler.length, 2, 'how many play');
+  assert.deepEqual(mitspieler(g.spieler, register).get(1), sp.get(1), 'identity and look');
+  assert.deepEqual(g.welt.getaut, [{ id: 'mittelkreis', mitte: [0, 0], radius: 9 }]);
+  assert.deepEqual([g.welt.entdeckt, g.welt.geborgen, g.welt.wetter, g.welt.mission, g.welt.wahlen], [['roter_puck'], ['roter_puck'], 'ruhig', 'prologue.red_ball', { 'prolog.x.y': 0 }]);
+  assert.equal(auftraege(auftragsDaten, { stand: g.auftraege, verlauf: g.auftragsverlauf }).ziel('prologue.red_ball').id, 'follow_trail', 'the open (optional) step after leaving home');
+  // a save moved as text (another device, a backup): the same state
+  const text = exportiere(g), { stand: wieder } = importiere(text);
+  assert.deepEqual(wieder, g);
+  assert.match(importiere('{kaputt').fehler, /kein Spielstand/); assert.match(importiere(JSON.stringify({ version: 99 })).fehler, /neueren/);
+  assert.match(importiere(JSON.stringify({ hallo: 1 })).fehler, /kein lesbarer/);
+});
+
+test('save migration 2 → 3: the one prologue quest becomes two, finds and answers move, nothing is lost', () => {
+  const v2 = (auftrag, welt = {}) => ({ version: 2, spieler: [{ platz: 1, figur: 'kind_a', name: 'Alt', aussehen: {} }], zuhause: [-140, 3], welt: { kapitel: 0, tag: 1, flags: {}, werte: { mut: 2 }, beziehungen: {}, funde: [], getaut: [], wetter: null, ...welt }, auftraege: auftrag ? { 'prolog.roter_ball': auftrag } : {}, dialoge: { verlauf: ['prolog.zuhause.kind_001'], wahl: { 'beispiel.papas_theorie.papa_002': 1 }, offen: null }, einstellungen: { texttempo: 30 }, geschichte: { ort: [-20, 1] } });
+  // under way (left home, at the Boni): the first quest, at the glow
+  let m = migriere(v2({ aktiv: true, ziel: 3, erledigt: ['losgehen', 'spielen', 'boni'], fertig: false }));
+  assert.equal(m.version, 3);
+  assert.deepEqual(m.auftraege['prologue.red_ball'].erledigt, ['leave_home', 'reach_boni']);
+  let q = auftraege(auftragsDaten, { stand: m.auftraege }); assert.equal(q.ziel('prologue.red_ball').id, 'find_glow'); assert.equal(m.welt.mission, 'prologue.red_ball');
+  assert.deepEqual([m.zuhause, m.einstellungen, m.geschichte, m.welt.werte, m.welt.wahlen, m.dialoge.verlauf], [[-140, 3], { texttempo: 30 }, { ort: [-20, 1] }, { mut: 2 }, { 'beispiel.papas_theorie.papa_002': 1 }, ['prolog.zuhause.kind_001']], 'nothing else is lost');
+  assert.equal('funde' in m.welt, false);
+  // dug out and melted, the puck lying: the first quest at its last objective
+  m = migriere(v2({ aktiv: true, ziel: 4, erledigt: ['losgehen', 'boni', 'ausgraben'], fertig: false }, { flags: { 'regie.stille': true }, getaut: [{ id: 'mittelkreis', mitte: [0, 0], radius: 9 }], wetter: 'ruhig' }));
+  q = auftraege(auftragsDaten, { stand: m.auftraege }); assert.equal(q.ziel('prologue.red_ball').id, 'witness_awakening');
+  assert.deepEqual(m.welt.getaut, [{ id: 'mittelkreis', mitte: [0, 0], radius: 9 }]); assert.deepEqual(m.welt.entdeckt, ['roter_puck']); assert.deepEqual(m.welt.geborgen, []);
+  // carried, on the way home: the first quest done, the second at going home
+  m = migriere(v2({ aktiv: true, ziel: 5, erledigt: ['losgehen', 'boni', 'ausgraben', 'aufheben'], fertig: false }, { funde: ['roter_puck'] }));
+  q = auftraege(auftragsDaten, { stand: m.auftraege });
+  assert.deepEqual([q.zustand('prologue.red_ball'), q.ziel('prologue.homecoming')?.id, m.welt.mission], ['erledigt', 'go_home', 'prologue.homecoming']);
+  // all done (Stand 133), and the very first data (Stand 129: the red ball)
+  m = migriere(v2({ aktiv: false, ziel: 7, erledigt: [], fertig: true }, { funde: ['roter_ball'], kapitel: 1 }));
+  q = auftraege(auftragsDaten, { stand: m.auftraege });
+  assert.deepEqual([q.zustand('prologue.red_ball'), q.zustand('prologue.homecoming'), m.welt.geborgen, m.welt.kapitel, m.welt.mission], ['erledigt', 'erledigt', ['roter_puck'], 1, null]);
+  m = migriere(v2(null)); assert.deepEqual(m.auftraege, {}, 'not started: nothing to carry over');
+  // from version 1 all the way
+  m = migriere({ version: 1, spieler: [{ platz: 1, figur: 'kind_b' }], welt: {}, auftraege: {}, dialoge: {} });
+  assert.equal(m.version, 3); assert.deepEqual(m.spieler[0].aussehen, {}); assert.deepEqual(m.welt.geborgen, []);
+  assert.ok(m.auftragsverlauf.some((x) => x.was === 'migriert'));
 });

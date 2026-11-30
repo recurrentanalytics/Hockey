@@ -19,6 +19,6 @@
     "geschwister_001": { "sprecher": "geschwister", "ausdruck": "laechelnd", "text": { "de": "Bring mir was Schönes mit!" }, "weiter": "kind_005" },
     "kind_005": { "sprecher": "spieler1", "ausdruck": "verschmitzt", "text": { "de": "Mal sehen!" }, "weiter": "los" },
     "zwei_001": { "sprecher": "spieler2", "ausdruck": "aufgeregt", "text": { "de": "Ich komm mit!" }, "weiter": "los" },
-    "los": { "aktionen": [ { "typ": "auftrag_start", "id": "prolog.roter_ball" } ] }
+    "los": { "aktionen": [ { "typ": "auftrag_start", "id": "prologue.red_ball" } ] }
   }
 }

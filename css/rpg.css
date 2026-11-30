@@ -88,3 +88,5 @@
 #rpgWahl .geschwister { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #c9cbe0; }
 #rpgWahl .geschwister[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { #rpgBlase { animation: none; } }
+/* the open menu lies over the dialogue box and the choice (in a low window its lower rows were under the box) */
+#menue:not([hidden]), #wx:not([hidden]), #hilfe:not([hidden]) { z-index: 11; }

@@ -40,12 +40,12 @@ test('the prologue: home, choice, storm, digging, silence, the puck carried home
   await expect(text(page)).toHaveText('Bring mir was Schönes mit!');
   await expect(page.locator('#rpgDialog')).toHaveAttribute('data-art', 'figur');
   await weiter(page);
-  expect(await pruef(page, () => welt3.geschichte.pruefung.q.zustand('prolog.roter_ball'))).toBe('aktiv');
+  expect(await pruef(page, () => welt3.geschichte.pruefung.q.zustand('prologue.red_ball'))).toBe('aktiv');
   // ---- out and into the storm: leaving home, then the place where the wind rises
   await setze(page, [-138, 1]); await page.waitForTimeout(800);
   await setze(page, [-100, -1]);
   await page.waitForFunction(() => welt3.geschichte.pruefung.sturm.staerke > 0.3, null, { timeout: 60_000 });
-  expect(await pruef(page, () => welt3.geschichte.pruefung.q.ziel('prolog.roter_ball').id)).not.toBe('losgehen');
+  expect(await pruef(page, () => welt3.geschichte.pruefung.q.ziel('prologue.red_ball').id)).not.toBe('leave_home');
   // ---- at the light: digging with the action key, six spadefuls
   await setze(page, [0.5, 0.3]);
   await page.waitForFunction(() => welt3.geschichte.pruefung.moeglich()?.art === 'graben', null, { timeout: 30_000 });
@@ -72,11 +72,57 @@ test('the prologue: home, choice, storm, digging, silence, the puck carried home
   await expect(text(page)).toHaveText('Er stand die ganze Zeit am Fenster.');
   await weiter(page);
   await expect(page.locator('#rpgMeldung')).toContainText('ENDE DES PROLOGS', { timeout: 10_000 });
-  expect(await pruef(page, () => welt3.geschichte.pruefung.q.zustand('prolog.roter_ball'))).toBe('erledigt');
+  expect(await pruef(page, () => welt3.geschichte.pruefung.q.zustand('prologue.homecoming'))).toBe('erledigt');
   // ---- loaded again: the same child, the puck in its hand, the melted circle, no conversation from the start
   await page.reload();
   await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
   await page.waitForTimeout(1500);
-  expect(await pruef(page, () => { const p = welt3.geschichte.pruefung; return [p.puck.getragen, p.welt.daten.getaut.length, p.q.zustand('prolog.roter_ball'), p.welt.daten.kapitel]; })).toEqual([true, 1, 'erledigt', 1]);
+  expect(await pruef(page, () => { const p = welt3.geschichte.pruefung; return [p.puck.getragen, p.welt.daten.getaut.length, p.q.zustand('prologue.homecoming'), p.welt.daten.kapitel]; })).toEqual([true, 1, 'erledigt', 1]);
   await expect(page.locator('#rpgDialog')).toBeHidden();
+});
+
+test('a save of Stand 133 (version 2) is carried over: the puck lies dug out, the centre circle stays melted when one leaves and comes back; a save file loads', async ({ page }) => {
+  test.setTimeout(400_000);
+  const v2 = {
+    version: 2, spieler: [{ platz: 1, figur: 'kind_a', name: 'Altkind', aussehen: {} }], zuhause: null,
+    welt: { kapitel: 0, tag: 1, flags: { 'regie.stille': true, name_gegeben: true }, werte: {}, beziehungen: {}, funde: [], getaut: [{ id: 'mittelkreis', mitte: [0, 0], radius: 9 }], wetter: 'ruhig' },
+    auftraege: { 'prolog.roter_ball': { aktiv: true, ziel: 4, erledigt: ['losgehen', 'boni', 'ausgraben'], fertig: false } },
+    dialoge: { verlauf: [], wahl: {}, offen: null }, einstellungen: {}, geschichte: { ort: [-2, 1.5] },
+  };
+  await page.addInitScript((s) => { if (!sessionStorage.getItem('gesetzt')) { localStorage.setItem('inline-hockey:spielstand', JSON.stringify(s)); sessionStorage.setItem('gesetzt', '1'); } }, v2);
+  await page.goto('/welt.html?geschichte=1&ohneanflug&google=0&ton=0');
+  await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
+  await page.waitForTimeout(1000);
+  const lage = () => pruef(page, () => { const p = welt3.geschichte.pruefung; return { getaut: p.welt.daten.getaut.map((g) => [g.id, g.radius]), frei: p.puck.liegtFrei, getragen: p.puck.getragen, sturm: p.sturm.staerke, auftrag: p.q.ziel('prologue.red_ball')?.id ?? p.q.ziel('prologue.homecoming')?.id, version: p.spielstand ? JSON.parse(localStorage.getItem('inline-hockey:spielstand')).version : null }; });
+  let l = await lage();
+  expect(l.getaut).toEqual([['mittelkreis', 9]]); expect(l.frei).toBe(true); expect(l.getragen).toBe(false);
+  // (on load the direction says the awakening was seen: the first quest is done, the second asks to pick it up)
+  await page.waitForFunction(() => welt3.geschichte.pruefung.q.zustand('prologue.red_ball') === 'erledigt', null, { timeout: 10_000 });
+  expect((await lage()).auftrag).toBe('pick_up');
+  await expect(page.locator('#rpgDialog')).toBeHidden();
+  // away from the court and back: still melted, no snow mound over the puck, no storm, no talk from before
+  await setze(page, [-70, -1]); await page.waitForTimeout(1500);
+  await setze(page, [0.6, 0.4]); await page.waitForTimeout(1500);
+  l = await lage();
+  expect([l.getaut, l.frei, l.sturm]).toEqual([[['mittelkreis', 9]], true, 0]);
+  await page.waitForFunction(() => welt3.geschichte.pruefung.moeglich()?.art === 'aufheben', null, { timeout: 10_000 });
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => welt3.geschichte.pruefung.welt.geborgen('roter_puck'), null, { timeout: 5_000 });
+  await pruef(page, () => welt3.geschichte.pruefung.sichern());
+  expect(await pruef(page, () => JSON.parse(localStorage.getItem('inline-hockey:spielstand')).version)).toBe(3);
+  // a browser reload: the same
+  await page.reload(); await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 }); await page.waitForTimeout(800);
+  l = await lage(); expect([l.getaut, l.getragen, l.auftrag]).toEqual([[['mittelkreis', 9]], true, 'go_home']);
+  // a save file: sichern, then a fresh device state, then laden through the menu
+  await page.locator('#menueKnopf').click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#sichernZeile').click()]);
+  const datei = await download.path();
+  await pruef(page, () => { localStorage.removeItem('inline-hockey:spielstand'); });
+  await page.reload(); await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
+  expect(await pruef(page, () => welt3.geschichte.pruefung.welt.daten.getaut.length)).toBe(0); // (a new story: all under snow)
+  await page.locator('#menueKnopf').click();
+  const [wahl] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#ladenZeile').click()]);
+  await Promise.all([page.waitForEvent('load'), wahl.setFiles(datei)]);
+  await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 }); await page.waitForTimeout(800);
+  l = await lage(); expect([l.getaut, l.getragen, l.auftrag]).toEqual([[['mittelkreis', 9]], true, 'go_home']);
 });

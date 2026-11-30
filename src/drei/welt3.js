@@ -987,6 +987,8 @@ async function main() {
       lautstaerke: () => (Q.get('ton') === '0' ? 0 : settings.sound ?? 0.75),
       schneefall(ja) { const fx = $('weatherFx'); if (fx) fx.style.visibility = ja ? '' : 'hidden'; }, // (the world's falling snow, over the picture)
       zuhauseMenue(fn) { const b = $('zuhauseZeile'); if (b) { b.hidden = false; b.onclick = () => { rahmen.menue.zeige(false); fn(); }; } },
+      /** A menu row of the story (shown only in the story): its id in welt.html, what it does. */
+      menueZeile(id, fn) { const b = $(id); if (b) { b.hidden = false; b.onclick = () => { rahmen.menue.zeige(false); fn(); }; } },
     };
     geschichte = await import('./geschichte3.js').then((m) => m.starteGeschichte3({ manifest, assets: ASSETS, ort: new URL('../../locations/boni/geschichte/', import.meta.url), buehne }))
       .catch((e) => { console.error(e); melde('Geschichte nicht geladen: ' + e.message); return null; });

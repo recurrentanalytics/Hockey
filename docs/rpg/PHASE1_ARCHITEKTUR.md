@@ -183,5 +183,10 @@ Menüs heute) und **ein Adapter** zur Welt. Alles redet über Ereignisse, nichts
   (`src/drei/winter3.js`), der Puck in der Hand (`src/drei/puck3.js`), das Wiedersehen. Gesteuert von der Regie
   (`src/rpg/regie.js`, `regie/prolog.json`) und den Orten (`orte.json`). Die weiße Stadt hat nun das Durchsichtfenster
   um die Figur. Browser-Test: `tests/e2e/geschichte.spec.mjs`.
+- **Aufträge, Weltzustand, Spielstand (Stand 134):** Aufträge mit Bedingungen, Scheitern, Wiederholen, Verlauf,
+  Belohnungen und Folgeauftrag; der Prolog als `prologue.red_ball` und `prologue.homecoming`. Der Weltzustand kennt
+  Mission, Uhr, Schnee, Entdecktes, Geborgenes, offene Bereiche, Antworten; `src/rpg/umwelt.js` hält die Schnittstellen
+  für Tageszeit, Jahreszeit, allmähliches Tauen, Wetterübergänge und Veränderungen der Geschichte. Spielstand
+  Version 3 mit Migration von 2, Sichern und Laden als Datei.
 - **Noch nicht:** weitere Ausdrücke (Porträts) und Bilder fürs Knien, Graben und Tragen; Innenräume; eine eigene
   Steuerung für Spieler 2 (er läuft bisher mit); Kapitel 1 (das Erwachen des Boni durch Spielen).

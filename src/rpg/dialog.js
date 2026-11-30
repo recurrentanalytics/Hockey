@@ -24,7 +24,10 @@ export const AKTIONEN = {
   erwachen: [],                         // the story's first awakening (prologue)
   wetter: ['sturm'],                    // the story's weather: storm 0 … 1, over `sekunden` (0: at once)
   taue: ['id', 'mitte', 'radius'],      // the snow melts round `mitte` (court metres), kept in the world state
-  finde: ['ding'],                      // something found (world state funde)
+  finde: ['ding'],                      // something found and taken (the first name of berge)
+  entdecke: ['ding'],                   // something seen (world state entdeckt)
+  berge: ['ding'],                      // something taken along (world state geborgen, and entdeckt)
+  zeit: [],                             // the clock: { stunde } sets it, { vergehe } moves it on (hours; snow may melt meanwhile)
   dialog: ['id'],                       // start a dialogue (at `ab`, a node id)
   szene: ['was'],                       // something the stage shows (SZENE below)
 };

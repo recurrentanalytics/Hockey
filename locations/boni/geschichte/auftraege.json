@@ -1,19 +1,29 @@
 {
-  "version": 1,
+  "version": 2,
+  "hinweis": "Die Aufträge (docs/rpg/SCHEMA.md, Aufträge). Ziele nacheinander, erfüllt durch ein Weltereignis (bei) oder eine Bedingung (wenn). Nur Ziele mit „melden“ erscheinen als Meldung; den Rest erzählen Welt, Licht und das Kind. Der Ball der ersten Fassung ist ein Puck (Phase 4); die ID des Auftrags bleibt prologue.red_ball.",
   "auftraege": {
-    "prolog.roter_ball": {
-      "titel": { "de": "Ein seltsames Leuchten" },
-      "hinweis": "Die Ziele führen leise: Nur, was „melden“ trägt, erscheint als Meldung; den Rest erzählen Welt, Licht und das Kind selbst.",
+    "prologue.red_ball": {
+      "titel": { "de": "Ein seltsames Leuchten", "en": "A strange glow" },
+      "art": "haupt",
       "ziele": [
-        { "id": "losgehen", "text": { "de": "Geh ein bisschen raus." }, "bei": { "typ": "ort_verlassen", "ort": "zuhause" } },
-        { "id": "spielen", "text": { "de": "Schau dich im Schnee um." }, "bei": { "typ": "entdeckt" }, "optional": true },
-        { "id": "boni", "text": { "de": "Folge dem roten Licht." }, "bei": { "typ": "ort_erreicht", "ort": "boni" } },
-        { "id": "ausgraben", "text": { "de": "Grab aus, was da leuchtet." }, "bei": { "typ": "puck_ausgegraben" }, "melden": true },
-        { "id": "aufheben", "text": { "de": "Nimm den Puck mit." }, "bei": { "typ": "puck_aufgehoben" } },
-        { "id": "heim", "text": { "de": "Bring den Puck nach Hause." }, "bei": { "typ": "ort_erreicht", "ort": "zuhause" }, "melden": true },
-        { "id": "zeigen", "text": { "de": "Zeig ihn deiner Familie." }, "bei": { "typ": "familie_gezeigt" } }
+        { "id": "leave_home", "text": { "de": "Geh ein bisschen raus.", "en": "Go outside for a bit." }, "bei": { "typ": "ort_verlassen", "ort": "zuhause" } },
+        { "id": "follow_trail", "text": { "de": "Folge der roten Spur.", "en": "Follow the red trail." }, "bei": { "typ": "spur_gefolgt" }, "optional": true },
+        { "id": "reach_boni", "text": { "de": "Erreiche den Boni.", "en": "Reach the Boni." }, "bei": { "typ": "ort_erreicht", "ort": "boni" } },
+        { "id": "find_glow", "text": { "de": "Finde, was da leuchtet.", "en": "Find what is glowing." }, "wenn": { "entdeckt": "roter_puck" }, "melden": true },
+        { "id": "excavate", "text": { "de": "Grab es aus.", "en": "Dig it out." }, "bei": { "typ": "puck_ausgegraben" } },
+        { "id": "witness_awakening", "text": { "de": "Sieh, was geschieht.", "en": "See what happens." }, "bei": { "typ": "erwachen_gesehen" } }
       ],
-      "belohnung": { "flags": { "puck_gefunden": true, "prolog_fertig": true }, "funde": ["roter_puck"], "kapitel": 1 }
+      "belohnung": { "flags": { "puck_ausgegraben": true }, "oeffne": ["boni_mittelkreis"], "folgt": "prologue.homecoming" }
+    },
+    "prologue.homecoming": {
+      "titel": { "de": "Der Weg nach Hause", "en": "The way home" },
+      "art": "haupt",
+      "ziele": [
+        { "id": "pick_up", "text": { "de": "Nimm den Puck mit.", "en": "Take the puck along." }, "wenn": { "geborgen": "roter_puck" } },
+        { "id": "go_home", "text": { "de": "Bring den Puck nach Hause.", "en": "Bring the puck home." }, "bei": { "typ": "ort_erreicht", "ort": "zuhause" }, "melden": true },
+        { "id": "show_family", "text": { "de": "Zeig ihn deiner Familie.", "en": "Show it to your family." }, "bei": { "typ": "familie_gezeigt" } }
+      ],
+      "belohnung": { "flags": { "prolog_fertig": true }, "kapitel": 1 }
     }
   }
 }
