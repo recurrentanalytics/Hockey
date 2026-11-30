@@ -40,10 +40,17 @@ claude --worktree story --resume tauwetter-story --agent story
 - Nicht zwei Prozesse auf denselben Faden setzen (`--resume` zweimal gleichzeitig verliert Nachrichten); für einen
   parallelen Versuch `--fork-session`.
 
+**Erfahrung vom 30.11.:** Sitzungen, die die Desktop-App aus `~/Hockey-Max` startet, bekamen **keinen** eigenen Worktree
+(der Ordner ist selbst ein Worktree von `~/Hockey`). Neun gleichzeitig gestartete Spezialisten-Sitzungen leerten mit
+`npm ci` im gemeinsamen Ordner `node_modules`. Deshalb gilt: Der Besitzer schreibt nur in den Entwicklungs-Thread; die
+Leitung beauftragt die Spezialisten als Subagenten mit eigenem Worktree. Die angelegten Sitzungen `tauwetter-<name>`
+dienen nur zum Nachlesen, nie zum Schreiben, solange sie keinen geprüften eigenen Worktree haben.
+
 ## Was ein Spezialist weiß
 
 - seine Definition: `.claude/agents/<name>.md`
 - sein Gedächtnis: `.claude/agent-memory/<name>/MEMORY.md` (lädt beim Start, er pflegt es selbst)
+- seine Chronik: `.claude/agent-memory/<name>/CHRONIK.md` (Einstiegsüberblick mit Zeitleiste, die Leitung pflegt sie)
 - auf Abruf: `docs/agenten/*` und die Fachdoku seines Teilsystems
 
 Ansehen: die Dateien lesen. Aufräumen: die Leitung kürzt ein Gedächtnis, das über 200 Zeilen wächst, und entfernt
