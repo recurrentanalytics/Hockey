@@ -666,12 +666,13 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
 
   // the save as a file (a backup, another device) and back: the file holds the names given here, so it stays with the family
   // from the beginning: the story starts anew (the save it replaces is kept aside under spielstand.vorher)
-  buehne.menueZeile?.('neuZeile', () => {
+  const vonVorn = () => {
     if (!confirm('Die Geschichte von vorn beginnen? Der bisherige Spielstand wird aufgehoben, nicht gelöscht.')) return;
     speicher.save('spielstand.vorher', stand);
     const neu = { ...ladeSpielstand({ load: () => null, save() {} }).stand, einstellungen: stand.einstellungen ?? {} };
     speichereSpielstand(speicher, neu); location.reload();
-  });
+  };
+  buehne.menueZeile?.('neuZeile', vonVorn);
   buehne.menueZeile?.('sichernZeile', () => {
     sichern();
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([exportiere(stand)], { type: 'application/json' })), download: `borstenboom-spielstand-${new Date().toISOString().slice(0, 10)}.json` });
@@ -809,6 +810,10 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     bus,
     get sperrt() { return box.offen || waehlt || zimmer.offen; },
     get spielstand() { return stand; },
+    /** Whether a story is under way on this device (a family chosen): the start menu offers „Weiterspielen“ then. */
+    get begonnen() { return !!stand.welt?.flags?.['anfang.kinder']; },
+    /** From the beginning (the start menu's „Neues Spiel“ beside „Weiterspielen“; the save is kept aside). */
+    vonVorn,
     aktion,
     /** Before the camera leaves the title: the child at home, the red light running there from the Boni. */
     vorLos() { if (!unterwegs) { buehne.setzeFigur(spurPunkte.at(-1)); fuehren = { t: 0 }; } },

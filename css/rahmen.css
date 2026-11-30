@@ -132,6 +132,8 @@ body.gelandet #landung { display: flex; }
 #landung .titel img { width: min(80vw, 780px, 110vh); margin: 0; image-rendering: pixelated; filter: drop-shadow(0 6px 0 #00000066); }
 #landung span { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
 #landung button { pointer-events: auto; text-shadow: none; }
+#landung .neben { gap: 8px; } /* the start menu's quiet choices under the main button: „Neues Spiel“ (when a story is under way), „Intro ansehen“ */
+#landung .neben .klein { min-height: 36px; font-size: .8em; opacity: .85; }
 #stadtmarke { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; display: flex; flex-direction: column; align-items: center; transform-origin: 0 0; margin: -38px 0 0 -40px; width: 80px;
   font: 700 20px var(--schrift); color: #fff; text-shadow: 0 0 4px #000, 0 2px 0 #000; }
 #stadtmarke i { width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: #e8243c; box-shadow: 0 0 0 2px #fff; }

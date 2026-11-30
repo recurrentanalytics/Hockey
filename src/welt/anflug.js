@@ -149,7 +149,7 @@ export function starteAnflug({ setze, untertitel, stimmen, amEnde, renderEreigni
     /** For tests and stills: hold the flight at second t. */
     setze(t) { fest = t; fertig = false; schritt(); },
     /** Fly on from second t on the flight's own clock (after the video of the approach, anflugvideo.js). */
-    laufe(t) { start = performance.now() - t * 1000; fest = null; fertig = false; schritt(); },
+    laufe(t) { start = performance.now() - t * 1000; fest = null; fertig = false; if (t === 0) gesagt = -1; schritt(); }, // (from the start again: the intro from the menu speaks its lines anew)
     get fertig() { return fertig; },
   };
 }

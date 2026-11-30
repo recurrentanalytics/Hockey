@@ -212,7 +212,11 @@ export function wetterLauf({ anwenden = () => {}, onChange }) {
     onChange?.({ ...state, look, date, visuals: v, air: lastAir });
   }
 
+  // only the latest refresh counts: a live fetch still on its way must not overwrite a later choice (30.11.: the
+  // story set its snowy 15 o'clock, the slow live weather of the page start came after it, and the story began at night)
+  let lauf = 0;
   async function refresh() {
+    const nr = ++lauf;
     try {
       if (state.mode === 'pick') {
         // picked by hand: a midsummer day, so noon has high sun and the evening golden light
@@ -224,12 +228,14 @@ export function wetterLauf({ anwenden = () => {}, onChange }) {
       } else {
         const when = state.mode === 'hist' && state.date ? new Date(`${state.date}T${String(Math.floor(state.hour)).padStart(2, '0')}:00`) : null;
         const w = await fetchWeather(when);
+        if (nr !== lauf) return; // (overtaken)
         const look = lookOf(w.code);
         const t = w.when;
         state.info = `${state.mode === 'live' ? 'Live' : t.toLocaleDateString('de-DE')} · ${LOOKS[look]} · ${Math.round(w.temp)} °C · ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')} Uhr`;
         apply(look, t, w.amount, { temp: w.temp, wind: w.wind, windDir: w.windDir });
       }
     } catch {
+      if (nr !== lauf) return;
       state.info = 'Wetterdaten nicht erreichbar – Sonne';
       apply('sun', new Date(new Date().setHours(15, 0, 0, 0)));
     }

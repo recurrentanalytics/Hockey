@@ -1050,6 +1050,7 @@ async function main() {
     return v + (normal - v) * w;
   };
   const mitFlug = !Q.has('sicht') && !Q.has('ohneanflug') && Q.get('anflug') !== '0';
+  let menueZuerst = false, nachIntro = null, startNeu = null, losWeiter = null, stummGelandet = false; // (the story's start menu, below)
   let losGegangen = null; const vomTitel = mitFlug ? new Promise((ok) => { losGegangen = ok; }) : Promise.resolve(); // (the story waits for „Losfahren“)
   if (mitFlug) {
     document.body.classList.add('anflug');
@@ -1095,7 +1096,8 @@ async function main() {
       beiZeile: (g) => { if (g.puls) musik.ereignis('puls'); }, // (the heart under the snow beats in the music)
       amEnde: () => {
         document.body.classList.remove('anflug'); document.body.classList.add('gelandet'); rahmen.frisch();
-        try { localStorage.setItem('boni.anflug', 'gesehen'); } catch { /* private window */ }
+        if (!stummGelandet) try { localStorage.setItem('boni.anflug', 'gesehen'); } catch { /* private window */ } // (not when the menu only stands at the last picture)
+        if (nachIntro) { const n = nachIntro; nachIntro = null; n(); return; } // („Neues Spiel“: after the intro straight into the story)
         $('los').focus({ preventScroll: true });
       },
     });
@@ -1115,16 +1117,30 @@ async function main() {
     };
     $('los').onclick = () => los(false);
     $('losSpiel').onclick = () => los(true);
-    if (anflugGesehen && Q.get('anflug') !== '1') flug.ueberspringe();
-    // from space to above the city as a video (anflugvideo.js), when it is there in time; else all of it live.
-    // ?video=0 flies live; the recording (?roh) never plays it
-    else if (videoVorab && erde) {
-      {
+    // the intro: from space to above the city as a video (anflugvideo.js), when it is there in time; else all of it
+    // live. ?video=0 flies live; the recording (?roh) never plays it; the video plays once (a second intro flies live)
+    let videoFrei = !!videoVorab;
+    const introStarten = () => {
+      document.body.classList.remove('gelandet'); document.body.classList.add('anflug'); rahmen.frisch();
+      if (videoFrei && erde) {
+        videoFrei = false;
         flug.setze(0); // held at the start until the video plays or is given up
         ladeSchritt('video'); anflugVideo = spieleAnflugVideo3({ THREE, renderer, video: videoVorab, flug, szene: scene, jahreszeitU: erde.jahreszeitU, grauU: erde.grauU, jedesBild: (fn) => vorBild.push(fn), beiErgebnis: (t) => { videoStand = `${t}, ${videoArt}`; } });
         anflugVideo.bereit.then((laeuft) => { if (!laeuft && !flug.fertig) flug.laufe(0); });
-      }
-    }
+      } else flug.laufe(0);
+    };
+    // the story starts at its menu (30.11.): „Neues Spiel“ shows the intro the first time and then goes straight into the
+    // story, „Weiterspielen“ goes on where the save stands, „Intro ansehen“ shows it again and comes back here. The
+    // first press there also lets the browser play sound and go full screen. ?anflug=1 plays the intro first, as before.
+    menueZuerst = mitGeschichte && Q.get('anflug') !== '1';
+    if (menueZuerst) {
+      stummGelandet = true; flug.ueberspringe(); stummGelandet = false; // (the title stands at the approach's last picture; the intro is not seen yet)
+      $('introKnopf').onclick = () => { nachIntro = null; introStarten(); };
+      losWeiter = () => los(false);
+      const introGesehen = () => { try { return localStorage.getItem('boni.anflug') === 'gesehen'; } catch { return true; } };
+      startNeu = () => { if (introGesehen()) los(false); else { nachIntro = () => los(false); introStarten(); } };
+    } else if (anflugGesehen && Q.get('anflug') !== '1') flug.ueberspringe();
+    else if (videoVorab && erde) introStarten();
   }
   if (anflugVideo?.warm) { ladeSchritt('videowarm'); await anflugVideo.warm; } // (the video warmed up under the loading screen)
   // ---- the story (geschichte3.js, docs/rpg/), in the grey world of act 0 (mitGeschichte above). The world lends it a
@@ -1186,6 +1202,14 @@ async function main() {
       .catch((e) => { console.error(e); melde('Geschichte nicht geladen: ' + e.message); return null; });
     if (geschichte) { startKnopf.onclick = () => geschichte.aktion(); startKnopf.style.display = 'none'; if (!mitFlug) { ansicht = 'iso'; stufe = 10; } }
     window.welt3.geschichte = geschichte;
+  }
+  // the start menu's words: „Weiterspielen“ once a family is chosen (a story under way), else „Neues Spiel“ (above)
+  if (menueZuerst && geschichte) {
+    const weiter = geschichte.begonnen;
+    $('los').textContent = weiter ? 'Weiterspielen ▶' : 'Neues Spiel ▶';
+    $('los').onclick = weiter ? losWeiter : startNeu;
+    $('neuKnopf').hidden = !weiter; $('neuKnopf').onclick = () => geschichte.vonVorn();
+    $('introKnopf').hidden = false; $('losSpiel').hidden = true;
   }
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); bedienung.markiere();
