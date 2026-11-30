@@ -52,40 +52,68 @@ export function dialogBox({ eltern = document.body, beiWeiter = () => {}, beiWah
 
 /**
  * The character choice. `karten`: [{ id, titel, unter, bild (URL of a walk strip or a still), bilder (frames), breite,
- * hoehe (one frame in pixels), name (default name) }], `frage` the heading, `spaeter` a line about what comes later.
- * Resolves with { figur, name } when confirmed. Keyboard: arrows choose, Enter confirms; touch: tap, then the button.
+ * hoehe (one frame in pixels), name (default name), editor, vorschau }]. A card with `editor` ({ basen: [{ id, titel }],
+ * gruppen: { haar: [{ name, farbe, titel }] , … }, start: { … } }) opens the creator below the cards; `vorschau(aussehen)`
+ * gives { bild, bilder, breite, hoehe } for the changed look. Resolves with { figur, name, aussehen } when confirmed.
+ * Keyboard: arrows choose a card, Tab reaches the creator, Enter confirms; touch: tap, then the button.
  */
 export function figurenWahl({ eltern = document.body, karten, frage = 'Wer bist du?', spaeter = '' }) {
+  const GRUPPEN = { basis: 'Grundfigur', haar: 'Haare', jacke: 'Jacke', muetze: 'Mütze' };
   return new Promise((fertig) => {
-    let wahl = 0;
+    let wahl = 0, aussehen = {};
     const nameFeld = el('input', { type: 'text', maxLength: 24, autocomplete: 'off', placeholder: 'Name' });
     const ok = el('button', { type: 'button', className: 'haupt', textContent: 'Das bin ich ▶' });
+    const figuren = [];
+    const setzeVorschau = (fig, k) => {
+      const sk = Math.max(1, Math.floor(150 / k.hoehe)); // whole pixels, as large as the card allows
+      Object.assign(fig.style, { width: `${k.breite * sk}px`, height: `${k.hoehe * sk}px`, backgroundImage: `url("${k.bild}")`, backgroundSize: `${k.breite * k.bilder * sk}px ${k.hoehe * sk}px` });
+      fig.style.setProperty('--ende', `-${k.breite * k.bilder * sk}px`); fig.style.animationTimingFunction = `steps(${k.bilder})`;
+      fig.className = `rpg-pixel ${k.bilder > 1 ? 'lauf' : ''}`;
+    };
     const knoepfe = karten.map((k, i) => {
-      const s = Math.max(1, Math.floor(150 / k.hoehe)); // whole pixels, as large as the card allows
-      const vorschau = el('div', { className: 'vorschau' });
-      const fig = el('div', { className: `rpg-pixel ${k.bilder > 1 ? 'lauf' : ''}` });
-      Object.assign(fig.style, { width: `${k.breite * s}px`, height: `${k.hoehe * s}px`, backgroundImage: `url("${k.bild}")`, backgroundSize: `${k.breite * k.bilder * s}px ${k.hoehe * s}px` });
-      fig.style.setProperty('--ende', `-${k.breite * k.bilder * s}px`);
-      fig.style.animationTimingFunction = `steps(${k.bilder})`;
-      vorschau.append(fig);
-      const b = el('button', { type: 'button', className: 'karte', role: 'radio' }, vorschau, el('b', { textContent: k.titel }), el('small', { textContent: k.unter ?? '' }));
+      const fig = el('div'); figuren.push(fig); setzeVorschau(fig, k);
+      const b = el('button', { type: 'button', className: 'karte', role: 'radio' }, el('div', { className: 'vorschau' }, fig), el('b', { textContent: k.titel }), el('small', { textContent: k.unter ?? '' }));
       b.addEventListener('click', () => waehle(i));
       return b;
     });
-    const waehle = (i) => { wahl = i; knoepfe.forEach((b, j) => b.setAttribute('aria-checked', String(j === i))); nameFeld.value = karten[i].name ?? ''; nameFeld.placeholder = karten[i].titel; };
+    const editor = el('div', { className: 'editor', hidden: true });
+    const neuZeichnen = async () => { const k = karten[wahl]; if (k.vorschau) setzeVorschau(figuren[wahl], { ...k, ...(await k.vorschau(aussehen)) }); };
+    const baueEditor = (k) => {
+      if (!k.editor) { editor.hidden = true; editor.replaceChildren(); return; }
+      aussehen = { ...(k.editor.start ?? {}) };
+      const reihe = (gruppe, optionen, alsFarbe) => el('div', { className: 'reihe', role: 'radiogroup', ariaLabel: GRUPPEN[gruppe] ?? gruppe },
+        el('span', { textContent: GRUPPEN[gruppe] ?? gruppe }),
+        ...optionen.map((o) => {
+          const b = el('button', { type: 'button', role: 'radio', title: o.titel ?? o.name, ariaLabel: o.titel ?? o.name, className: alsFarbe ? 'farbe' : 'wort', textContent: alsFarbe ? '' : o.titel });
+          if (alsFarbe) b.style.background = o.farbe;
+          b.setAttribute('aria-checked', String(aussehen[gruppe] === (o.id ?? o.name)));
+          b.addEventListener('click', () => { aussehen[gruppe] = o.id ?? o.name; b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); neuZeichnen(); });
+          return b;
+        }));
+      editor.replaceChildren(
+        ...(k.editor.basen?.length > 1 ? [reihe('basis', k.editor.basen, false)] : []),
+        ...Object.entries(k.editor.gruppen ?? {}).map(([g, o]) => reihe(g, o, true)),
+        k.editor.spaeter ? el('small', { className: 'spaeter', textContent: k.editor.spaeter }) : '');
+      editor.hidden = false; neuZeichnen();
+    };
+    const waehle = (i) => {
+      wahl = i; knoepfe.forEach((b, j) => b.setAttribute('aria-checked', String(j === i)));
+      nameFeld.value = karten[i].name ?? ''; nameFeld.placeholder = karten[i].titel; baueEditor(karten[i]);
+    };
     const tafel = el('div', { className: 'tafel', role: 'dialog', ariaLabel: frage },
-      el('h2', { textContent: frage }), el('div', { className: 'karten', role: 'radiogroup' }, ...knoepfe),
+      el('h2', { textContent: frage }), el('div', { className: 'karten', role: 'radiogroup' }, ...knoepfe), editor,
       el('div', { className: 'unten' }, el('label', {}, 'Name', nameFeld), ok), spaeter ? el('div', { className: 'spaeter', textContent: spaeter }) : '');
     const huelle = el('div', { id: 'rpgWahl' }, tafel);
     const taste = (e) => {
       if (e.target === nameFeld && e.code !== 'Enter') return;
-      if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') { waehle((wahl + (e.code === 'ArrowRight' ? 1 : -1) + karten.length) % karten.length); knoepfe[wahl].focus(); }
+      if (e.target.closest?.('.editor') && e.code !== 'Enter') return; // (the creator's buttons: Tab and Space as usual)
+      if ((e.code === 'ArrowRight' || e.code === 'ArrowLeft') && e.target.closest?.('.karten, .tafel > h2') !== null) { waehle((wahl + (e.code === 'ArrowRight' ? 1 : -1) + karten.length) % karten.length); knoepfe[wahl].focus(); }
       else if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); ok.click(); }
       else return;
       e.stopPropagation();
     };
     addEventListener('keydown', taste, true);
-    ok.addEventListener('click', () => { removeEventListener('keydown', taste, true); huelle.remove(); fertig({ figur: karten[wahl].id, name: nameFeld.value.trim() }); });
+    ok.addEventListener('click', () => { removeEventListener('keydown', taste, true); huelle.remove(); fertig({ figur: karten[wahl].id, name: nameFeld.value.trim(), aussehen: karten[wahl].editor ? { ...aussehen } : {} }); });
     eltern.append(huelle); waehle(0); knoepfe[0].focus({ preventScroll: true });
   });
 }

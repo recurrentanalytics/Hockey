@@ -5,7 +5,8 @@
 import { ereignisse, sprache } from '../rpg/kern.js';
 import { starteDialog, fehlerDialog } from '../rpg/dialog.js';
 import { weltzustand, auftraege } from '../rpg/welt.js';
-import { figurenRegister, mitspieler, platzhalter } from '../rpg/figuren.js';
+import { figurenRegister, mitspieler, platzhalter, fehlerFiguren, aussehenVon } from '../rpg/figuren.js';
+import { gefaerbtUrl } from '../rpg/faerben.js';
 import { ladeSpielstand, speichereSpielstand } from '../rpg/spielstand.js';
 import { dialogBox, figurenWahl, meldung } from '../rpg/anzeige.js';
 import * as speicher from '../engine/storage.js';
@@ -21,11 +22,14 @@ export async function starteGeschichte3({ manifest, assets, figurWechseln, ort }
   const json = (p) => fetch(new URL(p, ort)).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); });
   const [figDaten, aufDaten, zuhause] = await Promise.all([json('figuren.json'), json('auftraege.json'), json('dialoge/prolog.zuhause.json')]);
   const register = figurenRegister(figDaten), bus = ereignisse();
+  const figFehler = fehlerFiguren(figDaten, (id) => manifest.assets.some((a) => a.id === id));
+  if (figFehler.length) console.error('Figuren fehlerhaft:', figFehler);
   const fehler = fehlerDialog(zuhause, { sprecher: (s) => /^spieler\d$/.test(s) || register.hat(s) });
   if (fehler.length) console.error('Gespräch fehlerhaft:', fehler);
   const { stand, unlesbar } = ladeSpielstand(speicher);
   if (unlesbar) console.warn('Ein Spielstand ließ sich nicht lesen und liegt unter spielstand.alt.');
   const spieler = mitspieler(stand.spieler, register);
+  if (spieler.verworfen.length) console.warn('Gespeicherte Figur gibt es nicht mehr; das Spiel fragt neu.', spieler.verworfen.map((p) => p.figur));
   let q = null;
   const welt = weltzustand(stand.welt, { spieler, auftraege: { zustand: (id) => q?.zustand(id) ?? 'offen' } });
   q = auftraege(aufDaten.auftraege, { stand: stand.auftraege, bus, welt });
@@ -35,10 +39,11 @@ export async function starteGeschichte3({ manifest, assets, figurWechseln, ort }
   // the names given on this device, per character (so the cards show them next time); only on the device
   const geraeteNamen = speicher.load('figurennamen', {});
 
-  /** The figure of a place in the world: its winter look (the story's start is winter), else what it has. */
+  /** The figure of a place in the world: its base child walking in winter (the story's start), in its colours. */
   const zeigeFigur = async (platz) => {
-    const f = register.get(spieler.figur(platz)); if (!f || platz !== 1) return;
-    await figurWechseln(f.bild?.winter ?? f.bild?.hockey ?? Object.values(f.bild ?? {})[0]);
+    const p = spieler.get(platz); if (!p || platz !== 1) return;
+    const a = aussehenVon(register, p.figur, p.aussehen); if (!a) return;
+    await figurWechseln(register.animation(a.figur, 'laufen', 'winter') ?? register.animation(a.figur, 'stehen'), a.ersatz);
   };
   if (spieler.figur(1)) await zeigeFigur(1); // (a saved game: the same child as before)
 
@@ -50,32 +55,45 @@ export async function starteGeschichte3({ manifest, assets, figurWechseln, ort }
     },
     beiWahl: (i) => { d.waehle(i); zeige(); },
   });
-  const sprecherInfo = (s, ausdruck) => {
+  /** Who speaks: a player (their child's portrait in their colours, their name) or a character of the story. */
+  const sprecherInfo = async (s, ausdruck) => {
     const platz = /^spieler(\d)$/.exec(s);
-    const id = platz ? spieler.figur(Number(platz[1])) : s;
-    const name = platz ? spieler.name(Number(platz[1])) ?? 'Ich' : register.get(s)?.anzeige ?? s;
-    return { name, bild: id ? url(register.portraet(id, ausdruck)) : null };
+    if (!platz) return { name: register.get(s)?.anzeige ?? s, bild: url(register.portraet(s, ausdruck)) };
+    const p = spieler.get(Number(platz[1])), basis = p && aussehenVon(register, p.figur, p.aussehen)?.figur;
+    const portraet = basis ? register.portraet(basis, ausdruck) : null, a = portraet && aussehenVon(register, p.figur, p.aussehen, portraet);
+    return { name: spieler.name(Number(platz[1])) ?? 'Ich', bild: portraet ? await gefaerbtUrl(url(portraet), a.ersatz) : null };
   };
-  function zeige() {
+  async function zeige() {
     const a = d?.aktuell;
     if (!a) { box.verstecke(); sichern(); return; }
-    const s = sprecherInfo(a.sprecher, a.ausdruck);
+    const s = await sprecherInfo(a.sprecher, a.ausdruck);
+    if (d.aktuell?.id !== a.id) return; // (moved on meanwhile)
     box.zeige({ name: s.name, bild: s.bild, text: a.text, wahl: a.wahl });
   }
   async function waehleFigur(platz) {
     waehlt = true; box.verstecke();
-    const karten = register.spielbare().filter((id) => spieler.waehlbar(platz).includes(id)).map((id) => {
-      const f = register.get(id), a = asset(f.bild?.winter ?? f.bild?.hockey);
-      return { id, titel: geraeteNamen[id] || f.anzeige, unter: KARTEN[id] ?? '', bild: url(a?.id), bilder: a?.frames ?? 1, breite: a?.frame.w ?? 32, hoehe: a?.frame.h ?? 32, name: geraeteNamen[id] ?? '' };
-    });
-    const r = await figurenWahl({ karten, frage: platz === 1 ? 'Wer bist du?' : 'Und wer spielt mit?', spaeter: 'Eigenes Kind: Haare, Kleidung und Mütze kommen später.' });
-    spieler.setze(platz, { figur: r.figur, name: r.name });
+    const bildVon = async (figur, aussehen = {}) => {
+      const a = aussehenVon(register, figur, aussehen), x = asset(register.animation(a.figur, 'laufen', 'winter') ?? register.animation(a.figur, 'stehen'));
+      return { bild: x ? await gefaerbtUrl(url(x.id), a.ersatz) : null, bilder: x?.frames ?? 1, breite: x?.frame.w ?? 32, hoehe: x?.frame.h ?? 32 };
+    };
+    const karten = await Promise.all(register.spielbare().filter((id) => spieler.waehlbar(platz).includes(id)).map(async (id) => {
+      const f = register.get(id);
+      const editor = f.editor ? {
+        basen: (f.basis ?? []).map((b) => ({ id: b, titel: geraeteNamen[b] || register.get(b).anzeige })),
+        gruppen: Object.fromEntries(['haar', 'jacke', 'muetze'].filter((g) => f.editor[g]).map((g) => [g, Object.entries(register.paletten[g] ?? {}).map(([name, farben]) => ({ name, farbe: farben[0], titel: name }))])),
+        start: { basis: f.basis?.[0] }, spaeter: 'Frisur, Gesicht, Augen und Zubehör kommen später: dafür braucht es eigene Bilder.',
+      } : null;
+      return { id, titel: geraeteNamen[id] || f.anzeige, unter: KARTEN[id] ?? '', name: geraeteNamen[id] ?? '', editor, vorschau: editor ? (a) => bildVon(id, a) : null, ...(await bildVon(id)) };
+    }));
+    const r = await figurenWahl({ karten, frage: platz === 1 ? 'Wer bist du?' : 'Und wer spielt mit?' });
+    spieler.setze(platz, { figur: r.figur, name: r.name, aussehen: r.aussehen });
     if (r.name) { geraeteNamen[r.figur] = r.name; speicher.save('figurennamen', geraeteNamen); }
     await zeigeFigur(platz);
     wahlOffen = null; waehlt = false; sichern();
     d.fortsetzen(); zeige();
   }
   bus.an('dialog_ereignis', (e) => { if (e.typ === 'figurwahl') wahlOffen = e.platz; });
+  bus.an('dialog_ende', () => sichern());
   bus.an('auftrag_gestartet', (e) => { meldung({ titel: `MISSION: ${sprache(e.titel).toUpperCase()}`, zeile: sprache(e.ziel?.text) }); sichern(); });
   bus.an('ziel_erledigt', (e) => { if (e.naechstes) meldung({ titel: 'ZIEL', zeile: sprache(e.naechstes.text), sekunden: 3.5 }); sichern(); });
   bus.an('auftrag_erledigt', () => sichern());

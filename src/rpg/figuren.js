@@ -1,20 +1,75 @@
-// Figuren und Mitspieler (docs/rpg/PHASE1_ARCHITEKTUR.md). Das Register kennt die Figuren aus den Daten (Rollen,
-// Bilder, Ausdrücke; im Repository nie echte Namen). Die Mitspieler sind Platz 1 und Platz 2: welche Figur, welcher
-// Anzeigename (nur auf dem Gerät), welches Aussehen. Alles, was eine Geschichte über „das Kind“ sagt, fragt hier, nie
-// eine feste Figur. Rein, unter Node getestet.
+// Figuren und Mitspieler (docs/rpg/SCHEMA.md). Das Register kennt die Figuren aus den Daten (Rollen, Bilder,
+// Animationen, Porträts und Ausdrücke, Aussehen; im Repository nie echte Namen). Die Mitspieler sind die Spielerplätze:
+// welche Figur, welcher Anzeigename (nur auf dem Gerät), welches Aussehen. Alles, was eine Geschichte über „das Kind“
+// sagt, fragt hier, nie eine feste Figur. Rein, unter Node getestet.
+//
+// Aussehen: Jede Grundfigur nennt ihre Farbgruppen (`aussehen: { haar: { quelle: [hell … dunkel], standard } }`), die
+// Paletten (`paletten.haar.blond = [hell … dunkel]`) die Möglichkeiten. Eine eigene Figur ist eine Grundfigur (`basis`)
+// mit anderen Farben; mehr (Frisur, Gesicht, Zubehör) braucht eigene Bilder und steht unter `editor_spaeter`.
 
-/** The character register from data ({ version, figuren: { id: { anzeige, spielbar, bild, portraets, editor } } }). */
+const HEX = /^#[0-9a-f]{6}$/i;
+const hell = (h) => { const n = parseInt(h.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
+
+/** The character register from data ({ version, paletten, figuren: { id: { … } } }). */
 export function figurenRegister(daten) {
-  const f = daten?.figuren ?? {};
-  return {
+  const f = daten?.figuren ?? {}, paletten = daten?.paletten ?? {};
+  const r = {
     hat: (id) => !!f[id],
     get: (id) => f[id] ?? null,
     spielbare: () => Object.entries(f).filter(([, x]) => x.spielbar).map(([id]) => id),
+    get paletten() { return paletten; },
     /** The portrait of a character for an expression, else its neutral one, else null (no stand-in in a foreign style). */
-    portraet: (id, ausdruck = 'neutral') => f[id]?.portraets?.[ausdruck] ?? f[id]?.portraets?.neutral ?? null,
+    portraet: (id, ausdruck = 'neutral') => { const x = f[id]; return x?.portraets?.[ausdruck] ?? x?.portraets?.neutral ?? null; },
     /** Which expressions a character has (the dialogue box shows only these; new ones are data, not code). */
     ausdruecke: (id) => Object.keys(f[id]?.portraets ?? {}),
+    /** The picture of an animation (laufen, stehen …) in a dress (winter, hockey …), else any of that animation, else null. */
+    animation: (id, art, kleid = 'winter') => { const a = f[id]?.animationen?.[art]; return a ? a[kleid] ?? Object.values(a)[0] ?? null : null; },
   };
+  return r;
+}
+
+/**
+ * What is wrong with the character data: unknown pictures (`hatAsset(id)`), bad palettes, colour groups whose palettes
+ * do not fit, an own character without a base. A list of messages, empty when fine.
+ */
+export function fehlerFiguren(daten, hatAsset = () => true) {
+  const fehler = [], f = daten?.figuren ?? {}, paletten = daten?.paletten ?? {};
+  for (const [gruppe, p] of Object.entries(paletten)) for (const [name, farben] of Object.entries(p)) {
+    if (!Array.isArray(farben) || !farben.every((h) => HEX.test(h))) fehler.push(`Palette ${gruppe}.${name}: Farben als #rrggbb`);
+  }
+  for (const [id, x] of Object.entries(f)) {
+    if (!x.anzeige) fehler.push(`${id}: anzeige fehlt`);
+    for (const a of [...Object.values(x.bild ?? {}), ...Object.values(x.portraets ?? {}), ...Object.values(x.animationen ?? {}).flatMap((m) => Object.values(m))]) {
+      if (!hatAsset(a)) fehler.push(`${id}: Bild „${a}“ gibt es nicht`);
+    }
+    for (const [gruppe, g] of Object.entries(x.aussehen ?? {})) {
+      if (!paletten[gruppe]) fehler.push(`${id}.aussehen.${gruppe}: keine Palette`);
+      else if (!paletten[gruppe][g.standard]) fehler.push(`${id}.aussehen.${gruppe}: Standard „${g.standard}“ fehlt in der Palette`);
+      if (!g.quelle?.every((h) => HEX.test(h))) fehler.push(`${id}.aussehen.${gruppe}: quelle als #rrggbb`);
+      for (const [b, q] of Object.entries(g.quelle_bild ?? {})) { if (!hatAsset(b)) fehler.push(`${id}.aussehen.${gruppe}: Bild „${b}“ gibt es nicht`); if (!q.every((h) => HEX.test(h))) fehler.push(`${id}.aussehen.${gruppe}.${b}: als #rrggbb`); }
+    }
+    for (const b of x.basis ?? []) if (!f[b]) fehler.push(`${id}: Grundfigur „${b}“ gibt es nicht`);
+  }
+  return fehler;
+}
+
+/**
+ * How a player's character looks: { figur (the base whose pictures are used), ersatz: { '#src': '#dst' } }, for the
+ * picture `bild` (an asset id: a portrait has its own palette, `quelle_bild`; else the walk strip's `quelle`).
+ * Kind A or B keep their colours unless the player changed them; an own character is its base with its colours. Colours
+ * are matched light to light, dark to dark, so the shading stays.
+ */
+export function aussehenVon(register, figurId, aussehen = {}, bild = null) {
+  const x = register.get(figurId); if (!x) return null;
+  const basis = x.basis ? (x.basis.includes(aussehen.basis) ? aussehen.basis : x.basis[0]) : figurId;
+  const b = register.get(basis), ersatz = {};
+  for (const [gruppe, g] of Object.entries(b?.aussehen ?? {})) {
+    const wahl = aussehen[gruppe], ziel = register.paletten[gruppe]?.[wahl];
+    if (!ziel || wahl === g.standard) continue;
+    const quelle = [...(g.quelle_bild?.[bild] ?? g.quelle)].sort((p, q) => hell(q) - hell(p)), z = [...ziel].sort((p, q) => hell(q) - hell(p));
+    quelle.forEach((h, i) => { ersatz[h.toLowerCase()] = z[Math.min(z.length - 1, Math.round((i * (z.length - 1)) / Math.max(1, quelle.length - 1)))].toLowerCase(); });
+  }
+  return { figur: basis, ersatz };
 }
 
 /** The highest number of players the game is built for (local co-op later). */
@@ -22,13 +77,28 @@ export const MAX_SPIELER = 2;
 
 /**
  * The players. `stand`: saved [{ platz, figur, name, aussehen }]. `register`: figurenRegister. A playable character
- * can be taken only once unless its data says `mehrfach: true`.
+ * can be taken only once unless its data says `mehrfach: true`. Saved places whose character no longer exists are left
+ * out (`verworfen`), so the game asks again instead of showing a wrong child.
  */
 export function mitspieler(stand = [], register = null) {
-  const plaetze = new Map(stand.map((p) => [p.platz, { ...p }]));
+  const verworfen = [];
+  const plaetze = new Map();
+  for (const p of stand) {
+    if (!p || p.platz < 1 || p.platz > MAX_SPIELER || (register && !register.get(p.figur)?.spielbar)) { verworfen.push(p); continue; }
+    plaetze.set(p.platz, { aussehen: {}, ...p });
+  }
+  /** Only the looks a character can have: known groups, known palettes; the base among its bases. */
+  const pruefeAussehen = (figur, a = {}) => {
+    const x = register?.get(figur); if (!register || !x) return {};
+    const basis = x.basis ? (x.basis.includes(a.basis) ? a.basis : x.basis[0]) : null;
+    const gruppen = register.get(basis ?? figur)?.aussehen ?? {}, gut = basis ? { basis } : {};
+    for (const g of Object.keys(gruppen)) if (register.paletten[g]?.[a[g]]) gut[g] = a[g];
+    return gut;
+  };
   const m = {
     get anzahl() { return plaetze.size || 1; },
     get liste() { return [...plaetze.values()].sort((a, b) => a.platz - b.platz); },
+    get verworfen() { return verworfen; },
     get: (platz) => plaetze.get(platz) ?? null,
     figur: (platz) => plaetze.get(platz)?.figur ?? null,
     /** The name shown: the one given on the device, else the character's display name. */
@@ -42,7 +112,7 @@ export function mitspieler(stand = [], register = null) {
     setze(platz, { figur, name = '', aussehen = {} }) {
       if (platz < 1 || platz > MAX_SPIELER) return false;
       if (register && !m.waehlbar(platz).includes(figur)) return false;
-      plaetze.set(platz, { platz, figur, name: String(name).slice(0, 24).trim(), aussehen });
+      plaetze.set(platz, { platz, figur, name: String(name).replace(/[{}<>]/g, '').slice(0, 24).trim(), aussehen: pruefeAussehen(figur, aussehen) });
       return true;
     },
     entferne(platz) { plaetze.delete(platz); },
@@ -50,9 +120,13 @@ export function mitspieler(stand = [], register = null) {
   return m;
 }
 
-/** The placeholders of the texts (kern.js, fuelle): spieler1.name, spieler2.name, figur.<id>.name. */
+/**
+ * The placeholders of the texts (kern.js, fuelle): player.name and spieler.name (the first player), player1.name …,
+ * spieler1.name …, figur.<id>.name.
+ */
 export const platzhalter = (spieler, register) => (n) => {
-  const s = /^spieler(\d)\.name$/.exec(n); if (s) return spieler.name(Number(s[1]));
+  if (n === 'player.name' || n === 'spieler.name') return spieler.name(1);
+  const s = /^(?:spieler|player)(\d)\.name$/.exec(n); if (s) return spieler.name(Number(s[1]));
   const f = /^figur\.([a-z0-9_]+)\.name$/.exec(n); if (f) return register.get(f[1])?.anzeige ?? null;
   return null;
 };

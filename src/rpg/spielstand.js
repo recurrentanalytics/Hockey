@@ -5,16 +5,19 @@
 import { neueWelt } from './welt.js';
 
 /** The save's version. */
-export const SPIELSTAND_VERSION = 1;
+export const SPIELSTAND_VERSION = 2;
 const SCHLUESSEL = 'spielstand';
 
 /** A fresh save. */
 export function neuerSpielstand() {
-  return { version: SPIELSTAND_VERSION, spieler: [], zuhause: null, welt: neueWelt(), auftraege: {}, dialoge: { verlauf: [], wahl: {} } };
+  return { version: SPIELSTAND_VERSION, spieler: [], zuhause: null, welt: neueWelt(), auftraege: {}, dialoge: { verlauf: [], wahl: {} }, einstellungen: {} };
 }
 
-/** From version n to n + 1, one function each (none yet: version 1 is the first). */
-const MIGRATIONEN = {};
+/** From version n to n + 1, one function each. */
+const MIGRATIONEN = {
+  // 1 → 2 (Stand 131): every player has a look (aussehen), and the settings that belong to the save have a place
+  1: (s) => ({ ...s, spieler: (s.spieler ?? []).map((p) => ({ aussehen: {}, ...p })), einstellungen: s.einstellungen ?? {} }),
+};
 
 /** Bring a save of any older version up to date; a newer or broken one gives null (the caller keeps it untouched). */
 export function migriere(stand) {

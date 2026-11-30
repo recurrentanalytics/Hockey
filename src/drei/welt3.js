@@ -302,9 +302,11 @@ async function main() {
   let figur = spriteBatch(THREE, await ladeBild(new URL(figurAsset.file, ASSETS).href), { bilder: figurAsset.frames ?? 8, anzahl: 1 });
   welt.add(figur.mesh);
   /** Put another figure up (the story's chosen child, geschichte3.js): same place, its own pictures and height. */
-  async function figurWechseln(id) {
-    const a = manifest.assets.find((x) => x.id === id); if (!a || a === figurAsset) return;
-    const neu = spriteBatch(THREE, await ladeBild(new URL(a.file, ASSETS).href), { bilder: a.frames ?? 1, anzahl: 1 });
+  async function figurWechseln(id, ersatz = {}) {
+    const a = manifest.assets.find((x) => x.id === id); if (!a) return;
+    const quelle = new URL(a.file, ASSETS).href;
+    const bild = Object.keys(ersatz).length ? await (await import('../rpg/faerben.js')).gefaerbt(quelle, ersatz) : await ladeBild(quelle); // (an own child: its colours)
+    const neu = spriteBatch(THREE, bild, { bilder: a.frames ?? 1, anzahl: 1 });
     welt.remove(figur.mesh); welt.add(neu.mesh); figur = neu; figurAsset = a;
     fh = a.worldHeight ?? 1.44; fw = fh * (a.frame.w / a.frame.h);
   }

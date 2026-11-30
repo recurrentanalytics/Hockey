@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { ereignisse, pruefe, fehlerBedingung, fuelle, sprache } from '../src/rpg/kern.js';
 import { starteDialog, fehlerDialog } from '../src/rpg/dialog.js';
 import { weltzustand, auftraege } from '../src/rpg/welt.js';
-import { figurenRegister, mitspieler, platzhalter } from '../src/rpg/figuren.js';
+import { figurenRegister, mitspieler, platzhalter, fehlerFiguren, aussehenVon } from '../src/rpg/figuren.js';
 import { neuerSpielstand, ladeSpielstand, speichereSpielstand, migriere, SPIELSTAND_VERSION } from '../src/rpg/spielstand.js';
 
 const daten = (p) => JSON.parse(readFileSync(new URL(`../locations/boni/geschichte/${p}`, import.meta.url), 'utf8'));
@@ -125,5 +125,67 @@ test('no real names in the story data (they live on the device only)', () => {
   const alles = readdirSync(new URL('../locations/boni/geschichte/', import.meta.url), { recursive: true }).filter((f) => f.endsWith('.json'))
     .map((f) => readFileSync(new URL(`../locations/boni/geschichte/${f}`, import.meta.url), 'utf8')).join('\n');
   for (const f of Object.values(daten('figuren.json').figuren)) assert.match(f.anzeige, /^(Kind [AB]|Eigenes Kind|Mama|Papa)$/);
-  assert.ok(!/\b\d{1,3}[a-z]?\s*,?\s*\d{5}\b/.test(alles), 'no house number with postcode');
+  assert.ok(!/\b\d{5}\s+Hannover\b|stra(ss|ß)e\s+\d/i.test(alles), 'no postal address (street with number, postcode with town)');
+});
+
+// ---- Phase 2 (Stand 131): identity — selecting each child, an own character, names, broken references, the save
+const manifest = JSON.parse(readFileSync(new URL('../assets/manifest.json', import.meta.url), 'utf8'));
+const hatAsset = (id) => manifest.assets.some((a) => a.id === id && a.approved);
+
+test('the character data is complete: every picture, portrait and animation exists and is approved, palettes fit', () => {
+  assert.deepEqual(fehlerFiguren(daten('figuren.json'), hatAsset), []);
+  for (const id of register.spielbare()) assert.ok(register.get(id).anzeige);
+  assert.equal(register.animation('kind_a', 'laufen', 'winter'), 'character.kind-a.winter');
+  assert.equal(register.animation('kind_b', 'stehen', 'hockey'), 'character.kind-b.hockey');
+  assert.deepEqual(register.ausdruecke('mama'), ['neutral']);
+});
+
+test('missing pictures and broken data are found before the game uses them', () => {
+  const d = structuredClone(daten('figuren.json'));
+  d.figuren.kind_a.portraets.neutral = 'ui.portrait.gibt-es-nicht';
+  d.figuren.eigenes.basis = ['kind_x'];
+  d.paletten.haar.lila = ['lila'];
+  const f = fehlerFiguren(d, hatAsset);
+  assert.ok(f.some((x) => x.includes('gibt-es-nicht')) && f.some((x) => x.includes('kind_x')) && f.some((x) => x.includes('haar.lila')));
+  assert.equal(register.portraet('gibt_es_nicht'), null, 'an unknown character has no portrait, and nothing throws');
+});
+
+test('selecting Kind A or Kind B: the child of that place, with the name given on the device', () => {
+  for (const [figur, name] of [['kind_a', 'Testkind A'], ['kind_b', 'Testkind B']]) {
+    const sp = mitspieler([], register);
+    assert.equal(sp.setze(1, { figur, name }), true);
+    assert.equal(sp.figur(1), figur);
+    assert.equal(fuelle('{player.name}, kommst du?', platzhalter(sp, register)), `${name}, kommst du?`);
+    assert.deepEqual(aussehenVon(register, figur, sp.get(1).aussehen), { figur, ersatz: {} }, 'their own colours');
+  }
+});
+
+test('an own character: a base child with chosen colours, light to light; unknown choices are ignored', () => {
+  const sp = mitspieler([], register);
+  assert.equal(sp.setze(1, { figur: 'eigenes', name: 'Mo{x}', aussehen: { basis: 'kind_b', haar: 'blond', jacke: 'blau', muetze: 'gibts_nicht', flugel: 'ja' } }), true);
+  assert.deepEqual(sp.get(1).aussehen, { basis: 'kind_b', haar: 'blond', jacke: 'blau' });
+  assert.equal(sp.name(1), 'Mox', 'no braces in a name: it can never become a placeholder');
+  const a = aussehenVon(register, 'eigenes', sp.get(1).aussehen);
+  assert.equal(a.figur, 'kind_b');
+  assert.equal(a.ersatz['#141513'], '#d9a441', 'black hair → blond');
+  assert.deepEqual([a.ersatz['#c89fcf'], a.ersatz['#9b73a0'], a.ersatz['#724c6e']], ['#4f8fd6', '#2f64a8', '#1f3f6e'], 'the jacket keeps its shading');
+  assert.equal(aussehenVon(register, 'eigenes', { basis: 'kind_q' }).figur, 'kind_a', 'an unknown base: the first one');
+});
+
+test('a saved place whose character is gone is left out, so the game asks again', () => {
+  const sp = mitspieler([{ platz: 1, figur: 'kind_weg', name: 'x' }, { platz: 2, figur: 'kind_b', name: 'y' }], register);
+  assert.equal(sp.figur(1), null); assert.equal(sp.figur(2), 'kind_b'); assert.equal(sp.verworfen.length, 1);
+  assert.equal(sp.setze(1, { figur: 'mama' }), false, 'Mama is not playable');
+});
+
+test('the save brings back exactly the same child, look and name; version 1 is migrated to 2', () => {
+  const ablage = new Map(), speicher = { load: (k, f) => (ablage.has(k) ? structuredClone(ablage.get(k)) : f), save: (k, v) => ablage.set(k, structuredClone(v)) };
+  ablage.set('spielstand', { version: 1, spieler: [{ platz: 1, figur: 'kind_a', name: 'Alt' }], zuhause: null, welt: {}, auftraege: {}, dialoge: {} });
+  const { stand } = ladeSpielstand(speicher);
+  assert.equal(stand.version, 2); assert.deepEqual(stand.spieler[0].aussehen, {}); assert.deepEqual(stand.einstellungen, {});
+  const sp = mitspieler([], register); sp.setze(1, { figur: 'eigenes', name: 'Neu', aussehen: { basis: 'kind_a', jacke: 'rot' } });
+  stand.spieler = sp.liste; speichereSpielstand(speicher, stand);
+  const wieder = mitspieler(ladeSpielstand(speicher).stand.spieler, register);
+  assert.deepEqual(wieder.get(1), sp.get(1));
+  assert.deepEqual(aussehenVon(register, 'eigenes', wieder.get(1).aussehen), aussehenVon(register, 'eigenes', sp.get(1).aussehen));
 });

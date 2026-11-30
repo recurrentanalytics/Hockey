@@ -50,6 +50,13 @@
 #rpgWahl .unten { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 14px; }
 #rpgWahl label { display: flex; align-items: center; gap: 8px; } #rpgWahl input { min-height: 40px; width: 12em; padding: 0 10px; border-radius: 8px; border: 2px solid #4a4b60; background: #0e0f1a; color: #fff; }
 #rpgWahl .spaeter { width: 100%; color: #a9a7b8; font-size: 12px; }
+#rpgWahl .editor { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 10px; background: #0e0f1a; border-radius: 10px; }
+#rpgWahl .editor .reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#rpgWahl .editor .reihe > span { width: 6.5em; color: #a9a7b8; font-size: 14px; }
+#rpgWahl .editor .farbe { width: 36px; height: 36px; min-width: 36px; border-radius: 50%; border: 3px solid #2a2b3d; cursor: pointer; }
+#rpgWahl .editor .wort { min-height: 36px; padding: 0 12px; color: #fff; background: #2a2b3d; border: 3px solid transparent; border-radius: 8px; cursor: pointer; }
+#rpgWahl .editor [aria-checked="true"] { border-color: var(--gelb); }
+#rpgWahl .editor button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @media (max-width: 560px) { #rpgWahl .karten { grid-template-columns: 1fr 1fr 1fr; gap: 6px; } #rpgWahl .vorschau { width: 84px; height: 112px; } }
 @media (prefers-reduced-motion: reduce) { #rpgWahl .lauf, #rpgDialog .weiter, #rpgDialog .bild img.neu { animation: none; } #rpgDialog { transition: none; } }
 

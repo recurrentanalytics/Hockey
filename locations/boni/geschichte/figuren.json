@@ -1,6 +1,6 @@
 {
- "version": 1,
- "hinweis": "Die Figuren der Geschichte (docs/rpg/PHASE1_ARCHITEKTUR.md). Keine echten Namen: Die spielbaren Kinder heißen hier Kind A und Kind B; den Namen gibt man auf dem Gerät. Porträts: bisher je ein neutrales (docs/art/prompts/kinder.md); weitere Ausdrücke kommen als Einträge dazu.",
+ "version": 2,
+ "hinweis": "Die Figuren der Geschichte (docs/rpg/SCHEMA.md). Keine echten Namen: Die spielbaren Kinder heißen hier Kind A und Kind B; den Namen gibt man auf dem Gerät. Aussehen: Farbgruppen jeder Grundfigur (quelle, hell bis dunkel), umgefärbt mit den Paletten; Frisur, Gesicht und Zubehör brauchen eigene Bilder und kommen später.",
  "figuren": {
   "kind_a": {
    "anzeige": "Kind A",
@@ -13,7 +13,58 @@
    "portraets": {
     "neutral": "ui.portrait.kind-a"
    },
-   "editor": []
+   "editor": [],
+   "animationen": {
+    "laufen": {
+     "winter": "character.kind-a.winter"
+    },
+    "stehen": {
+     "hockey": "character.kind-a.hockey"
+    }
+   },
+   "aussehen": {
+    "haar": {
+     "quelle": [
+      "#0d0d0a"
+     ],
+     "standard": "schwarz",
+     "quelle_bild": {
+      "ui.portrait.kind-a": [
+       "#0e0e0e"
+      ]
+     }
+    },
+    "jacke": {
+     "quelle": [
+      "#e17f36",
+      "#c15e1a",
+      "#8e3c12"
+     ],
+     "standard": "orange",
+     "quelle_bild": {
+      "ui.portrait.kind-a": [
+       "#e18437",
+       "#d67528",
+       "#bf5911"
+      ]
+     }
+    },
+    "muetze": {
+     "quelle": [
+      "#3d6542",
+      "#315337",
+      "#213c28"
+     ],
+     "standard": "gruen",
+     "quelle_bild": {
+      "ui.portrait.kind-a": [
+       "#406a44",
+       "#36623f",
+       "#233e2b"
+      ]
+     }
+    }
+   }
   },
   "kind_b": {
    "anzeige": "Kind B",
@@ -26,28 +77,84 @@
    "portraets": {
     "neutral": "ui.portrait.kind-b"
    },
-   "editor": []
+   "editor": [],
+   "animationen": {
+    "laufen": {
+     "winter": "character.kind-b.winter"
+    },
+    "stehen": {
+     "hockey": "character.kind-b.hockey"
+    }
+   },
+   "aussehen": {
+    "haar": {
+     "quelle": [
+      "#141513"
+     ],
+     "standard": "schwarz",
+     "quelle_bild": {
+      "ui.portrait.kind-b": [
+       "#282828",
+       "#0e0e0e"
+      ]
+     }
+    },
+    "jacke": {
+     "quelle": [
+      "#c89fcf",
+      "#9b73a0",
+      "#724c6e"
+     ],
+     "standard": "lila",
+     "quelle_bild": {
+      "ui.portrait.kind-b": [
+       "#cca2d4",
+       "#9c75a2",
+       "#775179"
+      ]
+     }
+    },
+    "muetze": {
+     "quelle": [
+      "#f2e6bb",
+      "#d7c08f",
+      "#c0a278"
+     ],
+     "standard": "creme",
+     "quelle_bild": {
+      "ui.portrait.kind-b": [
+       "#f2e7ba",
+       "#dcc494",
+       "#d5ba8b",
+       "#c1a073"
+      ]
+     }
+    }
+   }
   },
   "eigenes": {
    "anzeige": "Eigenes Kind",
    "spielbar": true,
    "mehrfach": true,
-   "bild": {
-    "hockey": "character.skater.stride"
-   },
-   "groesse_m": 1.4,
-   "portraets": {},
-   "editor": [
-    "name"
+   "basis": [
+    "kind_a",
+    "kind_b"
    ],
+   "editor": {
+    "name": true,
+    "basis": true,
+    "haar": true,
+    "jacke": true,
+    "muetze": true
+   },
    "editor_spaeter": [
-    "haare",
-    "haarfarbe",
+    "frisur",
     "gesicht",
-    "kleidung",
-    "muetze",
+    "augen",
+    "kleidung_form",
     "zubehoer"
-   ]
+   ],
+   "portraets": {}
   },
   "mama": {
    "anzeige": "Mama",
@@ -57,6 +164,11 @@
    "groesse_m": 1.6,
    "portraets": {
     "neutral": "ui.portrait.mama"
+   },
+   "animationen": {
+    "stehen": {
+     "winter": "character.mama.winter"
+    }
    }
   },
   "papa": {
@@ -67,7 +179,90 @@
    "groesse_m": 1.9,
    "portraets": {
     "neutral": "ui.portrait.papa"
+   },
+   "animationen": {
+    "stehen": {
+     "winter": "character.papa.winter"
+    }
    }
+  }
+ },
+ "paletten": {
+  "haar": {
+   "schwarz": [
+    "#0d0d0a"
+   ],
+   "dunkelbraun": [
+    "#3b2416"
+   ],
+   "braun": [
+    "#6a4126"
+   ],
+   "blond": [
+    "#d9a441"
+   ],
+   "rot": [
+    "#b4471f"
+   ]
+  },
+  "jacke": {
+   "orange": [
+    "#e17f36",
+    "#c15e1a",
+    "#8e3c12"
+   ],
+   "rot": [
+    "#d8443a",
+    "#a82a24",
+    "#6e1a16"
+   ],
+   "blau": [
+    "#4f8fd6",
+    "#2f64a8",
+    "#1f3f6e"
+   ],
+   "gelb": [
+    "#f0c43a",
+    "#c7961f",
+    "#8a6512"
+   ],
+   "lila": [
+    "#c89fcf",
+    "#9b73a0",
+    "#724c6e"
+   ],
+   "gruen": [
+    "#5aa055",
+    "#3b7a3a",
+    "#24502a"
+   ]
+  },
+  "muetze": {
+   "gruen": [
+    "#3d6542",
+    "#315337",
+    "#213c28"
+   ],
+   "creme": [
+    "#f2e6bb",
+    "#d7c08f",
+    "#c0a278"
+   ],
+   "rot": [
+    "#d8443a",
+    "#a82a24",
+    "#6e1a16"
+   ],
+   "blau": [
+    "#4f8fd6",
+    "#2f64a8",
+    "#1f3f6e"
+   ],
+   "orange": [
+    "#e87b3a",
+    "#c65a20",
+    "#8e3c12"
+   ]
   }
  }
 }
