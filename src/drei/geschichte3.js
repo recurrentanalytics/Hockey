@@ -661,7 +661,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       case 'spur': spurAn = !!a.sichtbar; spurHeim = a.richtung === 'heim'; break; // (richtung 'heim': read backwards, from the Boni to the door)
       case 'graben': grabenAn = !!a.an; break;
       case 'aufheben': aufhebenAn = !!a.an; if (aufhebenAn && puck && !puck.liegtFrei) puck.frei(); break;
-      case 'farbhauch': document.getElementById('rpgDialog')?.classList.toggle('farbhauch', a.an !== false); break; // (a hint of colour on the cheeks of the one who speaks: css/rpg.css)
+      case 'farbhauch': { const an = a.an !== false; document.getElementById('rpgDialog')?.classList.toggle('farbhauch', an); for (const [id, fg] of familie) if (fam.get(id)?.art === 'erwachsen') fg.b.wangen?.(an); break; } // (a hint of colour on the cheeks of the one who speaks: css/rpg.css)
       case 'puls': puck?.puls(); sturm.puls(); buehne.klang?.('puls'); break;
       case 'familie': familieNach(a.wo).catch((e) => console.error('Familie:', e)); break;
       case 'wohnzimmer': wohnzimmer(!!a.an).catch((e) => { console.error('Wohnzimmer:', e); zimmer.weg(); buehne.figurZeigen(true); }); break;
@@ -676,7 +676,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   bus.an('regie_takt', (e) => { if (e.takt === 'stille') stilleBis = zeit + 2.5; }); // (the music holds its breath for 2.5 s)
   bus.an('dialog_aktion', (a) => tu(a, 'dialog'));
   bus.an('regie_aktion', (a) => tu(a, 'regie'));
-  bus.an('dialog_ende', (e) => { document.getElementById('rpgDialog')?.classList.remove('farbhauch'); if (e.dialog === 'prolog.heimkehr' && welt.flag('heim.da')) welt.setze({ flags: { 'heim.da': false } }); sichern(); }); // (the far home: the story goes on from the stop again)
+  bus.an('dialog_ende', (e) => { document.getElementById('rpgDialog')?.classList.remove('farbhauch'); for (const fg of familie.values()) fg.b.wangen?.(false); if (e.dialog === 'prolog.heimkehr' && welt.flag('heim.da')) welt.setze({ flags: { 'heim.da': false } }); sichern(); }); // (the far home: the story goes on from the stop again)
   bus.an('dialog_knoten', (e) => {
     if (dialoge[e.dialog]?.art === 'beilaeufig') return;
     const v = stand.dialoge.verlauf; v.push(`${e.dialog}.${e.knoten}`); if (v.length > 300) v.splice(0, v.length - 300); // (what was said, for later chapters)
@@ -806,8 +806,10 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     const sKind = spurL ? laengsAb(spurPunkte, buehne.z.ab).s : 0, fortschritt = spurL ? Math.max(0, Math.min(1, 1 - sKind / spurL)) : 0;
     const ziel = laeuft && (ende ? 0.8 : heimweg ? 0.8 * fortschritt : 0);
     abend.wert += (ziel - abend.wert) * Math.min(1, dt * 0.8);
+    puck?.nacht?.(abend.wert);
     if (Math.abs(abend.wert - abend.letzt) > 0.004 || (ziel === 0 && abend.wert < 0.004 && abend.letzt !== 0)) { abend.letzt = abend.wert < 0.004 ? 0 : abend.wert; buehne.daemmerung?.(abend.letzt); }
     const an = laeuft && (heimweg || ende);
+    puck?.traegerLicht?.(laeuft && heimweg); // (the warm circle round the child's feet while the puck is carried home)
     if (!an) { // the evening is over (or not begun): the lights go out again
       if (abend.fenster) { for (const f of abend.fenster) if (f.stufe) buehne.fensterLicht?.(f.ort, false); abend.fenster = null; if (abend.haus) buehne.fensterLicht?.(lokal(heim()), false); abend.haus = 0; }
       return;
