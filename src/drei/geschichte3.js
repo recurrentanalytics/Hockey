@@ -49,6 +49,10 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   const spieler = mitspieler(stand.spieler, register);
   if (spieler.verworfen.length) console.warn('Gespeicherte Figur gibt es nicht mehr; das Spiel fragt neu.', spieler.verworfen.map((p) => p.figur));
   let q = null;
+  // a prologue begun before the walk existed (a save of Stand 130–132: the quest started at home, nothing done since,
+  // no place on the way): it begins again with the opening, so it never stands still without a word
+  const roterBall = stand.auftraege?.['prologue.red_ball'];
+  if (roterBall?.aktiv && !roterBall.erledigt?.length && !Array.isArray(stand.geschichte?.ort)) { delete stand.auftraege['prologue.red_ball']; if (stand.welt) stand.welt.mission = null; }
   const welt = weltzustand(stand.welt, { spieler, auftraege: { zustand: (id) => q?.zustand(id) ?? 'offen' } });
   q = auftraege(aufDaten.auftraege, { stand: stand.auftraege, verlauf: stand.auftragsverlauf, bus, welt });
   melden('Aufträge', fehlerAuftraege(aufDaten.auftraege, fehlerBedingung));
@@ -327,6 +331,13 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   });
 
   // the save as a file (a backup, another device) and back: the file holds the names given here, so it stays with the family
+  // from the beginning: the story starts anew (the save it replaces is kept aside under spielstand.vorher)
+  buehne.menueZeile?.('neuZeile', () => {
+    if (!confirm('Die Geschichte von vorn beginnen? Der bisherige Spielstand wird aufgehoben, nicht gelöscht.')) return;
+    speicher.save('spielstand.vorher', stand);
+    const neu = { ...ladeSpielstand({ load: () => null, save() {} }).stand, einstellungen: stand.einstellungen ?? {} };
+    speichereSpielstand(speicher, neu); location.reload();
+  });
   buehne.menueZeile?.('sichernZeile', () => {
     sichern();
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([exportiere(stand)], { type: 'application/json' })), download: `borstenboom-spielstand-${new Date().toISOString().slice(0, 10)}.json` });
@@ -354,7 +365,12 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     else if (v.art === 'wetter') { sturm.sturm(v.sturm ?? 0, v.sekunden ?? 0); welt.storyWetter(v.wetter ?? null); }
     else console.debug('Geschichte: Veränderung, die die Welt noch nicht zeigt', v); // (vegetation, season: interfaces for later)
   }
-  buehne.bereit.then(() => setTimeout(() => { laeuft = true; }, buehne.ohneFlug ? 300 : 4000));
+  buehne.bereit.then(() => setTimeout(() => {
+    laeuft = true;
+    // a story under way: say where it stands (never a silent start)
+    const id = PROLOG.find((x) => q.zustand(x) === 'aktiv');
+    if (id && !d?.aktuell) meldung({ titel: `WEITER: ${sprache(aufDaten.auftraege[id].titel).toUpperCase()}`, zeile: sprache(q.ziel(id)?.text), sekunden: 5 });
+  }, buehne.ohneFlug ? 300 : 4000));
   if (!unterwegs) familieNach('tuer').catch((e) => console.error('Familie:', e)); // (they stand there before the camera arrives)
   // the trail: from this device's home (if it has its own) to the nearest point of the data's trail, then on to the Boni
   const spurPunkte = (() => {

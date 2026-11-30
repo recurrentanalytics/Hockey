@@ -126,3 +126,25 @@ test('a save of Stand 133 (version 2) is carried over: the puck lies dug out, th
   await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 }); await page.waitForTimeout(800);
   l = await lage(); expect([l.getaut, l.getragen, l.auftrag]).toEqual([[['mittelkreis', 9]], true, 'go_home']);
 });
+
+test('a save from before the walk (Stand 130–132: the quest begun at home, nothing since) starts with the opening, never silently', async ({ page }) => {
+  test.setTimeout(300_000);
+  const alt = { version: 2, spieler: [{ platz: 1, figur: 'kind_a', name: 'Altkind', aussehen: {} }], zuhause: null, welt: { kapitel: 0, tag: 1, flags: { name_gegeben: true }, werte: {}, beziehungen: {}, funde: [], getaut: [], wetter: null }, auftraege: { 'prolog.roter_ball': { aktiv: true, ziel: 0, erledigt: [], fertig: false } }, dialoge: { verlauf: [], wahl: {} }, einstellungen: {} };
+  await page.addInitScript((s) => { if (!sessionStorage.getItem('gesetzt')) { localStorage.setItem('inline-hockey:spielstand', JSON.stringify(s)); sessionStorage.setItem('gesetzt', '1'); } }, alt);
+  await page.goto('/welt.html?geschichte=1&ohneanflug&google=0&ton=0');
+  await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
+  await expect(text(page)).toHaveText('Mama? Papa? Mir ist langweilig.', { timeout: 30_000 });
+  // under way (left home): the game says where the story stands
+  await weiter(page, 'wie sollen wir dich eigentlich nennen'); await page.keyboard.press('Space');
+  await page.locator('#rpgWahl button.haupt').click();
+  await expect(text(page)).toContainText('Dann gehe ich eben ein bisschen raus', { timeout: 15_000 }); // (the box is away a moment while the child steps out)
+  await weiter(page);
+  await page.waitForFunction(() => welt3.geschichte.pruefung.q.zustand('prologue.red_ball') === 'aktiv', null, { timeout: 10_000 });
+  await setze(page, [-138, 1]);
+  await page.waitForFunction(() => welt3.geschichte.pruefung.q.ziel('prologue.red_ball')?.id !== 'leave_home', null, { timeout: 60_000 });
+  await pruef(page, () => welt3.geschichte.pruefung.sichern());
+  await page.reload();
+  await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
+  await expect(page.locator('#rpgMeldung')).toContainText('WEITER', { timeout: 10_000 });
+  await expect(page.locator('#rpgDialog')).toBeHidden();
+});
