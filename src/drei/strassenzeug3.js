@@ -335,7 +335,7 @@ uniform float u_nacht;
 uniform float u_look;
 uniform float u_zeit;
 uniform float u_daemm;
-uniform vec4 u_tau;
+uniform vec4 u_tau, u_fest, u_wolke;
 in vec3 vL; in vec3 vN; in float vTeil; in vec3 vFarbe; in float vZufall; in float vTiefe;
 out vec4 aus;
 float hash(vec2 z) { return fract(sin(dot(z, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -371,11 +371,18 @@ void main() {
   else if (t == 5) c = mix(vec3(0.55, 0.56, 0.58), mix(vec3(0.2, 0.42, 0.3), vec3(0.7, 0.3, 0.25), step(0.5, vZufall)), tauK * 0.9);
   else if (t == 6) c = mix(vec3(0.46, 0.48, 0.48), vec3(0.16, 0.38, 0.2), tauK);
   else c = mix(vec3(0.84, 0.85, 0.88), vec3(0.78, 0.79, 0.82), step(0.5, vZufall)); // tracks
-  float zur = max(dot(n, u_licht), 0.0) * (1.0 - u_nacht);
+  vec3 Lv = fl ? normalize(mix(u_fest.xyz, u_licht, tauK)) : u_licht; // (the curse: a fixed sun outside the circle, time stands still)
+  float nachtK = fl ? u_nacht * tauK : u_nacht, wolke = 1.0;
+  if (fl && u_wolke.z > 0.0) { // cloud shadows, as in the city's shader
+    vec2 p = vL.xy / 150.0 + u_wolke.xy, i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    float v = mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    wolke = 1.0 - 0.7 * u_wolke.z * smoothstep(0.38, 0.6, v);
+  }
+  float zur = max(dot(n, Lv), 0.0) * (1.0 - nachtK) * (fl ? mix(u_fest.w, 1.0, tauK) : 1.0);
   float boden = mix(0.72, 1.0, smoothstep(0.0, 0.55, vL.z)); // (the foot of a thing: darker, as if shaded by the ground)
   vec3 licht = fl ? mix(vec3(0.74, 0.82, 0.95), vec3(0.62, 0.76, 1.0), tauK) * (0.5 + 0.24 * n.z + 0.1) * boden + vec3(1.0, 0.96, 0.9) * zur * 0.85
                   : vec3(0.9, 0.93, 1.0) * (0.5 + 0.24 * n.z + 0.1) * boden + vec3(1.0, 0.97, 0.92) * zur * 0.6;
-  aus = vec4(c * licht * mix(1.0, 0.35, u_nacht) * (fl ? mix(1.0, 0.3, u_daemm) : 1.0), 1.0);
+  aus = vec4(c * licht * mix(1.0, 0.35, nachtK) * wolke * (fl ? mix(1.0, 0.3, u_daemm) : 1.0), 1.0);
 }`;
 
 const SICHT = 125;
@@ -393,7 +400,7 @@ export function baueStrassenzeug3({ THREE, gruppe, u, grund, grundLage, autos = 
   const ziel = new THREE.Vector2(1e9, 1e9), gemacht = new THREE.Vector2(1e9, 1e9);
   const material = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-    uniforms: { u_inLokal: u.u_inLokal, u_licht: u.u_licht, u_nacht: u.u_nacht, u_look: { value: look === 'fluch' ? 4 : 3 }, u_zeit: u.u_zeit, u_daemm: u.u_daemm, u_tau: u.u_tau, u_fenster: u.u_fenster },
+    uniforms: { u_inLokal: u.u_inLokal, u_licht: u.u_licht, u_nacht: u.u_nacht, u_look: { value: look === 'fluch' ? 4 : 3 }, u_zeit: u.u_zeit, u_daemm: u.u_daemm, u_fest: u.u_fest, u_wolke: u.u_wolke, u_tau: u.u_tau, u_fenster: u.u_fenster },
   });
   const wurzel = new THREE.Group(); wurzel.visible = false; wurzel.frustumCulled = false; gruppe.add(wurzel);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), ort = new THREE.Vector3(), sk = new THREE.Vector3(1, 1, 1), z = new THREE.Vector3(0, 0, 1);

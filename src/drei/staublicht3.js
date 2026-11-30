@@ -80,19 +80,21 @@ export function baueStaublicht3({ THREE, gruppe }) {
     s.scale.set(s.userData.gr, s.userData.gr * 0.34, 1);
     return s;
   });
-  let daemm = 0, ersterTakt = true;
+  let daemm = 0, ersterTakt = true, wolkeGlatt = 0;
   const richt = new THREE.Vector3(), pos = new THREE.Vector3(), mitte = [0, 0], gedunkelt = new THREE.Color();
   return {
     /** The dusk (0 day … 1 dusk): the dust swallows the light, sun, beams and drifts grow dim and dark. */
     daemmerung(w) { daemm = Math.min(1, Math.max(0, Number.isFinite(w) ? w : 0)); },
-    takt(kamera, inLokal, an, dt = 0.016) {
+    /** `wolke(x, y)`: how dark the cloud shadow is at a spot (0 … 1): a cloud over the view dims the beams for a moment. */
+    takt(kamera, inLokal, an, dt = 0.016, wolke = null) {
       wurzel.visible = an;
       if (!an) return;
       kamera.getWorldDirection(richt); kamera.getWorldPosition(pos);
       pos.applyMatrix4(inLokal); richt.transformDirection(inLokal);
       const ortho = !!kamera.isOrthographicCamera, gier = Math.atan2(richt.y, richt.x), t = richt.z < -0.05 ? -pos.z / richt.z : 0;
       mitte[0] = pos.x + richt.x * Math.min(Math.max(t, 0), 300); mitte[1] = pos.y + richt.y * Math.min(Math.max(t, 0), 300);
-      const hell = 1 - 0.65 * daemm;
+      wolkeGlatt += ((wolke ? wolke(mitte[0], mitte[1]) : 0) - wolkeGlatt) * Math.min(1, dt * 1.5); // (eased: a cloud draws over, the beams fade, they come back)
+      const hell = (1 - 0.65 * daemm) * (1 - 0.85 * wolkeGlatt);
       // sun and beams only where the sky is in the picture (not from straight above)
       sonne.visible = !ortho;
       if (!ortho) {

@@ -39,6 +39,8 @@ in float v_tiefe;
 uniform float u_bilder;
 uniform float u_reihen;
 uniform float u_spalten;
+uniform float u_zeit;
+uniform vec3 u_wangen; // rosy cheeks: from (0 … 1), to (0 … 1), the time (s) the change began
 in float v_reihe;
 in float v_spalte;
 in vec2 v_uv;
@@ -49,7 +51,14 @@ void main() {
   float x = v_spiegel > 0.5 ? 1.0 - v_uv.x : v_uv.x;
   vec4 c = texture(u_streifen, vec2((v_spalte * u_bilder + v_bild + x) / (u_bilder * u_spalten), (v_reihe + v_uv.y) / u_reihen));
   if (c.a < 0.5 || imFenster(v_tiefe)) discard; // (the window round the figure: fenster3.js; only for batches given one)
-  farbe = vec4(c.rgb, 1.0);
+  vec3 rgb = c.rgb;
+  float wk = mix(u_wangen.x, u_wangen.y, clamp((u_zeit - u_wangen.z) / 1.2, 0.0, 1.0)); // (eased in over a moment, out again the same way)
+  if (wk > 0.0) { // a brief rosy glow on the cheeks (a homecoming's hug): two soft spots on the face, the head being the top fifth
+    vec2 q = vec2(abs(x - 0.5), v_uv.y - 0.8);
+    float k = (1.0 - smoothstep(0.03, 0.075, length(q * vec2(1.0, 1.3) - vec2(0.1, 0.0)))) * (0.8 + 0.2 * sin(u_zeit * 3.0));
+    rgb = mix(rgb, vec3(1.0, 0.55, 0.62), k * wk * 0.6);
+  }
+  farbe = vec4(rgb, 1.0);
 }`;
 
 /**
@@ -67,7 +76,7 @@ export function spriteBatch(THREE, bild, { bilder = 1, anzahl = 1, fenster = nul
   g.setAttribute('ort', ort); g.setAttribute('groesse', groesse); g.setAttribute('bild', was); g.setAttribute('reihe', reihe); g.setAttribute('spalte', spalte);
   g.instanceCount = anzahl;
   const t = new THREE.Texture(bild); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true;
-  const material = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: FS, uniforms: { u_streifen: { value: t }, u_bilder: { value: bilder }, u_zeit: { value: 0 }, u_reihen: { value: reihen }, u_spalten: { value: spalten }, u_huepfen: { value: 0 }, u_fenster: fenster ?? { value: new THREE.Vector4(0, 0, 0, 0) } } });
+  const material = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: FS, uniforms: { u_streifen: { value: t }, u_wangen: { value: new THREE.Vector3(0, 0, -9) }, u_bilder: { value: bilder }, u_zeit: { value: 0 }, u_reihen: { value: reihen }, u_spalten: { value: spalten }, u_huepfen: { value: 0 }, u_fenster: fenster ?? { value: new THREE.Vector4(0, 0, 0, 0) } } });
   const mesh = new THREE.Mesh(g, material);
   mesh.frustumCulled = false; // the instances spread over the quarter: the quad's own bounds say nothing
   return {
@@ -78,5 +87,11 @@ export function spriteBatch(THREE, bild, { bilder = 1, anzahl = 1, fenster = nul
     },
     zeit(s) { material.uniforms.u_zeit.value = s; },
     huepfen(m) { material.uniforms.u_huepfen.value = m; },
+    /** Rosy cheeks on (true) or off (false): a short glow, eased over about a second (the grown-up's homecoming hug). The story switches it. */
+    wangen(an) {
+      const w = material.uniforms.u_wangen.value, z = material.uniforms.u_zeit.value;
+      const jetzt = w.x + (w.y - w.x) * Math.min(1, Math.max(0, (z - w.z) / 1.2));
+      w.set(jetzt, an ? 1 : 0, z);
+    },
   };
 }
