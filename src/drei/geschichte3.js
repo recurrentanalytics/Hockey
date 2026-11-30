@@ -11,7 +11,7 @@ import { weltzustand, auftraege, fehlerAuftraege } from '../rpg/welt.js';
 import { faellig, fehlerVeraenderungen, schneeGang } from '../rpg/umwelt.js';
 import { pruefe, fehlerBedingung } from '../rpg/kern.js';
 import { figurenRegister, mitspieler, platzhalter, fehlerFiguren, aussehenVon, basisVon, massVonAlter, altersZahl } from '../rpg/figuren.js';
-import { ladeFamilie, normalisiere, profilAus, namenListe, TIERARTEN } from '../rpg/familie.js';
+import { ladeFamilie, normalisiere, profilAus, namenListe, TIERARTEN, groesseFaktor } from '../rpg/familie.js';
 import { familienBaukasten } from '../rpg/baukasten.js';
 import { ladeEinrichtungen, ladeAdressen, wegArt, fahrtKamera } from '../rpg/hannover.js';
 import { segmente, ringe, heimArt, haltestelle, tuerVor, spurZurTuer, spurProben, fadenWeg, laengsAb, abweichung } from '../rpg/heim.js';
@@ -178,7 +178,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   const familie = new Map(); // member id (or 'spieler2') → { b (batch), asset, ort (local metres now), ziel, h, w, phase }
   const ladeBild = (src) => new Promise((ok, nein) => { const i = new Image(); i.onload = () => ok(i); i.onerror = nein; i.src = src; });
   /** How big a member is drawn: a child by its age (familie.js), against the age its pictures show; a grown-up as drawn. */
-  const massVon = (m) => (m?.art === 'kind' ? massVonAlter(m.alter, register.get(basisVon(register, m.figur, m.aussehen) ?? m.figur)?.alter) : 1);
+  const massVon = (m) => (m?.art === 'kind' ? massVonAlter(m.alter, register.get(basisVon(register, m.figur, m.aussehen) ?? m.figur)?.alter) : groesseFaktor(m));
   /** A member in the world, walking in winter in its colours, at `ab` (court metres), kept under `schluessel`. */
   const stelle = async (schluessel, m, ab) => {
     const look = m.art === 'tier' ? null : aussehenVon(register, m.figur, m.aussehen ?? {}), id = look?.figur ?? m.figur, ersatz = look?.ersatz ?? {};
@@ -383,7 +383,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     const profile = [{ id: 'standard', titel: standard.name || 'Familie am Boni', profil: standard }, ...liste.map((x) => ({ id: x.id, titel: x.titel, profil: x.profil, geraet: true }))];
     const start = Math.max(0, profile.findIndex((x) => x.id === geraet?.zuletzt));
     const eigenes = register.get('eigenes');
-    const farben = Object.fromEntries(['haar', 'jacke', 'muetze'].filter((g) => eigenes?.editor?.[g]).map((g) => [g, Object.entries(register.paletten[g] ?? {}).map(([name, f]) => ({ name, farbe: f[0] }))]));
+    const farben = Object.fromEntries(['haar', 'jacke', 'muetze', 'haut'].filter((g) => eigenes?.editor?.[g] || (g === 'haut' && register.paletten.haut)).map((g) => [g, Object.entries(register.paletten[g] ?? {}).map(([name, f]) => ({ name, farbe: f[0] }))]));
     const kinderBilder = (register.familie?.kinder ?? ['kind_a', 'kind_b']).map((id) => ({ id, titel: register.get(id)?.anzeige ?? id }));
     const erwachseneBilder = (register.familie?.eltern ?? ['mama', 'papa']).map((id) => ({ id, titel: `wie ${register.get(id)?.anzeige ?? id}` }));
     const bild = async (m) => {
