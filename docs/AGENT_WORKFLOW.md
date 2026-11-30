@@ -16,6 +16,8 @@ Linear ist die einzige Aufgabenliste. Status: Triage (Idea Inbox) → Backlog / 
 4. **Review:** Status Review. A (oder Subagent `pruefer`, bei großen Stücken ein anderes Konto) prüft den Diff.
 5. **Integration (nur A):** in `~/Hockey-Max` mergen, volle Prüfkette, Commit (Issue-ID im Text, z. B. `KRA-12`), Push nach den Projektregeln. Status Done, Worktree entfernen.
 
+Agenten legen Issues nur in **Triage** an; nach Ready schiebt nur der Besitzer.
+
 Pool-C-Arbeiter (OpenCode) haben keinen Linear-Zugang: A kopiert den Issue-Text in die Sitzung und trägt die Übergabe zurück.
 
 ### Vorlage für die Issue-Beschreibung
@@ -23,6 +25,7 @@ Pool-C-Arbeiter (OpenCode) haben keinen Linear-Zugang: A kopiert den Issue-Text 
 ```markdown
 **Ziel:** <ein Satz>
 **Pool / Modell:** A | B1 | B2 | C – opus | sonnet | haiku
+**Warum dieser Pool:** <ein Satz, Regel aus orchestration/ROUTING_RULES.md>
 **Kostendeckel (nur C):** <USD>
 **Branch / Worktree:** task/KRA-NN-kurzname in ~/Hockey-KRA-NN
 **Lesen:** <Pfade>
