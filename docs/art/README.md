@@ -103,7 +103,7 @@ Optional fields: `teamColors`, `idleFrame` and `hand` (stick grip, sprite pixels
 3. **Generate.** Style block + subject; approved assets as `style_asset_ids`. Props in sheets, characters singly.
 4. **Inspect.** Look at the result at native size and at 4× zoom, on light and dark backgrounds. Reject and regenerate at most twice; then change the prompt.
 5. **Fit.** `node tools/assets/fit.mjs` does the local steps: `frame` (trim, stand on the frame's bottom edge, reduce colours), `strip` (animation sheet onto one ground line), `shrink`, and `preview` (contact sheet on light and dark).
-6. **Export.** Save under `assets/…`, add the manifest entry with `asset_id` and `sha12`, keep the prompt under `docs/art/prompts/`.
+6. **Export.** Save under `assets/…`, add the manifest entry with `asset_id` and `sha12`, keep the prompt under `docs/art/prompts/`. `library.mjs add` refuses an id that is already approved, before it writes anything; replacing an approved picture needs `--replace yes` and the owner's word, and the new picture waits for approval again.
 7. **Check.** `npm run assets:check` must report no errors.
 8. **Integrate and look.** Load it in the game and take a screenshot of it in play. An asset is done when it looks right there, not when the file validates.
 9. **Commit** asset, manifest entry and prompt together.

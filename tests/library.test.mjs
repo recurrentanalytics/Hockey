@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { fileFor, parsePlace, prepare } from '../tools/assets/library.mjs';
+import { enter, fileFor, parsePlace, prepare } from '../tools/assets/library.mjs';
 import { decodePng } from '../tools/assets/png.mjs';
 import { spots, usable } from '../src/welt/bibliothek.js';
 
@@ -48,4 +48,16 @@ test('world: sprites stand on the mapped objects their manifest entry names', ()
   // waiting assets stay out unless the owner previews them
   const waiting = manifest.assets.filter((a) => !a.approved && a.place && a.worldHeight).length;
   assert.equal(usable(manifest, true).length - usable(manifest, false).length, waiting);
+});
+
+test('library: an approved picture is not replaced by accident', () => {
+  const approved = { id: 'prop.bench', file: 'props/bench.png', approved: { date: '2026-11-27' } };
+  const waiting = { id: 'prop.cone', file: 'props/cone.png' };
+  const fresh = (id) => ({ id, file: fileFor(id), sha12: 'new' });
+  assert.throws(() => enter([approved], fresh('prop.bench')), /is approved \(2026-11-27\).*--replace yes/);
+  const replaced = enter([approved], fresh('prop.bench'), { replace: true });
+  assert.equal(replaced[0].sha12, 'new');
+  assert.equal(replaced[0].approved, undefined);                  // replacing drops the approval
+  assert.equal(enter([waiting], fresh('prop.cone'))[0].sha12, 'new'); // a waiting picture may be redone
+  assert.equal(enter([approved], fresh('prop.cone')).length, 2);     // a new id is simply added
 });

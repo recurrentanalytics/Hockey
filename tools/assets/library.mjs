@@ -64,6 +64,20 @@ export function prepare(image, id, opt = {}) {
   return { png, entry };
 }
 
+/**
+ * Put `entry` into the manifest's asset list. An approved asset is not replaced unless `replace`
+ * is set: replacing would overwrite the approved picture and drop its approval, so it would vanish
+ * from the game until the owner approves again. Throws before anything is written.
+ */
+export function enter(assets, entry, { replace = false } = {}) {
+  const at = assets.findIndex((x) => x.id === entry.id);
+  if (at < 0) return [...assets, entry];
+  if (assets[at].approved && !replace) {
+    throw new Error(`"${entry.id}" is approved (${assets[at].approved.date}); adding would overwrite it and drop the approval. Use a new id, or pass --replace yes if the owner wants this picture replaced.`);
+  }
+  return assets.map((x, i) => (i === at ? entry : x)); // a changed picture always loses its approval
+}
+
 const readManifest = () => JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
 const writeManifest = (m) => fs.writeFileSync(MANIFEST, JSON.stringify(m, null, 2) + '\n');
 function options(args) {
@@ -80,11 +94,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (cmd === 'add') {
     const [src, id] = rest;
     const { png, entry } = prepare(decodePng(fs.readFileSync(src)), id, opt);
+    m.assets = enter(m.assets, entry, { replace: opt.replace === 'yes' }); // throws before the file is touched
     const target = path.join(ROOT, entry.file);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, png);
-    const at = m.assets.findIndex((x) => x.id === id);
-    if (at >= 0) m.assets[at] = entry; else m.assets.push(entry); // a changed picture always loses its approval
     writeManifest(m);
     console.log(`${id}: ${entry.frame.w}x${entry.frame.h}${entry.frames > 1 ? ` x ${entry.frames}` : ''} → assets/${entry.file}, waiting for approval`);
   } else if (cmd === 'set') {
