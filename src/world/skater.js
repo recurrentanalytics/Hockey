@@ -9,6 +9,7 @@ import { FIXED } from './projection.js';
 import { SURF } from '../game/surface.js';
 import { project } from './projection.js';
 import { skaterFigures, SK_W, SK_AX, SK_AY } from './sprites.js';
+import { zufall } from '../engine/rng.js';
 
 export const REACH = 0.72;      // body centre → blade, metres
 export const POKE_TIME = 0.24;
@@ -146,7 +147,7 @@ export class Skater {
       const sp0 = this.speed;
       if (SURF.slip > 0 && this.downT <= 0 && sp0 > SKATE.maxSpeed * SURF.speed * 0.6) {
         const turn = 1 - along / sp0;                         // 0 straight on … 2 full reversal
-        if (turn > 0.7 && Math.random() < SURF.slip * (turn - 0.6) * 1.2 * (sp0 / SKATE.maxSpeed) ** 2 * dt) {
+        if (turn > 0.7 && zufall() < SURF.slip * (turn - 0.6) * 1.2 * (sp0 / SKATE.maxSpeed) ** 2 * dt) {
           this.downT = this.downMax = 0.9; this.charging = false; this.slipped = true;
         }
       }

@@ -16,7 +16,7 @@
   <canvas id="flat"></canvas>
   <canvas id="screen" tabindex="0"></canvas>
   <!-- Leistungsanzeige nur mit ?fps in der Adresse (docs/PERFORMANCE_TEST.md) -->
-  <script type="module">if (new URLSearchParams(location.search).has('fps')) import('./src/diag/fps.js');</script>
+  <script type="module">{ const q = new URLSearchParams(location.search); if (q.has('fps')) import('./src/diag/fps.js'); if (q.has('hockeylabor')) import('./src/test/labor.js'); }</script>
   <!-- passen die Skripte nach einem Update nicht zusammen, holt dieses sie frisch und lädt einmal neu -->
   <script src="src/app/heile.js"></script>
   <script src="src/native/pads.js"></script>

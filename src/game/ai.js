@@ -9,6 +9,7 @@ import { RINK, GOAL, SHOT } from '../config.js';
 // positions below were tuned for the 60 m arena; they scale with the rink in use
 const K = RINK.length / 60, KY = RINK.width / 30;
 import { RINK_CORE } from '../world/rink.js';
+import { zufall } from '../engine/rng.js';
 
 const HW = GOAL.width / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -137,7 +138,7 @@ export class AI {
     const pos = this.possession();
     const targets = new Map();
     for (const s of team) {
-      if (!s.ai) s.ai = { decideT: Math.random() * lv.react, charging: false, chargeTo: 0, pokeT: 0 };
+      if (!s.ai) s.ai = { decideT: zufall() * lv.react, charging: false, chargeTo: 0, pokeT: 0 };
     }
 
     if (pos === key) {
@@ -297,7 +298,7 @@ export class AI {
     if (s.ai.pokeT > 0) return;
     s.ai.pokeT = lv.react;
     const b = s.bladePoint();
-    if (dist(b, this.m.puck.pos) < 0.8 && Math.random() < lv.poke) s.poke();
+    if (dist(b, this.m.puck.pos) < 0.8 && zufall() < lv.poke) s.poke();
   }
 
   // ------------------------------------------------------------------ puck carrier
@@ -336,16 +337,16 @@ export class AI {
     }
     s.ai.decideT -= dt;
     if (s.ai.decideT <= 0) {
-      s.ai.decideT = lv.react + Math.random() * 0.15;
+      s.ai.decideT = lv.react + zufall() * 0.15;
       const inFront = Math.abs(s.pos.y) < (A * (gx - s.pos.x)) * 0.9 + 1.5;
       if (X > 8 * K && X < RINK.goalLineX - 0.5 && goalDist < 16 * Math.max(K, 0.55) && inFront) {
         let chance = goalDist < 8 ? 0.3 : goalDist < 12 ? 0.18 : 0.08;
         // A defender in the shooting lane: look for a pass or a better angle instead.
         const goal = { x: gx, y: 0 };
         if (opps.some((o) => segDist(o.pos, s.pos, goal) < 0.9)) chance *= 0.25;
-        if (Math.random() < chance) {
+        if (zufall() < chance) {
           s.ai.charging = true;
-          s.ai.chargeTo = goalDist < 7 ? Math.random() * 0.3 : 0.3 + Math.random() * 0.6;
+          s.ai.chargeTo = goalDist < 7 ? zufall() * 0.3 : 0.3 + zufall() * 0.6;
           s.charging = true;
           s.charge = 0;
           this.aimShot(s, key, lv);
@@ -359,7 +360,7 @@ export class AI {
         const pressured = near < 1.7;
         const better = A * mate.pos.x > X + 5 && open > 3;
         const stuck = s.ai.slowT > 1;
-        if (stuck || (pressured && Math.random() < lv.pass) || (better && Math.random() < 0.2)) {
+        if (stuck || (pressured && zufall() < lv.pass) || (better && zufall() < 0.2)) {
           s.dir = Math.atan2(mate.pos.y - s.pos.y, mate.pos.x - s.pos.x);
           m.pass(s);
           return;
@@ -392,7 +393,7 @@ export class AI {
       // Shoot away from the goalie, with an error that depends on difficulty.
       const gy = goalie ? goalie.pos.y : 0;
       const corner = gy > 0 ? -(HW - 0.28) : HW - 0.28;
-      s.ai.aimY = corner + (Math.random() * 2 - 1) * lv.shotErr;
+      s.ai.aimY = corner + (zufall() * 2 - 1) * lv.shotErr;
     }
     s.dir = Math.atan2(s.ai.aimY - s.pos.y, gx - s.pos.x);
   }

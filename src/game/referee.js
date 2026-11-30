@@ -1,6 +1,7 @@
 // The referee: game clock, periods, stoppages, penalties, power plays,
 // penalty shots, overtime and the shootout. Reads its numbers from a ruleset.
 import { RINK, TEAMS } from '../config.js';
+import { zufall } from '../engine/rng.js';
 
 const END_SPOT = { x: RINK.endCircle.x, y: RINK.endCircle.y };
 const TEAM_NAME = (m, side) => TEAMS[m.sides[side].team].name;
@@ -364,7 +365,7 @@ export class Referee {
 
   startShootout() {
     this.phase = 'shootout';
-    const first = Math.random() < 0.5 ? 'home' : 'away'; // coin toss
+    const first = zufall() < 0.5 ? 'home' : 'away'; // coin toss
     this.so = { rounds: this.r.shootout.rounds, first, taken: { home: 0, away: 0 }, goals: { home: 0, away: 0 }, log: { home: [], away: [] }, next: { home: 0, away: 0 } };
     this.nextShootoutAttempt();
   }

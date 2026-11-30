@@ -46,7 +46,8 @@ test(`${GAMES} seeded AI matches: all finish, no dead puck beyond ${MAX_REST} s`
   const per = (n) => (n / GAMES).toFixed(2);
   console.log(`simulation: ${GAMES} games, ${sum.playMin.toFixed(0)} min of play, goals/game ${per(sum.goals)}, shots/game ${per(sum.shots)}, ` +
     `rest spells >4 s: ${sum.restSpells} (longest ${sum.longestRest.toFixed(1)} s), dead-puck whistles: ${sum.deadWhistles}`);
-  // Sanity corridor around today's balance (about 7.5 goals and 42 shots per game).
+  // Sanity corridor round the balance in the hall (measured 30.11.: about 4.6 goals and 44 shots per game, docs/BALANCE_ANALYSE.md;
+  // the target after the skating overhaul is about 6, docs/hockey/PLAN.md). The Boni court: tools/test/balance.mjs --boni.
   assert.ok(sum.goals / GAMES > 4 && sum.goals / GAMES < 12, `goals per game ${per(sum.goals)}`);
   assert.ok(sum.shots / GAMES > 25 && sum.shots / GAMES < 60, `shots per game ${per(sum.shots)}`);
 });

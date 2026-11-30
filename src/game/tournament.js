@@ -2,6 +2,7 @@
 // Games without the player's team are simulated. Progress is saved in the browser.
 import { TEAMS } from '../config.js';
 import { load, save } from '../engine/storage.js';
+import { zufall } from '../engine/rng.js';
 
 const KEY = 'tournament';
 // Every team plays each other once over three rounds.
@@ -59,7 +60,7 @@ export function nextUserGame(t) {
 
 function poisson(lambda) {
   let k = 0, p = Math.exp(-lambda), s = p;
-  const u = Math.random();
+  const u = zufall();
   while (u > s) { k++; p *= lambda / k; s += p; }
   return k;
 }
@@ -68,8 +69,8 @@ function poisson(lambda) {
 export function simulate(g) {
   let home = poisson(2.8), away = poisson(2.8), how = '';
   if (home === away) {
-    how = Math.random() < 0.5 ? 'N.V.' : 'N.P.';
-    if (Math.random() < 0.5) home++; else away++;
+    how = zufall() < 0.5 ? 'N.V.' : 'N.P.';
+    if (zufall() < 0.5) home++; else away++;
   }
   g.played = true;
   g.score = { home, away };

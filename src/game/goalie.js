@@ -6,6 +6,7 @@ import { goalieFigures, shadowSprite, GK_W, GK_AX, GK_AY } from '../world/sprite
 import { pixelTorwart, kelle, MASS } from '../world/pixelfiguren.js';
 import { PAL } from '../engine/palette.js';
 import { pixelLine } from '../engine/draw.js';
+import { zufall } from '../engine/rng.js';
 
 // react: seconds before moving on a shot · err: how far off the read can be (m)
 export const SKILL = {
@@ -80,7 +81,7 @@ export class Goalie {
         // Goalies square up to shooters in close, so they react sooner to short-range shots.
         const near = Math.max(0.7, Math.min(1, 0.55 + (puck.shot?.dist ?? 10) * 0.06));
         if (this.reactT >= (this.skill.react + quick) * near) {
-          if (this.guess == null) this.guess = (Math.random() * 2 - 1) * this.skill.err * (1 + SURF.slip);
+          if (this.guess == null) this.guess = (zufall() * 2 - 1) * this.skill.err * (1 + SURF.slip);
           tx = this.pos.x;
           ty = clamp(yHit + this.guess, -HW - 0.15, HW + 0.15);
           speed = this.skill.dive * halt;

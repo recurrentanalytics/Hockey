@@ -11,6 +11,7 @@ import { Goalie } from './goalie.js';
 import { Puck } from './puck.js';
 import { hitSegment, hitCircle, hitBoards } from './physics.js';
 import { SURF } from './surface.js';
+import { zufall } from '../engine/rng.js';
 
 const PASS = { min: 9, max: 19 };
 const PICKUP_RANGE = 0.5;
@@ -113,8 +114,8 @@ export class Match {
     this.draw = {
       spot: { ...at }, centers, live: false, t: 0, early: {},
       press: {
-        home: centers.home?.human ? null : react * (0.6 + Math.random() * 0.9),
-        away: centers.away?.human ? null : react * (0.6 + Math.random() * 0.9),
+        home: centers.home?.human ? null : react * (0.6 + zufall() * 0.9),
+        away: centers.away?.human ? null : react * (0.6 + zufall() * 0.9),
       },
     };
   }
@@ -135,7 +136,7 @@ export class Match {
     if (!done) return;
     d.live = false;
     if (ph === Infinity && pa === Infinity) return; // nobody won it cleanly: loose puck
-    const side = ph < pa ? 'home' : pa < ph ? 'away' : (Math.random() < 0.5 ? 'home' : 'away');
+    const side = ph < pa ? 'home' : pa < ph ? 'away' : (zufall() < 0.5 ? 'home' : 'away');
     const win = d.centers[side];
     if (!win) return;
     this.stats[side].faceoffs += 1;
@@ -205,7 +206,7 @@ export class Match {
       if (s.hasPuck) {
         const p = this.puck;
         p.carrier = null; s.hasPuck = false; s.noPickup = 0.6; p.lastTouch = s;
-        p.vel.x = s.vel.x * 0.8 + (Math.random() - 0.5) * 2; p.vel.y = s.vel.y * 0.8 + (Math.random() - 0.5) * 2;
+        p.vel.x = s.vel.x * 0.8 + (zufall() - 0.5) * 2; p.vel.y = s.vel.y * 0.8 + (zufall() - 0.5) * 2;
       }
       this.events.push({ type: 'slip', skater: s });
     }
@@ -254,7 +255,7 @@ export class Match {
     const fx = Math.cos(victim.dir), fy = Math.sin(victim.dir);
     const fromBehind = sx * fx + sy * fy > 0.5;
     const legalCheck = this.ref?.r.bodyCheck && victim.hasPuck && !fromBehind;
-    if (victim.hasPuck && (legalCheck || Math.random() < 0.5)) {
+    if (victim.hasPuck && (legalCheck || zufall() < 0.5)) {
       p.carrier = null;
       victim.hasPuck = false;
       victim.charging = false;
@@ -280,7 +281,7 @@ export class Match {
     if (p.loose && Math.hypot(p.pos.x - victim.pos.x, p.pos.y - victim.pos.y) < 2.5) return;
     const chance = Math.min(0.7, (approach - 6) / 4 + 0.15);
     if (fromBehind) this.ref.foul(hitter, victim, 'CHECK VON HINTEN', this.ref.r.fromBehind);
-    else if (Math.random() < chance) this.ref.foul(hitter, victim, this.ref.r.hitFoul);
+    else if (zufall() < chance) this.ref.foul(hitter, victim, this.ref.r.hitFoul);
   }
 
   // ------------------------------------------------------------------ who is on the ice
@@ -438,7 +439,7 @@ export class Match {
       const yAim = Math.max(-HW + 0.12, Math.min(HW - 0.12, Number.isFinite(yCross) ? yCross : 0));
       ang = Math.atan2(yAim - s.pos.y, dx);
     }
-    ang += (Math.random() - 0.5) * (0.04 + 0.1 * charge);
+    ang += (zufall() - 0.5) * (0.04 + 0.1 * charge);
     const speed = lerp(SHOT.minSpeed, SHOT.maxSpeed, charge);
     const b = s.bladePoint();
     p.pos.x = b.x; p.pos.y = b.y;
@@ -446,7 +447,7 @@ export class Match {
     p.vel.x = Math.cos(ang) * speed + s.vel.x * 0.3;
     p.vel.y = Math.sin(ang) * speed + s.vel.y * 0.3;
     p.z = 0.05;
-    p.vz = lerp(SHOT.minLift, SHOT.maxLift, charge) * (0.7 + Math.random() * 0.5);
+    p.vz = lerp(SHOT.minLift, SHOT.maxLift, charge) * (0.7 + zufall() * 0.5);
     p.shot = { by: s, side: s.sideKey, charge, dist: Math.hypot(goalX - s.pos.x, s.pos.y) };
     p.passTo = null;
     s.followT = 0.22;
@@ -508,7 +509,7 @@ export class Match {
         const body = this.skaters.find((o) => o.sideKey !== s.sideKey && Math.hypot(tip.x - o.pos.x, tip.y - o.pos.y) < 0.42);
         if (body) {
           s.pokeChecked = true;
-          if (Math.random() < 0.3) this.ref.foul(s, body, Math.random() < 0.5 ? 'BEINSTELLEN' : 'STOCKSCHLAG');
+          if (zufall() < 0.3) this.ref.foul(s, body, zufall() < 0.5 ? 'BEINSTELLEN' : 'STOCKSCHLAG');
         }
       }
       if (!p.carrier || p.carrier.sideKey === s.sideKey || p.carrier.protectT > 0) continue;
@@ -584,7 +585,7 @@ export class Match {
       }
       if (g.holdT <= 0) {
         // Outlet pass to an open teammate, otherwise play it out toward a corner.
-        let ang = (g.out > 0 ? 0 : Math.PI) + (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.4);
+        let ang = (g.out > 0 ? 0 : Math.PI) + (zufall() < 0.5 ? -1 : 1) * (0.7 + zufall() * 0.4);
         let speed = 11;
         const opps = this.skaters.filter((s) => s.sideKey !== g.sideKey);
         let best = null, bd = 16;
@@ -698,7 +699,7 @@ export class Match {
       } else {
         hitCircle(p, g.pos.x, g.pos.y, r, 0.3, g.vel);
         // Rebounds scatter a little.
-        const sp = p.speed, a = Math.atan2(p.vel.y, p.vel.x) + (Math.random() - 0.5) * 0.8;
+        const sp = p.speed, a = Math.atan2(p.vel.y, p.vel.x) + (zufall() - 0.5) * 0.8;
         p.vel.x = Math.cos(a) * sp; p.vel.y = Math.sin(a) * sp;
         p.vz = Math.max(p.vz, 0) * 0.3;
       }
