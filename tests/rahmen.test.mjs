@@ -27,7 +27,7 @@ test('the hint line: one line for the device in the hand; on the court it says h
   assert.equal(hinweisText({ geraet: 'controller', ansicht: 'iso', namen: n }), 'Stick: fahren · X: Ansicht · START: Menü');
   assert.equal(hinweisText({ geraet: 'tastatur', ansicht: 'fahren', aufPlatz: true }), 'Enter: Spiel starten');
   assert.equal(hinweisText({ geraet: 'controller', ansicht: 'iso', aufPlatz: true, namen: n }), 'A: Spiel starten');
-  assert.match(hinweisText({ geraet: 'tastatur', ansicht: 'schraeg' }), /verschieben.*U: zurück/);
+  assert.match(hinweisText({ geraet: 'tastatur', ansicht: 'schraeg' }), /verschieben.*V: Ansicht/);
   assert.match(hinweisText({ geraet: 'controller', ansicht: 'schraeg', aufPlatz: true }), /verschieben/, 'the overview has no match button');
   assert.doesNotMatch(hinweisText({ geraet: 'controller', ansicht: 'schraeg', aufPlatz: true }), /Spiel/);
   for (const a of ['fahren', 'iso', 'schraeg']) assert.equal(hinweisText({ geraet: 'touch', ansicht: a, aufPlatz: true }), '', 'a touch screen shows its controls');

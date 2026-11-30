@@ -10,9 +10,9 @@
 //   SELECT               leave the court
 //   R                    sprint (as in the match)          L          the camera back behind the figure
 //   L, R in the iso view turn it a quarter left or right (sprint there: ZR)
-//   north (Y on Xbox)    change between driving and the isometric view
-//   west (X on Xbox)     the overview and back: the left stick moves it, the right stick turns and zooms out to the
-//                        whole planet, L and R held tilt it
+//   north (Y on Xbox)    the next view: driving, isometric, overview, and round again (as V on the keys)
+//   in the overview      the left stick moves it, the right stick turns and zooms out to the whole planet, L and R
+//                        held tilt it
 import { identify, LAYOUTS, hatValue, RUHE, ruheWaechter } from '../input/pads.js';
 
 export { RUHE }; // the rest of a pad's axes is the game's own business now (src/input/pads.js): the match reads pads the same way
@@ -61,7 +61,7 @@ export function lies(gp, ruhe = null) {
   return {
     fahren: kl ? [kreuz[0] / kl, kreuz[1] / kl] : links, kamera: rechts,
     ok: knopf(gp, nintendo ? L.east : L.south), zurueck: knopf(gp, nintendo ? L.south : L.east), start: knopf(gp, L.start), select: knopf(gp, L.select),
-    l: knopf(gp, L.l), r: knopf(gp, L.r), zl: knopf(gp, L.zl), zr: knopf(gp, L.zr), wechsel: knopf(gp, L.north), ueberblick: knopf(gp, L.west),
+    l: knopf(gp, L.l), r: knopf(gp, L.r), zl: knopf(gp, L.zl), zr: knopf(gp, L.zr), wechsel: knopf(gp, L.north),
     irgendein: (gp.buttons ?? []).some((b) => b?.pressed || (b?.value ?? 0) > 0.5),
     name: art.family === '8bitdo' ? '8BitDo' : art.family === 'nintendo' ? 'Switch-Controller' : art.family === 'xbox' ? 'Xbox-Controller' : art.family === 'playstation' ? 'PlayStation-Controller' : 'Controller',
     okName: nintendo ? 'A' : art.style === 'playstation' ? 'Kreuz' : 'A',
@@ -96,7 +96,7 @@ export function hoere(bei, { pads = () => navigator.getGamepads?.() ?? [], naech
         const ruhe = ruheVon(gp), s = lies(gp, ruhe), v = vorher ?? { fahren: [0, 0] };
         const flanke = (k) => s[k] && !v[k];
         vorher = s; // before the call: a fault in the listener must not make every button look newly pressed
-        bei(s, { ok: flanke('ok'), zurueck: flanke('zurueck'), start: flanke('start'), select: flanke('select'), irgendein: flanke('irgendein'), l: flanke('l'), r: flanke('r'), wechsel: flanke('wechsel'), ueberblick: flanke('ueberblick'),
+        bei(s, { ok: flanke('ok'), zurueck: flanke('zurueck'), start: flanke('start'), select: flanke('select'), irgendein: flanke('irgendein'), l: flanke('l'), r: flanke('r'), wechsel: flanke('wechsel'),
           links: s.fahren[0] < -0.6 && !(v.fahren[0] < -0.6), rechts: s.fahren[0] > 0.6 && !(v.fahren[0] > 0.6),
           hoch: s.fahren[1] > 0.6 && !(v.fahren[1] > 0.6), runter: s.fahren[1] < -0.6 && !(v.fahren[1] < -0.6) }, { gp, ruhe });
       } else vorher = null;

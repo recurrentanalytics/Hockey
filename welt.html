@@ -37,10 +37,23 @@
   <canvas id="drei"></canvas>
   <!-- top left: the view (src/welt/bedienung.js) -->
   <div id="obenLinks">
-    <div id="ansicht" role="toolbar" aria-label="Ansicht">
-      <button class="k" type="button" data-sicht="fahren" title="Fahren: hinter der Figur">Fahren</button><button class="k" type="button" data-sicht="iso" title="Iso: die Welt von schräg oben">Iso</button><button class="k" type="button" data-sicht="schraeg" title="Überblick: frei drehen und zoomen">Überblick</button>
+    <div id="ansicht" role="toolbar" aria-label="Ansicht (V)">
+      <button class="k" type="button" data-sicht="fahren" title="Fahren: hinter der Figur (V: nächste Ansicht)">Fahren</button><button class="k" type="button" data-sicht="iso" title="Iso: die Welt von schräg oben (V: nächste Ansicht)">Iso</button><button class="k" type="button" data-sicht="schraeg" title="Überblick: bis zur ganzen Erde (V: nächste Ansicht)">Überblick</button>
     </div>
-    <span class="nurIso"><button class="k" type="button" data-iso="zoom:1" title="Näher (+)">＋</button><button class="k" type="button" data-iso="zoom:-1" title="Weiter weg (−)">－</button><button class="k" type="button" data-iso="dreh:-1" title="Drehen (Q)">↺</button><button class="k" type="button" data-iso="dreh:1" title="Drehen (E)">↻</button></span>
+    <!-- the camera bar: − the levels + (zoomstufen.js), the level's name; in iso the compass and the quarter turns -->
+    <div id="kamera">
+      <div id="zoom" role="group" aria-label="Zoom (− und +)">
+        <button class="k" type="button" data-zoom="-1" title="Weiter weg (−)" aria-label="Weiter weg">−</button>
+        <span id="zoomStufen" role="meter" aria-label="Zoomstufe" aria-valuemin="1"></span>
+        <button class="k" type="button" data-zoom="1" title="Näher (+)" aria-label="Näher">+</button>
+        <b id="zoomName" hidden></b>
+      </div>
+      <div class="nurIso" role="group" aria-label="Drehen (Q und E)">
+        <button class="k" type="button" data-iso="dreh:-1" title="Drehen (Q)" aria-label="Nach links drehen">↺</button>
+        <span id="kompass" data-viertel="0"><b>N</b><i></i><i></i><i></i><i></i></span>
+        <button class="k" type="button" data-iso="dreh:1" title="Drehen (E)" aria-label="Nach rechts drehen">↻</button>
+      </div>
+    </div>
   </div>
   <!-- top right: the weather now and the menu (src/welt/rahmen.js, src/drei/umwelt3.js) -->
   <div id="obenRechts">
@@ -62,7 +75,7 @@
     <button class="zeile" type="button" id="neuZeile" hidden title="Der bisherige Spielstand bleibt aufgehoben">Geschichte von vorn <b>↺</b></button>
     <button class="zeile" type="button" id="sichernZeile" hidden title="Der Spielstand als Datei, etwa für ein anderes Gerät">Spielstand sichern <b>⤓</b></button>
     <button class="zeile" type="button" id="ladenZeile" hidden title="Einen gesicherten Spielstand laden">Spielstand laden <b>⤒</b></button>
-    <div class="fuss"><small>Stand 145 · 30.11.</small></div>
+    <div class="fuss"><small>Stand 146 · 30.11.</small></div>
   </div>
   <div id="hilfe" hidden></div>
   <!-- what happened this afternoon, and the jerseys it brought (src/welt/nachmittag.js) -->
@@ -111,7 +124,7 @@
   } }</script>
   <script src="src/app/heile.js"></script>
   <script src="src/native/pads.js"></script>
-  <script type="module" src="src/drei/welt3.js?v=145"></script>
+  <script type="module" src="src/drei/welt3.js?v=146"></script>
   <script type="module">if (new URLSearchParams(location.search).has('fps')) import('./src/diag/fps.js');</script>
 </body>
 </html>

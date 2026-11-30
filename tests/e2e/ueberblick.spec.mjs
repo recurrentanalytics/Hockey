@@ -1,6 +1,7 @@
-// The cameras of the world (welt.html, Three.js) on a pad (30.11.): the shoulders turn the iso view a quarter, the west
-// button opens the overview, whose right stick zooms out to the whole planet (the earth loads then) and whose shoulders
-// tilt it; the same button leads back. A stand-in pad in Xbox layout (standard mapping: LB 4, RB 5, X 2).
+// The cameras of the world (welt.html, Three.js) on a pad (30.11.): the shoulders turn the iso view a quarter, the north
+// button goes on through the views (driving, iso, overview), the overview's right stick zooms out to the whole planet
+// (the earth loads then) and its shoulders tilt it; the level bar follows. A stand-in pad in Xbox layout (standard
+// mapping: LB 4, RB 5, Y 3).
 import { test, expect } from '@playwright/test';
 import { watch } from './fixtures.mjs';
 
@@ -26,7 +27,7 @@ const tipp = async (i, bis = null) => {
   await drueck(i, false); await page.waitForTimeout(1500);
 };
 
-test('the shoulders turn the iso view a quarter, the west button opens the overview, which goes out to the planet and tilts', async () => {
+test('the shoulders turn the iso view a quarter, the north button goes on to the overview, which goes out to the planet and tilts', async () => {
   test.setTimeout(240_000);
   await page.evaluate(() => {
     window.__pad = { id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)', mapping: 'standard', connected: true, index: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
@@ -38,13 +39,14 @@ test('the shoulders turn the iso view a quarter, the west button opens the overv
   await tipp(5, async () => (await blick()).dreh === d0 + 1); // RB turns right
   await tipp(4, async () => (await blick()).dreh === d0); await tipp(4, async () => (await blick()).dreh === d0 - 1); // LB left
   expect((await blick()).dreh, 'one quarter each press').toBe(d0 - 1);
-  // the overview: X, then the right stick down zooms out until the earth is drawn
-  await tipp(2, () => page.evaluate(() => window.welt3.ansicht === 'schraeg'));
+  // the overview: Y, then the right stick down zooms out until the earth is drawn
+  await tipp(3, () => page.evaluate(() => window.welt3.ansicht === 'schraeg'));
   await page.waitForTimeout(2500); // (the change of view)
   await page.evaluate(() => { window.__pad.axes[3] = 1; });
   await expect.poll(async () => (await blick()).ueber.abstand, { message: 'out to the planet', timeout: 120_000 }).toBeGreaterThan(5e6);
   await expect.poll(async () => (await blick()).fern, { message: 'drawn from the earth', timeout: 120_000 }).toBe(true);
   await expect(page.locator('body')).toHaveClass(/fernblick/);
+  await expect(page.locator('#zoomName'), 'the level bar names it').toHaveText('Erde');
   // back down, then RB held tilts it
   await page.evaluate(() => { window.__pad.axes[3] = -1; });
   await expect.poll(async () => (await blick()).ueber.abstand, { timeout: 120_000 }).toBeLessThan(1000);
@@ -52,8 +54,8 @@ test('the shoulders turn the iso view a quarter, the west button opens the overv
   await expect.poll(async () => (await blick()).fern).toBe(false);
   const n0 = (await blick()).ueber.neigung;
   await tipp(5, async () => (await blick()).ueber.neigung > n0 + 5); // RB held tilts
-  // X again: back to the iso view
-  await tipp(2, () => page.evaluate(() => window.welt3.ansicht === 'iso'));
+  // Y again: on to driving
+  await tipp(3, () => page.evaluate(() => window.welt3.ansicht === 'fahren'));
   await page.evaluate(() => { navigator.getGamepads = window.__echtePads; });
   // (the earth's pictures come from outside, which the tests block: those failed fetches are expected, nothing else)
   expect(watched.problems.filter((p) => !/Failed to fetch|Failed to load tile/.test(p)), 'no errors').toEqual([]);

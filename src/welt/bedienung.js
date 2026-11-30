@@ -37,7 +37,8 @@ export function glaette(jetzt, ziel, dt, { anlauf = PAD.anlauf, auslauf = PAD.au
 export const pfeileFuer = ([x, y], schwelle = 0.38) => ({ hoch: y > schwelle, runter: y < -schwelle, rechts: x > schwelle, links: x < -schwelle });
 
 /** The view the V key (and the pad's north button) changes to: driving and isometric swap, from anywhere else to driving. */
-export const naechsteAnsicht = (jetzt) => (jetzt === 'fahren' ? 'iso' : 'fahren');
+/** The next view on the one key (V, the pad's north button): driving, isometric, overview, and round again. */
+export const naechsteAnsicht = (jetzt) => (jetzt === 'fahren' ? 'iso' : jetzt === 'iso' ? 'schraeg' : 'fahren');
 
 /** Is this a touch screen? A coarse pointer, or ?touch=1 to try it on a desktop (?touch=0: never). */
 export function istTouch(q, matchMedia = () => ({ matches: false })) {
@@ -50,20 +51,20 @@ export function istTouch(q, matchMedia = () => ({ matches: false })) {
 const HILFE = {
   fahren: {
     titel: 'Fahren',
-    tastatur: () => ['Pfeiltasten oder WASD: fahren (hoch fährt ins Bild)', 'Umschalt: sprinten', 'Ziehen: Kamera drehen · Mausrad: näher oder weiter', 'V: zur Iso-Ansicht · U: Überblick'],
-    controller: (n) => ['Linker Stick oder Steuerkreuz: fahren', 'Rechter Stick: Kamera drehen, näher und weiter', `${n.r}: sprinten`, `${n.nord}: zur Iso-Ansicht · ${n.west}: Überblick`],
+    tastatur: () => ['Pfeiltasten oder WASD: fahren (hoch fährt ins Bild)', 'Umschalt: sprinten', 'Ziehen: Kamera drehen · + und −, Mausrad: Zoomstufen', 'V: nächste Ansicht (Fahren, Iso, Überblick)'],
+    controller: (n) => ['Linker Stick oder Steuerkreuz: fahren', 'Rechter Stick: Kamera drehen, näher und weiter', `${n.r}: sprinten`, `${n.nord}: nächste Ansicht (Fahren, Iso, Überblick)`],
     touch: () => ['Steuerkreuz unten links: fahren, je weiter außen, desto schneller', 'Auf den Boden tippen: dorthin fahren', 'Ein Finger ziehen: Kamera drehen · zwei Finger: zoomen'],
   },
   iso: {
     titel: 'Iso',
-    tastatur: () => ['Pfeiltasten oder WASD: fahren, in Bildschirmrichtung', 'Q und E: in Vierteln drehen', '+ und − oder Mausrad: zoomen, bis über das ganze Viertel', 'Ziehen: verschieben', 'V: zurück zum Fahren · U: Überblick'],
-    controller: (n) => ['Linker Stick oder Steuerkreuz: fahren, in Bildschirmrichtung', `${n.l} und ${n.r}: in Vierteln drehen · ${n.zr}: sprinten`, `${n.nord}: zurück zum Fahren · ${n.west}: Überblick`],
+    tastatur: () => ['Pfeiltasten oder WASD: fahren, in Bildschirmrichtung', 'Q und E: in Vierteln drehen', '+ und − oder Mausrad: Zoomstufen, bis über das ganze Viertel', 'Ziehen: verschieben', 'V: nächste Ansicht (Überblick)'],
+    controller: (n) => ['Linker Stick oder Steuerkreuz: fahren, in Bildschirmrichtung', `${n.l} und ${n.r}: in Vierteln drehen · ${n.zr}: sprinten`, `${n.nord}: nächste Ansicht (Überblick)`],
     touch: () => ['Steuerkreuz unten links: fahren', '＋ und －: zoomen · ⟲ und ⟳: drehen', 'Ziehen: verschieben'],
   },
   ueberblick: {
     titel: 'Überblick',
-    tastatur: () => ['Pfeiltasten oder WASD, Ziehen: verschieben', 'Mausrad, + und −: zoomen, bis die ganze Erde zu sehen ist', 'Q und E: drehen · R und F, Strg + Ziehen: kippen', 'U: zurück · V: losfahren'],
-    controller: (n) => ['Linker Stick: verschieben', 'Rechter Stick: drehen und zoomen, bis die ganze Erde zu sehen ist', `${n.l} und ${n.r} halten: kippen`, `${n.west}: zurück · ${n.nord}: losfahren`],
+    tastatur: () => ['Pfeiltasten oder WASD, Ziehen: verschieben', '+ und −, Mausrad: Zoomstufen, bis die ganze Erde zu sehen ist', 'Q und E: drehen · R und F, Strg + Ziehen: kippen', 'V: nächste Ansicht (Fahren)'],
+    controller: (n) => ['Linker Stick: verschieben', 'Rechter Stick: drehen und zoomen, bis die ganze Erde zu sehen ist', `${n.l} und ${n.r} halten: kippen`, `${n.nord}: nächste Ansicht (Fahren)`],
     touch: () => ['Ein Finger: verschieben · zwei Finger: zoomen und kippen', 'Fahren oder Iso: zurück'],
   },
 };

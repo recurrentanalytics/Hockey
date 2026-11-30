@@ -22,7 +22,8 @@ test('pad: up on the pad drives into the picture, right to the right; a still mi
 
 test('views: V swaps driving and the isometric view, and from the overview it starts driving', () => {
   assert.equal(naechsteAnsicht('fahren'), 'iso');
-  assert.equal(naechsteAnsicht('iso'), 'fahren');
+  assert.equal(naechsteAnsicht('iso'), 'schraeg', 'one key goes through all three views');
+  assert.equal(naechsteAnsicht('schraeg'), 'fahren');
   for (const v of ['schraeg', 'oben', 'platz', 'spiel']) assert.equal(naechsteAnsicht(v), 'fahren');
 });
 
@@ -38,7 +39,7 @@ test('help: each view has its card for keys, controller and touch; the card show
   for (const v of ['fahren', 'iso', 'schraeg']) {
     const h = hilfeFuer(v);
     for (const teil of ['tastatur', 'controller', 'touch']) assert.ok(h[teil](n).length > 0, `${v}: ${teil}`);
-    assert.ok(h.tastatur(n).some((z) => z.includes('V')), `${v}: the V key is told`);
+    assert.ok(h.tastatur(n).some((z) => z.includes('V: nächste Ansicht')), `${v}: the V key is told`);
   }
   assert.equal(hilfeFuer('oben'), hilfeFuer('schraeg'), 'the other overviews share the overview card');
   assert.ok(hilfeFuer('iso').tastatur(n).some((z) => z.includes('Q und E')));
@@ -51,8 +52,8 @@ test('help: each view has its card for keys, controller and touch; the card show
   assert.ok(pad.includes('Linker Stick') && !pad.includes('Pfeiltasten'));
   assert.ok(finger.includes('Steuerkreuz unten links') && !finger.includes('Pfeiltasten'));
   // the pad's own letters: on a Nintendo-lettered pad the top button is X, on an Xbox pad Y
-  assert.ok(pad.includes('X: zur Iso-Ansicht') && pad.includes('R: sprinten'));
-  assert.ok(hilfeHtml('fahren', 'controller').includes('Y: zur Iso-Ansicht'), 'without names: Xbox letters');
+  assert.ok(pad.includes('X: nächste Ansicht') && pad.includes('R: sprinten'));
+  assert.ok(hilfeHtml('fahren', 'controller').includes('Y: nächste Ansicht'), 'without names: Xbox letters');
   // every card says how a match starts and where the menu is, and can be closed
   for (const h of [tasten, pad, finger]) { assert.ok(h.includes('Spiel starten: auf den Platz fahren')); assert.ok(h.includes('Menü')); assert.ok(h.includes('class="k zu"')); }
   assert.ok(pad.includes('dann A') && tasten.includes('dann Enter'));

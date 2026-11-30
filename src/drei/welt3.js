@@ -14,7 +14,7 @@ import { ladeSzenen, aufgeloest, besetzung, reaktion, kalenderSchmuck } from '..
 import { schmuckAssets } from '../welt/schmuck.js';
 import { stelleSchmuck3 } from './schmuck3.js';
 import { starteAnflug } from '../welt/anflug.js';
-import { ANFLUG_VIDEO, videoFuer, sparsam, wolkenSchleier, unterWolken } from '../welt/anflugvideo.js';
+import { ANFLUG_VIDEO, videoFuer, sparsam, wolkenSchleier, unterWolken, WOLKEN } from '../welt/anflugvideo.js';
 import { spieleAnflugVideo3, ladeAnflugVideo, videoFov } from './anflugvideo3.js';
 import { starteErde3, ankunft, flugZustand, flugTiefe } from './erde3.js';
 import { starteNachmittag, HERAUSFORDERUNG, trikotFarben, bildFarben } from '../welt/nachmittag.js';
@@ -23,6 +23,7 @@ import { baueHindernisse, ersetzeZusatz } from '../welt/hindernisse.js';
 import { schritt, neigungBei } from '../welt/spieler.js';
 import { amBoden, fuehrung, stand, sichtwinkel, breiteBei, RIG } from '../welt/rig.js';
 import { ISO, richtung, sichtBreite } from '../welt/iso.js';
+import { FAHREN, UEBERBLICK, stufeBei, naechsteStufe, isoName, himmelsrichtung } from '../welt/zoomstufen.js';
 import { starteBedienung, naechsteAnsicht } from '../welt/bedienung.js';
 import { starteRahmen, starteMeldung, padNamen } from '../welt/rahmen.js';
 import { hoere, PULT } from '../welt/steuerpult.js';
@@ -375,7 +376,6 @@ async function main() {
   const ueberZoom = (f) => { ueber.abstand = Math.min(UEBER.max, Math.max(UEBER.min, ueber.abstand * f)); };
   const ueberKippen = (d) => { ueber.neigung = Math.min(UEBER.neigung[1], Math.max(UEBER.neigung[0], ueber.neigung + d)); };
   const ueberSchieben = ([x, y]) => { const l = Math.hypot(ueber.ziel[0] + x, ueber.ziel[1] + y), k = l > UEBER.weg ? UEBER.weg / l : 1; ueber.ziel = [(ueber.ziel[0] + x) * k, (ueber.ziel[1] + y) * k, 0]; }; // (it stays over Hannover)
-  let vorUeber = 'fahren'; // the view the overview came from (its button leads back there)
   /** How far the overview may tilt at a distance: all the way over the city, easing to straight down from space. */
   const ueberNeigungBis = (weite) => { const k = Math.max(0, Math.min(1, (Math.log(weite) - Math.log(2e4)) / (Math.log(3e6) - Math.log(2e4)))); return UEBER.neigung[1] * (1 - k * k * (3 - 2 * k)); };
   const rad = (g) => (g * Math.PI) / 180;
@@ -443,7 +443,7 @@ async function main() {
   function view(name) {
     if (spiel.imSpiel || name === ansichtJetzt()) return;
     if (name === 'iso' || name === 'fahren') merke(ISO.schluessel, name === 'iso' ? 'iso' : 'a'); // remembered for the next visit, however it was chosen
-    if (name === 'schraeg') { ueber.ziel = [...zuLokal(z.ab), 0]; vorUeber = ansichtJetzt(); } // the overview opens over the figure
+    if (name === 'schraeg') ueber.ziel = [...zuLokal(z.ab), 0]; // the overview opens over the figure
     fahrt.wechsle({ nach: () => zustand(name), amEnde: () => { ansicht = name; }, wohin: name });
     rahmen?.frisch();
   }
@@ -469,6 +469,16 @@ async function main() {
     zustand: () => ({ ansicht: ansichtJetzt(), aufPlatz: amPlatz(), imSpiel: spiel.imSpiel }),
   });
   let flug = null, titelWahl = 0; // the approach (anflug.js), once it runs; which title button the pad points at
+  // full screen from the first press on (30.11.): a browser lets a page go full screen only from a click, a tap or a key
+  // (not from a pad's button); whoever leaves it keeps it left for this visit, the menu brings it back
+  let vollbildVerlassen = false;
+  const vollbildAnfang = (ev) => {
+    if (vollbildVerlassen || settings.autoFullscreen === false || Q.has('fenster') || navigator.webdriver || document.fullscreenElement || !document.fullscreenEnabled) return; // (?fenster and the browser tests: none)
+    if (ev.type === 'keydown' && ev.key === 'Escape') return;
+    document.documentElement.requestFullscreen?.()?.catch?.(() => {});
+  };
+  for (const art of ['pointerdown', 'keydown']) addEventListener(art, vollbildAnfang, { capture: true });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) vollbildVerlassen = true; rahmen?.frisch?.(); });
   // the music (musik3.js): from the first press on, coloured by the situation; the match's hits in its time
   const musik = starteMusik3({ lautstaerke: () => (Q.get('ton') === '0' ? 0 : settings.sound ?? 0.75), an: () => settings.musik !== false });
   globalThis.BONI_3D.klang = (typ, mehr) => { const k = spielKlang(typ, mehr); if (k) musik.ereignis(...k); };
@@ -481,11 +491,11 @@ async function main() {
     if (e.key === 'Enter' && !e.repeat && !geschichte && !e.target?.closest?.('button, summary, a')) { starteSpiel(); return; }
     if (e.key === 'Shift') z.sprint = true;
     gedrueckt.add(e.code);
-    if ((e.key === 'u' || e.key === 'U') && !e.repeat && !geschichte?.sperrt && !document.body.matches('.anflug, .gelandet, .laedt')) { ueberblickUmschalten(); return; }
     if (ansicht === 'iso' && (e.key === 'q' || e.key === 'Q')) iso.dreh(-1);
     if (ansicht === 'iso' && (e.key === 'e' || e.key === 'E')) iso.dreh(1);
-    if (ansicht === 'iso' && (e.key === '+' || e.key === '=')) iso.zoom(1);
-    if (ansicht === 'iso' && e.key === '-') iso.zoom(-1);
+    const zoomFrei = !geschichte?.sperrt && !document.body.matches('.laedt, .anflug, .gelandet');
+    if ((e.key === '+' || e.key === '=') && zoomFrei) zoomSchritt(1); // + and − one level in every view (zoomstufen.js)
+    if (e.key === '-' && zoomFrei) zoomSchritt(-1);
     if (/^(Arrow|Key[QE])/.test(e.code) || e.key === '+' || e.key === '-') fahrt.beende(); // the player takes over: straight to where the change was going
     if (/^Arrow/.test(e.code)) e.preventDefault();
   });
@@ -517,7 +527,6 @@ async function main() {
       return;
     }
     if (f.wechsel) view(naechsteAnsicht(ansichtJetzt()));
-    if (f.ueberblick && !geschichte?.sperrt) ueberblickUmschalten();
     if (ansicht === 'iso' && !geschichte?.sperrt) { if (f.l) { fahrt.beende(); iso.dreh(-1); } if (f.r) { fahrt.beende(); iso.dreh(1); } } // the shoulders turn the iso view a quarter
     stick = s.fahren; kameraStick = s.kamera; padSprint = ansicht === 'iso' ? !!s.zr : !!s.r; padKippen = ansicht === 'schraeg' ? (s.r ? 1 : 0) - (s.l ? 1 : 0) : 0;
     if (f.ok) { if (geschichte) geschichte.aktion(); else starteSpiel(); }
@@ -544,9 +553,11 @@ async function main() {
     if (ansicht === 'fahren') abstand = Math.min(400, Math.max(6.5, abstand * Math.exp(ev.deltaY * 0.001)));
     else if (ansicht === 'schraeg') ueberZoom(Math.exp(ev.deltaY * 0.0015));
     else iso.zoom(ev.deltaY < 0 ? 1 : -1);
+    zoomZiel = null; // (the wheel takes over from a + or − on its way)
     ev.preventDefault();
   }, { passive: false });
   for (const b of document.querySelectorAll('#ansicht [data-sicht]')) b.onclick = () => view(b.dataset.sicht);
+  for (const b of document.querySelectorAll('[data-zoom]')) b.onclick = () => zoomSchritt(Number(b.dataset.zoom)); // − and + of the level bar
 
   // ---- light and weather (umwelt3.js): the world's own weather, its colour grade, the sky, the houses' light; and what
   // the weather does to the rest, as in the world (welt.js, beiUmwelt): the ground, the court for the game's physics,
@@ -705,15 +716,13 @@ async function main() {
     const gesperrt = rahmen.menue.offen || geschichte?.sperrt; // (a conversation or the character choice has the keys and the pad)
     const k = gesperrt ? [0, 0] : taste(), quelle = gesperrt ? k : stick[0] || stick[1] ? stick : padWert[0] || padWert[1] ? padWert : k;
     // the overview: the way moves the view over the ground (as fast as it is high), the figure stands; Q and E turn it,
-    // R and F (or L and R on the pad) tilt it, + and − zoom
+    // R and F (or L and R on the pad) tilt it
     const imUeberblick = ansicht === 'schraeg' && !fahrt.laeuft && !gesperrt;
     if (imUeberblick) {
       if (quelle[0] || quelle[1]) { const w = amBoden(quelle, ueber.kurs), v = Math.min(ueber.abstand, 4e5) * 0.9 * dt; ueberSchieben([w[0] * v, w[1] * v]); }
       const t = (a, b) => (gedrueckt.has(a) ? 1 : 0) - (gedrueckt.has(b) ? 1 : 0);
       ueber.kurs = (ueber.kurs + t('KeyE', 'KeyQ') * 70 * dt + 360) % 360;
       ueberKippen((t('KeyR', 'KeyF') + padKippen) * 40 * dt);
-      const zoom = t('Minus', 'Equal') + t('NumpadSubtract', 'NumpadAdd') + t('BracketRight', 'Slash');
-      if (zoom) ueberZoom(Math.exp(zoom * 1.6 * dt));
     }
     const fuss = imUeberblick ? [0, 0] : quelle;
     z.gas = quelle === k ? 1 : Math.min(1, Math.hypot(...quelle));
@@ -732,6 +741,7 @@ async function main() {
       fahrt.beende();
       if (ansicht === 'fahren') { kurs = (kurs + kameraStick[0] * PULT.drehen * dt + 360) % 360; abstand = Math.min(400, Math.max(6.5, abstand * Math.exp(-kameraStick[1] * 1.5 * dt))); }
       else if (ansicht === 'schraeg') { ueber.kurs = (ueber.kurs + kameraStick[0] * PULT.drehen * dt + 360) % 360; ueberZoom(Math.exp(-kameraStick[1] * 2.6 * dt)); }
+      if (kameraStick[1]) zoomZiel = null;
     }
     fahrt.takt(dt);
     const f = zuLokal(z.ab);
@@ -749,6 +759,7 @@ async function main() {
     // the moving cars: in the same bubble; they wait for the figure on the lane ahead
     marke('verkehr'); { const folgt = ansichtJetzt() !== 'schraeg'; verkehrBlase.mitte = folgt ? [E0 + f[0], N0 + f[1]] : ueber.abstand < 600 ? [E0 + ueber.ziel[0], N0 + ueber.ziel[1]] : null; verkehrBlase.figur = folgt ? verkehrBlase.mitte : null; verkehr?.takt(); }
     bedienung.markiere();
+    zoomFolgen(dt); leisteZeigen(); // (a + or − on its way; the bar top left shows the level)
     ueberblickFern(); // (far out in the overview: the earth, as in the approach)
     marke('kamera'); const kam = stelleKamera();
     // the window round the figure in the views that follow it; none in the overview
@@ -906,21 +917,55 @@ async function main() {
     }
   };
   /** What shows at `weite` metres from the court: the quarter, the weather's colours, the sky of space, Google's tiles. */
-  const landen = (weite) => {
+  const landen = (weite, wolken = WOLKEN) => {
     const a = ankunft(weite); ankunftJetzt = a;
     viertelZeigen(a.viertel);
     if (kacheln && googleFlug !== a.viertel) { googleFlug = a.viertel; kacheln.flug(!a.viertel); }
     if (kacheln?.tiles) kacheln.tiles.group.visible = kacheln.istAn && (a.google || a.viertel);
     licht.roh(Q.has('roh') ? 1 : a.roh); himmelSetze(); // (?roh: the satellite's own colours all the way, for the recording of the approach)
     // through the cloud deck on a dull day (anflugvideo.js); rain and snow only below it
-    const nebel = Q.has('roh') ? 0 : wolkenSchleier(weite, wetterLook), nacht = sonneJetzt?.nacht ?? 0;
+    const nebel = Q.has('roh') ? 0 : wolkenSchleier(weite, wetterLook, wolken), nacht = sonneJetzt?.nacht ?? 0;
     schleier.material.opacity = nebel; schleier.visible = nebel > 0.005;
     schleier.material.color.setRGB(...[0.8, 0.82, 0.85].map((c, i) => c + ([0.1, 0.11, 0.14][i] - c) * nacht));
-    document.body.classList.toggle('unterwolken', unterWolken(weite));
+    document.body.classList.toggle('unterwolken', unterWolken(weite, wolken));
   };
   // ---- the overview far out (30.11.): above `UEBER.fern` metres it is drawn as the approach is, from the earth (erde3.js,
   // loaded now if the approach did not); over the city the far city shows round the quarter (fernstadt.py)
   let ueberFern = false, erdeLaedt = null;
+  // the overview's cloud deck lies high (30.11.): the approach's (1.3–3.2 km) came from the old fog rule and stood in the way
+  const UEBER_WOLKEN = { oben: 16000, mitte: 11000, unten: 8000, dicht: Object.fromEntries(Object.entries(WOLKEN.dicht).map(([k, v]) => [k, v * 0.7])) };
+  // ---- zoom levels (zoomstufen.js): + and − step, the bar top left shows the level and, in iso, which way is up
+  let zoomZiel = null; // { fahren | schraeg: metres } while a step glides
+  function zoomSchritt(r) {
+    fahrt.beende();
+    const v = ansichtJetzt();
+    if (v === 'iso') { iso.zoom(r); zoomZiel = null; }
+    else if (v === 'fahren') zoomZiel = { fahren: naechsteStufe(FAHREN, zoomZiel?.fahren ?? abstand, r) };
+    else zoomZiel = { schraeg: naechsteStufe(UEBERBLICK, zoomZiel?.schraeg ?? ueber.abstand, r) };
+  }
+  function zoomFolgen(dt) {
+    if (!zoomZiel) return;
+    const k = Math.min(1, dt * 5), weich = (a, b) => Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * k);
+    if (zoomZiel.fahren && ansicht === 'fahren') { abstand = weich(abstand, zoomZiel.fahren); if (Math.abs(Math.log(abstand / zoomZiel.fahren)) < 0.01) { abstand = zoomZiel.fahren; zoomZiel = null; } }
+    else if (zoomZiel.schraeg && ansicht === 'schraeg') { ueber.abstand = weich(ueber.abstand, zoomZiel.schraeg); if (Math.abs(Math.log(ueber.abstand / zoomZiel.schraeg)) < 0.01) { ueber.abstand = zoomZiel.schraeg; zoomZiel = null; } }
+    else zoomZiel = null;
+  }
+  let leisteWar = '';
+  function leisteZeigen() {
+    const el = $('zoomStufen'); if (!el) return;
+    const v = ansichtJetzt();
+    let n, an, name = '';
+    if (v === 'iso') { n = ISO.stufen.length; an = stufe; name = isoName(sichtBreite(flaeche.w, ISO.stufen[stufe])); }
+    else if (v === 'fahren') { n = FAHREN.length; an = n - 1 - stufeBei(FAHREN, zoomZiel?.fahren ?? abstand); }
+    else { n = UEBERBLICK.length; const i = stufeBei(UEBERBLICK, zoomZiel?.schraeg ?? ueber.abstand); an = n - 1 - i; name = UEBERBLICK[i].name; }
+    const viertel = ((dreh % 4) + 4) % 4, oben = v === 'iso' ? himmelsrichtung(richtung(frame.kompassrichtung_b_grad, dreh)) : '';
+    const k = `${v}|${n}|${an}|${name}|${viertel}|${oben}`;
+    if (k === leisteWar) return; leisteWar = k;
+    el.innerHTML = Array.from({ length: n }, (_, i) => `<i${i === an ? ' class="an"' : i < an ? ' class="davor"' : ''}></i>`).join(''); // (far on the left, near on the right: as − and +)
+    el.setAttribute('aria-valuenow', String(an + 1)); el.setAttribute('aria-valuemax', String(n));
+    const nm = $('zoomName'); if (nm) { nm.textContent = name; nm.hidden = !name; }
+    const ko = $('kompass'); if (ko) { ko.querySelector('b').textContent = oben; ko.dataset.viertel = String(viertel); ko.title = `Oben ist ${oben}`; }
+  }
   function holeErde() {
     if (erde || erdeLaedt) return;
     const ecken = Object.values(ORT.geo.ecken_wgs84), mitteGeo = [0, 1].map((i) => ecken.reduce((s, e) => s + e[i], 0) / ecken.length);
@@ -929,7 +974,6 @@ async function main() {
       if (akt === 0) erde.schnee?.an(true); erde.schnee?.amBoni(schneeAmBoni);
     }).catch((e) => { console.error(e); melde('Erde nicht geladen: ' + e.message); });
   }
-  function ueberblickUmschalten() { view(ansichtJetzt() === 'schraeg' ? (vorUeber === 'schraeg' ? 'fahren' : vorUeber) : 'schraeg'); }
   function ueberblickFern() {
     const imFlug = document.body.classList.contains('anflug') || document.body.classList.contains('gelandet') || spiel.imSpiel;
     if (imFlug) { ueberFern = false; return; } // (the approach and the title drive the earth themselves)
@@ -937,7 +981,7 @@ async function main() {
     if (drin && ueber.abstand > UEBER.fern) holeErde();
     if (drin && ueber.abstand > UEBER.fern && erde) {
       const k = { weite: ueber.abstand, richtung: ueber.kurs, neigung: Math.min(ueber.neigung, ueberNeigungBis(ueber.abstand)) }; // (far up the tilt eases off: the planet stays round Hannover)
-      flugWeite = ueber.abstand; flugJetzt = flugZustand(k, ueber.ziel, fovRig(aspekt()), aspekt()); landen(flugWeite);
+      flugWeite = ueber.abstand; flugJetzt = flugZustand(k, ueber.ziel, fovRig(aspekt()), aspekt()); landen(flugWeite, UEBER_WOLKEN);
       if (!ueberFern) { ueberFern = true; erde.an(true); document.body.classList.add('fernblick'); $('quellenEox').hidden = false; if (erde.schnee && akt === 0) $('quellenSchnee').hidden = false; }
       if (akt === 0) erde.grau?.(Math.max(0, Math.min(1, (6000 - flugWeite) / 3000)));
     } else if (ueberFern) {

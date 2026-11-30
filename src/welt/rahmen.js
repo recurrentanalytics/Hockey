@@ -34,7 +34,7 @@ export function hinweisText({ geraet = 'tastatur', ansicht = 'fahren', aufPlatz 
   const pad = geraet === 'controller';
   if (aufPlatz && (ansicht === 'fahren' || ansicht === 'iso')) return pad ? `${namen.ok}: Spiel starten` : 'Enter: Spiel starten';
   if (ansicht === 'fahren' || ansicht === 'iso') return pad ? `Stick: fahren · ${namen.nord}: Ansicht · ${namen.start}: Menü` : 'Pfeiltasten: fahren · V: Ansicht · Esc: Menü';
-  return pad ? `Stick: verschieben · ${namen.west ?? 'X'}: zurück · ${namen.start}: Menü` : 'Pfeiltasten, Ziehen: verschieben · U: zurück · Esc: Menü';
+  return pad ? `Stick: verschieben · ${namen.nord}: Ansicht · ${namen.start}: Menü` : 'Pfeiltasten, Ziehen: verschieben · V: Ansicht · Esc: Menü';
 }
 
 /** The next row of a list of n, d steps on, round the ends. */

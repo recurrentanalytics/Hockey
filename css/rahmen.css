@@ -23,6 +23,26 @@ button, select, input { font: inherit; }
 #ansicht .k.an { position: relative; z-index: 1; }
 .nurIso { display: none; gap: 6px; } body[data-ansicht="iso"] .nurIso { display: flex; }
 .nurIso .k { font: 700 20px/1 system-ui, sans-serif; padding: 0; }
+/* the camera bar (welt.html, zoomstufen.js): − the levels + and the level's name; in iso the compass between the turns.
+   The levels are pixel squares, far on the left and near on the right as − and + are; the one lit is a yellow block */
+#kamera { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#zoom { display: flex; align-items: center; gap: 0; background: #14151fe0; border: 2px solid #ffffff44; border-radius: 10px; }
+#zoom .k { border: 0; background: none; min-width: 40px; font: 700 22px/1 var(--schrift); }
+#zoom .k:hover { color: var(--gelb); }
+#zoomStufen { display: flex; align-items: flex-end; gap: 3px; padding: 0 2px; height: 22px; }
+#zoomStufen i { display: block; width: 6px; height: 8px; background: #ffffff33; border-radius: 1px; transition: height .15s, background .15s; }
+#zoomStufen i.davor { background: #ffd23f66; height: 12px; }
+#zoomStufen i.an { background: var(--gelb); height: 20px; box-shadow: 0 0 6px #ffd23f88; }
+#zoomName { padding: 0 10px 0 2px; color: var(--gelb); font: 700 13px/1 var(--schrift); letter-spacing: .04em; text-transform: uppercase; }
+#kompass { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; box-sizing: border-box;
+           background: #14151fe0; border: 2px solid #ffffff44; border-radius: 50%; }
+#kompass b { font: 700 14px/1 var(--schrift); color: var(--gelb); }
+#kompass i { position: absolute; width: 6px; height: 6px; border-radius: 1px; background: #ffffff40; }
+#kompass i:nth-of-type(1) { top: 2px; left: calc(50% - 3px); } #kompass i:nth-of-type(2) { right: 2px; top: calc(50% - 3px); }
+#kompass i:nth-of-type(3) { bottom: 2px; left: calc(50% - 3px); } #kompass i:nth-of-type(4) { left: 2px; top: calc(50% - 3px); }
+#kompass[data-viertel="0"] i:nth-of-type(1), #kompass[data-viertel="1"] i:nth-of-type(2), #kompass[data-viertel="2"] i:nth-of-type(3), #kompass[data-viertel="3"] i:nth-of-type(4) { background: var(--gelb); }
+/* in the family's living room (wohnzimmer3.js) the world's camera has nothing to do */
+body:has(#rpgWohnzimmer:not([hidden])) #obenLinks { display: none; }
 /* top right: the weather now, and the menu with everything that is needed less often */
 #obenRechts { position: fixed; right: var(--or); top: var(--ot); z-index: 5; display: flex; gap: 6px; }
 #menue, #wx, #hilfe { position: fixed; right: var(--or); top: calc(var(--ot) + 52px); z-index: 7; box-sizing: border-box; width: min(320px, calc(100vw - var(--ol) - var(--or)));
@@ -122,8 +142,11 @@ body.video #stadtmarke { display: none; }
 /* the flight over the city (anflug.js, flugweg.js): black cinema bars come in, the captions sit on the lower one */
 body::before, body::after { content: ''; position: fixed; left: 0; right: 0; height: 0; background: #000; z-index: 2; pointer-events: none; transition: height 1.6s ease; }
 body::before { top: 0; } body::after { bottom: 0; }
-body.kino::before, body.kino::after { height: 11vh; }
-body.kino #untertitel { bottom: 1vh; max-height: 9.5vh; display: flex; align-items: center; justify-content: center; font-size: clamp(13px, 2.2vw, 24px); line-height: 1.25; }
+/* (30.11.: the bars through the whole approach, from space on; the captions sit on the lower one, larger, in a warm
+   snow-white that reads on black without shouting) */
+:is(body.kino, body.anflug)::before, :is(body.kino, body.anflug)::after { height: 13vh; }
+:is(body.kino, body.anflug) #untertitel { bottom: 0; height: 13vh; max-height: none; box-sizing: border-box; padding: 0 2vw; display: flex; align-items: center; justify-content: center;
+  width: min(94vw, 1100px); font-size: clamp(16px, min(2.7vw, 3.6vh), 34px); line-height: 1.28; letter-spacing: .02em; color: #f3e8cf; text-shadow: 0 2px 0 #000; }
 @media (prefers-reduced-motion: reduce) { body::before, body::after { transition: none; } }
 
 /* full screen from the start: a button while the world loads, during the approach and on the title (a browser lets a
