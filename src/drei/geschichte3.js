@@ -928,7 +928,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       const dx5 = buehne.zumBild([vl[0] + r[0] * 5, vl[1] + r[1] * 5, 0]), pxm = a && dx5 ? Math.hypot(dx5.x - a.x, dx5.y - a.y) / 5 : 40;
       const hochPx = a && bb ? Math.abs(a.y - bb.y) : 1, vorPx = a && cc ? Math.abs(a.y - cc.y) : 1;
       faden.takt(dt, {
-        kipp: vorPx / (vorPx + hochPx + 1e-6), s: fadenSichtbar ? laengsAb(fadenRoute, ab0).s : 0, rechts: r, pxm, sichtbar: fadenSichtbar, zeigerDarf: !box.offen && !waehlt && !stand.dialoge.offen,
+        kipp: 0.4 + 0.6 * vorPx / (vorPx + hochPx + 1e-6), s: fadenSichtbar ? laengsAb(fadenRoute, ab0).s : 0, rechts: r, pxm, sichtbar: fadenSichtbar, zeigerDarf: !box.offen && !waehlt && !stand.dialoge.offen,
         zielBild: zl ? buehne.zumBild([zl[0], zl[1], 0.1]) : null, zielRichtung: [dv[0] * r[0] + dv[1] * r[1], -(dv[0] * vv[0] + dv[1] * vv[1])],
       });
     }
@@ -937,7 +937,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       const sw = Math.min(1, (sturm.staerke - 0.25) * 4), w = innerWidth, h = innerHeight, rand = 14;
       for (const [i, q] of spurProben(fadenRoute, ab0, { schritt: 3, lang: 90 }).entries()) {
         const p = buehne.zumBild([...lokal(q.p), 0.15]); if (!p || p.x < rand || p.x > w - rand || p.y < rand || p.y > h - rand) break;
-        lichter.push({ x: p.x, y: p.y, r: 7, a: Math.max(0.5, 1 - i * 0.025) * sw });
+        lichter.push({ x: p.x, y: p.y, r: 13, a: Math.max(0.7, 1 - i * 0.02) * sw });
       }
     }
     if (spurAn && spurPunkte.length > 1) {

@@ -36,7 +36,7 @@ test('the prologue: the children, the house, the living room, storm, digging, si
   // the story's sound events (the contract with the music): noted here as the stage sends them
   await page.evaluate(() => { window.__klang = []; const o = welt3.musik.ereignis.bind(welt3.musik); welt3.musik.ereignis = (n, m) => { window.__klang.push(n); return o(n, m); }; });
   // ---- the opening: the family builder (baukasten.js), the standard family to start with
-  await expect(text(page)).toHaveText('Dort, mitten in der verschneiten Stadt, lebte eine Familie.', { timeout: 30_000 });
+  await expect(text(page)).toHaveText('Dort, mitten in der grauen Stadt, lebte eine Familie.', { timeout: 30_000 });
   await page.keyboard.press('Space');
   await expect(page.locator('#rpgFamilie')).toBeVisible();
   await expect(page.locator('#rpgFamilie h2')).toHaveText('Wer kommt mit aufs Foto?');
@@ -90,7 +90,7 @@ test('the prologue: the children, the house, the living room, storm, digging, si
   // (a spadeful takes 0.45 s at least: keys in between are lost, so press until it is dug out, at a human pace)
   for (let i = 0; i < 40 && !(await pruef(page, () => welt3.geschichte.pruefung.puck.liegtFrei)); i++) { await page.keyboard.press('Space'); await page.waitForTimeout(500); }
   expect(await pruef(page, () => welt3.geschichte.pruefung.puck.liegtFrei)).toBe(true);
-  await expect(text(page)).toHaveText('Ein Hockey-Puck? Mitten im Schnee?', { timeout: 90_000 }); // (a second of game time after the find: the storm holds its breath)
+  await expect(text(page)).toHaveText('Ein Hockey-Puck? Mitten unter lauter Papier?', { timeout: 90_000 }); // (a second of game time after the find: the storm holds its breath)
   await weiter(page);
   // ---- the silence: no storm, no snow; the centre circle melts and stays so
   await page.waitForFunction(() => welt3.geschichte.pruefung.sturm.staerke === 0, null, { timeout: 90_000 });
@@ -112,8 +112,8 @@ test('the prologue: the children, the house, the living room, storm, digging, si
   await expect(page.locator('#rpgDialog .name')).toHaveText('Testbruder');
   await page.keyboard.press('Space');
   await expect(text(page)).toHaveText('Er stand die ganze Zeit am Fenster.');
-  await weiter(page, 'Und am Boni taute der Schnee weiter');
-  await expect(text(page)).toContainText('Und am Boni taute der Schnee weiter, ganz leise');
+  await weiter(page, 'Und am Boni taute das Eis weiter');
+  await expect(text(page)).toContainText('Und am Boni taute das Eis weiter, ganz leise');
   await weiter(page);
   await expect(page.locator('#rpgMeldung')).toContainText('ENDE DES PROLOGS', { timeout: 10_000 });
   await expect(page.locator('#rpgMeldung')).toContainText('Die Stadt wartet auf ihre Farben.');
@@ -229,7 +229,7 @@ test('another family: an only child with one parent; the lines adapt, nobody mis
   test.setTimeout(300_000);
   await page.goto('/welt.html?geschichte=1&ohneanflug&google=0&ton=0');
   await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
-  await expect(text(page)).toHaveText('Dort, mitten in der verschneiten Stadt, lebte eine Familie.', { timeout: 30_000 });
+  await expect(text(page)).toHaveText('Dort, mitten in der grauen Stadt, lebte eine Familie.', { timeout: 30_000 });
   await page.keyboard.press('Space');
   await expect(page.locator('#rpgFamilie')).toBeVisible();
   // the second child and the second parent leave

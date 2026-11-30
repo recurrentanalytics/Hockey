@@ -4,7 +4,7 @@
   "hinweis": "Am Mittelkreis, als der Puck frei liegt. Danach hört der Sturm auf (Regie: puck_frei).",
   "start": "puck_001",
   "nodes": {
-    "puck_001": { "sprecher": "spieler1", "ausdruck": "ueberrascht", "text": { "de": "Ein Hockey-Puck? Mitten im Schnee?" }, "aktionen": [ { "typ": "kamera", "cue": "puck" } ], "weiter": "puck_002" },
+    "puck_001": { "sprecher": "spieler1", "ausdruck": "ueberrascht", "text": { "de": "Ein Hockey-Puck? Mitten unter lauter Papier?" }, "aktionen": [ { "typ": "kamera", "cue": "puck" } ], "weiter": "puck_002" },
     "puck_002": { "sprecher": "spieler1", "ausdruck": "neugierig", "text": { "de": "Warum leuchtest du?" }, "aktionen": [ { "typ": "szene", "was": "puls" } ] }
   }
 }

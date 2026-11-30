@@ -22,9 +22,9 @@ Gesprochen von Thorsten (Entwurf; die ersten Sätze wie heute, damit der Anfang 
 | 3 | Hannover kommt näher, alles weiß | „In diesem Land eine Stadt. Weiß wie ein leeres Blatt Papier.“ |
 | 4 | Straßen, Ampeln, Bürofenster, niemand zu sehen | „Hier wohnen die Großen. Sie haben Termine, Sitzungen, Formulare und Staus.“ |
 | 5 | tiefer über weißen Dächern | „Irgendwann hatten sie keine Zeit mehr zum Spielen. Da wurde ihre Stadt weiß. Erst ein Fenster, dann eine Straße, dann alles.“ |
-| 6 | Schnee fällt über dem Platz | „Jetzt ist Winter. Und die Stadt ist so still, als hätte sie vergessen, wie Lachen klingt.“ |
-| 7 | der Platz unter großen, kahlen Bäumen | „Doch mitten in der Stadt liegt ein kleiner Platz unter großen Bäumen. Und tief unter dem Schnee …“ |
-| 8 | ein rotes Leuchten im Schnee, das pocht | „… pocht etwas. Rot und warm, wie ein kleines Herz. Ein Puck, so groß wie eine Kinderhand.“ |
+| 6 | Papier fällt über dem Platz, Reif überall | „Eisig kalt, und Papier fällt vom Himmel. Die Stadt hat vergessen, wie Lachen klingt.“ |
+| 7 | der Platz unter großen, kahlen Bäumen | „Doch mitten in der Stadt liegt ein kleiner Platz unter großen Bäumen. Und tief unter dem Papier …“ |
+| 8 | ein rotes Leuchten unter dem Papier, das pocht | „… pocht etwas. Rot und warm, wie ein kleines Herz. Ein Puck, so groß wie eine Kinderhand.“ |
 | 9 | das Leuchten, leise | „Einst haben hier Kinder gespielt. Man hörte sie lachen, bis die Laternen angingen.“ |
 | 10 | das Leuchten | „Die Legende sagt: Wenn unerschrockene Kinder den Puck wieder ins Spiel bringen … wacht die Stadt auf.“ |
 

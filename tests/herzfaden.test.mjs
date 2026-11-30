@@ -97,7 +97,7 @@ test('das Herz ist das Pixelbild des Kreideherzens (9 × 11)', () => {
 test('masse: Breite und Herzgröße folgen dem Bildmaßstab, die Herzen bleiben etwa 150 Pixel auseinander', () => {
   for (const pxm of [60, 20, 6, 1.5]) {
     const m = masse(pxm);
-    assert.ok(m.breite >= 0.6 && m.herz >= 0.9 && m.raster >= 4);
+    assert.ok(m.breite >= 0.9 && m.herz >= 0.9 && m.raster >= 4);
     assert.ok(m.raster * pxm >= 150 - 1e-6, `${pxm}: ${m.raster * pxm}`);
   }
   assert.ok(masse(2).breite > masse(60).breite && masse(2).herz > masse(60).herz);

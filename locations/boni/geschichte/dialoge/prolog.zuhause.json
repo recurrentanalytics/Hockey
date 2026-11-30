@@ -6,8 +6,8 @@
   "nodes": {
     "kind_001": { "sprecher": "spieler1", "ausdruck": "gelangweilt", "text": { "de": "{eltern.anrede}? Mir ist langweilig." }, "aktionen": [ { "typ": "kamera", "cue": "zuhause" } ], "weiter": "mama_001" },
     "mama_001": { "sprecher": "elternteil", "ausdruck": "beschaeftigt", "text": { "de": "Ich habe gerade wirklich keine Zeit." }, "weiter": "kind_002" },
-    "kind_002": { "sprecher": "spieler1", "ausdruck": "aufgeregt", "text": { "de": "Aber draußen liegt Schnee!" }, "weiter": "papa_001" },
-    "papa_001": { "sprecher": ["elternteil.2", "elternteil"], "ausdruck": "ernst", "text": { "de": "Bei dem Schnee? Bleib lieber in der Nähe." }, "weiter": "kind_003" },
+    "kind_002": { "sprecher": "spieler1", "ausdruck": "aufgeregt", "text": { "de": "Aber draußen fällt Papier!" }, "weiter": "papa_001" },
+    "papa_001": { "sprecher": ["elternteil.2", "elternteil"], "ausdruck": "ernst", "text": { "de": "Bei dieser Kälte? Bleib lieber in der Nähe." }, "weiter": "kind_003" },
     "kind_003": { "sprecher": "spieler1", "ausdruck": "trotzig", "text": { "de": "Ich bin ja nicht aus Zucker." }, "weiter": "mama_002" },
     "mama_002": { "sprecher": "elternteil", "ausdruck": "laechelnd", "text": { "de": "Das behauptest du immer." }, "weiter": [ { "wenn": { "flag": "anfang.kinder" }, "ziel": "boni_001" }, { "ziel": "mama_004" } ] },
     "mama_004": { "sprecher": "elternteil", "ausdruck": "laechelnd", "text": { "de": "Ach, übrigens … wie sollen wir dich eigentlich nennen?" },

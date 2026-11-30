@@ -26,7 +26,7 @@ const abstand = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
 async function bisZurHeimkehr(page, adresse) {
   await page.goto('/welt.html?geschichte=1&ohneanflug&google=0&ton=0');
   await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
-  await expect(text(page)).toHaveText('Dort, mitten in der verschneiten Stadt, lebte eine Familie.', { timeout: 30_000 });
+  await expect(text(page)).toHaveText('Dort, mitten in der grauen Stadt, lebte eine Familie.', { timeout: 30_000 });
   await page.keyboard.press('Space');
   await page.locator('#rpgFamilie button.haupt').click();
   await expect(text(page)).toContainText('Das waren', { timeout: 15_000 }); await page.keyboard.press('Space');
@@ -49,7 +49,7 @@ async function bisZurHeimkehr(page, adresse) {
   await setze(page, [0.5, 0.3]);
   await page.waitForFunction(() => welt3.geschichte.pruefung.moeglich()?.art === 'graben', null, { timeout: 30_000 });
   for (let i = 0; i < 40 && !(await pruef(page, () => welt3.geschichte.pruefung.puck.liegtFrei)); i++) { await page.keyboard.press('Space'); await page.waitForTimeout(500); } // (a spadeful takes 0.45 s at least)
-  await expect(text(page)).toHaveText('Ein Hockey-Puck? Mitten im Schnee?', { timeout: 90_000 });
+  await expect(text(page)).toHaveText('Ein Hockey-Puck? Mitten unter lauter Papier?', { timeout: 90_000 });
   await weiter(page);
   await page.waitForFunction(() => welt3.geschichte.pruefung.moeglich()?.art === 'aufheben', null, { timeout: 240_000 });
   await page.locator('#spielstart').click();

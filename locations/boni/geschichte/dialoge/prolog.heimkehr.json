@@ -23,8 +23,8 @@
     "kind_002": { "sprecher": "spieler1", "ausdruck": "neutral", "text": { "de": "Als ich ihn ausgegraben hab, hörte der Sturm auf." }, "weiter": "papa_003" },
     "papa_003": { "sprecher": ["elternteil.2", "elternteil"], "ausdruck": "ueberrascht", "text": { "de": "Darum war es auf einmal so still …" }, "weiter": "mama_003" },
     "mama_003": { "sprecher": "elternteil", "ausdruck": "neugierig", "text": { "de": "Wo hast du das her?" }, "weiter": "kind_003" },
-    "kind_003": { "sprecher": "spieler1", "ausdruck": "neutral", "text": { "de": "Vom Boni. Er lag mitten im Schnee." }, "weiter": "puls_ende" },
+    "kind_003": { "sprecher": "spieler1", "ausdruck": "neutral", "text": { "de": "Vom Boni. Er lag unter einem Berg Papier." }, "weiter": "puls_ende" },
     "puls_ende": { "text": { "de": "Der Puck pulsiert. Ringsum ist es ganz still." }, "aktionen": [ { "typ": "szene", "was": "puls" } ], "weiter": "ende" },
-    "ende": { "text": { "de": "Und am Boni taute der Schnee weiter, ganz leise, die ganze Nacht." }, "aktionen": [ { "typ": "welt", "ereignis": "familie_gezeigt" }, { "typ": "szene", "was": "ende" } ] }
+    "ende": { "text": { "de": "Und am Boni taute das Eis weiter, ganz leise, die ganze Nacht." }, "aktionen": [ { "typ": "welt", "ereignis": "familie_gezeigt" }, { "typ": "szene", "was": "ende" } ] }
   }
 }
