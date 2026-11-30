@@ -13,7 +13,7 @@ import { pruefe, fehlerBedingung } from '../rpg/kern.js';
 import { figurenRegister, mitspieler, platzhalter, fehlerFiguren, aussehenVon, basisVon, massVonAlter, altersZahl } from '../rpg/figuren.js';
 import { ladeFamilie, normalisiere, profilAus, namenListe, TIERARTEN } from '../rpg/familie.js';
 import { familienBaukasten } from '../rpg/baukasten.js';
-import { einrichtungsbuch, ladeEinrichtungen, adressbuch, ladeAdressen, wegArt, fahrtKamera, imViertel, eintritt } from '../rpg/hannover.js';
+import { einrichtungsbuch, ladeEinrichtungen, adressbuch, ladeAdressen, wegArt, fahrtKamera, imViertel, eintritt, alltagsArt } from '../rpg/hannover.js';
 import { ROLLE, ROLLEN } from '../rpg/dialog.js';
 import { gefaerbtUrl, gefaerbt } from '../rpg/faerben.js';
 import { ladeSpielstand, speichereSpielstand, exportiere, importiere } from '../rpg/spielstand.js';
@@ -421,10 +421,12 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
 
   // ---- kapitel 1, the everyday: each child to Krippe, Kita or school by its age (the facility from hannover.js when
   // the data is there and chosen on this device: member.einrichtung), the way there by distance as a trip over the city
-  const ALLTAGSARTEN = [[2, 'krippe', 'Krippe'], [5, 'kita', 'Kita'], [9, 'grundschule', 'Grundschule'], [99, 'schule', 'Schule']];
+  // the kind by age is hannover.js's (alltagsArt): the words and the facility chosen come from the same rule
+  const ALLTAGSTITEL = { krippe: 'Krippe', kita: 'Kita', grundschule: 'Grundschule', weiterfuehrend: 'Schule' };
+  const artVon = (m) => alltagsArt(m.alter ?? 8) ?? 'weiterfuehrend';
   const alltagVon = (m) => {
     if (!m || m.art !== 'kind') return null;
-    const [, art, titel] = ALLTAGSARTEN.find(([bis]) => (m.alter ?? 8) <= bis);
+    const art = artVon(m), titel = ALLTAGSTITEL[art];
     return { art, titel: m.einrichtung?.name ? m.einrichtung.name : titel, ort: Array.isArray(m.einrichtung?.ort) ? m.einrichtung.ort : null, artTitel: titel };
   };
   // the facilities and the addresses of the whole city (hannover.js; ODbL and LGLN CC BY 4.0), loaded in the background
@@ -432,13 +434,21 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   /** Where home is, in local metres: far away (anywhere in Hannover) or at the door in the quarter. */
   const heimLokal = () => (Array.isArray(stand.zuhauseFern) ? stand.zuhauseFern : lokal(heim()));
   let einrichtungen = null, adressen = null;
-  /** Each child without one gets the nearest Krippe, Kita or school for its age (kept in the save: the device only). */
+  /** Each child without one gets the nearest Krippe, Kita or school of the kind for its age (kept in the save: the device
+   * only). One kept from before that is of another kind (a Hort for a schoolchild: Stand 150 chose by age alone, review
+   * R1) is chosen anew. */
   function einrichtungenZuweisen() {
     if (!einrichtungen) return;
     let neu = false;
     for (const m of stand.familie.mitglieder) {
-      if (m.art !== 'kind' || m.einrichtung) continue;
-      const e = einrichtungen.fuer(m.alter, heimLokal(), { n: 1 })[0];
+      if (m.art !== 'kind') continue;
+      const art = artVon(m);
+      if (m.einrichtung) {
+        const war = einrichtungen.liste.find((e) => e.id === m.einrichtung.id);
+        if (!war || war.arten.includes(art)) continue; // (unknown to today's data: kept as it is)
+        delete m.einrichtung; neu = true;
+      }
+      const e = einrichtungen.fuer(m.alter ?? 8, heimLokal(), { n: 1, art })[0];
       if (e) { m.einrichtung = { id: e.id, name: e.name, ort: e.ort }; neu = true; }
     }
     if (neu) { stand.familie = normalisiere(stand.familie); familieNeuLaden(); }

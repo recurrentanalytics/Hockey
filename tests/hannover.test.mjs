@@ -47,6 +47,21 @@ test('the address book: streets found by any beginning, without case, umlauts or
   assert.equal(buch.adresse('Gibtsnichtstraße', '1'), null); assert.deepEqual(buch.suche(''), []);
 });
 
+test('the facility a child is given is of the kind its age says, anywhere in the city (review R1: not a Hort for a schoolchild)', () => {
+  assert.deepEqual([0, 2, 3, 5, 6, 9, 10, 17].map(alltagsArt), ['krippe', 'krippe', 'kita', 'kita', 'grundschule', 'grundschule', 'weiterfuehrend', 'weiterfuehrend']);
+  // a fixed grid over the city (every 1.5 km, inside the boundary): with the kind asked for, always one of that kind
+  const punkte = [];
+  for (let x = -9000; x <= 9000; x += 1500) for (let y = -9000; y <= 9000; y += 1500) if (imPolygon([x, y], grenze)) punkte.push([x, y]);
+  assert.ok(punkte.length > 50, `${punkte.length} points`);
+  let ohneArtFalsch = 0;
+  for (const p of punkte) for (const alter of [1, 4, 7, 12]) {
+    const art = alltagsArt(alter), e = schulen.fuer(alter, p, { n: 1, art })[0];
+    assert.ok(e && e.arten.includes(art), `${alter} at ${p}: ${e?.arten}`);
+    if (!schulen.fuer(alter, p, { n: 1 })[0].arten.includes(art)) ohneArtFalsch++;
+  }
+  assert.ok(ohneArtFalsch > 0, 'without the kind the nearest by age alone is often of another kind: why the kind is passed');
+});
+
 test('everyday places: by age the right kind, nearest first; and the kind of place by age', () => {
   assert.deepEqual([1, 4, 7, 12, 30].map(alltagsArt), ['krippe', 'kita', 'grundschule', 'weiterfuehrend', null]);
   for (const [alter, art] of [[1, 'krippe'], [4, 'kita'], [7, 'grundschule'], [12, 'weiterfuehrend']]) {
