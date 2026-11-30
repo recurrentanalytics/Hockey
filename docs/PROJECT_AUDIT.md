@@ -90,7 +90,7 @@ Legende: ✅ vorhanden und genutzt · 🟡 vorhanden, aber mit Einschränkung ·
 | Sonnenschatten der Bäume und Häuser per Strahlverfolgung, Lichtflecken | ✅ | `TREE_LIGHT` in `src/intro/environment.js` |
 | Schatten von Pfosten und Rahmen (Cesium-Schattenkarte) | ✅ | `photoreal.js` (`viewer.shadows`, `courtShader`) |
 | Figurenschatten nach Sonnenstand, nur in der Sonne | ✅ | `setSunShadow()` (`photoreal.js`), `Skater.drawShadow()` |
-| Torkamera umkreist den echten Platz | ✅ | `BONI_3D.onGoal` |
+| Torkamera umkreist den echten Platz | entfallen | mit der Cesium-Welt entfernt; Tore gehen über `BONI_3D.ereignis` |
 
 ### 3.4 Umwelt und Jahreszeiten (nur `intro.html`)
 

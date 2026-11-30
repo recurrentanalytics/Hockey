@@ -25,9 +25,9 @@ Alle drei laden **dasselbe** Spiel (`src/main.js` und alles darunter). Was sie u
 | (Vorhandensein) | `photoreal.js`, `flat.js` | `config.js`, `projection.js`, `audio.js` | Boni-Maße und -Regeln statt Halle, feste Kamera, Außengeräusche |
 | `toCss(x, y, z)` | `photoreal.js` (Cesium-Kamera), `flat.js` (2:1-Projektion) | `projection.js` | Meter → CSS-Pixel des Fensters |
 | `display` | `src/main.js` | `projection.js` | Umrechnung CSS-Pixel → Pixel der Spielebene |
-| `zoom`, `zoomLock` | `projection.js`, `photoreal.js` | `projection.js` | Figurengröße halten, während die Torkamera fliegt |
+| `zoom` | `projection.js` | `projection.js` | Figurengröße in Metern halten |
 | `shadow` | `photoreal.js` | `skater.js` | Sonnenschatten der Figuren (Richtung, Stärke, `lit(x, y)`, `leaf`) |
-| `onGoal()` | `photoreal.js` | `scenes/rink.js` | Torkamera um den Platz |
+| `ereignis(e)` | `drei/welt3.js` | `scenes/rink.js` | Spielereignisse an die Welt (Tor → Jubel, `welt/szene.js`); Formtest `tests/vertraege.test.mjs` |
 
 Ohne `BONI_3D` (Halle) bleiben alle Werte bei den Arena-Vorgaben.
 
@@ -98,7 +98,7 @@ requestAnimationFrame
      │             ├─ Kontakte, Pokes, Ball aufnehmen
      │             ├─ stepPuck(dt): Unterschritte mit Schwerkraft, Wind, Bande, Netz, Tor
      │             ├─ Torhüter, Schiedsrichter (Uhr, Strafen)
-     │             └─ events[] → RinkScene: Ton, Stimme, Partikel, Torkamera (BONI_3D.onGoal)
+     │             └─ events[] → RinkScene: Ton, Stimme, Partikel; an die Welt über BONI_3D.ereignis
      └─ Zeichnen
          ├─ display.beginFrame()
          ├─ Szenen von unten nach oben: draw()
