@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "auftraege": {
+    "prolog.roter_ball": {
+      "titel": { "de": "Ein seltsames Leuchten" },
+      "ziele": [
+        { "id": "losgehen", "text": { "de": "Geh nach draußen." }, "bei": { "typ": "ort_verlassen", "ort": "zuhause" } },
+        { "id": "spur", "text": { "de": "Folge der roten Spur zum Boni." }, "bei": { "typ": "spur_halbzeit" }, "optional": true },
+        { "id": "boni", "text": { "de": "Erreiche den Boni." }, "bei": { "typ": "ort_erreicht", "ort": "boni" } },
+        { "id": "finden", "text": { "de": "Finde das Leuchten." }, "bei": { "typ": "gefunden", "ding": "leuchten" } },
+        { "id": "ausgraben", "text": { "de": "Grab es aus." }, "bei": { "typ": "ausgegraben", "ding": "roter_ball" } },
+        { "id": "erwachen", "text": { "de": "Sieh, was passiert." }, "bei": { "typ": "erwachen_gesehen" } }
+      ],
+      "belohnung": { "flags": { "roter_ball": true }, "funde": ["roter_ball"], "kapitel": 1 }
+    }
+  }
+}

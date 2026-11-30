@@ -42,6 +42,7 @@ Dienen als Grundlage der Dialog-Porträts; für die Welt zu fein.
 **Weltfassung** (grobes Raster wie alle Figuren, `pixel-engine-image-v1`, exakt 24 × 38 bzw. 30 × 44 Pixel, je
 4 Varianten, 24 Credits): Mama `5db39421-…`, `c097aedd-…`, `777fdcfb-…`, `694546e0-…`; Papa `c55215e9-…`,
 `1d9667a9-…`, `2465a509-…`, `c30d23c0-…` (volle Kennungen in `art/candidates/2026-11-30-kinder/candidates.txt`).
-Vergleich lokal: `eltern-welt.png`. Auswahl offen.
+Vergleich lokal: `eltern-welt.png`. **Gewählt (Vorschlag, vom Besitzer am 30.11. freigegeben):** Mama Variante 2
+`c097aedd-29ff-4096-a279-914f90d78d91`, Papa Variante 2 `1d9667a9-2784-4186-a760-1053f6832258`.
 
 Bei etwa 23,5 Pixeln je Meter (wie die Spielfigur): Kinder 32 Pixel, Mama 38, Papa 44.

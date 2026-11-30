@@ -7,12 +7,12 @@ import ORT from '../../locations/boni/ort.js';
 /**
  * The story (docs/bibel/STORY.md, since 30.11.: the white city, the adults who forgot to play, the red ball under the
  * snow). Times in seconds; the flight down to the court is the same as before (the recorded video fits it), the last
- * lines are told while the camera holds over the court. `stimme`: the spoken line (assets/voice/), where there is one
- * (the new lines wait for their voice).
+ * lines are told while the camera holds over the court. Only in writing: no voice in the game (30.11.). `stimme` would
+ * name a spoken line in assets/voice/; none is set.
  */
 export const GESCHICHTE = [
-  { at: 0.8, until: 6.6, text: 'Ganz weit draußen, im großen, dunklen Weltall … schwebt eine kleine blaue Kugel.', stimme: 'intro-0' },
-  { at: 7.0, until: 10.2, text: 'Auf dieser Kugel gibt es ein Land.', stimme: 'intro-1' },
+  { at: 0.8, until: 6.6, text: 'Ganz weit draußen, im großen, dunklen Weltall … schwebt eine kleine blaue Kugel.' },
+  { at: 7.0, until: 10.2, text: 'Auf dieser Kugel gibt es ein Land.' },
   { at: 10.6, until: 14.8, text: 'In diesem Land eine Stadt. Weiß wie ein leeres Blatt Papier.' },
   { at: 15.2, until: 19.6, text: 'Hier wohnen die Großen. Sie haben Termine, Sitzungen, Formulare und Staus.' },
   { at: 20.0, until: 26.4, text: 'Irgendwann hatten sie keine Zeit mehr zum Spielen. Da wurde ihre Stadt weiß. Erst ein Fenster, dann eine Straße, dann alles.' },

@@ -180,8 +180,13 @@ export class Audio {
   /**
    * Play part of a song file (e.g. the Borstentiere hymn as goal song), fading out after `seconds`.
    */
-  /** A random commentary line of a group (goal, save, post, …); never talks over itself. */
+  /**
+   * A random commentary line of a group (goal, save, post, …). Silent since 30.11.2026: no commentator and no voice
+   * anywhere in the game (the owner; the story is told in text, docs/rpg/PHASE1_ARCHITEKTUR.md). The lines stay in
+   * assets/voice/ for now; ?kommentar=1 brings them back to listen to.
+   */
   say(group, { force = false } = {}) {
+    if (!new URLSearchParams(globalThis.location?.search ?? '').has('kommentar')) return;
     const list = VOICE?.comments?.[group];
     if (!list?.length || settings.sound <= 0) return;
     const now = performance.now();
