@@ -1,38 +1,39 @@
-// Der Schnee auf der Erde des Anflugs (src/drei/schnee3.js): vorab gebacken aus den Nachtlichtern, viel Schnee, wo
-// Menschen leben, weniger in der Natur, keiner auf dem Meer; die Karte liegt im Spiel, nichts wird live geladen.
+// Deutschland im Anflug (src/drei/schnee3.js): grau und ganz verschneit, vorab gebacken; der Rest der Welt bleibt der
+// normale Globus. Die Grenze aus Natural Earth, die Städte heller nach den Nachtlichtern; nichts wird live geladen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { SCHNEE, SIEDLUNG, kachelGrad, kachelnFuer, deckung, schneeSicht, kartenStaerke } from '../src/drei/schnee3.js';
+import { SCHNEE, LAND, kachelGrad, kachelnFuer, innen, landDecke, schneeSicht } from '../src/drei/schnee3.js';
 
-test('the tiles of the night lights: level and area as the bake asks for them', () => {
-  assert.equal(kachelGrad(3), 36); assert.equal(kachelGrad(5), 9);
-  assert.equal(kachelnFuer(3, [-180, -90, 180, 90]).length, 50, '10 across, 5 down');
-  const [w, s, e, n] = SIEDLUNG.europa;
-  assert.ok(w < 9.74 && e > 9.74 && s < 46 && n > 52.39, 'the fine map covers Hannover and the Alps');
+test('the tiles of the night lights over Germany', () => {
+  assert.equal(kachelGrad(6), 4.5);
+  assert.equal(kachelnFuer(6, LAND.gebiet).length, 9, '3 across, 3 down');
+  const [w, s, e, n] = LAND.gebiet; assert.ok(w < 5.9 && e > 15.0 && s < 47.3 && n > 55.0, 'the whole country');
 });
 
-test('snow where people live, less round about, a thin cover over the land, none on the sea', () => {
-  const w = 41, h = 41, hell = new Float32Array(w * h), land = new Float32Array(w * h).fill(1);
-  hell[20 * w + 20] = 0.9; // a town
-  for (let y = 0; y < h; y++) land[y * w + 40] = 0; // the sea at the right edge
-  const d = deckung(hell, w, h, { weite: 3, land });
-  assert.equal(d[20 * w + 20], 1, 'the town is white');
-  assert.ok(d[20 * w + 24] > d[20 * w + 30] && d[20 * w + 30] > 0, 'less with distance, never none on land');
-  assert.ok(d[0] > 0.5 && d[0] < d[20 * w + 20], 'far nature: snow too (over everything), less than in the town');
-  assert.equal(d[20 * w + 40], 0, 'nothing on the sea');
-  assert.ok(Array.from(d).every((x) => Number.isFinite(x) && x >= 0 && x <= 1));
+test('inside the border: a square ring counts its inside, with soft pixels at the edge; outside nothing', () => {
+  const ring = [[1, 1], [3, 1], [3, 3], [1, 3]], m = innen([ring], [0, 0, 4, 4], 4, 4);
+  assert.equal(m[1 * 4 + 1], 1); assert.equal(m[2 * 4 + 2], 1); assert.equal(m[0], 0); assert.equal(m[3 * 4 + 3], 0);
 });
 
-test('the baked maps are in the game, with their areas and source', () => {
+test('the cover: grey snow, the towns whiter, opaque inside, soft at the border, nothing outside', () => {
+  const W = 30, H = 20, hell = new Float32Array(W * H), maske = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < 15; x++) maske[y * W + x] = 1; // the land on the left
+  hell[10 * W + 5] = 0.9; // a town
+  const { farbe, deckung } = landDecke(hell, maske, W, H);
+  assert.equal(deckung[10 * W + 3], 1, 'inside'); assert.equal(deckung[10 * W + 25], 0, 'outside: the normal globe');
+  assert.ok(deckung[10 * W + 14] > 0 && deckung[10 * W + 14] < 1, 'soft at the border');
+  assert.ok(farbe[(10 * W + 5) * 3] > farbe[(10 * W + 10) * 3], 'the town whiter than the land');
+  assert.ok(Math.abs(farbe[(10 * W + 10) * 3] - LAND.grau[0]) < 0.02, 'the land a pale grey');
+});
+
+test('the baked cover is in the game, with its area and sources; the world and Europe maps are gone', () => {
   const k = JSON.parse(readFileSync(new URL('../assets/welt/schnee/schnee.json', import.meta.url), 'utf8'));
-  for (const teil of ['welt', 'europa']) assert.ok(existsSync(new URL(`../assets/welt/schnee/${k[teil].datei}`, import.meta.url)), teil);
-  assert.deepEqual(k.europa.gebiet, SIEDLUNG.europa); assert.deepEqual(k.welt.gebiet, [-180, -90, 180, 90]);
-  assert.match(k.quelle, /Black Marble/); assert.match(k.quelle, /OpenStreetMap/);
+  assert.ok(existsSync(new URL(`../assets/welt/schnee/${k.deutschland.datei}`, import.meta.url)));
+  assert.deepEqual(k.deutschland.gebiet, LAND.gebiet); assert.match(k.quelle, /Natural Earth/); assert.match(k.quelle, /Black Marble/);
+  assert.ok(!existsSync(new URL('../assets/welt/schnee/welt.png', import.meta.url)) && !existsSync(new URL('../assets/welt/schnee/europa.png', import.meta.url)));
 });
 
-test('the shells fade as the camera comes down; the weather at the Boni says how much shows', () => {
-  assert.equal(schneeSicht(1e6), 1); assert.equal(schneeSicht(5000), 0); assert.ok(schneeSicht(19000) > 0 && schneeSicht(19000) < 1);
-  assert.equal(kartenStaerke(0), 0, 'summer: no snow anywhere'); assert.equal(kartenStaerke(0.85), 1, 'winter, and the story: all of it');
-  assert.ok(kartenStaerke(SCHNEE.voll / 2) > 0.4 && kartenStaerke(SCHNEE.voll / 2) < 0.6);
+test('the cover fades as the camera comes down over the city', () => {
+  assert.equal(schneeSicht(1e6), 1); assert.equal(schneeSicht(SCHNEE.bis[1] - 1), 0); assert.ok(schneeSicht(6000) > 0 && schneeSicht(6000) < 1);
 });

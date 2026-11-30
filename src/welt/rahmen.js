@@ -109,7 +109,7 @@ export function starteRahmen({ ton, anflug, zeigeHilfe, zustand }) {
         'Gebäude (3D-Gebäudemodell LoD2), Nutzung (ALKIS), Luftbild: © GeoBasis-DE / LGLN 2026, CC BY 4.0, Daten geändert',
         'Straßen, Wege, Bäume, Landmaske: © OpenStreetMap-Mitwirkende, ODbL',
         'Satellitenbild der Erde: EOX Sentinel-2 cloudless (enthält veränderte Copernicus-Sentinel-2-Daten), CC BY 4.0',
-        'Schnee nach den Nachtlichtern: NASA Earth Observatory / NOAA NCEI, Black Marble 2016, über NASA EOSDIS GIBS',
+        'Deutschland-Decke im Anflug: Grenze Natural Earth (gemeinfrei); Städte nach den Nachtlichtern, NASA Earth Observatory / NOAA NCEI, Black Marble 2016, über NASA EOSDIS GIBS',
         ...($('quellenGoogle')?.textContent ? [`3D-Kacheln: ${$('quellenGoogle').textContent.replace(/^ · /, '')}`] : []),
       ].map(zeile).join('')}</ul>`;
       h.querySelector('.zu').onclick = () => { h.hidden = true; };

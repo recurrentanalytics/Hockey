@@ -15,8 +15,21 @@ uniform float u_deckung;
 varying vec2 v_uv;
 void main() { gl_FragColor = vec4(jahreszeit(texture2D(u_video, v_uv).rgb), u_deckung); }`;
 
+/**
+ * Der Bildwinkel der Live-Kamera (Grad, über die längere Seite wie das Rig zählt), damit sie genau das zeigt, was das
+ * Video (Seitenverhältnis `video`, aufgenommen mit `fov` Grad senkrecht) auf einem Bildschirm (`schirm`) zeigt.
+ */
+export function videoFov(video, schirm, fov = 50) {
+  const t = Math.tan(((fov / 2) * Math.PI) / 180);
+  const senkrecht = schirm > video ? 2 * Math.atan((t * video) / schirm) : 2 * Math.atan(t); // (radians)
+  const quer = 2 * Math.atan(Math.tan(senkrecht / 2) * schirm);
+  return ((schirm >= 1 ? quer : senkrecht) * 180) / Math.PI;
+}
+
 /** Welcher Teil eines Videos (Seitenverhältnis `video`) einen Bildschirm (`schirm`) ganz füllt: [x, y, breite, höhe] in uv. */
 export function ausschnitt(video, schirm) {
+  // (a screen wider than the video shows its full width and cuts top and bottom: the live camera then takes the
+  // video's horizontal field of view, videoFov, so what is drawn over the video lies right on it)
   if (schirm > video) { const h = video / schirm; return [0, (1 - h) / 2, 1, h]; } // the screen is wider: cut top and bottom
   const b = schirm / video; return [(1 - b) / 2, 0, b, 1];
 }
@@ -88,15 +101,23 @@ export function spieleAnflugVideo3({ THREE, renderer = null, url, video = null, 
     };
     if (v.readyState >= 4) los(); else v.addEventListener('canplaythrough', los, { once: true }); // (it may be ready already: loaded since the page started)
   });
+  // the time of the frame the picture shows (requestVideoFrameCallback), not the player's clock, which runs ahead of it:
+  // the camera of the live world (the snow over the video, then the city) must stand where that frame was taken, or
+  // the two lie beside each other while the flight falls fast (30.11.: „die Globusse verschoben“)
+  let bildZeit = null;
+  const naechstesBild = (_, meta) => { bildZeit = meta.mediaTime; if (!vorbei) v.requestVideoFrameCallback(naechstesBild); };
+  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(naechstesBild);
   jedesBild(() => {
     if (!an || vorbei) return;
     if (flug.fertig) { weg(); return; } // skipped: straight to the title
-    t = v.currentTime;
+    t = bildZeit ?? v.currentTime;
     if (t >= regeln.bis || v.ended) { weg(); flug.laufe(regeln.bis); return; } // the rest of the way live, on the approach's own clock
     flug.setze(t);
     if (dom) { v.style.opacity = String(deckung(t, regeln)); return; }
     u.u_deckung.value = deckung(t, regeln);
     if (v.videoWidth) u.u_ausschnitt.value.set(...ausschnitt(v.videoWidth / v.videoHeight, innerWidth / Math.max(1, innerHeight)));
   });
-  return { bereit, warm, get verdeckt() { return an && !vorbei && !zeichnetMit(t, regeln); }, get t() { return t; }, get laeuft() { return an && !vorbei; }, dom };
+  return { bereit, warm, get verdeckt() { return an && !vorbei && !zeichnetMit(t, regeln); }, get t() { return t; }, get laeuft() { return an && !vorbei; }, dom,
+    /** The video's width by height (once known): the live camera takes its field of view while it plays (welt3.js). */
+    get seiten() { return v.videoWidth ? v.videoWidth / v.videoHeight : null; } };
 }

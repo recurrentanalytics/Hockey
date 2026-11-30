@@ -15,7 +15,7 @@ import { schmuckAssets } from '../welt/schmuck.js';
 import { stelleSchmuck3 } from './schmuck3.js';
 import { starteAnflug } from '../welt/anflug.js';
 import { ANFLUG_VIDEO, videoFuer, sparsam, wolkenSchleier, unterWolken } from '../welt/anflugvideo.js';
-import { spieleAnflugVideo3, ladeAnflugVideo } from './anflugvideo3.js';
+import { spieleAnflugVideo3, ladeAnflugVideo, videoFov } from './anflugvideo3.js';
 import { starteErde3, ankunft, flugZustand, flugTiefe } from './erde3.js';
 import { starteNachmittag, HERAUSFORDERUNG, trikotFarben, bildFarben } from '../welt/nachmittag.js';
 import { load as ladeSpeicher, save as speichere } from '../engine/storage.js';
@@ -891,6 +891,18 @@ async function main() {
   schleier.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', 'vec4 mvPosition = vec4(transformed, 1.0); gl_Position = vec4(position.xy, 0.0, 1.0);'); };
   schleier.frustumCulled = false; schleier.renderOrder = 2000; schleier.visible = false; schleier.layers.enable(1);
   scene.add(schleier);
+  /**
+   * The approach's field of view (rig degrees): while the video plays, the video's own on this screen (videoFov: else the
+   * snow drawn over it lies beside its earth on screens wider than the video); after it, back to the usual over 3 s.
+   */
+  let videoSeiten = null;
+  const fovFlug = (t = 99) => {
+    const a = aspekt(), normal = fovRig(a);
+    if (anflugVideo?.seiten) videoSeiten = anflugVideo.seiten;
+    if (!videoSeiten) return normal;
+    const v = rad(videoFov(videoSeiten, a)), k = Math.max(0, Math.min(1, (t - ANFLUG_VIDEO.bis) / 3)), w = k * k * (3 - 2 * k);
+    return v + (normal - v) * w;
+  };
   const mitFlug = !Q.has('sicht') && !Q.has('ohneanflug') && Q.get('anflug') !== '0';
   let losGegangen = null; const vomTitel = mitFlug ? new Promise((ok) => { losGegangen = ok; }) : Promise.resolve(); // (the story waits for „Losfahren“)
   if (mitFlug) {
@@ -899,7 +911,7 @@ async function main() {
     $('quellenEox').hidden = false; // the satellite picture is on screen: its source too
     ladeSchritt('erde'); erde = await starteErde3({ THREE, welt, renderer, ursprung: [E0, N0], ort: mitteGeo, assets: ASSETS, fehler: Number(Q.get('erdefehler')) || undefined }).catch((e) => { console.error(e); melde('Erde nicht geladen: ' + e.message); return null; });
     if (!Q.has('roh')) erde?.jahreszeit(jahrestag); // (the recording keeps the summer picture: the season comes when it plays)
-    if (akt === 0 && !Q.has('roh')) erde?.grau(1); // the story's world: grey land, icy water, snow over it (ENTSCHEIDUNGEN E1)
+    if (akt === 0 && !Q.has('roh')) erde?.schnee?.an(true); // the story's Germany: grey and snowed in, the rest of the world as it is (ENTSCHEIDUNGEN E1)
     stadt?.fernLaden(); // the far city for the flight over Hannover (fernstadt.py): it loads while the approach comes down from space
     if (erde?.schnee) { $('quellenSchnee').hidden = false; erde.schnee.amBoni(schneeAmBoni); }
     // the quarter's shaders and pictures made ready now, while it still shows: hidden for the flight, it came all at once
@@ -923,8 +935,9 @@ async function main() {
     flug = starteAnflug({
       // (over the city, flugweg.js: the camera's target moves; the quarter and the far city show, the letterbox comes)
       setze: (k) => {
-        flugWeite = k.stadt ? Math.min(k.weite, 600) : k.weite; flugJetzt = flugZustand(k, k.ziel ?? [0, 0, 0], fovRig(aspekt()), aspekt()); landen(flugWeite);
+        flugWeite = k.stadt ? Math.min(k.weite, 600) : k.weite; flugJetzt = flugZustand(k, k.ziel ?? [0, 0, 0], fovFlug(k.t), aspekt()); landen(flugWeite);
         if (stadt && stadt.fern !== k.stadt) { stadt.fern = k.stadt; stadt.sichtweite = k.stadt ? 5200 : null; erde?.an(!k.stadt); } // (over the city the white ground lies on its own: the satellite earth would draw over it)
+        if (akt === 0) erde?.grau(Math.max(0, Math.min(1, (6000 - flugWeite) / 3000))); // (low over Hannover, where the grey cover fades: the picture itself grey)
         document.body.classList.toggle('kino', !!k.stadt);
       },
       untertitel: $('untertitel'), stimmen: new URL('voice/', ASSETS), renderEreignis: { addEventListener: (fn) => vorBild.push(fn) },

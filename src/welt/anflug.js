@@ -13,9 +13,10 @@ import FLUGWEG from '../../locations/boni/flugweg.js';
  */
 export const GESCHICHTE = [
   { at: 0.8, until: 6.6, text: 'Ganz weit draußen, im großen, dunklen Weltall … schwebt eine kleine blaue Kugel.' },
-  { at: 7.0, until: 10.2, text: 'Auf dieser Kugel gibt es ein Land.' },
-  { at: 10.6, until: 14.8, text: 'In diesem Land eine Stadt. Grau und still, und über allem liegt Schnee.' },
+  { at: 7.0, until: 10.2, text: 'Auf dieser Kugel gibt es ein Land. Ein graues Land.' },
+  { at: 10.6, until: 14.8, text: 'In diesem Land eine Stadt. Und über allem liegt Schnee.' },
   { at: 16.0, until: 21.0, text: 'Hier wohnen die Großen. Sie haben Termine, Sitzungen, Formulare und Staus.' },
+  { at: 21.5, until: 25.5, text: 'Die Menschen hier sind grau geworden. Vielleicht waren sie es auch schon immer.' },
   { at: 26.0, until: 31.0, text: 'Irgendwann hatten sie keine Zeit mehr zum Spielen. Da verloren ihre Häuser die Farbe.' },
   { at: 31.5, until: 34.5, text: 'Sogar der See ist zu Eis erstarrt.' },
   { at: 35.0, until: 39.5, text: 'Dann die Fenster. Dann die Schnörkel an den Dächern.' },
@@ -87,8 +88,8 @@ function stadtflug(t) {
  */
 export function kamera(t) {
   t = Math.max(0, Math.min(ENDE, t));
-  if (t <= STADTFLUG) return { ...abstieg(t), ziel: [0, 0, 0], stadt: false };
-  return { ...stadtflug(t), stadt: true };
+  if (t <= STADTFLUG) return { ...abstieg(t), ziel: [0, 0, 0], stadt: false, t };
+  return { ...stadtflug(t), stadt: true, t };
 }
 
 /** The line being told at time t, or null. */

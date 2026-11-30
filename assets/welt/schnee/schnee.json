@@ -1,26 +1,15 @@
 {
- "quelle": "Nachtlichter: NASA Earth Observatory / NOAA NCEI, Black Marble 2016 (VIIRS); Landmaske © OpenStreetMap-Mitwirkende; beide über NASA EOSDIS GIBS",
- "hinweis": "Schnee, wo Menschen leben (tools/schnee/siedlungsschnee.mjs); weiß, die Deckung im Alpha. Gebiete [w, s, e, n] in Grad.",
- "welt": {
-  "datei": "welt.png",
+ "quelle": "Grenze: Natural Earth 1:50m (gemeinfrei); Nachtlichter: NASA Earth Observatory / NOAA NCEI, Black Marble 2016 (VIIRS), über NASA EOSDIS GIBS",
+ "hinweis": "Deutschland grau und verschneit (tools/schnee/siedlungsschnee.mjs): die Farbe im Bild, die Deckung im Alpha. Gebiet [w, s, e, n] in Grad.",
+ "deutschland": {
+  "datei": "deutschland.png",
   "gebiet": [
-   -180,
-   -90,
-   180,
-   90
+   5.7,
+   47.1,
+   15.2,
+   55.2
   ],
-  "W": 1440,
-  "H": 720
- },
- "europa": {
-  "datei": "europa.png",
-  "gebiet": [
-   -12,
-   34,
-   34,
-   66
-  ],
-  "W": 1380,
-  "H": 960
+  "W": 950,
+  "H": 810
  }
 }
