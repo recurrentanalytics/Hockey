@@ -186,7 +186,7 @@ Unbekanntes ist falsch und wird von `fehlerBedingung()` gemeldet.
   (kein zweites Spielfeld); der Rest des Viertels bleibt gefroren (`schneeBei(ort)`).
 - **Schnittstellen für später** (`src/rpg/umwelt.js`): `tageszeit(stunde)`, `jahreszeit(tag)`, `vergehe`,
   `schneeBei`, `schmelze`, `wetterUebergang(von, nach, anteil)`, und die Veränderungen der Geschichte
-  (`orte.json`, `veraenderungen`: `{ id, wenn, art: taue | bereich | wetter | vegetation | jahreszeit, … }`, fällig
+  (`orte.json`, `veraenderungen`: `{ id, wenn, art: taue | bereich | wetter | vegetation | jahreszeit, … }`; `taue` mit `kreis`: eine schon getaute Stelle taut weiter, fällig
   mit `faellig()`, einmal, gemerkt in `veraendert`). Vegetation und Jahreszeit kennt die Welt noch nicht; sie meldet
   sie in der Konsole. Eine Simulation der Jahreszeiten gibt es nicht.
 

@@ -349,7 +349,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   let laeuft = false, speicherUhr = 0, fuehren = null, zeit = 0, spurGefolgt = false;
   /** A change the story makes to the world (umwelt.js, VERAENDERUNGEN): what this stage can show of it. */
   function veraendere(v) {
-    if (v.art === 'taue') { welt.taue(v.mitte, v.radius, v.id, { ziel: v.ziel, je_stunde: v.je_stunde }); if (!tauJetzt.has(v.id)) tauJetzt.set(v.id, 0.2); }
+    if (v.art === 'taue') { const k = v.kreis ?? v.id; welt.taue(v.mitte, v.radius, k, { ziel: v.ziel, je_stunde: v.je_stunde }); if (!tauJetzt.has(k)) tauJetzt.set(k, 0.2); } // (kreis: a circle melted before goes on)
     else if (v.art === 'bereich') welt.oeffne(v.bereich);
     else if (v.art === 'wetter') { sturm.sturm(v.sturm ?? 0, v.sekunden ?? 0); welt.storyWetter(v.wetter ?? null); }
     else console.debug('Geschichte: Veränderung, die die Welt noch nicht zeigt', v); // (vegetation, season: interfaces for later)

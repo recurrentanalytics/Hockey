@@ -224,7 +224,8 @@
       ],
       "radius": 9,
       "ziel": 11,
-      "je_stunde": 0.5
+      "je_stunde": 0.5,
+      "kreis": "mittelkreis"
     },
     {
       "id": "platz_offen",

@@ -502,7 +502,9 @@ test('the environment\'s interfaces: time of day, season, weather between two, s
   w.setze({ flags: { prolog_fertig: true } });
   const jetzt = faellig(liste, { pruefe: (b) => pruefe(b, w), gemacht: w.daten.veraendert });
   assert.deepEqual(jetzt.map((v) => v.id), ['mittelkreis_taut_weiter', 'platz_offen']);
-  for (const v of jetzt) w.veraendert(v.id);
+  w.taue([0, 0], 9, 'mittelkreis');
+  for (const v of jetzt) { if (v.art === 'taue') w.taue(v.mitte, v.radius, v.kreis ?? v.id, { ziel: v.ziel, je_stunde: v.je_stunde }); w.veraendert(v.id); }
+  assert.deepEqual(w.daten.getaut.map((g) => [g.id, g.radius, g.ziel]), [['mittelkreis', 9, 11]], 'the centre circle goes on melting: no second circle');
   assert.deepEqual(faellig(liste, { pruefe: (b) => pruefe(b, w), gemacht: w.daten.veraendert }), [], 'once');
   assert.ok(fehlerVeraenderungen([{ id: 'x', art: 'feuer' }, { id: 'x', art: 'taue' }], fehlerBedingung).length >= 3);
 });
