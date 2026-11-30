@@ -6,6 +6,7 @@
 // Das Pixel-Viertel bleibt, wie es ist: Hier steht nur, was außen herum liegt. Alles in einem Shader je Teil (Häuser,
 // Grund, Bäume), ohne Nachbearbeitung, ohne Schattenkarte: auf dem Telefon zählt jede Millisekunde.
 import { ladeBinaer } from '../welt/gebacken.js';
+import { FENSTER_GLSL } from './fenster3.js';
 
 /** The three treatments, by letter. */
 export const STILE = { a: 0, b: 1, c: 2 };
@@ -56,25 +57,27 @@ float leben(vec2 p, float zelle) {
   vec2 z = floor(p / zelle);
   return step(hash(z), (1.0 - aussen((z + 0.5) * zelle) / u_saum) * 1.7);
 }
+${FENSTER_GLSL}
 float raster(float x, float breite) { float f = abs(fract(x) - 0.5); float w = fwidth(x) * breite; return 1.0 - smoothstep(0.5 - w, 0.5, f); }
 `;
 
 const HAUS_VS = /* glsl */ `
 in vec4 info;
 uniform mat4 u_inLokal, u_sonnenMat;
-out vec3 vL; out vec4 vInfo; out vec4 vS;
+out vec3 vL; out vec4 vInfo; out vec4 vS; out float vTiefe;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
-  vL = (u_inLokal * w).xyz; vInfo = info; vS = u_sonnenMat * w;
+  vL = (u_inLokal * w).xyz; vInfo = info; vS = u_sonnenMat * w; vTiefe = -(viewMatrix * w).z;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
 const HAUS_FS = /* glsl */ `
 precision highp float;
 ${GEMEIN}
-in vec3 vL; in vec4 vInfo; in vec4 vS;
+in vec3 vL; in vec4 vInfo; in vec4 vS; in float vTiefe;
 out vec4 farbe;
 void main() {
+  if (imFenster(vTiefe)) discard; // (the window round the figure: what stands before it is not drawn)
   vec3 n = normalize(cross(dFdx(vL), dFdy(vL)));
   if (dot(n, u_auge - vL) < 0.0) n = -n;
   float dach = vInfo.x, klasse = vInfo.y, zufall = vInfo.z / 255.0, h = vL.z;
@@ -151,9 +154,9 @@ void main() {
 // the trees: white spheres as in an architectural model (instanced; near ones rounder than far ones)
 const BAUM_VS = /* glsl */ `
 uniform mat4 u_inLokal, u_sonnenMat;
-out vec3 vL; out vec3 vN; out vec4 vS; out float vUnten; out vec2 vStamm;
+out vec3 vL; out vec3 vN; out vec4 vS; out float vUnten; out vec2 vStamm; out float vTiefe;
 void main() {
-  vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+  vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vTiefe = -(viewMatrix * w).z;
   vStamm = (u_inLokal * modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xy;
   vL = (u_inLokal * w).xyz; vS = u_sonnenMat * w; vUnten = position.z;
   vN = normalize((u_inLokal * modelMatrix * instanceMatrix * vec4(normal, 0.0)).xyz);
@@ -162,9 +165,10 @@ void main() {
 const BAUM_FS = /* glsl */ `
 precision highp float;
 ${GEMEIN}
-in vec3 vL; in vec3 vN; in vec4 vS; in float vUnten; in vec2 vStamm;
+in vec3 vL; in vec3 vN; in vec4 vS; in float vUnten; in vec2 vStamm; in float vTiefe;
 out vec4 farbe;
 void main() {
+  if (imFenster(vTiefe)) discard;
   vec3 n = normalize(vN);
   float zur = dot(n, u_licht), sonne = max(zur, 0.0) * (1.0 - u_nacht) * schatten(vS), himmel = 0.55 + 0.25 * n.z;
   vec3 c = u_stil == 0 ? vec3(0.95, 0.948, 0.94) : u_stil == 1 ? vec3(0.74, 0.76, 0.72) : vec3(0.8, 0.9, 0.84);
@@ -251,7 +255,7 @@ void main() {
  * `licht` (die Uniforms der Häuser: u_licht, u_nacht, damit Tageszeit und Nacht stimmen), `viertel` [w, s, e, n] in
  * Metern um den Platz, `utm0` [E0, N0]. Gibt { stil (lesen und setzen: 'a' | 'b' | 'c'), takt(kamera), geladen, info() }.
  */
-export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, stil = 'a', saum = 0 }) {
+export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, stil = 'a', saum = 0, fenster = null }) {
   const ordner = new URL('welt/stadt/', assets);
   const liste = await (await fetch(new URL('stadt.json', ordner))).json();
   const inLokal = new THREE.Matrix4(), auge = new THREE.Vector3();
@@ -261,6 +265,7 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     u_schatten: { value: null }, u_schattenAn: { value: 0 }, u_sonnenMat: { value: new THREE.Matrix4() },
     u_ao: { value: null }, u_aoMat: { value: new THREE.Matrix4() }, u_aoAn: { value: 0 }, u_fein: { value: 1 },
     u_viertelR: { value: new THREE.Vector4(...viertel) }, u_saum: { value: saum }, u_zeit: { value: 0 },
+    u_fenster: fenster ?? { value: new THREE.Vector4(0, 0, 0, 0) }, // (the window round the figure, shared with the quarter's houses: fenster3.js)
   };
   const gruppe = new THREE.Group(); welt.add(gruppe);
   // the ground: the whole circle in one plane, under everything, drawn first (as the other grounds: boden3.js)

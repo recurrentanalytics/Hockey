@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "hinweis": "Die Orte der Geschichte in Platzmetern [a, b] (rahmen.json: a längs des Platzes, b quer; der Mittelpunkt ist [0, 0]). Das Zuhause ist ein neutraler Platz in der Harnischstraße, nicht die Adresse einer Familie: das echte Zuhause legt man nur auf dem Gerät fest (Menü, „Zuhause hierher legen“). Die Familie steht relativ zum Zuhause. Entdeckungen liegen an echten Dingen (Bücherschrank, Bank), nie an Gedenksteinen.",
+  "orte": {
+    "zuhause": {
+      "ort": [
+        -150,
+        3.4
+      ],
+      "radius": 7,
+      "geraet": true
+    },
+    "boni": {
+      "ort": [
+        0,
+        0
+      ],
+      "radius": 26
+    },
+    "boni_nah": {
+      "ort": [
+        0,
+        0
+      ],
+      "radius": 12
+    },
+    "mitte": {
+      "ort": [
+        0,
+        0
+      ],
+      "radius": 2.4
+    },
+    "sturm": {
+      "ort": [
+        -100,
+        -1
+      ],
+      "radius": 9
+    },
+    "schule": {
+      "ort": [
+        -46,
+        -12
+      ],
+      "radius": 14
+    }
+  },
+  "familie": {
+    "hinweis": "Abstände zum Zuhause in Platzmetern. tuer: alle vier vor dem Haus, bevor das Kind gewählt ist (das gewählte wird die Spielfigur, das andere bleibt als Geschwisterkind dort). entgegen: wo sie dem heimkehrenden Kind entgegenkommen.",
+    "tuer": {
+      "mama": [
+        -1.4,
+        2.3
+      ],
+      "papa": [
+        1.5,
+        2.4
+      ],
+      "kind_a": [
+        -0.5,
+        1.1
+      ],
+      "kind_b": [
+        0.6,
+        0.9
+      ]
+    },
+    "entgegen": {
+      "mama": [
+        3.2,
+        0.3
+      ],
+      "papa": [
+        2.2,
+        1.9
+      ],
+      "geschwister": [
+        4.4,
+        -0.9
+      ]
+    }
+  },
+  "spur": [
+    [
+      -147,
+      2
+    ],
+    [
+      -135,
+      0.5
+    ],
+    [
+      -118,
+      -1
+    ],
+    [
+      -100,
+      -1.5
+    ],
+    [
+      -82,
+      -1.5
+    ],
+    [
+      -64,
+      -1
+    ],
+    [
+      -46,
+      -0.5
+    ],
+    [
+      -31,
+      0.5
+    ],
+    [
+      -25,
+      6
+    ],
+    [
+      -23,
+      12.5
+    ],
+    [
+      -16,
+      12.5
+    ],
+    [
+      -10.9,
+      11.5
+    ],
+    [
+      -10.9,
+      7.5
+    ],
+    [
+      -6,
+      3.5
+    ],
+    [
+      0,
+      0
+    ]
+  ],
+  "entdeckungen": [
+    {
+      "id": "wehe",
+      "ort": [
+        -139,
+        -1.5
+      ],
+      "radius": 2.4,
+      "form": "wehe",
+      "groesse": 2.6,
+      "aktion": "springen",
+      "dialog": "prolog.unterwegs",
+      "ab": "wehe_001"
+    },
+    {
+      "id": "schrank",
+      "ort": [
+        -122.2,
+        8.1
+      ],
+      "radius": 2.6,
+      "form": "schrank",
+      "groesse": 1.2,
+      "aktion": "ansehen",
+      "dialog": "prolog.unterwegs",
+      "ab": "schrank_001"
+    },
+    {
+      "id": "bank",
+      "ort": [
+        -118.6,
+        8.2
+      ],
+      "radius": 2.4,
+      "form": "bank",
+      "groesse": 1.8,
+      "aktion": "ansehen",
+      "dialog": "prolog.unterwegs",
+      "ab": "bank_001"
+    },
+    {
+      "id": "wall",
+      "ort": [
+        -108,
+        -9.2
+      ],
+      "radius": 3.2,
+      "form": "wall",
+      "groesse": 4.5,
+      "aktion": "werfen",
+      "dialog": "prolog.unterwegs",
+      "ab": "wall_001"
+    },
+    {
+      "id": "wehe2",
+      "ort": [
+        -88,
+        2.6
+      ],
+      "radius": 2.2,
+      "form": "wehe",
+      "groesse": 2.2,
+      "aktion": "springen",
+      "dialog": "prolog.unterwegs",
+      "ab": "wehe_101"
+    }
+  ]
+}

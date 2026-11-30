@@ -1,13 +1,10 @@
 {
   "id": "prolog.boni",
   "version": 1,
-  "hinweis": "Szenen D–F: am Platz, das Leuchten, das Ausgraben, das erste Erwachen. Mehrere Einstiege (ab: …).",
-  "start": "ankunft_001",
+  "hinweis": "Am Mittelkreis, als der Puck frei liegt. Danach hört der Sturm auf (Regie: puck_frei).",
+  "start": "puck_001",
   "nodes": {
-    "ankunft_001": { "sprecher": "spieler1", "ausdruck": "neugierig", "text": { "de": "Was ist das?" } },
-    "naeher_001": { "sprecher": "spieler1", "ausdruck": "neugierig", "text": { "de": "Kommt das vom Boni?" } },
-    "fund_001": { "sprecher": "spieler1", "ausdruck": "aufgeregt", "text": { "de": "Hier ist es!" } },
-    "ball_001": { "sprecher": "spieler1", "ausdruck": "ueberrascht", "text": { "de": "Ein Hockeyball? Mitten im Schnee?" }, "weiter": "ball_002" },
-    "ball_002": { "sprecher": "spieler1", "ausdruck": "unsicher", "text": { "de": "Äh … hallo?" }, "ereignis": { "typ": "erwachen" } }
+    "puck_001": { "sprecher": "spieler1", "ausdruck": "ueberrascht", "text": { "de": "Ein Hockey-Puck? Mitten im Schnee?" }, "aktionen": [ { "typ": "kamera", "cue": "puck" } ], "weiter": "puck_002" },
+    "puck_002": { "sprecher": "spieler1", "ausdruck": "neugierig", "text": { "de": "Warum leuchtest du?" }, "aktionen": [ { "typ": "szene", "was": "puls" } ] }
   }
 }

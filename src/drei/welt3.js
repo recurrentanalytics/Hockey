@@ -49,7 +49,8 @@ const GEBACKEN_ORDNER = GEBACKEN.ordner;
 import { platzmeter } from '../welt/baeume.js';
 import { bodenKacheln3, pixelboden3, BODEN3 } from './boden3.js';
 import { planer } from '../welt/planer.js';
-import { starteBall3 } from './ball3.js';
+import { startePuck3 } from './puck3.js';
+import { loese } from '../welt/hindernisse.js';
 import ORT from '../../locations/boni/ort.js';
 
 const Q = new URLSearchParams(location.search);
@@ -58,6 +59,7 @@ const melde = starteMeldung(); // the one place for messages, as in the world (s
 
 async function main() {
   melde('Lade die Welt …');
+  let geschichte = null; // the story (geschichte3.js, ?geschichte=1), once it runs
   const GEO = new URL('../../locations/boni/geo/', import.meta.url), ASSETS = new URL('../../assets/', import.meta.url);
   // where the start is (a start that hangs says where: globalThis.BONI_LADEN, read by tools/diag/profil.mjs)
   const ladeSchritt = (n) => { globalThis.BONI_LADEN = n; };
@@ -202,6 +204,7 @@ async function main() {
       bodenGezeichnet = bodenKacheln3({ THREE, welt, maler, ursprung: [E0, N0], renderer, planer: nebenher });
     } catch (e) { console.error(e); melde('Gezeichneter Boden nicht geladen: ' + e.message); }
   }
+  let pixelBoden = Promise.resolve(null); // (the story melts the snow over it: geschichte3.js)
   if (Q.get('pixelboden') !== '0') {
     const inMetern = (ring) => ring.map((q) => platzmeter(frame, q)), nah = (ring) => ring.some((q) => Math.hypot(...q) < 75);
     const platzFlaeche = flaechen.features.find((f) => f.properties.leisure === 'playground' && f.geometry.type === 'Polygon' && f.geometry.coordinates[0].some((q) => Math.hypot(...platzmeter(frame, q)) < 30));
@@ -213,8 +216,8 @@ async function main() {
     // baked ahead: the picture as a file (on a phone computing it was one task of several hundred ms at the start)
     const fertig = gebacken.pixelboden ? Promise.resolve({ ...gebacken.pixelboden.meta, url: new URL(GEBACKEN_ORDNER + gebacken.pixelboden.datei, ASSETS).href })
       : pixelboden({ frame, foto, baeume: baumListe, linien: umrisse, platzRing: platzFlaeche ? inMetern(platzFlaeche.geometry.coordinates[0]) : null });
-    fertig.then((b) => { if (ausgabe) ausgabe.pixelboden = b; return pixelboden3({ THREE, welt, b, ursprung: [E0, N0] }); })
-      .catch((e) => { console.error(e); melde('Pixelboden nicht erzeugt: ' + e.message); });
+    pixelBoden = fertig.then((b) => { if (ausgabe) ausgabe.pixelboden = b; return pixelboden3({ THREE, welt, b, ursprung: [E0, N0] }); })
+      .catch((e) => { console.error(e); melde('Pixelboden nicht erzeugt: ' + e.message); return null; });
   }
   // ---- the street lamps at night: the glow round their lanterns and their pools of light on the ground (in the colour
   // grade, umwelt3.js), as in the world; the poles are the art library's (below), at the same places (vomFahrdamm)
@@ -345,6 +348,9 @@ async function main() {
     }
   }
   const z = { ab: [0, -2], tasten: [0, 0], ziel: null, rechts: true, faehrt: false, phase: 0, gas: 1, sprint: false };
+  // what the story asks of the figure (geschichte3.js): slower in snow, pushed by the wind, higher in a jump, lower in a drift
+  const zusatz = { gas: 1, schub: [0, 0], hoch: 0 };
+  let figurDa = true;
   let fh = figurAsset.worldHeight ?? 1.44, fw = fh * (figurAsset.frame.w / figurAsset.frame.h);
 
   // ---- cameras: behind the figure (Fahren), isometric (Iso), free over the quarter (Überblick). A change of view runs
@@ -427,7 +433,7 @@ async function main() {
   // ---- the match on the court (spiel3.js): the game's own see-through canvas over this scene, its fixed camera
   const spiel = starteSpiel3({ THREE, ort: ORT, A, B, zuLokal, inSzene, baeume: baumOrte, fern,
     beiWechsel: (an) => { document.body.classList.toggle('imspiel', an); gedrueckt.clear(); padWert = [0, 0]; stick = [0, 0]; fahrt.stoppe(); rahmen?.frisch(); } });
-  const amPlatz = () => aufDemPlatz(z.ab) && ansichtJetzt() !== 'schraeg'; // the match starts from a view that shows the figure
+  const amPlatz = () => !geschichte && aufDemPlatz(z.ab) && ansichtJetzt() !== 'schraeg'; // the match starts from a view that shows the figure (not in the story)
   const starteSpiel = () => { if (amPlatz()) spiel.betrete(); };
 
   // ---- input. The keys, the touch pad and the gamepad as in the world; the frame (menu, messages, help) is the world's
@@ -448,7 +454,8 @@ async function main() {
     if (document.body.classList.contains('anflug')) { flug?.ueberspringe(); return; } // any key skips the approach
     if (document.body.classList.contains('gelandet')) return; // the title: its buttons have the keys
     if (spiel.imSpiel || rahmen.menue.offen || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName ?? '')) return; // the game, the menu or a field have the keys
-    if (e.key === 'Enter' && !e.repeat && !e.target?.closest?.('button, summary, a')) { starteSpiel(); return; }
+    if ((e.code === 'Space' || e.key === 'Enter') && !e.repeat && geschichte && !e.target?.closest?.('button, summary, a')) { if (geschichte.aktion()) { e.preventDefault(); return; } } // the story's action: jump, look, dig …
+    if (e.key === 'Enter' && !e.repeat && !geschichte && !e.target?.closest?.('button, summary, a')) { starteSpiel(); return; }
     if (e.key === 'Shift') z.sprint = true;
     gedrueckt.add(e.code);
     if (ansicht === 'iso' && (e.key === 'q' || e.key === 'Q')) iso.dreh(-1);
@@ -487,7 +494,7 @@ async function main() {
     }
     if (f.wechsel) view(naechsteAnsicht(ansichtJetzt()));
     stick = s.fahren; kameraStick = s.kamera; padSprint = !!s.r;
-    if (f.ok) starteSpiel();
+    if (f.ok) { if (geschichte) geschichte.aktion(); else starteSpiel(); }
   });
   let zug = null;
   $('drei').addEventListener('pointerdown', (ev) => { zug = [ev.clientX, ev.clientY]; fahrt.beende(); });
@@ -636,6 +643,8 @@ async function main() {
     lichterAn = true;
   }
   const puffer = new THREE.Vector2();
+  /** How far the camera is, for things that must be seen from far: iso by the picture's width, else the eye's distance to the court. */
+  const abstandJetzt = (kam) => (kam.isOrthographicCamera ? (kam.right - kam.left) / (kam.zoom || 1) * 0.5 : kam.position.distanceTo(inSzene([0, 0, 0])));
   // what others want done in every frame: before it (things that move), after it (the afternoon's bubbles over the picture)
   const vorBild = [], nachBild = [];
   let kameraJetzt = null; // the camera of the last frame drawn
@@ -663,8 +672,8 @@ async function main() {
       requestAnimationFrame(bild);
       return;
     }
-    const drin = amPlatz();
-    if (drin !== amPlatzWar) { amPlatzWar = drin; startKnopf.style.display = drin ? 'block' : 'none'; rahmen.frisch(); }
+    const drin = !geschichte && amPlatz(); // (in the story the button at that place is the story's: aktionKnopf)
+    if (drin !== amPlatzWar && !geschichte) { amPlatzWar = drin; startKnopf.style.display = drin ? 'block' : 'none'; rahmen.frisch(); }
     // the way: the stick, else a finger on the pad, else the keys; a stick or pad pushed a little drives slowly
     const gesperrt = rahmen.menue.offen || geschichte?.sperrt; // (a conversation or the character choice has the keys and the pad)
     const k = gesperrt ? [0, 0] : taste(), quelle = gesperrt ? k : stick[0] || stick[1] ? stick : padWert[0] || padWert[1] ? padWert : k;
@@ -673,7 +682,9 @@ async function main() {
     const sprint = z.sprint; z.sprint = sprint || padSprint;
     const en = amBoden(quelle, bildKurs()); // the way on the screen, on the ground
     z.tasten = [en[0] * A[0] + en[1] * A[1], en[0] * B[0] + en[1] * B[1]];
+    z.gas *= zusatz.gas;
     marke('figur'); schritt(z, dt, baumListe, hindernisse);
+    if (zusatz.schub[0] || zusatz.schub[1]) { const vor = z.ab; z.ab = loese([z.ab[0] + zusatz.schub[0] * dt, z.ab[1] + zusatz.schub[1] * dt], vor, hindernisse); } // (the wind of the story pushes; walls hold)
     z.sprint = sprint;
     if (z.faehrt && (isoVersatz[0] || isoVersatz[1])) isoVersatz = [isoVersatz[0] * Math.exp(-4 * dt), isoVersatz[1] * Math.exp(-4 * dt)].map((v) => (Math.abs(v) < 0.05 ? 0 : v)); // driving: the view comes back over the figure
     const r = rad(bildKurs()), rechtsBild = [Math.cos(r), -Math.sin(r)];
@@ -686,7 +697,7 @@ async function main() {
     }
     fahrt.takt(dt);
     const f = zuLokal(z.ab);
-    figur.setze(0, { ort: [f[0], f[1], 0], w: fw, h: fh, spiegel: !z.rechts, fest: z.faehrt ? Math.floor(z.phase) % (figurAsset.frames ?? 8) : 0 });
+    figur.setze(0, figurDa ? { ort: [f[0], f[1], zusatz.hoch], w: fw, h: fh, spiegel: !z.rechts, fest: z.faehrt ? Math.floor(z.phase) % (figurAsset.frames ?? 8) : 0 } : { ort: [0, 0, -100], w: 0, h: 0 });
     const s = (jetzt - start) / 1000;
     for (const b of batches) b.zeit(s);
     marke('menschen'); menschen(jetzt, f);
@@ -706,11 +717,11 @@ async function main() {
     else {
       kam.updateMatrixWorld(); const p = inSzene([f[0], f[1], 1]), tiefe = -p.clone().applyMatrix4(kam.matrixWorldInverse).z, ndc = p.clone().project(kam);
       renderer.getDrawingBufferSize(puffer);
-      fenster.value.set(...fensterWerte({ ndc: [ndc.x, ndc.y], tiefe, ortho: !!kam.isOrthographicCamera, fov: kam.fov ?? 50, breiteM: kam.isOrthographicCamera ? kam.right - kam.left : 1, breitePx: puffer.x, hoehePx: puffer.y }));
+      fenster.value.set(...fensterWerte({ ndc: [ndc.x, ndc.y], tiefe, ortho: !!kam.isOrthographicCamera, fov: kam.fov ?? 50, breiteM: kam.isOrthographicCamera ? kam.right - kam.left : 1, breitePx: puffer.x, hoehePx: puffer.y, ...(geschichte ? { radius: kam.isOrthographicCamera ? 9 : 4 } : {}) })); // (the story: a wider window, the family stands round the child)
     }
     marke('kacheln'); if (!flugJetzt || (ankunftJetzt?.google && !anflugVideo?.verdeckt)) kacheln?.takt(kam);
     stadt?.takt(kam, renderer);
-    if (akt === 0) { for (const c of welt.children) if (!bleibt(c)) c.visible = false; ball?.takt((jetzt - start) / 1000, kam.isOrthographicCamera ? (kam.right - kam.left) / (kam.zoom || 1) * 0.5 : kam.position.distanceTo(inSzene([0, 0, 0]))); } // (iso: by the picture's width, not the far camera)
+    if (akt === 0) { for (const c of welt.children) if (!bleibt(c)) c.visible = false; if (!geschichte) ball?.takt((jetzt - start) / 1000, abstandJetzt(kam)); } // (the story beats the puck itself)
     if (flugJetzt) { if (anflugVideo?.verdeckt) erde?.schnee?.takt(flugWeite); else erde?.takt(kam, flugWeite); }
     marke('boden'); if (!fahrt.laeuft && (!flugJetzt || ankunftJetzt?.viertel)) bodenGezeichnet?.takt(kam);
     marke('lampen'); lampenLicht(kam, f, fahrt.laeuft && wechselZustand ? wechselZustand.neigung : ansicht === 'iso' ? ISO.neigung : ansicht === 'schraeg' ? ueber.neigung : neigungBei(abstand)); // not while the view changes: every tile would want another fineness at once (measured: 18 % of frames late)
@@ -758,17 +769,18 @@ async function main() {
   }
   // ---- the white city round the quarter (stadt3.js, docs/ARCHITEKTURWELT.md): the adults' world, white and still;
   // ?stadt=b|c the other treatments (M switches them), ?stadt=0 the photo instead
-  let stadt = null, ball = null, geschichte = null;
+  let stadt = null, ball = null;
+  const geschichteGruppe = new THREE.Group(); welt.add(geschichteGruppe); // (the story's things: geschichte3.js)
   const akt = Q.has('akt') ? Number(Q.get('akt')) : Q.has('geschichte') ? 0 : null; // (the story's acts; ?akt=0 shows the white start; ?geschichte=1 plays it)
   // in act 0 only these stay in the world: the white model, the figure, the ball, the earth of the approach
-  const bleibt = (c) => c === stadt?.gruppe || c === figur.mesh || c === ball?.gruppe || c === erde?.gruppe;
+  const bleibt = (c) => c === stadt?.gruppe || c === figur.mesh || c === ball?.gruppe || c === erde?.gruppe || c === geschichteGruppe;
   if (mitStadt) {
     ladeSchritt('stadt');
     const [vw, vs, ve, vn] = frame.ausschnitt_utm32, viertelM = [vw - E0, vs - N0, ve - E0, vn - N0];
     // how far the Boni has woken the city (locations/boni/erwachen.json, kept by the club; ?erwachen=1…6 to look at a stage)
     const erwachen = await json(new URL('erwachen.json', new URL('../../locations/boni/', import.meta.url))).catch(() => null);
     const stufeNr = Number(Q.get('erwachen')) || erwachen?.stufe || 1, saum = erwachen?.stufen?.find((x) => x.nr === stufeNr)?.saum_m ?? 0;
-    stadt = await import('./stadt3.js').then((m) => m.starteStadt3({ THREE, welt, assets: ASSETS, licht: haeuser.material.uniforms, viertel: viertelM, utm0: [E0, N0], stil: stadtStil, saum }))
+    stadt = await import('./stadt3.js').then((m) => m.starteStadt3({ THREE, welt, assets: ASSETS, licht: haeuser.material.uniforms, viertel: viertelM, utm0: [E0, N0], stil: stadtStil, saum, fenster }))
       .catch((e) => { console.error(e); melde('Stadtmodell nicht geladen: ' + e.message); return null; });
     if (stadt) {
       bodenAuf(viertelM); await stadt.geladen;
@@ -776,7 +788,7 @@ async function main() {
       // Boni too, nobody about; only the red ball beats under the snow in the middle of the court
       if (akt === 0) {
         stadt.viertelWeiss(true);
-        ball = starteBall3({ THREE }); welt.add(ball.gruppe);
+        ball = startePuck3({ THREE }); welt.add(ball.gruppe);
         licht.umwelt.set({ mode: 'pick', look: 'snow', season: 'winter', hour: 15 });
       } $('quellenStadt').hidden = false; // (the LGLN asks for its note right at the picture)
       addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) stadt.stil = { a: 'b', b: 'c', c: 'a' }[stadt.stil]; });
@@ -873,6 +885,7 @@ async function main() {
   schleier.frustumCulled = false; schleier.renderOrder = 2000; schleier.visible = false; schleier.layers.enable(1);
   scene.add(schleier);
   const mitFlug = !Q.has('sicht') && !Q.has('ohneanflug') && Q.get('anflug') !== '0';
+  let losGegangen = null; const vomTitel = mitFlug ? new Promise((ok) => { losGegangen = ok; }) : Promise.resolve(); // (the story waits for „Losfahren“)
   if (mitFlug) {
     document.body.classList.add('anflug');
     const ecken = Object.values(ORT.geo.ecken_wgs84), mitteGeo = [0, 1].map((i) => ecken.reduce((s, e) => s + e[i], 0) / ecken.length);
@@ -913,7 +926,9 @@ async function main() {
     const los = (mitSpiel) => {
       document.body.classList.remove('gelandet'); $('los').blur(); $('losSpiel').blur();
       const fertig = () => { flugJetzt = null; ankunftJetzt = null; erde?.an(false); $('quellenEox').hidden = true; $('quellenSchnee').hidden = true; licht.roh(0); himmelSetze(); kameraW.layers.mask = 1; schleier.visible = false; document.body.classList.remove('unterwolken'); rahmen.frisch(); };
-      if (mitSpiel) { fertig(); starteSpiel(); return; }
+      if (mitSpiel && !geschichte) { fertig(); starteSpiel(); return; }
+      if (geschichte) { geschichte.vorLos?.(); ansicht = 'iso'; stufe = 8; isoVersatz = [0, 0]; } // the story: the red light leads home (geschichte3.js)
+      losGegangen?.();
       const nach = ansicht;
       fahrt.wechsle({ nach: () => zustand(nach), amEnde: fertig, wohin: nach });
       flugJetzt = null; // (the rig has read it: the change starts from the approach's picture)
@@ -933,10 +948,50 @@ async function main() {
     }
   }
   if (anflugVideo?.warm) { ladeSchritt('videowarm'); await anflugVideo.warm; } // (the video warmed up under the loading screen)
-  // ---- the story (geschichte3.js, docs/rpg/): so far only with ?geschichte=1, in the white world of act 0
+  // ---- the story (geschichte3.js, docs/rpg/): so far only with ?geschichte=1, in the white world of act 0. The world
+  // lends it a stage: the figure and how it moves, the camera, a group for its things, the puck, the pixel ground
   if (Q.has('geschichte')) {
-    geschichte = await import('./geschichte3.js').then((m) => m.starteGeschichte3({ manifest, assets: ASSETS, figurWechseln, ort: new URL('../../locations/boni/geschichte/', import.meta.url) }))
+    if (!ball) { ball = startePuck3({ THREE }); welt.add(ball.gruppe); }
+    const knopfText = { jetzt: undefined };
+    /** The story's camera cues (dialogue and direction data): smoothly, from where the camera is. */
+    const kameraCue = (cue) => {
+      const f = zuLokal(z.ab);
+      if (cue === 'zuhause' || cue === 'iso' || cue === 'mittelkreis') {
+        stufe = cue === 'zuhause' ? 10 : 9; isoVersatz = cue === 'mittelkreis' ? [-f[0], -f[1]] : [0, 0];
+        fahrt.wechsle({ nach: () => zustand('iso'), amEnde: () => { ansicht = 'iso'; }, wohin: 'iso' }); rahmen.frisch();
+      } else if (cue === 'hinter_figur' || cue === 'puck') {
+        kurs = ((Math.atan2(-f[0], -f[1]) * 180) / Math.PI + 360) % 360; abstand = cue === 'puck' ? 7 : 12; // (looking from the child towards the court)
+        fahrt.wechsle({ nach: () => zustand('fahren'), amEnde: () => { ansicht = 'fahren'; }, wohin: 'fahren' }); rahmen.frisch();
+      } else console.debug('Kamera: unbekannter Hinweis', cue);
+    };
+    const bildPunkt = new THREE.Vector3();
+    const buehne = {
+      THREE, z, zusatz, gruppe: geschichteGruppe, puck: ball, pixelBoden, fenster, bereit: vomTitel, ohneFlug: !mitFlug,
+      achsenWinkel: Math.atan2(A[1], A[0]), // (court axis a in local metres: things along the court turn with it)
+      zuLokal, zuPlatz: ([x, y]) => [x * A[0] + y * A[1], x * B[0] + y * B[1]],
+      setzeFigur(ab) { z.ab = [...ab]; z.ziel = null; },
+      frei: (ab, von) => loese(ab, von ?? ab, hindernisse), // (out of walls and fences, towards `von`)
+      figurWechseln, figurZeigen(ja) { figurDa = ja; }, figurHoehe: () => fh,
+      zumBild([x, y, h]) {
+        if (!kameraJetzt) return null;
+        bildPunkt.copy(inSzene([x, y, h])).project(kameraJetzt);
+        if (bildPunkt.z > 1 || bildPunkt.z < -1) return null; // behind the eye
+        return { x: ((bildPunkt.x + 1) / 2) * flaeche.w, y: ((1 - bildPunkt.y) / 2) * flaeche.h };
+      },
+      kamera: kameraCue,
+      rechts: () => { const k = rad(bildKurs()); return [Math.cos(k), -Math.sin(k)]; },
+      abstand: () => (kameraJetzt ? abstandJetzt(kameraJetzt) : 20),
+      /** The button at the fixed place (bottom middle, where „Spiel starten“ is): what the child can do now, or nothing. */
+      aktionKnopf(text) { if (text === knopfText.jetzt) return; knopfText.jetzt = text; startKnopf.textContent = text ? `${text} ▶` : ''; startKnopf.style.display = text ? 'block' : 'none'; },
+      jedesBild(fn) { let t = performance.now(); vorBild.push(() => { const n = performance.now(); fn(Math.min(0.1, (n - t) / 1000)); t = n; }); },
+      lautstaerke: () => (Q.get('ton') === '0' ? 0 : settings.sound ?? 0.75),
+      schneefall(ja) { const fx = $('weatherFx'); if (fx) fx.style.visibility = ja ? '' : 'hidden'; }, // (the world's falling snow, over the picture)
+      zuhauseMenue(fn) { const b = $('zuhauseZeile'); if (b) { b.hidden = false; b.onclick = () => { rahmen.menue.zeige(false); fn(); }; } },
+    };
+    geschichte = await import('./geschichte3.js').then((m) => m.starteGeschichte3({ manifest, assets: ASSETS, ort: new URL('../../locations/boni/geschichte/', import.meta.url), buehne }))
       .catch((e) => { console.error(e); melde('Geschichte nicht geladen: ' + e.message); return null; });
+    if (geschichte) { startKnopf.onclick = () => geschichte.aktion(); startKnopf.style.display = 'none'; if (!mitFlug) { ansicht = 'iso'; stufe = 10; } }
+    window.welt3.geschichte = geschichte;
   }
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); bedienung.markiere();

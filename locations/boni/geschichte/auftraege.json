@@ -3,15 +3,17 @@
   "auftraege": {
     "prolog.roter_ball": {
       "titel": { "de": "Ein seltsames Leuchten" },
+      "hinweis": "Die Ziele führen leise: Nur, was „melden“ trägt, erscheint als Meldung; den Rest erzählen Welt, Licht und das Kind selbst.",
       "ziele": [
-        { "id": "losgehen", "text": { "de": "Geh nach draußen." }, "bei": { "typ": "ort_verlassen", "ort": "zuhause" } },
-        { "id": "spur", "text": { "de": "Folge der roten Spur zum Boni." }, "bei": { "typ": "spur_halbzeit" }, "optional": true },
-        { "id": "boni", "text": { "de": "Erreiche den Boni." }, "bei": { "typ": "ort_erreicht", "ort": "boni" } },
-        { "id": "finden", "text": { "de": "Finde das Leuchten." }, "bei": { "typ": "gefunden", "ding": "leuchten" } },
-        { "id": "ausgraben", "text": { "de": "Grab es aus." }, "bei": { "typ": "ausgegraben", "ding": "roter_ball" } },
-        { "id": "erwachen", "text": { "de": "Sieh, was passiert." }, "bei": { "typ": "erwachen_gesehen" } }
+        { "id": "losgehen", "text": { "de": "Geh ein bisschen raus." }, "bei": { "typ": "ort_verlassen", "ort": "zuhause" } },
+        { "id": "spielen", "text": { "de": "Schau dich im Schnee um." }, "bei": { "typ": "entdeckt" }, "optional": true },
+        { "id": "boni", "text": { "de": "Folge dem roten Licht." }, "bei": { "typ": "ort_erreicht", "ort": "boni" } },
+        { "id": "ausgraben", "text": { "de": "Grab aus, was da leuchtet." }, "bei": { "typ": "puck_ausgegraben" }, "melden": true },
+        { "id": "aufheben", "text": { "de": "Nimm den Puck mit." }, "bei": { "typ": "puck_aufgehoben" } },
+        { "id": "heim", "text": { "de": "Bring den Puck nach Hause." }, "bei": { "typ": "ort_erreicht", "ort": "zuhause" }, "melden": true },
+        { "id": "zeigen", "text": { "de": "Zeig ihn deiner Familie." }, "bei": { "typ": "familie_gezeigt" } }
       ],
-      "belohnung": { "flags": { "roter_ball": true }, "funde": ["roter_ball"], "kapitel": 1 }
+      "belohnung": { "flags": { "puck_gefunden": true, "prolog_fertig": true }, "funde": ["roter_puck"], "kapitel": 1 }
     }
   }
 }

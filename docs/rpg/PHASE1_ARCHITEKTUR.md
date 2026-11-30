@@ -176,5 +176,12 @@ Menüs heute) und **ein Adapter** zur Welt. Alles redet über Ereignisse, nichts
   (`dialoge.offen`), Knoten ohne Text als Weiche, `{wert.x}` und `{beziehung.x}`. Die Dialogbox nimmt Tempo und
   Tasten aus `spielstand.einstellungen`, Escape verlässt ein Gespräch nur, wo es `unterbrechbar` ist. Beispiel:
   `dialoge/beispiel.json`, Testbühne `tests/e2e/dialog-buehne.html`, Browser-Tests `tests/e2e/dialog.spec.mjs`.
-- **Noch nicht:** die Szenen B–F (Weg durch den Schneesturm, rote Spur, Ausgraben, Tauen), weitere Ausdrücke,
-  Mama und Papa in der Welt neben dem Kind, das Zuhause.
+- **Das erste Abenteuer (Stand 133):** der ganze Prolog spielbar (`welt.html?geschichte=1`): vom Anflug über das
+  rote Licht nach Hause, die Familie vor dem Haus (beide Kinder; das gewählte wird die Spielfigur, das andere bleibt
+  Geschwisterkind), der Winterspaziergang, der Sturm (`src/drei/sturm3.js`: Flocken, Böen, Sicht, Wind als Geräusch),
+  das Verirren, das rote Licht und die Spur, das Graben mit der Aktionstaste, die Stille, der getaute Mittelkreis
+  (`src/drei/winter3.js`), der Puck in der Hand (`src/drei/puck3.js`), das Wiedersehen. Gesteuert von der Regie
+  (`src/rpg/regie.js`, `regie/prolog.json`) und den Orten (`orte.json`). Die weiße Stadt hat nun das Durchsichtfenster
+  um die Figur. Browser-Test: `tests/e2e/geschichte.spec.mjs`.
+- **Noch nicht:** weitere Ausdrücke (Porträts) und Bilder fürs Knien, Graben und Tragen; Innenräume; eine eigene
+  Steuerung für Spieler 2 (er läuft bisher mit); Kapitel 1 (das Erwachen des Boni durch Spielen).

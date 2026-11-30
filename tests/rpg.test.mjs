@@ -41,10 +41,10 @@ test('placeholders fill names only; nothing is evaluated; languages fall back to
 test('the mission data is valid: every node, speaker and target exists, the quest is complete', () => {
   for (const f of readdirSync(new URL('../locations/boni/geschichte/dialoge/', import.meta.url))) {
     const d = daten(`dialoge/${f}`);
-    assert.deepEqual(fehlerDialog(d, { sprecher: (s) => /^spieler\d$/.test(s) || register.hat(s) }), [], f);
+    assert.deepEqual(fehlerDialog(d, { sprecher: (s) => /^spieler\d$/.test(s) || s === 'geschwister' || register.hat(s) }), [], f);
   }
   const q = auftragsDaten['prolog.roter_ball'];
-  assert.deepEqual(q.ziele.map((z) => z.id), ['losgehen', 'spur', 'boni', 'finden', 'ausgraben', 'erwachen']);
+  assert.deepEqual(q.ziele.map((z) => z.id), ['losgehen', 'spielen', 'boni', 'ausgraben', 'aufheben', 'heim', 'zeigen']);
 });
 
 test('a broken dialogue is reported before it runs, and running it never throws', () => {
@@ -64,14 +64,19 @@ test('the prologue: the child asks, Mama asks for a name, the dialogue waits for
   const ereig = []; bus.an('dialog_ereignis', (e) => ereig.push(e.typ));
   const d = starteDialog(daten('dialoge/prolog.zuhause.json'), { welt: w, text: platzhalter(spieler, register), bus });
   const sprecher = [];
-  for (let i = 0; i < 7; i++) { sprecher.push(d.aktuell.sprecher); d.weiter(); }
-  assert.deepEqual(sprecher, ['spieler1', 'mama', 'spieler1', 'papa', 'spieler1', 'mama', 'mama']);
-  assert.equal(d.aktuell.text, 'Wie sollen wir dich eigentlich nennen?');
-  assert.equal(d.wartet, true); assert.deepEqual(ereig, ['figurwahl']);
+  for (let i = 0; i < 6; i++) { sprecher.push(d.aktuell.sprecher); d.weiter(); }
+  assert.deepEqual(sprecher, ['spieler1', 'mama', 'spieler1', 'papa', 'spieler1', 'mama']);
+  assert.equal(d.aktuell.text, 'Ach, übrigens … wie sollen wir dich eigentlich nennen?');
+  assert.equal(d.wartet, true); assert.deepEqual(ereig, ['kamera', 'figurwahl'], 'the camera to the house, then the choice');
   d.weiter(); assert.equal(d.aktuell.id, 'mama_004', 'it does not go on before a character is chosen');
   assert.equal(spieler.setze(1, { figur: 'kind_b', name: 'Kim' }), true);
   d.fortsetzen();
   assert.equal(d.aktuell.id, 'kind_004', 'one player: straight on');
+  d.weiter(); assert.equal(d.aktuell.sprecher, 'geschwister', 'alone: the sibling says goodbye');
+  assert.equal(d.aktuell.text, 'Bring mir was Schönes mit!');
+  d.weiter(); assert.equal(d.aktuell.text, 'Mal sehen!');
+  assert.equal(q.zustand('prolog.roter_ball'), 'offen', 'the quest starts as the child goes');
+  d.weiter(); assert.equal(d.fertig, true);
   assert.equal(q.zustand('prolog.roter_ball'), 'aktiv');
   assert.equal(w.flag('name_gegeben'), true);
   assert.equal(fuelle('{spieler1.name}, kommst du?', platzhalter(spieler, register)), 'Kim, kommst du?');
@@ -99,12 +104,15 @@ test('the quest follows the world\'s events in order; an optional step may be mi
   bus.sende('welt', { typ: 'ort_erreicht', ort: 'boni' });
   assert.equal(q.ziel('prolog.roter_ball').id, 'losgehen', 'not before leaving home');
   bus.sende('welt', { typ: 'ort_verlassen', ort: 'zuhause' });
-  bus.sende('welt', { typ: 'ort_erreicht', ort: 'boni' }); // (the trail's half way passed by: optional)
-  bus.sende('welt', { typ: 'gefunden', ding: 'leuchten' });
-  bus.sende('welt', { typ: 'ausgegraben', ding: 'roter_ball' });
-  bus.sende('welt', { typ: 'erwachen_gesehen' });
+  bus.sende('welt', { typ: 'ort_erreicht', ort: 'boni' }); // (nothing looked at on the way: optional)
+  bus.sende('welt', { typ: 'puck_ausgegraben' });
+  bus.sende('welt', { typ: 'ort_erreicht', ort: 'zuhause' });
+  assert.equal(q.ziel('prolog.roter_ball').id, 'aufheben', 'home without the puck does not count');
+  bus.sende('welt', { typ: 'puck_aufgehoben' });
+  bus.sende('welt', { typ: 'ort_erreicht', ort: 'zuhause' });
+  bus.sende('welt', { typ: 'familie_gezeigt' });
   assert.deepEqual(fertig, ['prolog.roter_ball']);
-  assert.equal(w.daten.kapitel, 1); assert.equal(w.fund('roter_ball'), true); assert.equal(w.flag('roter_ball'), true);
+  assert.equal(w.daten.kapitel, 1); assert.equal(w.fund('roter_puck'), true); assert.equal(w.flag('prolog_fertig'), true);
 });
 
 test('the save: versioned, round trip, a newer or broken one is kept aside and never overwritten unseen', () => {
@@ -305,4 +313,117 @@ test('placeholders of a story: names, values, relationships; unknown and objects
   const b = buehne(); b.welt.setze({ werte: { mut: 3 }, beziehungen: { mama: '+2' } });
   assert.equal(fuelle('{player.name}: Mut {wert.mut}, Mama {beziehung.mama}, {figur.papa.name}', b.text), 'Testkind: Mut 3, Mama 2, Papa');
   assert.equal(fuelle('{constructor} {wert.__proto__} {1+1}', b.text), '… … {1+1}');
+});
+
+// ── Phase 4: the first adventure (regie.js, orte.json, the sibling, the way to the Boni and back) ──
+import { starteRegie, fehlerRegie } from '../src/rpg/regie.js';
+import { geschwister } from '../src/rpg/figuren.js';
+import { baueHindernisse, loese } from '../src/welt/hindernisse.js';
+import { boe, sicht, sturmJetzt } from '../src/drei/sturm3.js';
+import { platzmeter } from '../src/welt/baeume.js';
+const orteDaten = daten('orte.json'), regieDaten = daten('regie/prolog.json');
+const alleDialoge = Object.fromEntries(readdirSync(new URL('../locations/boni/geschichte/dialoge/', import.meta.url)).map((f) => { const d = daten(`dialoge/${f}`); return [d.id, d]; }));
+const geo = (f) => JSON.parse(readFileSync(new URL(`../locations/boni/geo/${f}`, import.meta.url), 'utf8'));
+
+test('the direction, the places and every dialogue it starts are valid', () => {
+  assert.deepEqual(fehlerRegie(regieDaten, { orte: orteDaten.orte, dialoge: alleDialoge }), []);
+  for (const e of orteDaten.entdeckungen) {
+    assert.ok(alleDialoge[e.dialog]?.nodes[e.ab], `${e.id}: ${e.dialog}.${e.ab}`);
+    assert.ok(['springen', 'ansehen', 'werfen'].includes(e.aktion), e.id);
+  }
+  const kaputt = { id: 'k', version: 1, takte: [{ id: 'a', bei: { art: 'ort', ort: 'mond' }, aktionen: [{ typ: 'szene', was: 'feuerwerk' }, { typ: 'dialog', id: 'gibtsnicht' }] }, { id: 'a', bei: { art: 'nach', takt: 'b', sekunden: 1 } }] };
+  const f = fehlerRegie(kaputt, { orte: orteDaten.orte, dialoge: alleDialoge }).join('\n');
+  for (const x of ['Ort „mond“', 'unbekannte Szene „feuerwerk“', 'Gespräch „gibtsnicht“', 'id doppelt', 'nach „b“']) assert.ok(f.includes(x), `${x}\n${f}`);
+});
+
+test('the direction fires on places, events, the storm and time; once, remembered or not', () => {
+  const bus = ereignisse(), w = weltzustand(), aus = [];
+  bus.an('regie_aktion', (a) => aus.push(`${a.takt}:${a.typ}`));
+  const r = { id: 't', version: 1, takte: [
+    { id: 'los', bei: { art: 'start' }, aktionen: [{ typ: 'kamera', cue: 'iso' }] },
+    { id: 'tuer', bei: { art: 'verlassen', ort: 'heim' }, aktionen: [{ typ: 'wetter', sturm: 0.5 }] },
+    { id: 'da', bei: { art: 'ort', ort: 'ziel' }, merken: false, aktionen: [{ typ: 'szene', was: 'puls' }] },
+    { id: 'wind', bei: { art: 'sturm', sekunden: 2 }, aktionen: [{ typ: 'dialog', id: 'x' }] },
+    { id: 'spaeter', bei: { art: 'nach', takt: 'wind', sekunden: 1 }, aktionen: [{ typ: 'finde', ding: 'y' }] },
+    { id: 'graben', bei: { art: 'ereignis', typ: 'puck_ausgegraben' }, wenn: { flag: 'darf' }, aktionen: [{ typ: 'taue', id: 'm', mitte: [0, 0], radius: 9 }] },
+  ] };
+  const orte = { heim: { ort: [0, 0], radius: 5 }, ziel: { ort: [20, 0], radius: 3 } };
+  const regie = starteRegie(r, { orte, welt: w, bus });
+  regie.takt({ ort: [0, 0], dt: 0.1 }); regie.takt({ ort: [0, 0], dt: 0.1 });
+  assert.deepEqual(aus, ['los:kamera'], 'the start once; inside home nothing left yet');
+  regie.takt({ ort: [8, 0], dt: 0.1 }); assert.deepEqual(aus.at(-1), 'tuer:wetter');
+  regie.takt({ ort: [20, 0], dt: 0.1 }); regie.takt({ ort: [20, 1], dt: 0.1 }); regie.takt({ ort: [9, 0], dt: 0.1 }); regie.takt({ ort: [20, 0], dt: 0.1 });
+  assert.deepEqual(aus.filter((x) => x.startsWith('da')).length, 1, 'once, also when entered again');
+  for (let i = 0; i < 40; i++) regie.takt({ ort: [9, 0], dt: 0.1, sturm: 0.8 });
+  assert.ok(aus.includes('wind:dialog') && aus.includes('spaeter:finde'));
+  bus.sende('welt', { typ: 'puck_ausgegraben' }); regie.takt({ dt: 0.1 });
+  assert.ok(!aus.some((x) => x.startsWith('graben')), 'the condition holds it back');
+  w.setze({ flags: { darf: true } }); bus.sende('welt', { typ: 'puck_ausgegraben' }); regie.takt({ dt: 0.1 });
+  assert.ok(aus.includes('graben:taue'));
+  assert.equal(w.flag('regie.tuer'), true); assert.equal(w.flag('regie.da'), false, 'not remembered: it may happen again after a reload');
+  const nochmal = starteRegie(r, { orte, welt: w, bus }), vorher = aus.length;
+  nochmal.takt({ ort: [0, 0], dt: 0.1 }); nochmal.takt({ ort: [8, 0], dt: 0.1 });
+  assert.deepEqual(aus.slice(vorher), [], 'after a reload the remembered beats stay done (los, tuer)');
+});
+
+test('the prologue is directed from home to the Boni and back: storm, light, digging, silence, home', () => {
+  const bus = ereignisse(), spieler = mitspieler([], register); let q = null;
+  const w = weltzustand(undefined, { spieler, auftraege: { zustand: (id) => q?.zustand(id) ?? 'offen' } }); // (as the adapter links them)
+  q = auftraege(auftragsDaten, { bus, welt: w }); const takte = [];
+  bus.an('regie_takt', (e) => takte.push(e.takt));
+  // the stage, as the adapter does it: quests hear the world events; finds, the melted circle
+  bus.an('regie_aktion', (a) => { if (a.typ === 'welt') bus.sende('welt', { ort: a.ort, typ: a.ereignis }); if (a.typ === 'finde') w.finde(a.ding); if (a.typ === 'taue') w.taue(a.mitte, a.radius, a.id); });
+  const regie = starteRegie(regieDaten, { orte: orteDaten.orte, welt: w, bus }), heim = orteDaten.orte.zuhause.ort;
+  const geh = (ort, sek = 0.2, sturm = 0) => { for (let t = 0; t < sek; t += 0.1) regie.takt({ ort, dt: 0.1, sturm }); };
+  geh(heim); assert.deepEqual(takte, ['anfang']);
+  bus.sende('auftrag_start', { id: 'prolog.roter_ball' });
+  geh([heim[0] + 12, heim[1]]); assert.ok(takte.includes('aufbruch')); assert.equal(q.ziel('prolog.roter_ball').id, 'spielen');
+  geh([-100, -1], 8); assert.ok(takte.includes('wind') && takte.includes('sturm'));
+  geh([-60, -1], 34, 0.9); for (const t of ['verirrt_1', 'verirrt_2', 'verirrt_3', 'licht']) assert.ok(takte.includes(t), t);
+  geh([0, 0]); assert.ok(takte.includes('boni') && takte.includes('mitte'));
+  bus.sende('welt', { typ: 'puck_ausgegraben' }); geh([0, 0]);
+  bus.sende('dialog_ende', { dialog: 'prolog.boni' }); geh([0, 0], 7);
+  assert.ok(takte.includes('stille') && takte.includes('aufheben'));
+  assert.deepEqual(w.daten.getaut.map((g) => [g.id, g.radius]), [['mittelkreis', 9]], 'the centre circle melts and stays melted');
+  bus.sende('welt', { typ: 'puck_aufgehoben' }); geh([0, 0]);
+  assert.equal(w.fund('roter_puck'), true);
+  geh([-100, -1]); assert.equal(takte.filter((t) => t === 'wind').length, 1, 'no storm on the way home');
+  geh(heim); assert.ok(takte.includes('heimkehr'));
+});
+
+test('the sibling: alone the other child stays in the story; two players: player 2; pronouns and roles', () => {
+  const spieler = mitspieler([], register), namen = { kind_b: 'Schwesterchen' };
+  spieler.setze(1, { figur: 'kind_a', name: 'Großer' });
+  assert.deepEqual(geschwister(spieler, register, namen), { art: 'figur', figur: 'kind_b', basis: 'kind_b', name: 'Schwesterchen' });
+  const t = platzhalter(spieler, register, namen);
+  assert.equal(fuelle('{geschwister.Er} wartet. {spieler1.er} geht, {spieler1.rolle}.', t), 'Sie wartet. er geht, großer Bruder.');
+  const eigen = mitspieler([], register); eigen.setze(1, { figur: 'eigenes', name: 'Robin', aussehen: { basis: 'kind_b' } });
+  const g = geschwister(eigen, register, {});
+  assert.equal(g.figur, 'kind_a', 'an own child takes its base\'s place; the other child stays');
+  assert.equal(fuelle('{geschwister.rolle}: {geschwister.name}', platzhalter(eigen, register)), 'großer Bruder: Kind A');
+  const zwei = mitspieler([], register); zwei.setze(1, { figur: 'kind_a' }); zwei.setze(2, { figur: 'kind_b', name: 'Zweite' });
+  assert.deepEqual(geschwister(zwei, register), { art: 'spieler', platz: 2, figur: 'kind_b', basis: 'kind_b', name: 'Zweite' });
+  assert.deepEqual(sprecherArt('geschwister'), { art: 'geschwister' });
+});
+
+test('the way: home, the trail and the discoveries lie outside houses and fences, the trail can be walked, nothing at a memorial stone', () => {
+  const frame = geo('rahmen.json'), welt = baueHindernisse({ gebaeude: geo('gebaeude.geojson'), einfriedungen: geo('einfriedungen.geojson'), platz: geo('platz.geojson'), frame });
+  const frei = (p) => { const q2 = loese(p, p, welt); return Math.hypot(q2[0] - p[0], q2[1] - p[1]) < 0.05; };
+  assert.ok(frei(orteDaten.orte.zuhause.ort), 'home on the pavement');
+  for (const [wo, off] of Object.entries(orteDaten.familie.tuer)) { const p = [orteDaten.orte.zuhause.ort[0] + off[0], orteDaten.orte.zuhause.ort[1] + off[1]]; assert.ok(frei(p), `familie ${wo}`); }
+  const spur = orteDaten.spur;
+  for (let i = 0; i + 1 < spur.length; i++) { // walk each leg in small steps, as the figure does
+    let p = spur[i]; const [a, b] = [spur[i], spur[i + 1]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.2);
+    for (let k = 1; k <= n; k++) { const ziel = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]; p = loese(ziel, p, welt); }
+    assert.ok(Math.hypot(p[0] - b[0], p[1] - b[1]) < 0.5, `trail leg ${i} → ${i + 1} is blocked (ends at ${p.map((v) => v.toFixed(1))})`);
+  }
+  const gedenk = geo('ausstattung.geojson').features.filter((f) => f.properties.historic === 'memorial').map((f) => platzmeter(frame, f.geometry.coordinates));
+  for (const e of orteDaten.entdeckungen) for (const m of gedenk) assert.ok(Math.hypot(e.ort[0] - m[0], e.ort[1] - m[1]) > 4, `${e.id} lies at a memorial stone`);
+});
+
+test('the storm: gusts, sight and easing stay in range', () => {
+  for (let t = 0; t < 60; t += 0.37) { const b = boe(t, 3); assert.ok(b > 0.5 && b < 1.5); }
+  assert.ok(sicht(0) > 0.9 && sicht(1) < 0.2 && sicht(0.5) < sicht(0.2));
+  assert.equal(sturmJetzt(0, 1, 10, 0), 0); assert.equal(sturmJetzt(0, 1, 10, 10), 1); assert.equal(sturmJetzt(0.4, 0, 0, 0), 0, 'at once');
+  assert.ok(Math.abs(sturmJetzt(0, 1, 10, 5) - 0.5) < 1e-9);
 });

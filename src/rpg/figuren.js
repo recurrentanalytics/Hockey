@@ -14,6 +14,8 @@ const hell = (h) => { const n = parseInt(h.slice(1), 16); return 0.299 * (n >> 1
 export function figurenRegister(daten) {
   const f = daten?.figuren ?? {}, paletten = daten?.paletten ?? {};
   const r = {
+    /** The family (figuren.json): { kinder: [ids], eltern: [ids] }. */
+    get familie() { return daten?.familie ?? null; },
     hat: (id) => !!f[id],
     get: (id) => f[id] ?? null,
     spielbare: () => Object.entries(f).filter(([, x]) => x.spielbar).map(([id]) => id),
@@ -120,13 +122,43 @@ export function mitspieler(stand = [], register = null) {
   return m;
 }
 
+/** The base child of a player's character (an own one: its base; Kind A or B: itself). */
+export const basisVon = (register, figur, aussehen = {}) => aussehenVon(register, figur, aussehen)?.figur ?? null;
+
+/**
+ * The player's sibling (figuren.json, familie): with two players, player 2; alone, the other child of the family, who
+ * stays in the story as a character (never left out). `namen`: the names given on this device, per character.
+ * Returns { art: 'spieler', platz: 2 } or { art: 'figur', figur }, with { basis, name }, or null without a family.
+ */
+export function geschwister(spieler, register, namen = {}) {
+  const kinder = register.familie?.kinder ?? [];
+  if (spieler.get(2)) { const p = spieler.get(2); return { art: 'spieler', platz: 2, figur: p.figur, basis: basisVon(register, p.figur, p.aussehen), name: spieler.name(2) }; }
+  const p = spieler.get(1), eigen = p ? basisVon(register, p.figur, p.aussehen) : null;
+  const anderes = kinder.find((k) => k !== eigen) ?? null;
+  if (!anderes || !eigen) return null;
+  return { art: 'figur', figur: anderes, basis: anderes, name: namen[anderes] || register.get(anderes)?.anzeige || null };
+}
+
+/** The pronouns of a base child ({ er, ihn, ihm, sein }), from the data; „es“ when it has none. */
+const pronomen = (register, basis) => register.get(basis)?.pronomen ?? { er: 'es', ihn: 'es', ihm: 'ihm', sein: 'sein' };
+const gross = (w) => (w ? w[0].toUpperCase() + w.slice(1) : w);
+
 /**
  * The placeholders of the texts (kern.js, fuelle): player.name and spieler.name (the first player), player1.name …,
- * spieler1.name …, figur.<id>.name.
+ * spieler1.name …, figur.<id>.name; the sibling: geschwister.name; pronouns and roles of a player or the sibling:
+ * spieler1.er / .ihn / .ihm / .sein (capitalised: .Er …), spieler1.rolle, geschwister.er, geschwister.rolle.
+ * `namen`: the names given on this device (for the sibling when nobody plays it).
  */
-export const platzhalter = (spieler, register) => (n) => {
+export const platzhalter = (spieler, register, namen = {}) => (n) => {
   if (n === 'player.name' || n === 'spieler.name') return spieler.name(1);
-  const s = /^(?:spieler|player)(\d)\.name$/.exec(n); if (s) return spieler.name(Number(s[1]));
+  const s = /^(?:spieler|player)(\d)?\.name$/.exec(n); if (s) return spieler.name(Number(s[1] ?? 1));
   const f = /^figur\.([a-z0-9_]+)\.name$/.exec(n); if (f) return register.get(f[1])?.anzeige ?? null;
-  return null;
+  if (n === 'geschwister.name') return geschwister(spieler, register, namen)?.name ?? null;
+  const w = /^(spieler\d?|player\d?|geschwister)\.(er|ihn|ihm|sein|Er|Ihn|Ihm|Sein|rolle)$/.exec(n); if (!w) return null;
+  let basis;
+  if (w[1] === 'geschwister') { const g = geschwister(spieler, register, namen); if (!g) return null; basis = g.basis; }
+  else { const platz = Number(w[1].replace(/\D/g, '') || 1), p = spieler.get(platz); if (!p) return null; basis = basisVon(register, p.figur, p.aussehen); }
+  if (w[2] === 'rolle') { const r = register.get(basis)?.rolle; return typeof r === 'string' ? r : r?.de ?? null; }
+  const wort = pronomen(register, basis)[w[2].toLowerCase()];
+  return /^[A-Z]/.test(w[2]) ? gross(wort) : wort;
 };

@@ -68,11 +68,19 @@ export function dialogBox({ eltern = document.body, beiWeiter = () => {}, beiWah
  * gives { bild, bilder, breite, hoehe } for the changed look. Resolves with { figur, name, aussehen } when confirmed.
  * Keyboard: arrows choose a card, Tab reaches the creator, Enter confirms; touch: tap, then the button.
  */
-export function figurenWahl({ eltern = document.body, karten, frage = 'Wer bist du?', spaeter = '' }) {
+export function figurenWahl({ eltern = document.body, karten, frage = 'Wer bist du?', spaeter = '', geschwister = null }) {
   const GRUPPEN = { basis: 'Grundfigur', haar: 'Haare', jacke: 'Jacke', muetze: 'Mütze' };
   return new Promise((fertig) => {
     let wahl = 0, aussehen = {};
     const nameFeld = el('input', { type: 'text', maxLength: 24, autocomplete: 'off', placeholder: 'Name' });
+    // alone: the sibling who stays at home (geschwister(karte, aussehen) → { id, titel, name, platzhalter } | null)
+    const gFeld = el('input', { type: 'text', maxLength: 24, autocomplete: 'off' }), gTitel = el('span'), gZeile = el('label', { className: 'geschwister', hidden: true }, gTitel, gFeld);
+    let gJetzt = null;
+    const geschwisterNeu = () => {
+      const g = geschwister?.(karten[wahl], karten[wahl].editor ? aussehen : {}) ?? null;
+      if (g?.id !== gJetzt?.id) { gFeld.value = g?.name ?? ''; }
+      gJetzt = g; gZeile.hidden = !g; if (g) { gTitel.textContent = g.titel; gFeld.placeholder = g.platzhalter ?? ''; }
+    };
     const ok = el('button', { type: 'button', className: 'haupt', textContent: 'Das bin ich ▶' });
     const figuren = [];
     const setzeVorschau = (fig, k) => {
@@ -98,7 +106,7 @@ export function figurenWahl({ eltern = document.body, karten, frage = 'Wer bist 
           const b = el('button', { type: 'button', role: 'radio', title: o.titel ?? o.name, ariaLabel: o.titel ?? o.name, className: alsFarbe ? 'farbe' : 'wort', textContent: alsFarbe ? '' : o.titel });
           if (alsFarbe) b.style.background = o.farbe;
           b.setAttribute('aria-checked', String(aussehen[gruppe] === (o.id ?? o.name)));
-          b.addEventListener('click', () => { aussehen[gruppe] = o.id ?? o.name; b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); neuZeichnen(); });
+          b.addEventListener('click', () => { aussehen[gruppe] = o.id ?? o.name; b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); neuZeichnen(); geschwisterNeu(); });
           return b;
         }));
       editor.replaceChildren(
@@ -109,14 +117,14 @@ export function figurenWahl({ eltern = document.body, karten, frage = 'Wer bist 
     };
     const waehle = (i) => {
       wahl = i; knoepfe.forEach((b, j) => b.setAttribute('aria-checked', String(j === i)));
-      nameFeld.value = karten[i].name ?? ''; nameFeld.placeholder = karten[i].titel; baueEditor(karten[i]);
+      nameFeld.value = karten[i].name ?? ''; nameFeld.placeholder = karten[i].titel; baueEditor(karten[i]); geschwisterNeu();
     };
     const tafel = el('div', { className: 'tafel', role: 'dialog', ariaLabel: frage },
       el('h2', { textContent: frage }), el('div', { className: 'karten', role: 'radiogroup' }, ...knoepfe), editor,
-      el('div', { className: 'unten' }, el('label', {}, 'Name', nameFeld), ok), spaeter ? el('div', { className: 'spaeter', textContent: spaeter }) : '');
+      el('div', { className: 'unten' }, el('label', {}, 'Name', nameFeld), gZeile, ok), spaeter ? el('div', { className: 'spaeter', textContent: spaeter }) : '');
     const huelle = el('div', { id: 'rpgWahl' }, tafel);
     const taste = (e) => {
-      if (e.target === nameFeld && e.code !== 'Enter') return;
+      if ((e.target === nameFeld || e.target === gFeld) && e.code !== 'Enter') return;
       if (e.target.closest?.('.editor') && e.code !== 'Enter') return; // (the creator's buttons: Tab and Space as usual)
       if ((e.code === 'ArrowRight' || e.code === 'ArrowLeft') && e.target.closest?.('.karten, .tafel > h2') !== null) { waehle((wahl + (e.code === 'ArrowRight' ? 1 : -1) + karten.length) % karten.length); knoepfe[wahl].focus(); }
       else if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); ok.click(); }
@@ -124,7 +132,7 @@ export function figurenWahl({ eltern = document.body, karten, frage = 'Wer bist 
       e.stopPropagation();
     };
     addEventListener('keydown', taste, true);
-    ok.addEventListener('click', () => { removeEventListener('keydown', taste, true); huelle.remove(); fertig({ figur: karten[wahl].id, name: nameFeld.value.trim(), aussehen: karten[wahl].editor ? { ...aussehen } : {} }); });
+    ok.addEventListener('click', () => { removeEventListener('keydown', taste, true); huelle.remove(); fertig({ figur: karten[wahl].id, name: nameFeld.value.trim(), aussehen: karten[wahl].editor ? { ...aussehen } : {}, geschwister: gJetzt ? { id: gJetzt.id, name: gFeld.value.trim() } : null }); });
     eltern.append(huelle); waehle(0); knoepfe[0].focus({ preventScroll: true });
   });
 }

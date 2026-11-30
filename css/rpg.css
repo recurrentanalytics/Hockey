@@ -25,8 +25,18 @@
 #rpgDialog .wahl { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
 #rpgDialog .wahl button { text-align: left; min-height: 44px; padding: 0 12px; color: #fff; background: #2a2b3d; border: 2px solid transparent; border-radius: 8px; cursor: pointer; }
 #rpgDialog .wahl button:focus-visible, #rpgDialog .wahl button:hover { border-color: var(--gelb); outline: none; }
+/* who speaks: the player's child on the left in the club's yellow; the others on the right, framed white; the narrator plain */
+#rpgDialog[data-art="figur"] .kasten { padding: 16px 150px 14px 18px; border-color: #e9ecf2; }
+#rpgDialog[data-art="figur"] .bild { left: auto; right: 12px; }
+#rpgDialog[data-art="figur"] .name { left: auto; right: 146px; background: #e9ecf2; }
+#rpgDialog[data-art="figur"].ohneBild .kasten { padding-right: 18px; }
+#rpgDialog[data-art="figur"].ohneBild .name { right: 14px; }
+#rpgDialog[data-art="erzaehler"] .kasten { border-color: #6b6e84; }
+#rpgDialog[data-art="erzaehler"] .text { font-style: italic; color: #d8d6e8; text-align: center; }
 @media (max-width: 560px) {
-  #rpgDialog .kasten { padding: 28px 14px 14px 14px; min-height: 104px; }
+  #rpgDialog .kasten, #rpgDialog[data-art="figur"] .kasten { padding: 28px 14px 14px 14px; min-height: 104px; }
+  #rpgDialog[data-art="figur"] .bild { right: auto; left: 6px; }
+  #rpgDialog[data-art="figur"] .name { right: 10px; }
   #rpgDialog .bild { left: auto; right: 6px; bottom: calc(100% - 22px); height: 128px; width: 96px; }
   #rpgDialog .name { left: 10px; }
   #rpgDialog .text { font-size: 17px; }
@@ -67,3 +77,14 @@
 #rpgMeldung b { display: block; color: var(--gelb); font: 700 15px/1.3 var(--schrift); letter-spacing: 0.08em; }
 #rpgMeldung span { font: 600 18px/1.3 var(--schrift); }
 @keyframes rpgLauf { from { background-position: 0 0; } to { background-position: var(--ende) 0; } }
+
+/* ---- what the child says on the way: a small bubble over its head; the game goes on */
+#rpgBlase { position: fixed; z-index: 8; transform: translate(-50%, -100%); max-width: min(260px, 70vw); padding: 6px 10px;
+            font: 700 15px/1.3 var(--schrift); color: var(--tinte); background: #fffef8; border: 3px solid var(--tinte); border-radius: 10px;
+            box-shadow: 0 3px 0 #00000055; pointer-events: none; text-align: center; animation: rpgBlase 0.18s ease-out; }
+#rpgBlase::after { content: ''; position: absolute; left: 50%; bottom: -9px; margin-left: -6px; border: 6px solid transparent; border-top-color: var(--tinte); border-bottom: 0; }
+#rpgBlase[hidden] { display: none; }
+@keyframes rpgBlase { from { transform: translate(-50%, -88%) scale(0.9); opacity: 0; } }
+#rpgWahl .geschwister { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #c9cbe0; }
+#rpgWahl .geschwister[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { #rpgBlase { animation: none; } }

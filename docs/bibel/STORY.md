@@ -24,9 +24,9 @@ Gesprochen von Thorsten (Entwurf; die ersten Sätze wie heute, damit der Anfang 
 | 5 | tiefer über weißen Dächern | „Irgendwann hatten sie keine Zeit mehr zum Spielen. Da wurde ihre Stadt weiß. Erst ein Fenster, dann eine Straße, dann alles.“ |
 | 6 | Schnee fällt über dem Platz | „Jetzt ist Winter. Und die Stadt ist so still, als hätte sie vergessen, wie Lachen klingt.“ |
 | 7 | der Platz unter großen, kahlen Bäumen | „Doch mitten in der Stadt liegt ein kleiner Platz unter großen Bäumen. Und tief unter dem Schnee …“ |
-| 8 | ein rotes Leuchten im Schnee, das pocht | „… pocht etwas. Rot und warm, wie ein kleines Herz. Ein Ball, so groß wie eine Kinderhand.“ |
+| 8 | ein rotes Leuchten im Schnee, das pocht | „… pocht etwas. Rot und warm, wie ein kleines Herz. Ein Puck, so groß wie eine Kinderhand.“ |
 | 9 | das Leuchten, leise | „Einst haben hier Kinder gespielt. Man hörte sie lachen, bis die Laternen angingen.“ |
-| 10 | das Leuchten | „Die Legende sagt: Wenn unerschrockene Kinder den Ball wieder ins Spiel bringen … wacht die Stadt auf.“ |
+| 10 | das Leuchten | „Die Legende sagt: Wenn unerschrockene Kinder den Puck wieder ins Spiel bringen … wacht die Stadt auf.“ |
 
 Im Spiel seit Stand 128 (`src/welt/anflug.js`): Der Flug bis über den Platz bleibt wie bisher (das Video passt), die
 Sätze 6–10 laufen, während die Kamera über dem Platz steht; 53 s statt 31 s. Gesprochen sind bisher nur die Sätze 1
@@ -36,16 +36,16 @@ installiert ist.
 Bestätigt am 30.11.: die Legende so, „Kinderhand“. Länge etwa 45 s statt heute 30 s; der Satz über die Erwachsenen
 soll traurig und ein bisschen komisch klingen, nicht anklagend: Sie sind nicht böse, nur festgefahren.
 
-## 2. Die erste Szene: der Ball
+## 2. Die erste Szene: der Puck
 
-1. Das Kind (die Spielfigur) steht allein am weißen, verschneiten Platz. Nur der rote Ball pulsiert unter dem Schnee in
+1. Das Kind (die Spielfigur) steht allein am weißen, verschneiten Platz. Nur der rote Puck pulsiert unter dem Schnee in
    der Mitte.
-2. Es gräbt den Ball aus. Bei der ersten Berührung: ein Pulsschlag. Die Linien des Platzes leuchten auf, werden
+2. Es gräbt den Puck aus. Bei der ersten Berührung: ein Pulsschlag. Die Linien des Platzes leuchten auf, werden
    Pixel. Ein Stück Asphalt taut, das erste bisschen Farbe.
-3. Erste Schüsse, erste Stürze (lustig, nie strafend). Mit jedem Treffer pulsiert der Ball, und der Platz wird bunter:
+3. Erste Schüsse, erste Stürze (lustig, nie strafend). Mit jedem Treffer pulsiert der Puck, und der Platz wird bunter:
    Tore, Zaun, Bande.
 4. **Papa** kommt dazu. Er hat eine Theorie (die erste von vielen) und Inlineskates, die er nicht bremsen kann.
-5. **Mama** schreibt die erste Seite der Chronik: „Tag 1. Ein roter Ball im Schnee. Papa sagt, das ist Physik.“
+5. **Mama** schreibt die erste Seite der Chronik: „Tag 1. Ein roter Puck im Schnee. Papa sagt, das ist Physik.“
 6. Das Ende der ersten Szene: Ein einziger Mensch kehrt zurück, **Oma auf ihrer Bank**. Sie sagt: „Na endlich.“
 7. **Der Boni ist danach der einzige pixelige Ort** in einer ganz weißen Stadt: der Platz, seine Bäume, der Spielplatz
    mit dem Nilpferd. Direkt dahinter beginnt das Weiß, auch die Häuser rings um den Platz sind noch weiß.
@@ -54,7 +54,7 @@ soll traurig und ein bisschen komisch klingen, nicht anklagend: Sie sind nicht b
 
 | Akt | Name | Was erwacht | Woran man es sieht |
 |---|---|---|---|
-| I | **Der Ball** | der Platz | Linien, Tore, Zaun, Bande in Pixel; das erste Tauwetter auf dem Asphalt |
+| I | **Der Puck** | der Platz | Linien, Tore, Zaun, Bande in Pixel; das erste Tauwetter auf dem Asphalt |
 | II | **Der Boni** | der ganze Bonifatiusplatz, **und nur er** | Bäume bekommen Laub, Spielplatz, Oma, Opa, die Kinder am Zaun, Tauben, Dackel; Lachen ist wieder zu hören. Rundherum bleibt alles weiß |
 | III | **Das Viertel** | nur durch Fortschritt: Haus für Haus das heutige Pixel-Viertel | weiße Häuser werden die bunten Pixel-Häuser, die es schon gibt; Passanten, Autos, Eiswagen |
 | IV | **Die List** | Straßen und Plätze rundum | der Saum wächst über die Straßen hinaus, Pixel-Häuser in neuen Blöcken |
@@ -87,7 +87,7 @@ Jeder Schritt zeigt sich in der Welt: ein Haus wird bunt, eine Figur kehrt zurü
 
 | | bisher | jetzt |
 |---|---|---|
-| Der Boni am Anfang | bunt, die einzige Ausnahme | **auch weiß**; nur der rote Ball pulsiert unter dem Schnee. Nach dem ersten Akt ist der Boni **der einzige pixelige Ort**; alles andere wird es nur durch Fortschritt |
+| Der Boni am Anfang | bunt, die einzige Ausnahme | **auch weiß**; nur der rote Puck pulsiert unter dem Schnee. Nach dem ersten Akt ist der Boni **der einzige pixelige Ort**; alles andere wird es nur durch Fortschritt |
 | Die Erwachsenen | kamen nicht vor | ihre Welt ist traurig, trist und festgefahren (Termine, Formulare, Staus); deshalb wurde sie weiß |
 | Häuser beim Erwachen (E7) | bleiben weiß, bekommen Leben | **werden pixelig und bunt** („pixeliger und süßer“) |
 | Fortschritt | Fertigkeiten statt Zahlen; Sieg und Niederlage gleich (GAME_DESIGN §3) | **Werte aufbauen, gewonnene Spiele zählen** |
@@ -99,8 +99,15 @@ Werte und Siege: entschieden am 30.11. wie vorgeschlagen (ENTSCHEIDUNGEN.md, E13
 
 - `welt.html?akt=0`: Akt 0. Winter, Schneefall, alles weiß, auch das Viertel (seine 216 Häuser und 87 Bäume als eigenes
   weißes Modell, `tools/stadt/stadtmodell.py`, `baeume.py`); keine Leute, keine Tiere, keine Autos, kein Schmuck, keine
-  Begegnungen. Mitten auf dem Platz pocht der rote Ball im Schnee (`src/drei/ball3.js`, Doppelschlag wie ein Herz).
+  Begegnungen. Mitten auf dem Platz pocht der rote Puck im Schnee (`src/drei/puck3.js`, Doppelschlag wie ein Herz).
 - `welt.html?akt=0&anflug=1`: der neue Anflugtext dazu.
 - Ohne `?akt=0` bleibt die Welt wie bisher. Achtung: `?akt=0` stellt das gewählte Wetter auf Winter und Schnee, und
   das merkt sich das Gerät (Wetter → Live stellt es zurück).
-- Noch nicht: den Ball ausgraben, das Erwachen des Boni durch Spielen, Spielstand der Akte, Stimme für die neuen Sätze.
+- `welt.html?geschichte=1` (Stand 133): **der Prolog, spielbar.** Nach dem Anflug und „Losfahren“ führt das rote Licht
+  vom Boni nach Hause; vor dem Haus Mama, Papa und beide Kinder; die Wahl (Kind A, Kind B oder ein eigenes Kind, das den
+  Platz seiner Grundfigur einnimmt; das andere bleibt Geschwisterkind); der Winterspaziergang mit Schneewehen,
+  Bücherschrank, Bank und Schneewall; der Sturm, das Verirren, das rote Licht, das Graben, die Stille, der getaute
+  Mittelkreis; der Puck in der Hand, das Wiedersehen. Daten: `locations/boni/geschichte/` (docs/rpg/SCHEMA.md).
+- Der Ball der ersten Fassung ist seit Stand 133 ein **Puck** (Vorgabe der Phase 4).
+- Noch nicht: das Erwachen des Boni durch Spielen (Kapitel 1), Innenräume, Mehr-Spieler-Steuerung (Spieler 2 läuft mit).
+  Keine Stimme: alles ist Text.

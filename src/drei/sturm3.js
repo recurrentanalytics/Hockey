@@ -1,0 +1,173 @@
+// Der Schneesturm der Geschichte (docs/rpg/SCHEMA.md, Szene): eine Schicht über dem Bild, grob gepixelt wie die
+// Figuren. Flocken im Wind, Böen als treibende Schneefahnen, Schnee, der über den Boden fegt, und ein weißer Schleier,
+// der die Sicht um das Kind enger macht, je stärker der Sturm ist. Darüber, was durch den Sturm leuchtet: das rote Licht
+// am Boni, die rote Spur, die in Böen verschwindet, kleine Funken an Dingen, die man anfassen kann, Schneewolken beim
+// Springen, Graben und Werfen. Dazu der Wind als Geräusch (gefiltertes Rauschen, kein Wort, keine Stimme) und der
+// Herzschlag des Pucks als tiefer Ton. Oben rein rechnend (tests/rpg.test.mjs), unten die Seite.
+
+/** How much a gust blows at second t (0.55 … 1.45), smooth, for the wind and the trail. */
+export function boe(t, i = 0) {
+  return 1 + 0.3 * Math.sin(t * 0.9 + i * 1.7) + 0.15 * Math.sin(t * 2.3 + i * 0.7) * Math.sin(t * 0.37 + i);
+}
+
+/** How far one sees round the child, as a share of the picture's shorter side (calm: everything; storm: a few metres). */
+export function sicht(sturm) {
+  const s = Math.min(1, Math.max(0, sturm));
+  return 0.95 - 0.8 * Math.pow(s, 0.8);
+}
+
+/** The storm's strength towards `ziel` over `sekunden` (0: at once), eased; `jetzt`, `von`: where it is, where it began. */
+export function sturmJetzt(von, ziel, sekunden, seit) {
+  if (!(sekunden > 0) || seit >= sekunden) return ziel;
+  const a = Math.max(0, seit / sekunden), w = a * a * (3 - 2 * a);
+  return von + (ziel - von) * w;
+}
+
+// ------------------------------------------------------------------ the page (browser)
+
+const PIX = 3; // screen pixels per pixel of the layer: the flakes are pixels like the figures'
+
+/**
+ * The layer. `lautstaerke()`: 0 … 1 (the game's sound setting). Returns { sturm(ziel, sekunden), get staerke,
+ * takt(dt, { figur: {x, y} | null, lichter: [{ x, y, r, a }], funken: [{ x, y }] }), puff(x, y, n), wurf(von, nach),
+ * puls(), stille(), entferne() }. Screen positions in CSS pixels.
+ */
+export function starteSturm3({ eltern = document.body, lautstaerke = () => 0.75 } = {}) {
+  const c = document.createElement('canvas');
+  c.id = 'sturm';
+  Object.assign(c.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', pointerEvents: 'none', imageRendering: 'pixelated', zIndex: '3' });
+  eltern.append(c);
+  const g = c.getContext('2d');
+  let W = 0, H = 0;
+  const groesse = () => { W = Math.ceil(innerWidth / PIX); H = Math.ceil(innerHeight / PIX); c.width = W; c.height = H; };
+  addEventListener('resize', groesse); groesse();
+  let staerke = 0, von = 0, ziel = 0, dauer = 0, seit = 0, zeit = 0;
+  const flocken = [], wolken = [], puffs = [], wuerfe = [];
+  let pulsZeit = -9, schneit = true; // (after the storm: not a flake)
+
+  // ---- sound: wind from noise, filtered; the puck's beat as a low tone. Made on the first storm (after a click: allowed)
+  let ton = null;
+  const tonAn = () => {
+    if (ton) return ton;
+    try {
+      const ctx = new (globalThis.AudioContext ?? globalThis.webkitAudioContext)();
+      const n = ctx.sampleRate * 2, puffer = ctx.createBuffer(1, n, ctx.sampleRate), d = puffer.getChannelData(0);
+      let b = 0; for (let i = 0; i < n; i++) { b = 0.97 * b + 0.03 * (Math.random() * 2 - 1); d[i] = b * 6; } // (brown-ish: a wind, not a hiss)
+      const quelle = ctx.createBufferSource(); quelle.buffer = puffer; quelle.loop = true;
+      const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 500; filter.Q.value = 0.7;
+      const laut = ctx.createGain(); laut.gain.value = 0;
+      quelle.connect(filter).connect(laut).connect(ctx.destination); quelle.start();
+      ton = { ctx, filter, laut };
+    } catch { ton = { ctx: null }; }
+    return ton;
+  };
+  const windTon = () => {
+    if (!ton?.ctx) return;
+    const t = ton.ctx.currentTime, l = lautstaerke(), w = staerke * boe(zeit);
+    ton.laut.gain.setTargetAtTime(0.22 * l * Math.min(1, staerke * 1.6) * (0.6 + 0.4 * w), t, 0.25);
+    ton.filter.frequency.setTargetAtTime(320 + 700 * w * staerke, t, 0.3);
+  };
+  const pulsTon = () => {
+    const x = tonAn(); if (!x.ctx) return;
+    const t = x.ctx.currentTime, l = lautstaerke(); if (!l) return;
+    for (const [f, a] of [[62, 0.32], [124, 0.1]]) {
+      const o = x.ctx.createOscillator(), v = x.ctx.createGain();
+      o.frequency.value = f; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(a * l, t + 0.04); v.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+      o.connect(v).connect(x.ctx.destination); o.start(t); o.stop(t + 1.5);
+    }
+  };
+
+  const rot = (a) => `rgba(255,${Math.round(60 + 40 * a)},${Math.round(55 + 20 * a)},${a.toFixed(3)})`;
+  function leuchte(x, y, r, a) { // a red glow in pixel steps: rings of falling strength (no soft gradient: pixel art)
+    const px = Math.round(x / PIX), py = Math.round(y / PIX), rr = Math.max(1, Math.round(r / PIX));
+    for (let k = 4; k >= 1; k--) {
+      const s = Math.round((rr * k) / 4); g.fillStyle = rot(Math.min(1, a * (0.18 + (4 - k) * 0.22)));
+      g.beginPath(); g.arc(px, py, s, 0, Math.PI * 2); g.fill();
+    }
+    g.fillStyle = `rgba(255,235,225,${Math.min(1, a).toFixed(3)})`; g.fillRect(px - 1, py - 1, 2, 2);
+  }
+
+  return {
+    /** Blow towards `staerke` (0 … 1) over `sekunden` (0: at once). */
+    sturm(staerkeZiel, sekunden = 0) {
+      von = staerke; ziel = Math.min(1, Math.max(0, staerkeZiel)); dauer = sekunden; seit = 0;
+      if (ziel > 0) tonAn();
+      if (!(sekunden > 0)) { staerke = ziel; if (ton?.ctx) { ton.laut.gain.cancelScheduledValues(ton.ctx.currentTime); ton.laut.gain.setTargetAtTime(0, ton.ctx.currentTime, 0.05); } }
+    },
+    get staerke() { return staerke; },
+    /** Whether light snow falls when there is no storm. */
+    schneit(ja) { schneit = !!ja; },
+    /** The wind on the ground for the child (court metres per second, before the gust): across the street, gusting. */
+    wind(richtung = [0.35, -0.94]) { const b = boe(zeit) * staerke; return [richtung[0] * b, richtung[1] * b]; },
+    /** A puff of snow at a screen point (a jump, a spade, a snowball's hit). */
+    puff(x, y, n = 18) { for (let i = 0; i < n; i++) { const w = Math.random() * Math.PI * 2, v = 20 + Math.random() * 70; puffs.push({ x: x / PIX, y: y / PIX, vx: Math.cos(w) * v / PIX, vy: (Math.sin(w) * v * 0.5 - 50) / PIX, t: 0, l: 0.5 + Math.random() * 0.5 }); } },
+    /** A snowball from one screen point to another; `beiTreffer` when it lands. */
+    wurf(a, b, beiTreffer = () => {}) { wuerfe.push({ a, b, t: 0, beiTreffer }); },
+    /** The puck's beat: a ring of light and the low tone. */
+    puls() { pulsZeit = zeit; pulsTon(); },
+    /** The layer's time of the last beat, for others who draw it (puck3.js). */
+    get seitPuls() { return zeit - pulsZeit; },
+    takt(dt, { figur = null, lichter = [], funken = [], spur = [] } = {}) {
+      zeit += dt; seit += dt;
+      staerke = sturmJetzt(von, ziel, dauer, seit);
+      windTon();
+      g.clearRect(0, 0, W, H);
+      const s = staerke, b = boe(zeit);
+      // ---- the veil: white beyond what one sees round the child, in bands that drift with the wind
+      if (s > 0.01) {
+        const fx = figur ? figur.x / PIX : W / 2, fy = figur ? figur.y / PIX : H / 2, kurz = Math.min(W, H), r0 = sicht(s) * kurz;
+        const verlauf = g.createRadialGradient(fx, fy, r0 * 0.35, fx, fy, r0 * 1.15 + 1);
+        const weiss = (a) => `rgba(236,240,246,${Math.min(0.97, a).toFixed(3)})`;
+        verlauf.addColorStop(0, weiss(0)); verlauf.addColorStop(1, weiss(0.92 * Math.min(1, s * 1.25)));
+        g.fillStyle = verlauf; g.fillRect(0, 0, W, H);
+        // gusts: wide plumes of blown snow passing through
+        const anzahlW = Math.round(6 * s);
+        while (wolken.length < anzahlW) wolken.push({ x: Math.random() * W - W, y: Math.random() * H, r: (0.15 + Math.random() * 0.25) * kurz, v: 0.6 + Math.random() * 0.6 });
+        wolken.length = Math.min(wolken.length, anzahlW);
+        for (const w of wolken) {
+          w.x += (60 + 160 * s * b) * w.v * dt / PIX * 3; w.y += 12 * dt * w.v;
+          if (w.x - w.r > W) { w.x = -w.r; w.y = Math.random() * H; }
+          const v2 = g.createRadialGradient(w.x, w.y, 0, w.x, w.y, w.r);
+          v2.addColorStop(0, weiss(0.35 * s * b)); v2.addColorStop(1, weiss(0));
+          g.fillStyle = v2; g.fillRect(w.x - w.r, w.y - w.r, w.r * 2, w.r * 2);
+        }
+      }
+      // ---- what glows through: the light at the Boni, the trail (it comes and goes with the gusts), the sparks
+      for (const l of lichter) leuchte(l.x, l.y, l.r, l.a * (0.75 + 0.25 * Math.sin(zeit * 3)));
+      spur.forEach((p, i) => { const sicht2 = Math.max(0, Math.min(1, 1.6 - s * boe(zeit * 1.7, i) * 1.25)); if (sicht2 > 0.05) leuchte(p.x, p.y, p.r ?? 5, (p.a ?? 0.8) * sicht2); });
+      for (const f of funken) {
+        const t = (zeit * 2 + f.x * 0.01) % 1, a = Math.sin(t * Math.PI);
+        g.fillStyle = `rgba(255,255,255,${(0.95 * a).toFixed(3)})`;
+        const x = Math.round(f.x / PIX), y = Math.round(f.y / PIX) - Math.round(t * 3);
+        g.fillRect(x, y - 1, 1, 3); g.fillRect(x - 1, y, 3, 1);
+        g.fillStyle = `rgba(255,220,120,${(0.8 * a).toFixed(3)})`; g.fillRect(x, y, 1, 1);
+      }
+      // ---- the flakes: a few in light snow, a flurry in the storm, slanting with the wind
+      const want = Math.round(((schneit ? 40 : 0) + 1100 * s * s) * (W * H) / (430 * 240));
+      while (flocken.length < want) flocken.push({ x: Math.random() * W, y: Math.random() * H, v: 0.5 + Math.random(), z: Math.random() < 0.15 ? 2 : 1 });
+      flocken.length = Math.min(flocken.length, want);
+      const vx = (8 + 230 * s * b) / PIX, vy = (22 + 60 * s) / PIX;
+      g.fillStyle = 'rgba(255,255,255,0.92)';
+      for (const f of flocken) {
+        f.x += vx * f.v * dt * 3; f.y += vy * f.v * dt * 3 + Math.sin(zeit * 2 + f.v * 9) * 0.05;
+        if (f.x > W + 2) { f.x = -2; f.y = Math.random() * H; } if (f.y > H + 2) { f.y = -2; f.x = Math.random() * W; }
+        g.fillRect(Math.round(f.x), Math.round(f.y), f.z + (s > 0.6 && f.v > 1.1 ? 1 : 0), f.z);
+      }
+      // ---- snow swept over the ground round the child's feet
+      if (s > 0.3 && figur) {
+        g.fillStyle = `rgba(255,255,255,${(0.5 * s).toFixed(3)})`;
+        for (let i = 0; i < 18 * s; i++) { const t = (zeit * (1.2 + (i % 5) * 0.2) + i * 0.37) % 1; g.fillRect(Math.round(figur.x / PIX - 60 + t * 120 + (i * 13) % 20), Math.round(figur.y / PIX + 2 + (i * 7) % 12 - 6), 4 + (i % 3) * 2, 1); }
+      }
+      // ---- puffs and snowballs
+      for (const p of puffs) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 140 / PIX * dt; g.fillStyle = `rgba(255,255,255,${Math.max(0, 1 - p.t / p.l).toFixed(3)})`; g.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
+      for (let i = puffs.length - 1; i >= 0; i--) if (puffs[i].t > puffs[i].l) puffs.splice(i, 1);
+      for (const w of wuerfe) {
+        w.t += dt / 0.45; const a = Math.min(1, w.t), x = w.a.x + (w.b.x - w.a.x) * a, y = w.a.y + (w.b.y - w.a.y) * a - Math.sin(a * Math.PI) * 40;
+        g.fillStyle = '#ffffff'; g.fillRect(Math.round(x / PIX) - 1, Math.round(y / PIX) - 1, 2, 2);
+        if (w.t >= 1 && !w.fertig) { w.fertig = true; w.beiTreffer(); }
+      }
+      for (let i = wuerfe.length - 1; i >= 0; i--) if (wuerfe[i].fertig) wuerfe.splice(i, 1);
+    },
+    entferne() { c.remove(); ton?.ctx?.close?.(); },
+  };
+}

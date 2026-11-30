@@ -1,0 +1,32 @@
+{
+  "id": "prolog.unterwegs",
+  "version": 1,
+  "art": "beilaeufig",
+  "hinweis": "Was das Kind unterwegs vor sich hin sagt: als Sprechblase über dem Kind, das Spiel läuft weiter (nichts Wichtiges, darum darf es verblassen). Jeder Eintrag ist ein eigener Einstieg (ab), angestoßen von der Regie oder einer Entdeckung.",
+  "start": "wehe_001",
+  "nodes": {
+    "wehe_001": { "sprecher": "spieler1", "text": { "de": "Juhuu!" }, "weiter": "wehe_002" },
+    "wehe_002": { "sprecher": "spieler1", "text": { "de": "So weich!" } },
+    "wehe_101": { "sprecher": "spieler1", "text": { "de": "Noch eine!" } },
+    "schrank_001": { "sprecher": "spieler1", "text": { "de": "Der Bücherschrank. Ganz zugeschneit." }, "weiter": "schrank_002" },
+    "schrank_002": { "sprecher": "spieler1", "text": { "de": "Frieren Bücher eigentlich?" } },
+    "bank_001": { "sprecher": "spieler1", "text": { "de": "Heute sitzt hier keiner." } },
+    "wall_001": { "sprecher": "spieler1", "text": { "de": "Treffer!" } },
+    "spuren_001": { "sprecher": "spieler1", "text": { "de": "Guck mal, meine Spuren." } },
+    "glimmen_001": { "sprecher": "spieler1", "text": { "de": "Hm? Was war das da hinten?" } },
+    "wind_001": { "sprecher": "spieler1", "text": { "de": "Huch. Der Wind wird stärker." } },
+    "spuren_002": { "sprecher": "spieler1", "text": { "de": "Meine Spuren … schon wieder weg." } },
+    "schule_001": { "sprecher": "spieler1", "text": { "de": "Ist das die Schule? Alles sieht gleich aus." } },
+    "verirrt_001": { "sprecher": "spieler1", "text": { "de": "Moment mal … war ich nicht gerade hier?" } },
+    "verirrt_002": { "sprecher": "spieler1", "text": { "de": "Wo ist denn der Weg?" } },
+    "verirrt_003": { "sprecher": "spieler1", "text": { "de": "Mama?" } },
+    "licht_001": { "sprecher": "spieler1", "text": { "de": "Da … ein Licht. Ganz rot." } },
+    "boni_001": { "sprecher": "spieler1", "text": { "de": "Was ist das?" } },
+    "boni_002": { "sprecher": "spieler1", "text": { "de": "Da leuchtet etwas!" } },
+    "boni_003": { "sprecher": "spieler1", "text": { "de": "Kommt das vom Boni?" } },
+    "graben_001": { "sprecher": "spieler1", "text": { "de": "Hier ist es!" } },
+    "heim_001": { "sprecher": "spieler1", "text": { "de": "Du kommst jetzt erst mal mit." }, "weiter": "heim_002" },
+    "heim_002": { "sprecher": "spieler1", "text": { "de": "Die anderen müssen das sehen!" } },
+    "heim_003": { "sprecher": "spieler1", "text": { "de": "So still hier auf einmal." } }
+  }
+}

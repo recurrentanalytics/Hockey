@@ -1,126 +1,406 @@
-// Die Geschichte in der Welt (docs/rpg/PHASE1_ARCHITEKTUR.md): verbindet den Kern (src/rpg/), die Anzeige
-// (src/rpg/anzeige.js) und die Three.js-Welt. Die Welt gibt nur zwei Dinge her: figurWechseln(assetId) und den
-// Ereignisbus für das, was sie bemerkt (Orte, Funde). Alles Erzählte steht in locations/<ort>/geschichte/.
-// Datenschutz: Namen, die man eingibt, stehen nur im Spielstand auf dem Gerät (storage.js).
+// Die Geschichte in der Welt (docs/rpg/PHASE1_ARCHITEKTUR.md, docs/rpg/SCHEMA.md): verbindet den Kern (src/rpg/),
+// die Anzeige (src/rpg/anzeige.js) und die Three.js-Welt. Die Welt gibt eine Bühne her (welt3.js, `buehne`): die
+// Figur und ihre Bewegung, die Kamera, eine Gruppe für die Dinge der Geschichte, den Puck, den Pixelboden, den Knopf
+// am festen Platz. Alles Erzählte steht in locations/<ort>/geschichte/: Figuren, Orte, Gespräche, Aufträge, Regie.
+// Hier steht nur, was die Bühne mit einer Aktion macht. Datenschutz: Namen und das echte Zuhause stehen nur im
+// Spielstand auf dem Gerät (storage.js).
 import { ereignisse, sprache } from '../rpg/kern.js';
 import { starteDialog, fehlerDialog, geschichtenText } from '../rpg/dialog.js';
+import { starteRegie, fehlerRegie } from '../rpg/regie.js';
 import { weltzustand, auftraege } from '../rpg/welt.js';
-import { figurenRegister, mitspieler, platzhalter, fehlerFiguren, aussehenVon } from '../rpg/figuren.js';
-import { gefaerbtUrl } from '../rpg/faerben.js';
+import { figurenRegister, mitspieler, platzhalter, fehlerFiguren, aussehenVon, geschwister } from '../rpg/figuren.js';
+import { gefaerbtUrl, gefaerbt } from '../rpg/faerben.js';
 import { ladeSpielstand, speichereSpielstand } from '../rpg/spielstand.js';
 import { dialogBox, figurenWahl, meldung } from '../rpg/anzeige.js';
+import { starteSturm3 } from './sturm3.js';
+import { schneeForm, fussSpuren, tauKreise } from './winter3.js';
+import { spriteBatch } from './figuren3.js';
 import * as speicher from '../engine/storage.js';
 
 /** The cards of the character choice: what each playable character is called on the card, and its line. */
 const KARTEN = { kind_a: 'Hockeyherz', kind_b: 'Geht eigene Wege', eigenes: 'Name selbst wählen' };
+/** The dialogues of the prologue (dialoge/<id>.json). */
+const DIALOGE = ['prolog.zuhause', 'prolog.unterwegs', 'prolog.boni', 'prolog.heimkehr'];
+/** The verbs on the button for what the child can do. */
+const VERB = { springen: 'Springen', ansehen: 'Ansehen', werfen: 'Schneeball', graben: 'Graben', aufheben: 'Aufheben' };
+const GRABEN = 6; // spadefuls until the puck is free
 
 /**
- * Start the story. `manifest`, `assets` (URL of assets/), `figurWechseln(id)` (the world puts that figure up),
- * `ort` (URL of locations/<ort>/geschichte/). Returns { bus, sperrt (input belongs to the story now), spielstand }.
+ * Start the story. `manifest`, `assets` (URL of assets/), `ort` (URL of locations/<ort>/geschichte/), `buehne` (the
+ * world's stage, welt3.js). Returns { bus, sperrt (input belongs to the story now), aktion() (the action key: true when
+ * the story used it), vorLos() (before the camera leaves the title: the child at home), spielstand }.
  */
-export async function starteGeschichte3({ manifest, assets, figurWechseln, ort }) {
+export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
+  const { THREE } = buehne;
   const json = (p) => fetch(new URL(p, ort)).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); });
-  const [figDaten, aufDaten, zuhause] = await Promise.all([json('figuren.json'), json('auftraege.json'), json('dialoge/prolog.zuhause.json')]);
+  const [figDaten, aufDaten, orteDaten, regieDaten, ...dialogListe] = await Promise.all([json('figuren.json'), json('auftraege.json'), json('orte.json'), json('regie/prolog.json'), ...DIALOGE.map((id) => json(`dialoge/${id}.json`))]);
+  const dialoge = Object.fromEntries(dialogListe.map((d) => [d.id, d]));
   const register = figurenRegister(figDaten), bus = ereignisse();
-  const figFehler = fehlerFiguren(figDaten, (id) => manifest.assets.some((a) => a.id === id));
-  if (figFehler.length) console.error('Figuren fehlerhaft:', figFehler);
-  const fehler = fehlerDialog(zuhause, { sprecher: (s) => /^spieler\d$/.test(s) || register.hat(s), ausdruck: (s, a) => !register.hat(s) || register.ausdruecke(s).includes(a) });
-  // (an expression without a picture is a note, not a fault: the neutral portrait stands in until it is drawn)
-  const hinweise = fehler.filter((f) => f.includes('hat kein Bild')), echte = fehler.filter((f) => !hinweise.includes(f));
-  if (echte.length) console.error('Gespräch fehlerhaft:', echte);
-  if (hinweise.length) console.info('Ausdrücke ohne eigenes Bild:', hinweise.length);
+  const hatAsset = (id) => manifest.assets.some((a) => a.id === id);
+  const melden = (was, f) => { const echte = f.filter((x) => !x.includes('hat kein Bild')); if (echte.length) console.error(`${was} fehlerhaft:`, echte); };
+  melden('Figuren', fehlerFiguren(figDaten, hatAsset));
+  for (const d of dialogListe) melden(`Gespräch ${d.id}`, fehlerDialog(d, { sprecher: (s) => /^spieler\d$/.test(s) || s === 'geschwister' || register.hat(s), ausdruck: (s, a) => !register.hat(s) || register.ausdruecke(s).includes(a) }));
+
   const { stand, unlesbar } = ladeSpielstand(speicher);
   if (unlesbar) console.warn('Ein Spielstand ließ sich nicht lesen und liegt unter spielstand.alt.');
+  stand.geschichte ??= {};
   const spieler = mitspieler(stand.spieler, register);
   if (spieler.verworfen.length) console.warn('Gespeicherte Figur gibt es nicht mehr; das Spiel fragt neu.', spieler.verworfen.map((p) => p.figur));
   let q = null;
   const welt = weltzustand(stand.welt, { spieler, auftraege: { zustand: (id) => q?.zustand(id) ?? 'offen' } });
   q = auftraege(aufDaten.auftraege, { stand: stand.auftraege, bus, welt });
-  let d = null, wahlOffen = null, waehlt = false, verlassen = null; // (the conversation, the choice it waits for, a left one)
+  // the places: the home is the data's neutral one unless this device has its own (only here, never in the repository)
+  const orte = structuredClone(orteDaten.orte);
+  if (Array.isArray(stand.zuhause) && stand.zuhause.length === 2 && stand.zuhause.every(Number.isFinite)) orte.zuhause.ort = stand.zuhause;
+  melden('Regie', fehlerRegie(regieDaten, { orte, dialoge }));
+  const plus = (a, b) => [a[0] + b[0], a[1] + b[1]];
+  const heim = () => orte.zuhause.ort;
+  const geraeteNamen = speicher.load('figurennamen', {}); // the names given on this device, per character
+  const text = geschichtenText({ namen: platzhalter(spieler, register, geraeteNamen), welt });
+  let d = null, wahlOffen = null, waehlt = false, verlassen = null;
   const sichern = () => {
     stand.spieler = spieler.liste; stand.welt = welt.daten; stand.auftraege = q.stand;
-    stand.dialoge.offen = d && !d.fertig ? (d.aktuell ? d.zustand() : verlassen) : null; // (an open or left conversation goes on from here next time)
+    stand.dialoge.offen = d && !d.fertig ? (d.aktuell ? d.zustand() : verlassen) : null;
+    stand.geschichte.ort = [...buehne.z.ab];
     speichereSpielstand(speicher, stand);
   };
   const url = (id) => { const a = id && manifest.assets.find((x) => x.id === id); return a ? new URL(a.file, assets).href : null; };
   const asset = (id) => manifest.assets.find((x) => x.id === id) ?? null;
-  // the names given on this device, per character (so the cards show them next time); only on the device
-  const geraeteNamen = speicher.load('figurennamen', {});
 
-  /** The figure of a place in the world: its base child walking in winter (the story's start), in its colours. */
-  const zeigeFigur = async (platz) => {
-    const p = spieler.get(platz); if (!p || platz !== 1) return;
-    const a = aussehenVon(register, p.figur, p.aussehen); if (!a) return;
-    await figurWechseln(register.animation(a.figur, 'laufen', 'winter') ?? register.animation(a.figur, 'stehen'), a.ersatz);
-  };
-  if (spieler.figur(1)) await zeigeFigur(1); // (a saved game: the same child as before)
-
-  // the player's settings (spielstand.einstellungen): letters per second, the keys that move on
-  const e = stand.einstellungen ?? {};
-  const box = dialogBox({
-    ...(Number.isFinite(e.texttempo) ? { tempo: e.texttempo } : {}), ...(Array.isArray(e.tasten) && e.tasten.length ? { tasten: e.tasten } : {}),
-    beiAbbruch: () => { if (d?.abbrechen()) { box.verstecke(); sichern(); } },
-    beiWeiter: async () => {
-      if (wahlOffen) { await waehleFigur(wahlOffen); return; }
-      d.weiter(); zeige();
-    },
-    beiWahl: (i) => { d.waehle(i); zeige(); },
+  // ---- the things of the story in the world: in one group the world keeps in act 0 (buehne.gruppe)
+  const lokal = (ab) => buehne.zuLokal(ab);
+  const sturm = starteSturm3({ lautstaerke: buehne.lautstaerke });
+  const puck = buehne.puck;
+  const spuren = fussSpuren(THREE); buehne.gruppe.add(spuren.mesh);
+  const entdeckungen = orteDaten.entdeckungen.map((e) => {
+    const form = schneeForm(THREE, e, lokal(e.ort), ((e.drehung ?? 0) * Math.PI) / 180 + buehne.achsenWinkel);
+    buehne.gruppe.add(form);
+    return { ...e, form, gemacht: false };
   });
-  /** Who speaks: a player (their child's portrait in their colours, their name) or a character of the story. */
-  const sprecherInfo = async (s, ausdruck) => {
-    const platz = /^spieler(\d)$/.exec(s);
-    if (!platz) return { name: register.get(s)?.anzeige ?? s, bild: url(register.portraet(s, ausdruck)) };
-    const p = spieler.get(Number(platz[1])), basis = p && aussehenVon(register, p.figur, p.aussehen)?.figur;
-    const portraet = basis ? register.portraet(basis, ausdruck) : null, a = portraet && aussehenVon(register, p.figur, p.aussehen, portraet);
-    return { name: spieler.name(Number(platz[1])) ?? 'Ich', bild: portraet ? await gefaerbtUrl(url(portraet), a.ersatz) : null };
+  // the melted places (welt.getaut), on the world's pixel ground once it is there
+  let tau = null; const tauJetzt = new Map(); // id → radius now (grows to the saved one)
+  buehne.pixelBoden.then((b) => { if (!b) return; tau = tauKreise(THREE, b); buehne.gruppe.add(tau.mesh); for (const k of welt.daten.getaut ?? []) if (!tauJetzt.has(k.id)) tauJetzt.set(k.id, k.radius); }).catch((e) => console.error('Tauen:', e));
+
+  // ---- the family in front of the house: sprites of the world's kind, standing; a child walks when it moves
+  const familie = new Map(); // id → { b (batch), asset, ort (local metres now), ziel, h, w, phase }
+  const ladeBild = (src) => new Promise((ok, nein) => { const i = new Image(); i.onload = () => ok(i); i.onerror = nein; i.src = src; });
+  const stelle = async (id, ab, { ersatz = {} } = {}) => {
+    const x = register.get(id); if (!x) return null;
+    const a = asset(register.animation(id, 'laufen', 'winter') ?? register.animation(id, 'stehen', 'winter') ?? x.bild?.winter); if (!a) return null;
+    const quelle = new URL(a.file, assets).href, bild = Object.keys(ersatz).length ? await gefaerbt(quelle, ersatz) : await ladeBild(quelle);
+    const b = spriteBatch(THREE, bild, { bilder: a.frames ?? 1, anzahl: 1, fenster: buehne.fenster });
+    buehne.gruppe.add(b.mesh);
+    const h = a.worldHeight ?? 1.5, f = { b, asset: a, h, w: (h * a.frame.w) / a.frame.h, ort: lokal(buehne.frei(ab, heim())), ziel: null, phase: Math.random() * 8 };
+    familie.get(id)?.b.mesh.removeFromParent();
+    familie.set(id, f);
+    return f;
+  };
+  /** Who stands where: 'tuer' (before the choice both children, after it the sibling) or 'entgegen' (to meet the child). */
+  async function familieNach(wo) {
+    const plan = orteDaten.familie[wo] ?? {}, kinder = register.familie?.kinder ?? [];
+    const g = spieler.get(1) ? geschwister(spieler, register, geraeteNamen) : null;
+    const eigen = spieler.get(1) ? aussehenVon(register, spieler.figur(1), spieler.get(1).aussehen)?.figur : null;
+    const soll = new Map();
+    for (const [id, off] of Object.entries(plan)) {
+      if (id === 'geschwister') { if (g?.art === 'figur') soll.set(g.figur, off); continue; }
+      if (kinder.includes(id) && eigen && (id === eigen || g?.art === 'spieler')) continue; // (the player's own child, or both play)
+      soll.set(id, off);
+    }
+    for (const [id, f] of familie) if (!soll.has(id)) { f.b.mesh.removeFromParent(); familie.delete(id); }
+    for (const [id, off] of soll) {
+      const ziel = lokal(buehne.frei(plus(heim(), off), heim()));
+      const f = familie.get(id) ?? (await stelle(id, plus(heim(), orteDaten.familie.tuer[id] ?? off)));
+      if (f) f.ziel = ziel;
+    }
+  }
+  // two players: the second walks along with the first (local co-op with its own controls comes later)
+  let folger = null;
+  async function folgerStellen() {
+    folger?.b.mesh.removeFromParent(); folger = null;
+    const p = spieler.get(2); if (!p) return;
+    const a = aussehenVon(register, p.figur, p.aussehen); if (!a) return;
+    const f = await stelle(a.figur, plus(buehne.z.ab, [-1.2, 0.8]), { ersatz: a.ersatz }); if (!f) return;
+    familie.delete(a.figur); folger = f;
+  }
+
+  /** The child of a place in the world: its base child walking in winter, in its colours. */
+  const zeigeFigur = async (platz) => {
+    const p = spieler.get(platz); if (!p) return;
+    if (platz === 2) { await folgerStellen(); return; }
+    const a = aussehenVon(register, p.figur, p.aussehen); if (!a) return;
+    await buehne.figurWechseln(register.animation(a.figur, 'laufen', 'winter') ?? register.animation(a.figur, 'stehen'), a.ersatz);
+    buehne.figurZeigen(true);
+  };
+
+  // ---- the dialogue box (conversations) and the bubble over the child (what it says on the way)
+  const einst = stand.einstellungen ?? {};
+  const box = dialogBox({
+    ...(Number.isFinite(einst.texttempo) ? { tempo: einst.texttempo } : {}), ...(Array.isArray(einst.tasten) && einst.tasten.length ? { tasten: einst.tasten } : {}),
+    beiWeiter: async () => { if (wahlOffen) { await waehleFigur(wahlOffen); return; } d.weiter(); zeige(); },
+    beiWahl: (i) => { d.waehle(i); zeige(); },
+    beiAbbruch: () => { if (d?.abbrechen()) { box.verstecke(); sichern(); } },
+  });
+  /** Who speaks: a player (their child's portrait in their colours, their name), the sibling, or a character. */
+  const sprecherInfo = async (a) => {
+    if (a.art === 'erzaehler') return { name: null, bild: null };
+    const g = a.art === 'geschwister' ? geschwister(spieler, register, geraeteNamen) : null;
+    const platz = a.art === 'spieler' ? a.platz : g?.art === 'spieler' ? g.platz : null;
+    if (platz) {
+      const p = spieler.get(platz), basis = p && aussehenVon(register, p.figur, p.aussehen)?.figur;
+      const portraet = basis ? register.portraet(basis, a.ausdruck) : null, x = portraet && aussehenVon(register, p.figur, p.aussehen, portraet);
+      return { name: spieler.name(platz) ?? 'Ich', bild: portraet ? await gefaerbtUrl(url(portraet), x.ersatz) : null };
+    }
+    const id = g ? g.figur : a.figur;
+    return { name: g ? g.name : register.get(id)?.anzeige ?? id, bild: url(register.portraet(id, a.ausdruck)) };
   };
   async function zeige() {
     const a = d?.aktuell;
     if (!a) { box.verstecke(); sichern(); return; }
-    const s = await sprecherInfo(a.sprecher, a.ausdruck);
+    const s = await sprecherInfo(a);
     if (d.aktuell?.id !== a.id) return; // (moved on meanwhile)
-    box.zeige({ name: s.name, bild: s.bild, text: a.text, wahl: a.wahl, art: a.art });
+    box.zeige({ name: s.name, bild: s.bild, text: a.text, wahl: a.wahl, art: a.art === 'geschwister' ? 'figur' : a.art });
   }
+  const blase = Object.assign(document.createElement('div'), { id: 'rpgBlase', hidden: true }); blase.setAttribute('role', 'status'); document.body.append(blase);
+  const blasen = []; let blaseBis = 0, blaseLauf = null;
+  function naechsteBlase() {
+    if (!blaseLauf?.aktuell) blaseLauf = blasen.shift() ?? null;
+    const a = blaseLauf?.aktuell;
+    if (!a) { blaseLauf = null; blase.hidden = true; if (blasen.length) naechsteBlase(); return; }
+    blase.textContent = a.text; blase.hidden = false;
+    blaseBis = performance.now() + 1500 + 60 * a.text.length;
+  }
+  /** Start a dialogue: a conversation in the box, or what the child says on the way in the bubble. */
+  function gespraech(id, ab = null) {
+    const daten = dialoge[id]; if (!daten) { console.error('Gespräch fehlt:', id); return; }
+    if (daten.art === 'beilaeufig') {
+      if (box.offen) return; // (nothing is said aside while a conversation runs)
+      const lauf = starteDialog(daten, { welt, text, bus, ab });
+      if (blasen.length > 1) blasen.shift(); // (the oldest unsaid remark gives way)
+      blasen.push(lauf); if (blase.hidden) naechsteBlase();
+      return;
+    }
+    if (d && !d.fertig && d.aktuell) { console.warn('Ein Gespräch läuft noch:', d.aktuell.dialog); return; }
+    blase.hidden = true; blasen.length = 0; blaseLauf = null;
+    d = starteDialog(daten, { welt, text, bus, ab }); zeige();
+  }
+
   async function waehleFigur(platz) {
     waehlt = true; box.verstecke();
     const bildVon = async (figur, aussehen = {}) => {
       const a = aussehenVon(register, figur, aussehen), x = asset(register.animation(a.figur, 'laufen', 'winter') ?? register.animation(a.figur, 'stehen'));
       return { bild: x ? await gefaerbtUrl(url(x.id), a.ersatz) : null, bilder: x?.frames ?? 1, breite: x?.frame.w ?? 32, hoehe: x?.frame.h ?? 32 };
     };
+    const rolle = (id) => sprache(register.get(id)?.rolle) ?? '';
     const karten = await Promise.all(register.spielbare().filter((id) => spieler.waehlbar(platz).includes(id)).map(async (id) => {
       const f = register.get(id);
       const editor = f.editor ? {
-        basen: (f.basis ?? []).map((b) => ({ id: b, titel: geraeteNamen[b] || register.get(b).anzeige })),
+        basen: (f.basis ?? []).map((b) => ({ id: b, titel: `wie ${geraeteNamen[b] || register.get(b).anzeige}${rolle(b) ? ` (${rolle(b)})` : ''}` })),
         gruppen: Object.fromEntries(['haar', 'jacke', 'muetze'].filter((g) => f.editor[g]).map((g) => [g, Object.entries(register.paletten[g] ?? {}).map(([name, farben]) => ({ name, farbe: farben[0], titel: name }))])),
-        start: { basis: f.basis?.[0] }, spaeter: 'Frisur, Gesicht, Augen und Zubehör kommen später: dafür braucht es eigene Bilder.',
+        start: { basis: f.basis?.[0] }, spaeter: `${sprache(f.hinweis_familie) ?? ''} Frisur, Gesicht, Augen und Zubehör kommen später: dafür braucht es eigene Bilder.`.trim(),
       } : null;
-      return { id, titel: geraeteNamen[id] || f.anzeige, unter: KARTEN[id] ?? '', name: geraeteNamen[id] ?? '', editor, vorschau: editor ? (a) => bildVon(id, a) : null, ...(await bildVon(id)) };
+      return { id, titel: geraeteNamen[id] || f.anzeige, unter: [KARTEN[id], rolle(id)].filter(Boolean).join(' · '), name: geraeteNamen[id] ?? '', editor, vorschau: editor ? (a) => bildVon(id, a) : null, ...(await bildVon(id)) };
     }));
-    const r = await figurenWahl({ karten, frage: platz === 1 ? 'Wer bist du?' : 'Und wer spielt mit?' });
+    // alone: the sibling stays in the story; its name (on this device) can be given here too
+    const geschwisterFeld = platz === 1 && !spieler.get(2) ? (karte, aussehen) => {
+      const basis = aussehenVon(register, karte.id, aussehen ?? {})?.figur, anderes = (register.familie?.kinder ?? []).find((k) => k !== basis);
+      return anderes ? { id: anderes, titel: `Geschwisterkind${rolle(anderes) ? ` (${rolle(anderes)})` : ''}`, name: geraeteNamen[anderes] ?? '', platzhalter: register.get(anderes).anzeige } : null;
+    } : null;
+    const r = await figurenWahl({ karten, frage: platz === 1 ? 'Wer bist du?' : 'Und wer spielt mit?', geschwister: geschwisterFeld });
     spieler.setze(platz, { figur: r.figur, name: r.name, aussehen: r.aussehen });
-    if (r.name) { geraeteNamen[r.figur] = r.name; speicher.save('figurennamen', geraeteNamen); }
+    if (r.name) geraeteNamen[r.figur] = r.name;
+    if (r.geschwister?.name) geraeteNamen[r.geschwister.id] = r.geschwister.name;
+    speicher.save('figurennamen', geraeteNamen);
+    // the chosen child steps out of the family: it is the figure now, where it stood
+    const a = aussehenVon(register, r.figur, r.aussehen), da = a && familie.get(a.figur);
+    if (da && platz === 1) buehne.setzeFigur(buehne.zuPlatz(da.ort));
     await zeigeFigur(platz);
+    await familieNach('tuer');
     wahlOffen = null; waehlt = false; sichern();
     d.fortsetzen(); zeige();
   }
-  bus.an('dialog_ereignis', (e) => { if (e.typ === 'figurwahl') wahlOffen = e.platz; });
+
+  // ---- the stage's actions (dialogue and direction): what each does here
+  let lichtZiel = 0, licht = 0, spurAn = false, grabenAn = false, aufhebenAn = false, gegraben = Math.round((puck?.gegraben ?? 0) * GRABEN);
+  function tu(a, quelle) {
+    switch (a.typ) {
+      case 'figurwahl': if (quelle === 'dialog') wahlOffen = a.platz; break;
+      case 'auftrag_start': if (quelle === 'regie') q.starte(a.id); break; // (from a dialogue the quests hear it themselves)
+      case 'welt': if (quelle === 'regie') { const { typ, ereignis, regie, takt, ...rest } = a; bus.sende('welt', { ...rest, typ: ereignis }); } break;
+      case 'kamera': buehne.kamera(a.cue); break;
+      case 'wetter': sturm.sturm(a.sturm, a.sekunden ?? 0); welt.storyWetter(a.sturm > 0.3 ? 'sturm' : a.sturm > 0 ? 'schnee' : 'ruhig'); schneefall(a.sturm > 0); break;
+      case 'taue': welt.taue(lokal(a.mitte), a.radius, a.id); if (!tauJetzt.has(a.id)) tauJetzt.set(a.id, 0.2); sichern(); break;
+      case 'finde': welt.finde(a.ding); sichern(); break;
+      case 'dialog': gespraech(a.id, a.ab ?? null); break;
+      case 'szene': szene(a); break;
+      default: console.debug('Geschichte: Aktion ohne Bühne', a);
+    }
+  }
+  function szene(a) {
+    switch (a.was) {
+      case 'leuchten': lichtZiel = a.stufe; break;
+      case 'spur': spurAn = !!a.sichtbar; break;
+      case 'graben': grabenAn = !!a.an; break;
+      case 'aufheben': aufhebenAn = !!a.an; if (aufhebenAn && puck && !puck.liegtFrei) puck.frei(); break;
+      case 'puls': puck?.puls(); sturm.puls(); break;
+      case 'familie': familieNach(a.wo).catch((e) => console.error('Familie:', e)); break;
+      case 'ende': setTimeout(() => meldung({ titel: 'ENDE DES PROLOGS', zeile: 'Was ist dieser Puck? Fortsetzung folgt …', sekunden: 7 }), 600); break;
+      default: console.debug('Geschichte: Szene ohne Bühne', a);
+    }
+  }
+  bus.an('dialog_aktion', (a) => tu(a, 'dialog'));
+  bus.an('regie_aktion', (a) => tu(a, 'regie'));
   bus.an('dialog_ende', () => sichern());
-  bus.an('dialog_knoten', () => { if (d) sichern(); }); // (each line: leaving the page keeps the place)
+  bus.an('dialog_knoten', () => { if (d && d.aktuell && !d.aktuell.beilaeufig) sichern(); });
   bus.an('dialog_abbruch', (e) => { verlassen = e.zustand; });
-  bus.an('auftrag_gestartet', (e) => { meldung({ titel: `MISSION: ${sprache(e.titel).toUpperCase()}`, zeile: sprache(e.ziel?.text) }); sichern(); });
-  bus.an('ziel_erledigt', (e) => { if (e.naechstes) meldung({ titel: 'ZIEL', zeile: sprache(e.naechstes.text), sekunden: 3.5 }); sichern(); });
+  const leise = new Set(aufDaten.auftraege['prolog.roter_ball'].ziele.filter((z) => !z.melden).map((z) => z.id));
+  bus.an('auftrag_gestartet', (e) => { meldung({ titel: sprache(e.titel).toUpperCase(), zeile: sprache(e.ziel?.text) }); sichern(); });
+  bus.an('ziel_erledigt', (e) => { if (e.naechstes && !leise.has(e.naechstes.id)) meldung({ titel: 'ZIEL', zeile: sprache(e.naechstes.text), sekunden: 3.5 }); sichern(); });
   bus.an('auftrag_erledigt', () => sichern());
 
-  // camera cues, animations and places are the world's to carry out; it has none of them yet (Phase 3: only handed on)
-  bus.an('dialog_aktion', (a) => { if (!['figurwahl', 'auftrag_start'].includes(a.typ)) console.debug('Gespräch: Aktion für die Welt', a); });
+  // ---- what the child can do here (the action key, the button at the fixed place)
+  let hoch = 0, hopp = null, knien = 0, inWehe = null;
+  const nah = (ab, r) => Math.hypot(buehne.z.ab[0] - ab[0], buehne.z.ab[1] - ab[1]) <= r;
+  function moeglich() {
+    if (box.offen || waehlt || !laeuft) return null;
+    if (grabenAn && puck && !puck.liegtFrei && nah(orte.mitte.ort, orte.mitte.radius + 0.6)) return { art: 'graben' };
+    if (aufhebenAn && puck && !puck.getragen && nah(orte.mitte.ort, orte.mitte.radius + 0.6)) return { art: 'aufheben' };
+    let best = null, bd = 1e9;
+    for (const e of entdeckungen) {
+      if (e.gemacht && e.aktion !== 'springen') continue;
+      const dd = Math.hypot(buehne.z.ab[0] - e.ort[0], buehne.z.ab[1] - e.ort[1]);
+      if (dd <= e.radius + 1.6 && dd < bd) { bd = dd; best = e; }
+    }
+    return best ? { art: best.aktion, e: best } : null;
+  }
+  const entdeckt = (e) => { if (e.gemacht) return; e.gemacht = true; bus.sende('welt', { typ: 'entdeckt', ding: e.id }); if (e.dialog) gespraech(e.dialog, e.ab); };
+  const figurAmBild = () => buehne.zumBild([...lokal(buehne.z.ab), 0.1]);
+  function aktion() {
+    const m = moeglich(); if (!m) return false;
+    const fuss = figurAmBild();
+    if (m.art === 'springen') { if (!hopp) hopp = { t: 0, e: m.e }; }
+    else if (m.art === 'ansehen') entdeckt(m.e);
+    else if (m.art === 'werfen') { const ziel = buehne.zumBild([...lokal(m.e.ort), 0.5]); if (fuss && ziel) sturm.wurf({ x: fuss.x, y: fuss.y - 30 }, ziel, () => { sturm.puff(ziel.x, ziel.y, 22); entdeckt(m.e); }); else entdeckt(m.e); }
+    else if (m.art === 'graben') {
+      if (gegraben === 0) { const r = buehne.rechts(), seite = buehne.zuPlatz([-r[0] * 0.75, -r[1] * 0.75]); buehne.setzeFigur(plus(orte.mitte.ort, seite)); buehne.z.rechts = true; } // (beside the light, facing it: both are seen)
+      gegraben = Math.min(GRABEN, gegraben + 1); knien = 0.35; puck.stufe(gegraben / GRABEN);
+      const p = buehne.zumBild([0, 0, 0.2]); if (p) sturm.puff(p.x, p.y, 26);
+      if (gegraben === GRABEN - 2) bus.sende('welt', { typ: 'graben_fast' });
+      if (gegraben === GRABEN) { puck.frei(); grabenAn = false; bus.sende('welt', { typ: 'puck_ausgegraben' }); }
+    } else if (m.art === 'aufheben') { puck.tragen(true); aufhebenAn = false; bus.sende('welt', { typ: 'puck_aufgehoben' }); sichern(); }
+    return true;
+  }
 
-  // the prologue at home, unless it was played already; a conversation left open goes on where it stopped
-  const text = geschichtenText({ namen: platzhalter(spieler, register), welt }), offen = stand.dialoge?.offen;
-  if (offen?.dialog === zuhause.id) { d = starteDialog(zuhause, { welt, text, bus, zustand: offen }); if (d.wartet) { const k = zuhause.nodes[offen.knoten]; wahlOffen = [k?.ereignis, ...(k?.aktionen ?? [])].find((x) => x?.typ === 'figurwahl')?.platz ?? null; } zeige(); }
-  else if (q.zustand('prolog.roter_ball') === 'offen') { d = starteDialog(zuhause, { welt, text, bus }); zeige(); }
+  /** Whether snow falls at all (the world's own light snow too): after the storm, the air is still. */
+  function schneefall(ja) { sturm.schneit(ja); buehne.schneefall?.(ja); }
+  if (welt.wetter() === 'ruhig') schneefall(false);
+  // ---- the state brought back: the puck carried, lying free, or still buried; the melted circle
+  if (puck) {
+    if (welt.fund('roter_puck')) puck.tragen(true);
+    else if (welt.flag('regie.stille')) puck.frei();
+  }
+  // where the child starts: at home (a new story), where it was (a story under way)
+  const unterwegs = q.zustand('prolog.roter_ball') === 'aktiv' && Array.isArray(stand.geschichte.ort);
+  const startOrt = () => (unterwegs ? stand.geschichte.ort : buehne.frei(plus(heim(), orteDaten.familie.tuer.kind_a ?? [0, 1]), heim()));
+  buehne.setzeFigur(startOrt());
+  if (spieler.figur(1)) await zeigeFigur(1); else buehne.figurZeigen(false); // (before the choice the children stand with the family)
+  if (spieler.get(2)) await zeigeFigur(2);
+  // the device's own home: the menu row puts it where the child stands now (kept only on this device)
+  buehne.zuhauseMenue?.(() => {
+    stand.zuhause = [...buehne.z.ab].map((v) => Math.round(v * 10) / 10); orte.zuhause.ort = stand.zuhause; sichern();
+    familieNach('tuer'); meldung({ titel: 'ZUHAUSE', zeile: 'Hier wohnt ihr jetzt (nur auf diesem Gerät).', sekunden: 3 });
+  });
+
+  // ---- the direction starts once the world is shown (after the title); then every frame
+  const regie = starteRegie(regieDaten, { orte, welt, bus });
+  let laeuft = false, speicherUhr = 0, fuehren = null, zeit = 0;
+  buehne.bereit.then(() => setTimeout(() => { laeuft = true; }, buehne.ohneFlug ? 300 : 4000));
+  if (!unterwegs) familieNach('tuer').catch((e) => console.error('Familie:', e)); // (they stand there before the camera arrives)
+  // the trail: from this device's home (if it has its own) to the nearest point of the data's trail, then on to the Boni
+  const spurPunkte = (() => {
+    const spur = orteDaten.spur, h = heim(); let i0 = 0, d0 = 1e9;
+    spur.forEach((p, i) => { const dd = Math.hypot(p[0] - h[0], p[1] - h[1]); if (dd < d0) { d0 = dd; i0 = i; } });
+    return d0 < 3 ? spur : [h, ...spur.slice(i0)];
+  })();
+  buehne.jedesBild((dt) => {
+    zeit += dt;
+    if (laeuft) regie.takt({ ort: buehne.z.ab, dt, sturm: sturm.staerke });
+    licht += (lichtZiel - licht) * Math.min(1, dt * 1.5);
+    // ---- moving: snow is heavy, the storm heavier, a drift heaviest; the wind pushes (not while a conversation runs)
+    const s = sturm.staerke, frei = !box.offen && !waehlt;
+    inWehe = entdeckungen.find((e) => e.aktion === 'springen' && nah(e.ort, e.radius * 0.8)) ?? null;
+    buehne.zusatz.gas = 0.62 * (1 - 0.4 * s) * (inWehe && !hopp ? 0.5 : 1);
+    const w = sturm.wind(orteDaten.wind ?? [0.35, -0.94]);
+    const kraft = buehne.z.faehrt ? 0.75 : 0; // (walking, the wind pulls the child aside; standing, it holds its ground)
+    buehne.zusatz.schub = frei && s > 0.05 ? [w[0] * kraft, w[1] * kraft] : [0, 0];
+    // ---- a jump, kneeling, sinking into the drift
+    if (hopp) {
+      hopp.t += dt / 0.6; hoch = Math.sin(Math.min(1, hopp.t) * Math.PI) * 0.6;
+      if (hopp.t >= 1) { const p = figurAmBild(); if (p) sturm.puff(p.x, p.y, 30); entdeckt(hopp.e); hopp = null; hoch = 0; }
+    } else hoch = inWehe ? -0.28 : 0;
+    if (knien > 0) { knien -= dt; hoch = -0.16; }
+    buehne.zusatz.hoch = hoch;
+    // ---- the family walks to where it should stand, facing the child; player 2 walks along
+    const kind = lokal(buehne.z.ab), r = buehne.rechts();
+    for (const f of familie.values()) {
+      let geht = false;
+      if (f.ziel) { const dx = f.ziel[0] - f.ort[0], dy = f.ziel[1] - f.ort[1], dd = Math.hypot(dx, dy); if (dd > 0.05) { const v = Math.min(dd, dt * 2.2); f.ort = [f.ort[0] + (dx / dd) * v, f.ort[1] + (dy / dd) * v]; geht = true; } }
+      const seite = (kind[0] - f.ort[0]) * r[0] + (kind[1] - f.ort[1]) * r[1];
+      f.phase += dt * 9;
+      const n = f.asset.frames ?? 1;
+      f.b.setze(0, { ort: [f.ort[0], f.ort[1], n === 1 && geht ? Math.abs(Math.sin(f.phase)) * 0.06 : 0], w: f.w, h: f.h, spiegel: seite < 0, fest: n > 1 && geht ? Math.floor(f.phase) % n : 0 });
+    }
+    if (folger) {
+      const dx = kind[0] - folger.ort[0], dy = kind[1] - folger.ort[1], dd = Math.hypot(dx, dy), geht = dd > 1.4;
+      if (geht) { const v = Math.min(dd - 1.4, dt * 4); folger.ort = [folger.ort[0] + (dx / dd) * v, folger.ort[1] + (dy / dd) * v]; }
+      folger.phase += dt * 9;
+      folger.b.setze(0, { ort: [...folger.ort, 0], w: folger.w, h: folger.h, spiegel: dx * r[0] + dy * r[1] < 0, fest: geht ? Math.floor(folger.phase) % (folger.asset.frames ?? 1) : 0 });
+    }
+    // ---- footprints: fresh snow covers them, at once in the storm
+    spuren.takt(dt, kind, buehne.z.faehrt && hoch > -0.2, 40 - 37 * s);
+    // ---- the puck: its beat; in the child's hand when carried
+    puck?.takt(zeit, buehne.abstand(), { ort: kind, rechts: buehne.z.rechts }, dt);
+    // ---- the melted circle grows to its size
+    if (tau) {
+      const kreise = welt.daten.getaut ?? [];
+      for (const k of kreise) tauJetzt.set(k.id, Math.min(k.radius, (tauJetzt.get(k.id) ?? k.radius) + dt * 1.6));
+      tau.setze(kreise.map((k) => ({ mitte: k.mitte, radius: tauJetzt.get(k.id) ?? k.radius })));
+    }
+    // ---- the layer over the picture: the storm, the light, the trail, the sparks
+    const figur = buehne.zumBild([...kind, 0.7]), lichter = [];
+    if (puck && !puck.getragen && licht > 0.01) { const p = buehne.zumBild([0, 0, 0.3]); if (p) lichter.push({ x: p.x, y: p.y, r: 10 + 44 * licht, a: Math.min(1, 0.25 + licht) }); }
+    if (fuehren) { // the red light runs from the Boni home along the trail, and the camera with it (it follows the figure's place)
+      fuehren.t += dt / 3.6; const k0 = Math.min(1, fuehren.t), k = k0 * k0 * (3 - 2 * k0), i = (1 - k) * (spurPunkte.length - 1), j = Math.floor(i), f = i - j;
+      const a0 = spurPunkte[j], a1 = spurPunkte[Math.min(spurPunkte.length - 1, j + 1)], wo = [a0[0] + (a1[0] - a0[0]) * f, a0[1] + (a1[1] - a0[1]) * f];
+      if (k0 < 1) buehne.setzeFigur(wo); else { buehne.setzeFigur(startOrt()); fuehren = null; }
+      const p = buehne.zumBild([...lokal(wo), 0.8]);
+      if (p) lichter.push({ x: p.x, y: p.y, r: 18, a: 1 - Math.max(0, k0 - 0.85) / 0.15 });
+    }
+    const spur = [];
+    if (spurAn) {
+      let naechst = 0, nd = 1e9; spurPunkte.forEach((p, i) => { const dd = Math.hypot(p[0] - buehne.z.ab[0], p[1] - buehne.z.ab[1]); if (dd < nd) { nd = dd; naechst = i; } });
+      for (let i = naechst; i < spurPunkte.length; i++) { const p = buehne.zumBild([...lokal(spurPunkte[i]), 0.15]); if (p) spur.push({ x: p.x, y: p.y, r: 4, a: Math.max(0.25, 0.9 - (i - naechst) * 0.12) }); }
+    }
+    const funken = [], m = moeglich();
+    if (m?.e) { const p = buehne.zumBild([...lokal(m.e.ort), 1.2]); if (p) funken.push(p); }
+    else if (m) { const p = buehne.zumBild([0, 0, 0.6]); if (p) funken.push(p); }
+    buehne.aktionKnopf(m ? VERB[m.art] : null);
+    sturm.takt(dt, { figur, lichter, funken, spur });
+    // ---- the bubble over the child
+    if (!blase.hidden) {
+      const kopf = buehne.zumBild([...kind, (buehne.figurHoehe() ?? 1.3) + 0.35]);
+      if (kopf) { blase.style.left = `${Math.round(kopf.x)}px`; blase.style.top = `${Math.round(kopf.y)}px`; }
+      if (performance.now() > blaseBis) { blaseLauf?.weiter(); naechsteBlase(); }
+    }
+    speicherUhr += dt; if (speicherUhr > 2 && q.zustand('prolog.roter_ball') === 'aktiv') { speicherUhr = 0; stand.geschichte.ort = [...buehne.z.ab]; speichereSpielstand(speicher, stand); }
+  });
   return {
     bus,
     get sperrt() { return box.offen || waehlt; },
     get spielstand() { return stand; },
+    aktion,
+    /** Before the camera leaves the title: the child at home, the red light running there from the Boni. */
+    vorLos() { if (!unterwegs) { buehne.setzeFigur(spurPunkte.at(-1)); fuehren = { t: 0 }; } },
+    /** For the browser tests: the running parts. */
+    get pruefung() { return { regie, welt, q, sturm, puck, orte, entdeckungen, get dialog() { return d; }, get blase() { return blase.hidden ? null : blase.textContent; }, aktion, moeglich, gespraech, get laeuft() { return laeuft; } }; },
   };
 }

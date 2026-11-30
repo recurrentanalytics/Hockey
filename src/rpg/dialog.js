@@ -22,6 +22,25 @@ export const AKTIONEN = {
   animation: ['figur', 'name'],         // play an animation on a character
   ort_freischalten: ['ort'],            // make a place reachable
   erwachen: [],                         // the story's first awakening (prologue)
+  wetter: ['sturm'],                    // the story's weather: storm 0 … 1, over `sekunden` (0: at once)
+  taue: ['id', 'mitte', 'radius'],      // the snow melts round `mitte` (court metres), kept in the world state
+  finde: ['ding'],                      // something found (world state funde)
+  dialog: ['id'],                       // start a dialogue (at `ab`, a node id)
+  szene: ['was'],                       // something the stage shows (SZENE below)
+};
+
+/**
+ * What the stage of the Boni can show (the adapter, geschichte3.js): a `szene` action names one with its fields. New
+ * ones: a line here and its handler in the adapter.
+ */
+export const SZENE = {
+  leuchten: ['stufe'],      // the red light at the Boni: 0 none … 1 bright (also through the storm)
+  spur: ['sichtbar'],       // the red trail on the ground
+  graben: ['an'],           // digging at the light may begin
+  aufheben: ['an'],         // the puck may be picked up
+  puls: [],                 // the puck beats once, strongly
+  familie: ['wo'],          // where the family stands: 'tuer' (at the door), 'entgegen' (towards the child)
+  ende: [],                 // the chapter's last picture
 };
 
 const ziele = (w) => (w == null ? [] : typeof w === 'string' ? [w] : Array.isArray(w) ? w.map((x) => x.ziel) : [null]);
@@ -51,14 +70,20 @@ export function fehlerDialog(d, { sprecher = () => true, ausdruck = () => true }
       const typ = a?.typ, noetig = AKTIONEN[typ];
       if (!noetig) f.push(`${wo}.aktionen[${i}]: unbekannte Aktion „${typ}“`);
       else for (const feld of noetig) if (a[feld] == null) f.push(`${wo}.aktionen[${i}]: ${typ} braucht „${feld}“`);
+      if (typ === 'szene' && !SZENE[a.was]) f.push(`${wo}.aktionen[${i}]: unbekannte Szene „${a.was}“`);
+      else if (typ === 'szene') for (const feld of SZENE[a.was]) if (a[feld] == null) f.push(`${wo}.aktionen[${i}]: szene ${a.was} braucht „${feld}“`);
     }
   }
   return f;
 }
 
-/** Who speaks: { art: 'spieler', platz } (place 1 or 2), { art: 'figur', figur } (a character) or { art: 'erzaehler' }. */
+/**
+ * Who speaks: { art: 'spieler', platz } (place 1 or 2), { art: 'geschwister' } (the player's sibling: the other child
+ * of the family, or player 2 when two play; figuren.js, geschwister), { art: 'figur', figur } or { art: 'erzaehler' }.
+ */
 export function sprecherArt(s) {
   if (!s) return { art: 'erzaehler' };
+  if (s === 'geschwister') return { art: 'geschwister' };
   const p = /^spieler(\d)$/.exec(s);
   return p ? { art: 'spieler', platz: Number(p[1]) } : { art: 'figur', figur: s };
 }
@@ -93,7 +118,7 @@ export function starteDialog(d, { welt, text = () => null, bus = null, lang = 'd
       wartet = !!k.wartet && aktionen.length > 0; // (before the event: a save made on it knows the wait)
       bus?.sende('dialog_knoten', { dialog: d.id, knoten: ziel });
       for (const a of aktionen) {
-        if (!AKTIONEN[a?.typ]) { console.error(`Gespräch ${d.id}.${ziel}: unbekannte Aktion`, a); continue; }
+        if (!AKTIONEN[a?.typ] || (a.typ === 'szene' && !SZENE[a.was])) { console.error(`Gespräch ${d.id}.${ziel}: unbekannte Aktion`, a); continue; }
         bus?.sende('dialog_aktion', { dialog: d.id, knoten: ziel, ...a });
         bus?.sende('dialog_ereignis', { dialog: d.id, knoten: ziel, ...a }); // (the first data's name; quests listen here)
         if (a.typ === 'welt') { const { typ, ereignis, ...rest } = a; bus?.sende('welt', { ...rest, typ: ereignis }); } // (as if the world saw it)
@@ -111,7 +136,7 @@ export function starteDialog(d, { welt, text = () => null, bus = null, lang = 'd
       if (!id) return null;
       const k = knoten[id];
       const wahl = (k.wahl ?? []).map((w, i) => ({ text: fuelle(sprache(w.text, lang), text), i, w })).filter((x) => pruefe(x.w.wenn, welt)).map(({ text: t, i }) => ({ text: t, i }));
-      return { id, sprecher: k.sprecher ?? null, ...sprecherArt(k.sprecher), ausdruck: k.ausdruck ?? 'neutral', text: fuelle(sprache(k.text, lang), text), wahl };
+      return { id, dialog: d.id, beilaeufig: d.art === 'beilaeufig', sprecher: k.sprecher ?? null, ...sprecherArt(k.sprecher), ausdruck: k.ausdruck ?? 'neutral', text: fuelle(sprache(k.text, lang), text), wahl };
     },
     /** On: to the next node (not while a choice is open or the dialogue waits for the display). */
     weiter() {
