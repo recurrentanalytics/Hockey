@@ -193,12 +193,13 @@ node tools/assets/library.mjs list
 
 ## Ordnung bei SpriteCook (2026-11-28)
 
-Im SpriteCook-Projekt „BORSTENBOOM“ gibt es zwei Sammlungen:
+Im SpriteCook-Projekt „BORSTENBOOM“ gibt es diese Sammlungen:
 
-- **„Im Spiel (benutzt)“**: die 34 Assets, auf die das Repository verweist (`source.asset_id` und `still_asset_id` im Manifest, `asset_id` in `assets/welt/haeuser/bausaetze.json` und `assets/welt/boden/boden.json`). Wer ein Asset einträgt, legt es auch dort ab.
-- **„Kandidaten Jahreszeiten (Auswahl offen)“**: Frühling, Herbst und Winter für Platane und Linde, je zwei Kandidaten. Nach der Wahl des Besitzers wandern die gewählten in „Im Spiel“.
+- **„Im Spiel – Stand 154 (30.11.)“** (ID `968c504e-3804-450b-a924-f4b04558657d`): die 126 Assets, auf die das Repository verweist (`source.asset_id` und `still_asset_id` im Manifest, `tools/assets/hockeyfiguren.mjs`, `asset_id` in `assets/welt/haeuser/bausaetze.json`, `assets/welt/boden/boden.json`, `assets/welt/autos.json`, dazu das Logo „Tauwetter“). Wer ein Asset einträgt, legt es auch dort ab.
+- **„Im Spiel (benutzt)“**: der alte Stand vom 28.11.; darin liegt nur noch, was das Spiel nicht mehr benutzt.
+- **„Kandidaten Jahreszeiten (Auswahl offen)“**: Frühling, Herbst und Winter für Platane und Linde, je zwei Kandidaten. Nach der Wahl des Besitzers wandern die gewählten in „Im Spiel – Stand 154 (30.11.)“.
 
-Alles außerhalb dieser beiden Sammlungen sind verworfene Kandidaten und Versuche. Die Anbindung kann Assets sortieren, aber nicht löschen und zeigt nur die 100 neuesten; löschen muss der Besitzer in der SpriteCook-App selbst.
+Alles außerhalb dieser Sammlungen sind verworfene Kandidaten und Versuche. Die Anbindung kann Assets sortieren, aber nicht löschen und zeigt nur die 100 neuesten; löschen muss der Besitzer in der SpriteCook-App selbst.
 
 **Jahreszeiten im Manifest:** Ein Baum-Asset nennt unter `jahreszeiten` seine Bilder für `fruehling`, `herbst` und `winter` (je `file`, `sha12`, `source`); sein eigenes Bild ist der Sommer. `npm run assets:check` prüft sie: gleicher Rahmen, gleicher Stammfuß, keine halbtransparenten Pixel. Auftrag und Auswahl: `docs/art/prompts/jahreszeiten.md`.
 

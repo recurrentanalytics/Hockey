@@ -1063,7 +1063,7 @@ async function main() {
   let menueZuerst = false, nachIntro = null, startNeu = null, losWeiter = null, stummGelandet = false;
   // the start menu's picture (30.11.): the grey city from far above, the heart beating small and red at the Boni in the
   // middle, the camera going round it slowly; it gives nothing away of the story. Only while the menu stands.
-  const TITELBILD = { weite: 1700, neigung: 52, richtung: 200, grad_je_s: 1.2, versatz: [380, 380] }; // (versatz: m right of and beyond the Boni the eye aims at)
+  const TITELBILD = { weite: 1700, neigung: 52, richtung: 200, grad_je_s: 1.2, versatz: [380, 380], sicht: 2400 }; // (sicht: how far the city is drawn there, m: the menu stays light, and so the pad quick) // (versatz: m right of and beyond the Boni the eye aims at)
   let flugSetze = null, titelKreis = null; // (titelKreis: since when the menu's camera goes round, or null)
   vorBild.push(() => {
     if (titelKreis == null || !flugSetze || !document.body.classList.contains('gelandet')) return;
@@ -1071,6 +1071,7 @@ async function main() {
     // the eye looks at a point beside the Boni, so the heart beats below and right of the logo, not behind it
     const vor = [Math.sin(b), Math.cos(b)], rechts = [Math.cos(b), -Math.sin(b)], [ra, va] = TITELBILD.versatz;
     flugSetze({ ziel: [-rechts[0] * ra + vor[0] * va, -rechts[1] * ra + vor[1] * va, 0], weite: TITELBILD.weite, neigung: TITELBILD.neigung, richtung: r, stadt: true, t: 999 });
+    if (stadt) stadt.sichtweite = TITELBILD.sicht;
   }); // (the story's start menu, below)
   let losGegangen = null; const vomTitel = mitFlug ? new Promise((ok) => { losGegangen = ok; }) : Promise.resolve(); // (the story waits for „Losfahren“)
   if (mitFlug) {
@@ -1144,7 +1145,7 @@ async function main() {
     // live. ?video=0 flies live; the recording (?roh) never plays it; the video plays once (a second intro flies live)
     let videoFrei = !!videoVorab;
     const introStarten = () => {
-      titelKreis = null;
+      titelKreis = null; if (stadt?.fern) stadt.sichtweite = 5200; // (the intro's own distance again: TITELBILD.sicht was the menu's)
       document.body.classList.remove('gelandet'); document.body.classList.add('anflug'); rahmen.frisch();
       if (videoFrei && erde) {
         videoFrei = false;

@@ -52,6 +52,17 @@ test('gamepad: the pad that does something is the one listened to; buttons count
   assert.equal(h.da, false, 'unplugged: nobody is listened to');
 });
 
+test('gamepad: a press seen between two frames counts in the next frame, even if it is over by then', () => {
+  // the fault (30.11.): at a slow frame a short press of A fell between two rounds and was lost
+  let jetzt = [standard('Xbox A')]; const warte = [], gesehen = []; let zwischen = null;
+  hoere((s, f) => gesehen.push(f.ok), { pads: () => jetzt, naechstes: (f) => warte.push(f), lausche: (f) => { zwischen = f; } });
+  warte.shift()(); // a frame: nothing pressed
+  jetzt = [standard('Xbox A', [0, 0, 0, 0], [0])]; zwischen(); // between frames: A down …
+  jetzt = [standard('Xbox A')]; zwischen(); // … and up again
+  warte.shift()(); warte.shift()(); // the next frames
+  assert.deepEqual(gesehen, [false, true, false]);
+});
+
 test('gamepad: an axis that does not rest at 0 is no stick: the camera stands still when nobody touches the pad', () => {
   // the fault: a pad whose third axis is a trigger resting at −1 (left stick, left trigger, right stick, right trigger).
   // Read as "right stick fully to the left", it turned the camera without end.
