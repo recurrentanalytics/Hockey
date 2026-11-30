@@ -138,7 +138,7 @@ test('a save of Stand 133 (version 2) is carried over: the puck lies dug out, th
   await page.keyboard.press('Space');
   await page.waitForFunction(() => welt3.geschichte.pruefung.welt.geborgen('roter_puck'), null, { timeout: 5_000 });
   await pruef(page, () => welt3.geschichte.pruefung.sichern());
-  expect(await pruef(page, () => JSON.parse(localStorage.getItem('inline-hockey:spielstand')).version)).toBe(4);
+  expect(await pruef(page, () => JSON.parse(localStorage.getItem('inline-hockey:spielstand')).version)).toBe(5);
   // a browser reload: the same
   await page.reload(); await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 }); await page.waitForTimeout(800);
   l = await lage(); expect([l.getaut, l.getragen, l.auftrag]).toEqual([[['mittelkreis', 9]], true, 'go_home']);

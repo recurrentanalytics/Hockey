@@ -20,7 +20,7 @@ export function ereignisse() {
 // ------------------------------------------------------------------ conditions
 
 const VERGLEICH = { '==': (a, b) => a === b, '!=': (a, b) => a !== b, '<': (a, b) => a < b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '>=': (a, b) => a >= b };
-const ARTEN = ['flag', 'nicht', 'und', 'oder', 'wert', 'beziehung', 'auftrag', 'wetter', 'tageszeit', 'spieler', 'figur', 'fund', 'entdeckt', 'geborgen', 'bereich', 'kapitel', 'wahl', 'mission'];
+const ARTEN = ['flag', 'nicht', 'und', 'oder', 'wert', 'beziehung', 'auftrag', 'wetter', 'tageszeit', 'spieler', 'figur', 'fund', 'entdeckt', 'geborgen', 'bereich', 'kapitel', 'wahl', 'mission', 'hat', 'kinder', 'faehig'];
 
 /**
  * Is condition `b` true in `k`? `k` answers: flag(n), wert(n), beziehung(n), auftrag(id) → 'offen'|'aktiv'|'erledigt',
@@ -52,6 +52,10 @@ export function pruefe(b, k) {
       case 'kapitel': { const [op, x] = v; return !!VERGLEICH[op]?.(k.kapitel?.() ?? 0, x); }
       case 'wahl': return k.wahl?.(v[0]) === v[1];
       case 'mission': return (k.mission?.() ?? null) === v;
+      // the family (familie.js): someone has the role, how many children, what a role can do
+      case 'hat': return !!k.hat?.(v);
+      case 'kinder': { const [op, x] = v; return !!VERGLEICH[op]?.(k.kinder?.() ?? 1, x); }
+      case 'faehig': return !!k.faehig?.(v[0], v[1]);
       default: return false;
     }
   } catch { return false; }
@@ -67,7 +71,9 @@ export function fehlerBedingung(b, wo = '') {
   if (art === 'und' || art === 'oder') return Array.isArray(v) ? v.flatMap((x, i) => fehlerBedingung(x, `${wo}.${art}[${i}]`)) : [`${wo}: ${art} braucht eine Liste`];
   if ((art === 'wert' || art === 'beziehung') && !(Array.isArray(v) && v.length === 3 && VERGLEICH[v[1]])) return [`${wo}: ${art} braucht [Name, Vergleich, Wert]`];
   if (art === 'auftrag' && !(Array.isArray(v) && ['offen', 'aktiv', 'erledigt', 'gescheitert'].includes(v[1]))) return [`${wo}: auftrag braucht [id, offen|aktiv|erledigt|gescheitert]`];
-  if (art === 'kapitel' && !(Array.isArray(v) && v.length === 2 && VERGLEICH[v[0]])) return [`${wo}: kapitel braucht [Vergleich, Zahl]`];
+  if ((art === 'kapitel' || art === 'kinder') && !(Array.isArray(v) && v.length === 2 && VERGLEICH[v[0]])) return [`${wo}: ${art} braucht [Vergleich, Zahl]`];
+  if (art === 'hat' && !(typeof v === 'string' && v)) return [`${wo}: hat braucht eine Rolle („elternteil.2“, „geschwister“ …)`];
+  if (art === 'faehig' && !(Array.isArray(v) && v.length === 2)) return [`${wo}: faehig braucht [Rolle, Fähigkeit]`];
   if (art === 'wahl' && !(Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && Number.isInteger(v[1]))) return [`${wo}: wahl braucht ["gespräch.knoten", Antwort]`];
   return [];
 }

@@ -40,6 +40,31 @@ Datenschutz: keine echten Namen; die Kinder heißen Kind A und Kind B, den Namen
   Grundfigur ein (großer Bruder oder kleine Schwester); das andere Kind bleibt. Den Namen des Geschwisterkinds gibt man
   bei der Figurenwahl auf dem Gerät.
 
+## Familien (`familien.json`, Version 1; `src/rpg/familie.js`)
+
+Eine Familie ist ein **Profil aus Daten**; jede Familienform ist nur andere Daten, kein Sonderfall im Code.
+
+- `mitglieder`: je Mitglied eine **stabile ID** (`m1` …), `art` (`kind` oder `erwachsen`), `figur` (nur das Bild),
+  `name` (leer: der Name der Figur), Kinder mit `alter` (3–14) und zwei `kaertchen` (Wesen: „traut sich was“, „sieht
+  alles“ …), Erwachsene mit `anrede` („Mama“, „Papi“, „Oma“, ein Name), `pronomen` (`er`, `sie` oder `name`).
+- `beziehungen`: gerichtete Kanten `{ von, zu, art }` mit `elternteil` (auch `adoptiv: true`), `stiefelternteil`,
+  `grosselternteil`, `geschwister`, `halbgeschwister`, `stiefgeschwister`, `bezugsperson`. Biologie wird nicht
+  gespeichert.
+- `haushalt`: wer im Zuhause wohnt; `chronist`: wer die Chronik führt (sonst das erste Elternteil).
+- Grenzen nur für Bild und Wohnzimmer: 1–4 Kinder, 1–6 Erwachsene im Haushalt.
+- **Fähigkeiten** werden abgeleitet, nie gewählt (`faehigkeiten`): `klein` (≤ 7 Jahre), `stark` (≥ 11), `flink`,
+  `spuernase`, `mutig`.
+- Im Repository steht nur die **neutrale Standardfamilie** (Kind A, Kind B, Mama, Papa). Eine echte Familie ist ein
+  Profil **auf dem Gerät**, nie im Repository.
+
+**Rollen** in Gesprächen und Texten, vom spielenden Kind aus gesehen (`ladeFamilie().wer`): `elternteil`,
+`elternteil.2`, `geschwister` (eines, das niemand spielt), `geschwister.juengstes`, `geschwister.aeltestes`,
+`grosseltern`, `bezugsperson`, `chronist`, `erwachsen`, `kind.N`. Als Sprecher ist eine **Liste** eine Ersatzkette
+(`["elternteil.2", "elternteil"]`: das zweite Elternteil, sonst das eine). Gibt es niemanden mit der Rolle, **fällt die
+Zeile weg** (`starteDialog(…, { da })`). Platzhalter: `{eltern.anrede}` („Mama? Papa“, „Mama? Mami“, „Papa“),
+`{<rolle>.name}`, `{<rolle>.anrede}`, `{<rolle>.er|ihn|ihm|sein}` (groß: `.Er` …), `{<rolle>.rolle}` („kleine Schwester“).
+Bedingungen dazu: `{ "hat": "elternteil.2" }`, `{ "kinder": [">=", 2] }`, `{ "faehig": ["ich", "klein"] }`.
+
 ## Gespräche (`dialoge/<id>.json`, Version 1)
 
 Ein kleines, vollständiges Beispiel: `dialoge/beispiel.json` (nicht Teil der Geschichte). Die Engine
@@ -193,7 +218,11 @@ Unbekanntes ist falsch und wird von `fehlerBedingung()` gemeldet.
   mit `faellig()`, einmal, gemerkt in `veraendert`). Vegetation und Jahreszeit kennt die Welt noch nicht; sie meldet
   sie in der Konsole. Eine Simulation der Jahreszeiten gibt es nicht.
 
-## Spielstand (nur Gerät, `inline-hockey:spielstand`, Version 4)
+## Spielstand (nur Gerät, `inline-hockey:spielstand`, Version 5)
+
+Seit Version 5: `familie` (eine Kopie des gewählten Profils, damit spätere Änderungen eine laufende Geschichte nicht
+stören) und `plaetze` (Spielerplatz → Mitglieds-ID). Ein Stand der Version 4 bekommt beim Start der Geschichte die
+Standardfamilie mit den schon gewählten Kindern (`geschichte3.js`, `familieAusWahl`).
 
 ```jsonc
 { "version": 4,

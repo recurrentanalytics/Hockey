@@ -94,12 +94,13 @@ test('the opening dialogue: the children, the house, the room; what was chosen i
   assert.ok(z.includes('auftrag_start') && z.at(-1) === 'szene:wohnzimmer:false', z.join());
 });
 
-test('save version 4: ages and the opening\'s choices; an older save counts what it has as chosen', () => {
-  assert.equal(SPIELSTAND_VERSION, 4);
+test('save version 4 and on: ages and the opening\'s choices; an older save counts what it has as chosen', () => {
+  assert.equal(SPIELSTAND_VERSION, 5);
   assert.deepEqual(neuerSpielstand().geschwister, { alter: null });
   const v3 = (rest) => ({ version: 3, spieler: [], zuhause: null, welt: { flags: {} }, auftraege: {}, dialoge: { verlauf: [], offen: null }, geschichte: {}, einstellungen: {}, ...rest });
   let m = migriere(v3({}));
-  assert.equal(m.version, 4); assert.deepEqual([m.welt.flags['anfang.kinder'], m.welt.flags['anfang.haus']], [undefined, undefined], 'nothing chosen: the opening asks');
+  assert.equal(m.version, 5); assert.deepEqual([m.welt.flags['anfang.kinder'], m.welt.flags['anfang.haus']], [undefined, undefined], 'nothing chosen: the opening asks');
+  assert.deepEqual([m.familie, m.plaetze], [null, {}], '4 → 5: the family is built where the story starts (geschichte3.js)');
   m = migriere(v3({ spieler: [{ platz: 1, figur: 'kind_a', name: 'Alt', aussehen: {} }] }));
   assert.deepEqual([m.welt.flags['anfang.kinder'], m.welt.flags['anfang.haus'], m.spieler[0].alter], [true, undefined, null]);
   m = migriere(v3({ spieler: [{ platz: 1, figur: 'kind_a', aussehen: {} }], auftraege: { 'prologue.red_ball': { aktiv: true, erledigt: [], ziel: 0 } } }));

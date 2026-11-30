@@ -62,7 +62,7 @@ export function fehlerDialog(d, { sprecher = () => true, ausdruck = () => true }
   if (!knoten[d.start]) f.push(`${d.id}: Start „${d.start}“ fehlt`);
   for (const [id, k] of Object.entries(knoten)) {
     const wo = `${d.id}.${id}`;
-    if (k.sprecher && !sprecher(k.sprecher)) f.push(`${wo}: unbekannter Sprecher „${k.sprecher}“`);
+    for (const sp of [].concat(k.sprecher ?? [])) if (!ROLLE.test(sp) && !sprecher(sp)) f.push(`${wo}: unbekannter Sprecher „${sp}“`);
     if (k.sprecher && k.ausdruck && !ausdruck(k.sprecher, k.ausdruck)) f.push(`${wo}: Ausdruck „${k.ausdruck}“ hat kein Bild (es wird der neutrale gezeigt)`);
     if (k.text == null && !k.wahl && !aktionenVon(k).length) f.push(`${wo}: weder Text noch Wahl noch Aktion`);
     f.push(...fehlerBedingung(k.wenn, `${wo}.wenn`));
@@ -83,13 +83,18 @@ export function fehlerDialog(d, { sprecher = () => true, ausdruck = () => true }
   return f;
 }
 
+/** A speaker that is a role in the family (familie.js, wer): elternteil, elternteil.2, geschwister.juengstes, grosseltern,
+ * bezugsperson, chronist, erwachsen, kind.N (a list in the data is a chain: the first that exists speaks). */
+export const ROLLE = /^(elternteil|geschwister|grosseltern|bezugsperson|chronist|erwachsen|kind)(\.[a-z0-9]+)?$/;
+
 /**
- * Who speaks: { art: 'spieler', platz } (place 1 or 2), { art: 'geschwister' } (the player's sibling: the other child
- * of the family, or player 2 when two play; figuren.js, geschwister), { art: 'figur', figur } or { art: 'erzaehler' }.
+ * Who speaks: { art: 'spieler', platz } (place 1 or 2), { art: 'rolle', rolle } (a role of the family, or a chain;
+ * the story finds who has it), { art: 'figur', figur } or { art: 'erzaehler' }. `da(sprecher)` in starteDialog: is
+ * there anyone for this speaker? A line whose speaker is nobody in this family is left out.
  */
 export function sprecherArt(s) {
   if (!s) return { art: 'erzaehler' };
-  if (s === 'geschwister') return { art: 'geschwister' };
+  if (Array.isArray(s) || ROLLE.test(s)) return { art: 'rolle', rolle: s };
   const p = /^spieler(\d)$/.exec(s);
   return p ? { art: 'spieler', platz: Number(p[1]) } : { art: 'figur', figur: s };
 }
@@ -100,7 +105,7 @@ export function sprecherArt(s) {
  * 'dialog_abbruch'); `lang`. Start at `ab` (a node id: re-enterable) or from a saved `zustand`. Returns { aktuell,
  * weiter(), waehle(i), fortsetzen(), abbrechen(), zustand(), verlauf, fertig, wartet, unterbrechbar }.
  */
-export function starteDialog(d, { welt, text = () => null, bus = null, lang = 'de', ab = null, zustand = null } = {}) {
+export function starteDialog(d, { welt, text = () => null, bus = null, lang = 'de', ab = null, zustand = null, da = () => true } = {}) {
   const knoten = d.nodes ?? {}, verlauf = [...(zustand?.verlauf ?? [])];
   let id = null, wartet = false, fertig = false, schritte = 0;
   const ende = (wie = 'dialog_ende') => { id = null; fertig = true; bus?.sende(wie, { dialog: d.id }); };
@@ -115,7 +120,7 @@ export function starteDialog(d, { welt, text = () => null, bus = null, lang = 'd
     while (ziel && schritte++ < 10000) {
       const k = knoten[ziel];
       if (!k) { console.error(`Gespräch ${d.id}: Knoten „${ziel}“ fehlt`); return ende(); }
-      if (!pruefe(k.wenn, welt)) { ziel = folge(k.weiter); continue; }
+      if (!pruefe(k.wenn, welt) || (k.sprecher && !da(k.sprecher))) { ziel = folge(k.weiter); continue; } // (nobody with that role in this family: the line is left out)
       id = ziel;
       if (wiederaufnahme) { wartet = !!zustand?.wartet; return; } // (a saved conversation: its consequences happened already)
       if (k.setze) welt.setze?.(k.setze);

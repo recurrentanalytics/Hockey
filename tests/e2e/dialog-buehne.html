@@ -25,8 +25,10 @@ const fehler = fehlerDialog(beispiel, { sprecher: (s) => /^spieler\d$/.test(s) |
 let d;
 const zeige = () => {
   const a = d.aktuell; if (!a) { box.verstecke(); return; }
-  const id = a.art === 'spieler' ? spieler.figur(a.platz) : a.figur;
-  box.zeige({ name: a.art === 'spieler' ? spieler.name(a.platz) : register.get(a.figur)?.anzeige, bild: url(register.portraet(id, a.ausdruck)), text: a.text, wahl: a.wahl, art: a.art });
+  // (roles of the family, as the standard family has them: the first parent Mama, the second Papa; familie.js)
+  const rolle = a.art === 'rolle' ? { elternteil: 'mama', 'elternteil.2': 'papa' }[[].concat(a.rolle)[0]] ?? null : null;
+  const id = a.art === 'spieler' ? spieler.figur(a.platz) : rolle ?? a.figur;
+  box.zeige({ name: a.art === 'spieler' ? spieler.name(a.platz) : register.get(id)?.anzeige, bild: url(register.portraet(id, a.ausdruck)), text: a.text, wahl: a.wahl, art: a.art === 'rolle' ? 'figur' : a.art });
 };
 const box = dialogBox({ tempo: Number(Q.get('tempo') ?? 45), tasten: Q.get('taste') ? [Q.get('taste')] : undefined,
   beiWeiter: () => { d.weiter(); zeige(); }, beiWahl: (i) => { d.waehle(i); zeige(); }, beiAbbruch: () => { if (d.abbrechen()) box.verstecke(); } });

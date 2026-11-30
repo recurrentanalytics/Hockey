@@ -6,12 +6,12 @@
 import { neueWelt } from './welt.js';
 
 /** The save's version. */
-export const SPIELSTAND_VERSION = 4;
+export const SPIELSTAND_VERSION = 5;
 const SCHLUESSEL = 'spielstand';
 
 /** A fresh save. */
 export function neuerSpielstand() {
-  return { version: SPIELSTAND_VERSION, spieler: [], zuhause: null, zuhauseRichtung: null, geschwister: { alter: null }, welt: neueWelt(), auftraege: {}, auftragsverlauf: [], dialoge: { verlauf: [], offen: null }, geschichte: {}, einstellungen: {} };
+  return { version: SPIELSTAND_VERSION, spieler: [], familie: null, plaetze: {}, zuhause: null, zuhauseRichtung: null, geschwister: { alter: null }, welt: neueWelt(), auftraege: {}, auftragsverlauf: [], dialoge: { verlauf: [], offen: null }, geschichte: {}, einstellungen: {} };
 }
 
 /** From version n to n + 1, one function each. */
@@ -50,6 +50,11 @@ const MIGRATIONEN = {
     if (Array.isArray(s.zuhause) || unterwegs) flags['anfang.haus'] = true;
     return { ...s, spieler: (s.spieler ?? []).map((p) => ({ alter: null, ...p })), geschwister: s.geschwister ?? { alter: null }, welt: { ...welt, flags } };
   },
+  // 4 → 5 (Stand 147): the family as data (src/rpg/familie.js): `familie` (a copy of the chosen profile: members, edges,
+  // household) and `plaetze` (player place → member id). Built where the story starts (geschichte3.js, familieAusWahl:
+  // the standard family with the children chosen before, their names from this device); here only the empty fields,
+  // `spieler` and `geschwister` stay for one version
+  4: (s) => ({ ...s, familie: s.familie ?? null, plaetze: s.plaetze ?? {} }),
 };
 
 /**

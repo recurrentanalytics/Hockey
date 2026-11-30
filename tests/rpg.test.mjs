@@ -61,13 +61,14 @@ test('a broken dialogue is reported before it runs, and running it never throws'
 
 test('the prologue: the child asks, Mama asks for a name, the dialogue waits for the choice, then the quest starts', () => {
   const bus = ereignisse(), spieler = mitspieler([], register), w = weltzustand(undefined, { spieler });
+  w.hat = () => true; // (a family with a sibling: the story answers this from familie.js)
   const q = auftraege(auftragsDaten, { bus, welt: w });
   bus.an('dialog_aktion', (a) => { if (a.typ === 'auftrag_start') q.starte(a.id); }); // (the stage starts quests; quests know no dialogues)
   const ereig = []; bus.an('dialog_ereignis', (e) => ereig.push(e.typ));
   const d = starteDialog(daten('dialoge/prolog.zuhause.json'), { welt: w, text: platzhalter(spieler, register), bus });
   const sprecher = [];
   for (let i = 0; i < 6; i++) { sprecher.push(d.aktuell.sprecher); d.weiter(); }
-  assert.deepEqual(sprecher, ['spieler1', 'mama', 'spieler1', 'papa', 'spieler1', 'mama']);
+  assert.deepEqual(sprecher, ['spieler1', 'elternteil', 'spieler1', ['elternteil.2', 'elternteil'], 'spieler1', 'elternteil']);
   assert.equal(d.aktuell.text, 'Ach, übrigens … wie sollen wir dich eigentlich nennen?');
   assert.equal(d.wartet, true); assert.deepEqual(ereig, ['kamera', 'figurwahl'], 'the camera to the house, then the choice');
   d.weiter(); assert.equal(d.aktuell.id, 'mama_004', 'it does not go on before a character is chosen');
@@ -232,7 +233,7 @@ test('sequence and speakers: NPC, player 1, player 2, narrator; the text in the 
   assert.deepEqual(sprecherArt('spieler2'), { art: 'spieler', platz: 2 });
   assert.deepEqual(sprecherArt(null), { art: 'erzaehler' });
   const b = buehne(), d = starteDialog(beispiel, { ...b, lang: 'en' });
-  assert.equal(d.aktuell.id, 'papa_001'); assert.equal(d.aktuell.art, 'figur'); assert.equal(d.aktuell.ausdruck, 'stolz');
+  assert.equal(d.aktuell.id, 'papa_001'); assert.equal(d.aktuell.art, 'rolle', 'the second parent, or the one: a role (familie.js)'); assert.equal(d.aktuell.ausdruck, 'stolz');
   assert.match(d.aktuell.text, /frozen water/);
   d.weiter(); assert.equal(d.aktuell.id, 'mama_001'); assert.equal(d.aktuell.text, 'Und was heißt das für uns?'); // (no English: German)
   d.weiter(); assert.equal(d.aktuell.wahl.length, 2, 'the answer for two players is hidden with one');
@@ -414,14 +415,15 @@ test('the sibling: alone the other child stays in the story; two players: player
   assert.equal(fuelle('{geschwister.rolle}: {geschwister.name}', platzhalter(eigen, register)), 'großer Bruder: Kind A');
   const zwei = mitspieler([], register); zwei.setze(1, { figur: 'kind_a' }); zwei.setze(2, { figur: 'kind_b', name: 'Zweite' });
   assert.deepEqual(geschwister(zwei, register), { art: 'spieler', platz: 2, figur: 'kind_b', basis: 'kind_b', name: 'Zweite' });
-  assert.deepEqual(sprecherArt('geschwister'), { art: 'geschwister' });
+  assert.deepEqual(sprecherArt('geschwister'), { art: 'rolle', rolle: 'geschwister' }, 'the sibling is a role of the family now (familie.js)');
+  assert.deepEqual(sprecherArt(['elternteil.2', 'elternteil']), { art: 'rolle', rolle: ['elternteil.2', 'elternteil'] });
 });
 
 test('the way: home, the trail and the discoveries lie outside houses and fences, the trail can be walked, nothing at a memorial stone', () => {
   const frame = geo('rahmen.json'), welt = baueHindernisse({ gebaeude: geo('gebaeude.geojson'), einfriedungen: geo('einfriedungen.geojson'), platz: geo('platz.geojson'), frame });
   const frei = (p) => { const q2 = loese(p, p, welt); return Math.hypot(q2[0] - p[0], q2[1] - p[1]) < 0.05; };
   assert.ok(frei(orteDaten.orte.zuhause.ort), 'home on the pavement');
-  for (const [wo, off] of Object.entries(orteDaten.familie.tuer)) { const p = [orteDaten.orte.zuhause.ort[0] + off[0], orteDaten.orte.zuhause.ort[1] + off[1]]; assert.ok(frei(p), `familie ${wo}`); }
+  for (const [art, liste] of Object.entries(orteDaten.familie.tuer)) liste.forEach((off, i) => { const p = [orteDaten.orte.zuhause.ort[0] + off[0], orteDaten.orte.zuhause.ort[1] + off[1]]; assert.ok(frei(p), `familie ${art} ${i}`); });
   const spur = orteDaten.spur;
   for (let i = 0; i + 1 < spur.length; i++) { // walk each leg in small steps, as the figure does
     let p = spur[i]; const [a, b] = [spur[i], spur[i + 1]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.2);
@@ -557,4 +559,14 @@ test('save migration 2 → 3 (and on): the one prologue quest becomes two, finds
   m = migriere({ version: 1, spieler: [{ platz: 1, figur: 'kind_b' }], welt: {}, auftraege: {}, dialoge: {} });
   assert.equal(m.version, SPIELSTAND_VERSION); assert.deepEqual(m.spieler[0].aussehen, {}); assert.deepEqual(m.welt.geborgen, []);
   assert.ok(m.auftragsverlauf.some((x) => x.was === 'migriert'));
+});
+
+test('an only child at home: the sibling\'s goodbye and the answer to it are left out, nobody is assumed', () => {
+  const spieler = mitspieler([], register), w = weltzustand(undefined, { spieler }); spieler.setze(1, { figur: 'kind_a' });
+  w.hat = (r) => r !== 'geschwister'; w.setze({ flags: { 'anfang.kinder': true } });
+  const da = (s) => ![].concat(s).every((x) => x.startsWith('geschwister'));
+  const d = starteDialog(daten('dialoge/prolog.zuhause.json'), { welt: w, text: platzhalter(spieler, register), da });
+  const gesagt = []; while (d.aktuell && gesagt.length < 20) { gesagt.push(d.aktuell.id); d.weiter(); if (d.wartet) d.fortsetzen(); }
+  assert.ok(!gesagt.includes('geschwister_001') && !gesagt.includes('kind_005'), gesagt.join(' '));
+  assert.equal(gesagt.at(-1), 'kind_004', 'the child goes out after its own line');
 });

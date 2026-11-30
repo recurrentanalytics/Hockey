@@ -51,37 +51,97 @@
     }
   },
   "familie": {
-    "hinweis": "Abstände zum Zuhause in Platzmetern, für das neutrale Zuhause (zuhause.zur_strasse: von der Tür zur Straße); ein anderes gewähltes Haus dreht sie, bis sie zu seiner Straße schauen. tuer: alle vier vor dem Haus, bevor das Kind gewählt ist (das gewählte wird die Spielfigur, das andere bleibt als Geschwisterkind dort). entgegen: wo sie dem heimkehrenden Kind entgegenkommen.",
+    "hinweis": "Abstände zum Zuhause in Platzmetern, für das neutrale Zuhause (zuhause.zur_strasse: von der Tür zur Straße); ein anderes gewähltes Haus dreht sie, bis sie zu seiner Straße schauen. Plätze nach Art, nicht nach Figur (src/rpg/familie.js): die Erwachsenen des Haushalts der Reihe nach auf `erwachsen`, die Kinder, die niemand spielt, auf `kind`. tuer: vor dem Haus (vor der Wahl alle Kinder; der Platz des eigenen Kindes ist sein Start). entgegen: wo sie dem heimkehrenden Kind entgegenkommen.",
     "tuer": {
-      "mama": [
-        -1.4,
-        2.3
+      "erwachsen": [
+        [
+          -1.4,
+          2.3
+        ],
+        [
+          1.5,
+          2.4
+        ],
+        [
+          2.7,
+          1.5
+        ],
+        [
+          -2.6,
+          1.4
+        ],
+        [
+          3.6,
+          2.5
+        ],
+        [
+          -3.6,
+          2.4
+        ]
       ],
-      "papa": [
-        1.5,
-        2.4
-      ],
-      "kind_a": [
-        -0.5,
-        1.1
-      ],
-      "kind_b": [
-        0.6,
-        0.9
+      "kind": [
+        [
+          -0.5,
+          1.1
+        ],
+        [
+          0.6,
+          0.9
+        ],
+        [
+          1.6,
+          0.3
+        ],
+        [
+          -1.5,
+          0.4
+        ]
       ]
     },
     "entgegen": {
-      "mama": [
-        3.2,
-        0.3
+      "erwachsen": [
+        [
+          3.2,
+          0.3
+        ],
+        [
+          2.2,
+          1.9
+        ],
+        [
+          4.2,
+          1.5
+        ],
+        [
+          1.3,
+          0.9
+        ],
+        [
+          5.0,
+          0.5
+        ],
+        [
+          2.9,
+          2.8
+        ]
       ],
-      "papa": [
-        2.2,
-        1.9
-      ],
-      "geschwister": [
-        4.4,
-        -0.9
+      "kind": [
+        [
+          4.4,
+          -0.9
+        ],
+        [
+          5.2,
+          0.1
+        ],
+        [
+          3.6,
+          -1.6
+        ],
+        [
+          5.8,
+          -1.0
+        ]
       ]
     }
   },

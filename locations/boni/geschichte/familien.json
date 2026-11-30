@@ -1,0 +1,25 @@
+{
+ "version": 1,
+ "hinweis": "Familienprofile (src/rpg/familie.js, docs/rpg/SCHEMA.md). Hier nur die neutrale Standardfamilie: echte Namen nie ins Repository; die eigene Familie ist ein Profil auf dem Gerät (Familienbaukasten). Leere Namen zeigen den Namen der Figur (Kind A, Kind B).",
+ "standard": "standard",
+ "profile": {
+  "standard": {
+   "id": "standard",
+   "name": "Familie am Boni",
+   "mitglieder": [
+    { "id": "m1", "art": "kind", "figur": "kind_a", "name": "", "alter": 10, "pronomen": "er", "kaertchen": ["traut_sich", "zappelig"] },
+    { "id": "m2", "art": "kind", "figur": "kind_b", "name": "", "alter": 7, "pronomen": "sie", "kaertchen": ["neugierig", "sieht_alles"] },
+    { "id": "m3", "art": "erwachsen", "figur": "mama", "anrede": "Mama", "pronomen": "sie" },
+    { "id": "m4", "art": "erwachsen", "figur": "papa", "anrede": "Papa", "pronomen": "er" }
+   ],
+   "beziehungen": [
+    { "von": "m3", "zu": "m1", "art": "elternteil" }, { "von": "m3", "zu": "m2", "art": "elternteil" },
+    { "von": "m4", "zu": "m1", "art": "elternteil" }, { "von": "m4", "zu": "m2", "art": "elternteil" },
+    { "von": "m1", "zu": "m2", "art": "geschwister" }
+   ],
+   "haushalt": ["m1", "m2", "m3", "m4"],
+   "chronist": "m3",
+   "zuhause": null
+  }
+ }
+}

@@ -10,7 +10,9 @@ import { starteRegie, fehlerRegie } from '../rpg/regie.js';
 import { weltzustand, auftraege, fehlerAuftraege } from '../rpg/welt.js';
 import { faellig, fehlerVeraenderungen } from '../rpg/umwelt.js';
 import { pruefe, fehlerBedingung } from '../rpg/kern.js';
-import { figurenRegister, mitspieler, platzhalter, fehlerFiguren, aussehenVon, geschwister, massVonAlter, altersZahl } from '../rpg/figuren.js';
+import { figurenRegister, mitspieler, platzhalter, fehlerFiguren, aussehenVon, basisVon, massVonAlter, altersZahl } from '../rpg/figuren.js';
+import { ladeFamilie, normalisiere, profilAus } from '../rpg/familie.js';
+import { ROLLE } from '../rpg/dialog.js';
 import { gefaerbtUrl, gefaerbt } from '../rpg/faerben.js';
 import { ladeSpielstand, speichereSpielstand, exportiere, importiere } from '../rpg/spielstand.js';
 import { dialogBox, figurenWahl, hausWahl, meldung } from '../rpg/anzeige.js';
@@ -38,13 +40,13 @@ const GRABEN = 6; // spadefuls until the puck is free
 export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   const { THREE } = buehne;
   const json = (p) => fetch(new URL(p, ort)).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); });
-  const [figDaten, aufDaten, orteDaten, regieDaten, ...dialogListe] = await Promise.all([json('figuren.json'), json('auftraege.json'), json('orte.json'), json('regie/prolog.json'), ...DIALOGE.map((id) => json(`dialoge/${id}.json`))]);
+  const [figDaten, famDaten, aufDaten, orteDaten, regieDaten, ...dialogListe] = await Promise.all([json('figuren.json'), json('familien.json'), json('auftraege.json'), json('orte.json'), json('regie/prolog.json'), ...DIALOGE.map((id) => json(`dialoge/${id}.json`))]);
   const dialoge = Object.fromEntries(dialogListe.map((d) => [d.id, d]));
   const register = figurenRegister(figDaten), bus = ereignisse();
   const hatAsset = (id) => manifest.assets.some((a) => a.id === id);
   const melden = (was, f) => { const echte = f.filter((x) => !x.includes('hat kein Bild')); if (echte.length) console.error(`${was} fehlerhaft:`, echte); };
   melden('Figuren', fehlerFiguren(figDaten, hatAsset));
-  for (const d of dialogListe) melden(`Gespräch ${d.id}`, fehlerDialog(d, { sprecher: (s) => /^spieler\d$/.test(s) || s === 'geschwister' || register.hat(s), ausdruck: (s, a) => !register.hat(s) || register.ausdruecke(s).includes(a) }));
+  for (const d of dialogListe) melden(`Gespräch ${d.id}`, fehlerDialog(d, { sprecher: (s) => /^spieler\d$/.test(s) || register.hat(s), ausdruck: (s, a) => !register.hat(s) || register.ausdruecke(s).includes(a) }));
 
   const { stand, unlesbar } = ladeSpielstand(speicher);
   if (unlesbar) console.warn('Ein Spielstand ließ sich nicht lesen und liegt unter spielstand.alt.');
@@ -76,10 +78,66 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     return [off[0] * c - off[1] * s, off[0] * s + off[1] * c];
   };
   const geraeteNamen = speicher.load('figurennamen', {}); // the names given on this device, per character
-  const text = geschichtenText({ namen: platzhalter(spieler, register, geraeteNamen), welt });
+
+  // ---- the family (src/rpg/familie.js): the save's copy of a profile (a later change to a profile never disturbs a
+  // running story); a save without one (before Stand 147) gets the standard family with what was chosen in it
+  let fam = null;
+  /** The standard family with the children as chosen (the character choice of the opening): the player's child is the
+   * member whose picture it is (an own child: its base's), the other child keeps its name and age from this device. */
+  function familieAusWahl() {
+    const p = profilAus(famDaten), plaetze = {};
+    for (const platz of [1, 2]) {
+      const sp = spieler.get(platz); if (!sp) continue;
+      const basis = basisVon(register, sp.figur, sp.aussehen) ?? sp.figur, m = p.mitglieder.find((x) => x.art === 'kind' && x.figur === basis && !Object.values(plaetze).includes(x.id));
+      if (!m) continue;
+      Object.assign(m, { figur: sp.figur, name: sp.name ?? '', alter: spieler.alter(platz), aussehen: { ...(sp.aussehen ?? {}) } }); plaetze[platz] = m.id;
+    }
+    let erstes = true;
+    for (const m of p.mitglieder) {
+      if (m.art !== 'kind' || Object.values(plaetze).includes(m.id)) continue;
+      m.name = geraeteNamen[m.figur] ?? m.name;
+      if (erstes && Object.keys(plaetze).length && altersZahl(stand.geschwister?.alter) != null) m.alter = altersZahl(stand.geschwister.alter); // (the sibling's age as given)
+      erstes = false;
+    }
+    stand.plaetze = plaetze;
+    return normalisiere(p);
+  }
+  const familieNeuLaden = () => { fam = ladeFamilie(stand.familie, register); welt.familie = fam; };
+  if (!stand.familie) stand.familie = familieAusWahl(); else stand.familie = normalisiere(stand.familie);
+  stand.plaetze ??= {};
+  familieNeuLaden();
+  /** The child playing (place 1), as a member id. */
+  const ich = () => stand.plaetze?.[1] ?? fam.kinder()[0]?.id ?? null;
+  const gespielt = () => new Set(Object.values(stand.plaetze ?? {}));
+  const platzVonMitglied = (id) => Number(Object.entries(stand.plaetze ?? {}).find(([, x]) => x === id)?.[0]) || null;
+  /** Who has a role now (a chain: the first); the plain sibling is preferably one nobody plays. */
+  const wer = (rolle) => {
+    if (Array.isArray(rolle)) { for (const r of rolle) { const m = wer(r); if (m) return m; } return null; }
+    if (rolle === 'geschwister') { const g = fam.geschwisterVon(ich()); return g.find((m) => !gespielt().has(m.id)) ?? g[0] ?? null; }
+    return fam.wer(rolle, ich());
+  };
+  // the conditions of the data ask the family too (kern.js: hat, kinder, faehig)
+  Object.assign(welt, { hat: (r) => !!wer(r), kinder: () => fam.kinder().length, faehig: (r, f) => fam.faehig(wer(r), f) });
+  /** A speaker exists in this family (a line whose speaker is nobody here is left out: dialog.js, da). */
+  const da = (s) => ([].concat(s).some((x) => !ROLLE.test(x)) ? true : !!wer(s));
+  const nameVon = (m) => { const platz = platzVonMitglied(m?.id); return platz ? spieler.name(platz) : m?.art === 'erwachsen' ? fam.anrede(m) : fam.name(m); };
+  const alteNamen = platzhalter(spieler, register, geraeteNamen);
+  /** The placeholders: {eltern.anrede}, and {<role>.name|anrede|er|ihn|ihm|sein|Er …|rolle} of any role; else as before. */
+  const namen = (n) => {
+    if (n === 'eltern.anrede') return fam.elternAnrede(ich());
+    const r = /^((?:elternteil|geschwister|grosseltern|bezugsperson|chronist|erwachsen|kind)(?:\.[a-z0-9]+)?)\.(name|anrede|er|ihn|ihm|sein|Er|Ihn|Ihm|Sein|rolle)$/.exec(n);
+    if (!r) return alteNamen(n);
+    const m = wer(r[1]); if (!m) return null;
+    if (r[2] === 'name') return nameVon(m);
+    if (r[2] === 'anrede') return fam.anrede(m);
+    if (r[2] === 'rolle') return fam.rolle(m, ich());
+    const w = fam.pronomen(m)[r[2].toLowerCase()];
+    return /^[A-Z]/.test(r[2]) ? w[0].toUpperCase() + w.slice(1) : w;
+  };
+  const text = geschichtenText({ namen, welt });
   let d = null, wahlOffen = null, waehlt = false, verlassen = null;
   const sichern = () => {
-    stand.spieler = spieler.liste; stand.welt = welt.daten; stand.auftraege = q.stand; stand.auftragsverlauf = q.verlauf;
+    stand.spieler = spieler.liste; stand.welt = welt.daten; stand.auftraege = q.stand; stand.auftragsverlauf = q.verlauf; // (spieler, geschwister: kept for a save read by Stand 146)
     stand.dialoge.offen = d && !d.fertig ? (d.aktuell ? d.zustand() : verlassen) : null;
     stand.geschichte.ort = [...buehne.z.ab];
     speichereSpielstand(speicher, stand);
@@ -103,51 +161,49 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   buehne.pixelBoden.then((b) => { if (!b) return; tau = tauKreise(THREE, b); buehne.gruppe.add(tau.mesh); for (const k of welt.daten.getaut ?? []) if (!tauJetzt.has(k.id)) tauJetzt.set(k.id, k.radius); }).catch((e) => console.error('Tauen:', e));
 
   // ---- the family in front of the house: sprites of the world's kind, standing; a child walks when it moves
-  const familie = new Map(); // id → { b (batch), asset, ort (local metres now), ziel, h, w, phase }
+  const familie = new Map(); // member id (or 'spieler2') → { b (batch), asset, ort (local metres now), ziel, h, w, phase }
   const ladeBild = (src) => new Promise((ok, nein) => { const i = new Image(); i.onload = () => ok(i); i.onerror = nein; i.src = src; });
-  /** How big a child of the family is drawn: by the age given on this device (the sibling: stand.geschwister). */
-  const massVon = (id) => {
-    if (!(register.familie?.kinder ?? []).includes(id)) return 1;
-    const g = spieler.get(1) ? geschwister(spieler, register, geraeteNamen) : null;
-    return g?.art === 'figur' && g.figur === id ? massVonAlter(stand.geschwister?.alter, register.get(id)?.alter) : 1;
-  };
-  const stelle = async (id, ab, { ersatz = {} } = {}) => {
+  /** How big a member is drawn: a child by its age (familie.js), against the age its pictures show; a grown-up as drawn. */
+  const massVon = (m) => (m?.art === 'kind' ? massVonAlter(m.alter, register.get(basisVon(register, m.figur, m.aussehen) ?? m.figur)?.alter) : 1);
+  /** A member in the world, walking in winter in its colours, at `ab` (court metres), kept under `schluessel`. */
+  const stelle = async (schluessel, m, ab) => {
+    const look = aussehenVon(register, m.figur, m.aussehen ?? {}), id = look?.figur ?? m.figur, ersatz = look?.ersatz ?? {};
     const x = register.get(id); if (!x) return null;
     const a = asset(register.animation(id, 'laufen', 'winter') ?? register.animation(id, 'stehen', 'winter') ?? x.bild?.winter); if (!a) return null;
     const quelle = new URL(a.file, assets).href, bild = Object.keys(ersatz).length ? await gefaerbt(quelle, ersatz) : await ladeBild(quelle);
     const b = spriteBatch(THREE, bild, { bilder: a.frames ?? 1, anzahl: 1, fenster: buehne.fenster });
     buehne.gruppe.add(b.mesh);
-    const h = (a.worldHeight ?? 1.5) * massVon(id), f = { b, asset: a, h, w: (h * a.frame.w) / a.frame.h, ort: lokal(buehne.frei(ab, heim())), ziel: null, phase: Math.random() * 8 };
-    familie.get(id)?.b.mesh.removeFromParent();
-    familie.set(id, f);
+    const h = (a.worldHeight ?? 1.5) * massVon(m), f = { b, asset: a, h, w: (h * a.frame.w) / a.frame.h, ort: lokal(buehne.frei(ab, heim())), ziel: null, phase: Math.random() * 8 };
+    familie.get(schluessel)?.b.mesh.removeFromParent();
+    familie.set(schluessel, f);
     return f;
   };
-  /** Who stands where: 'tuer' (before the choice both children, after it the sibling) or 'entgegen' (to meet the child). */
+  /** The places of a kind ('erwachsen', 'kind') at 'tuer' or 'entgegen' (orte.json, familie): the n-th, or beside the last. */
+  const platzAn = (wo, art, n) => { const l = orteDaten.familie[wo]?.[art] ?? [[0, 1]], last = l[l.length - 1]; return l[n] ?? [last[0] + 0.9 * (n - l.length + 1), last[1] - 0.4]; };
+  /** Who stands where: 'tuer' (the household before the house; before the choice all children) or 'entgegen' (to meet
+   * the child coming home). The grown-ups of the household in turn on their places, the children nobody plays on theirs. */
   async function familieNach(wo) {
-    const plan = orteDaten.familie[wo] ?? {}, kinder = register.familie?.kinder ?? [];
-    const g = spieler.get(1) ? geschwister(spieler, register, geraeteNamen) : null;
-    const eigen = spieler.get(1) ? aussehenVon(register, spieler.figur(1), spieler.get(1).aussehen)?.figur : null;
-    const soll = new Map();
-    for (const [id, off] of Object.entries(plan)) {
-      if (id === 'geschwister') { if (g?.art === 'figur') soll.set(g.figur, off); continue; }
-      if (kinder.includes(id) && eigen && (id === eigen || g?.art === 'spieler')) continue; // (the player's own child, or both play)
-      soll.set(id, off);
+    const soll = new Map(), frei = gespielt(), vorWahl = !frei.size;
+    let e = 0, k = 0;
+    for (const m of fam.haushalt()) {
+      if (m.art === 'erwachsen') soll.set(m.id, [m, platzAn(wo, 'erwachsen', e++)]);
+      else { const n = fam.kinder().indexOf(m); if (vorWahl || !frei.has(m.id)) soll.set(m.id, [m, platzAn(wo, 'kind', wo === 'tuer' ? n : k)]); k++; }
     }
-    for (const [id, f] of familie) if (!soll.has(id)) { f.b.mesh.removeFromParent(); familie.delete(id); }
-    for (const [id, off] of soll) {
+    for (const [id, f] of familie) if (id !== 'spieler2' && !soll.has(id)) { f.b.mesh.removeFromParent(); familie.delete(id); }
+    for (const [id, [m, off]] of soll) {
       const ziel = lokal(buehne.frei(plus(heim(), drehe(off)), heim()));
-      const f = familie.get(id) ?? (await stelle(id, plus(heim(), drehe(orteDaten.familie.tuer[id] ?? off))));
+      const start = m.art === 'kind' ? platzAn('tuer', 'kind', fam.kinder().indexOf(m)) : off;
+      const f = familie.get(id) ?? (await stelle(id, m, plus(heim(), drehe(start))));
       if (f) f.ziel = ziel;
     }
   }
-  // two players: the second walks along with the first (local co-op with its own controls comes later)
+  // two players: the second walks along with the first (its own controls come with the player places: FAMILIENSYSTEM.md, step 6)
   let folger = null;
   async function folgerStellen() {
-    folger?.b.mesh.removeFromParent(); folger = null;
-    const p = spieler.get(2); if (!p) return;
-    const a = aussehenVon(register, p.figur, p.aussehen); if (!a) return;
-    const f = await stelle(a.figur, plus(buehne.z.ab, [-1.2, 0.8]), { ersatz: a.ersatz }); if (!f) return;
-    familie.delete(a.figur); folger = f;
+    folger?.b.mesh.removeFromParent(); folger = null; familie.delete('spieler2');
+    const m = fam.get(stand.plaetze?.[2]); if (!m) return;
+    const f = await stelle('spieler2', m, plus(buehne.z.ab, [-1.2, 0.8])); if (!f) return;
+    familie.delete('spieler2'); folger = f;
   }
 
   /** The child of a place in the world: its base child walking in winter, in its colours. */
@@ -155,7 +211,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     const p = spieler.get(platz); if (!p) return;
     if (platz === 2) { await folgerStellen(); return; }
     const a = aussehenVon(register, p.figur, p.aussehen); if (!a) return;
-    const bild = register.animation(a.figur, 'laufen', 'winter') ?? register.animation(a.figur, 'stehen'), mass = massVonAlter(spieler.alter(platz), register.get(a.figur)?.alter);
+    const bild = register.animation(a.figur, 'laufen', 'winter') ?? register.animation(a.figur, 'stehen'), mass = massVon(fam.get(stand.plaetze?.[platz])) || massVonAlter(spieler.alter(platz), register.get(a.figur)?.alter);
     if (buehne.figurWechselnMass) await buehne.figurWechselnMass(bild, a.ersatz, mass); else await buehne.figurWechseln(bild, a.ersatz);
     buehne.figurZeigen(!imZimmer());
   };
@@ -175,25 +231,29 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     beiWahl: (i) => { d.waehle(i); zeige(); },
     beiAbbruch: () => { if (d?.abbrechen()) { box.verstecke(); sichern(); } },
   });
-  /** Who speaks: a player (their child's portrait in their colours, their name), the sibling, or a character. */
+  /** Who speaks: a player (their child's portrait in their colours, their name), a role of the family (whoever has it
+   * here, as the profile names and colours them), or a character. */
   const sprecherInfo = async (a) => {
     if (a.art === 'erzaehler') return { name: null, bild: null };
-    const g = a.art === 'geschwister' ? geschwister(spieler, register, geraeteNamen) : null;
-    const platz = a.art === 'spieler' ? a.platz : g?.art === 'spieler' ? g.platz : null;
+    const m = a.art === 'rolle' ? wer(a.rolle) : null;
+    const platz = a.art === 'spieler' ? a.platz : m ? platzVonMitglied(m.id) : null;
     if (platz) {
       const p = spieler.get(platz), basis = p && aussehenVon(register, p.figur, p.aussehen)?.figur;
       const portraet = basis ? register.portraet(basis, a.ausdruck) : null, x = portraet && aussehenVon(register, p.figur, p.aussehen, portraet);
       return { name: spieler.name(platz) ?? 'Ich', bild: portraet ? await gefaerbtUrl(url(portraet), x.ersatz) : null };
     }
-    const id = g ? g.figur : a.figur;
-    return { name: g ? g.name : register.get(id)?.anzeige ?? id, bild: url(register.portraet(id, a.ausdruck)) };
+    if (m) {
+      const basis = basisVon(register, m.figur, m.aussehen ?? {}) ?? m.figur, portraet = register.portraet(basis, a.ausdruck), x = portraet && aussehenVon(register, m.figur, m.aussehen ?? {}, portraet);
+      return { name: nameVon(m), bild: portraet ? (x && Object.keys(x.ersatz ?? {}).length ? await gefaerbtUrl(url(portraet), x.ersatz) : url(portraet)) : null };
+    }
+    return { name: register.get(a.figur)?.anzeige ?? a.figur, bild: url(register.portraet(a.figur, a.ausdruck)) };
   };
   async function zeige() {
     const a = d?.aktuell;
     if (!a) { box.verstecke(); sichern(); return; }
     const s = await sprecherInfo(a);
     if (d.aktuell?.id !== a.id) return; // (moved on meanwhile)
-    box.zeige({ name: s.name, bild: s.bild, text: a.text, wahl: a.wahl, art: a.art === 'geschwister' ? 'figur' : a.art });
+    box.zeige({ name: s.name, bild: s.bild, text: a.text, wahl: a.wahl, art: a.art === 'rolle' ? (wer(a.rolle) && platzVonMitglied(wer(a.rolle).id) ? 'spieler' : 'figur') : a.art });
   }
   // the gamepad in the story's screens: the open choice has it (figurenWahl, hausWahl), else the dialogue box
   let padZiel = null;
@@ -212,14 +272,14 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     const daten = dialoge[id]; if (!daten) { console.error('Gespräch fehlt:', id); return; }
     if (daten.art === 'beilaeufig') {
       if (box.offen) return; // (nothing is said aside while a conversation runs)
-      const lauf = starteDialog(daten, { welt, text, bus, ab });
+      const lauf = starteDialog(daten, { welt, text, bus, ab, da });
       if (blasen.length > 1) blasen.shift(); // (the oldest unsaid remark gives way)
       blasen.push(lauf); if (blase.hidden) naechsteBlase();
       return;
     }
     if (d && !d.fertig && d.aktuell) { console.warn('Ein Gespräch läuft noch:', d.aktuell.dialog); return; }
     blase.hidden = true; blasen.length = 0; blaseLauf = null;
-    d = starteDialog(daten, { welt, text, bus, ab }); zeige();
+    d = starteDialog(daten, { welt, text, bus, ab, da }); zeige();
   }
 
   async function waehleFigur(platz, { anfang = false } = {}) {
@@ -252,8 +312,10 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     if (r.geschwister && r.geschwister.alter != null) stand.geschwister = { alter: r.geschwister.alter };
     if (anfang) welt.setze({ flags: { 'anfang.kinder': true } });
     speicher.save('figurennamen', geraeteNamen);
+    const vorher = new Map(familie); // (where each child stood before the choice: member ids)
+    stand.familie = familieAusWahl(); familieNeuLaden(); // (the family as chosen: familie.js)
     // the chosen child steps out of the family: it is the figure now, where it stood
-    const a = aussehenVon(register, r.figur, r.aussehen), da = a && familie.get(a.figur);
+    const da = vorher.get(stand.plaetze?.[platz]);
     if (da && platz === 1 && !imZimmer()) buehne.setzeFigur(buehne.zuPlatz(da.ort));
     await zeigeFigur(platz);
     await familieNeu();
@@ -305,13 +367,12 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       const quelle = new URL(a.file, assets).href;
       return { bild: Object.keys(ersatz).length ? await gefaerbt(quelle, ersatz) : await ladeBild(quelle), bilder: a.frames ?? 1, fw: a.frame.w, fh: a.frame.h, meter: a.worldHeight ?? 1.5 };
     };
-    for (const id of register.familie?.eltern ?? []) { const b = await bildVon(id); if (b) liste.push({ id, rolle: 'eltern', grau: true, ...b }); }
-    const g = spieler.get(1) ? geschwister(spieler, register, geraeteNamen) : null;
-    if (g?.art === 'figur') { const b = await bildVon(g.figur); if (b) liste.push({ id: g.figur, rolle: 'geschwister', ...b, meter: b.meter * massVon(g.figur) }); }
-    for (const platz of [1, 2]) {
-      const p = spieler.get(platz); if (!p) continue;
-      const a = aussehenVon(register, p.figur, p.aussehen), b = a && (await bildVon(a.figur, a.ersatz));
-      if (b) liste.push({ id: `spieler${platz}`, rolle: platz === 1 ? 'spieler' : 'geschwister', ...b, meter: b.meter * massVonAlter(spieler.alter(platz), register.get(a.figur)?.alter) });
+    // the household as the profile has it (familie.js): the grown-ups grey, the children in their colours and sizes
+    for (const m of fam.haushalt()) {
+      const a = aussehenVon(register, m.figur, m.aussehen ?? {}), b = a && (await bildVon(a.figur, a.ersatz)); if (!b) continue;
+      const platz = platzVonMitglied(m.id);
+      if (m.art === 'erwachsen') liste.push({ id: m.id, rolle: 'eltern', grau: true, ...b });
+      else liste.push({ id: platz ? `spieler${platz}` : m.id, rolle: platz === 1 ? 'spieler' : 'geschwister', ...b, meter: b.meter * massVon(m) });
     }
     zimmer.setze(liste);
   }
@@ -415,8 +476,8 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   }
   // where the child starts: at home (a new story), where it was (a story under way)
   const unterwegs = imProlog() && Array.isArray(stand.geschichte.ort);
-  const eigenesKind = () => { const p = spieler.get(1); return (p && aussehenVon(register, p.figur, p.aussehen)?.figur) || 'kind_a'; };
-  const startOrt = () => (unterwegs ? stand.geschichte.ort : buehne.frei(plus(heim(), drehe(orteDaten.familie.tuer[eigenesKind()] ?? orteDaten.familie.tuer.kind_a ?? [0, 1])), heim()));
+  /** Where the child starts at home: its own place among the children before the door. */
+  const startOrt = () => (unterwegs ? stand.geschichte.ort : buehne.frei(plus(heim(), drehe(platzAn('tuer', 'kind', Math.max(0, fam.kinder().findIndex((m) => m.id === ich()))))), heim()));
   buehne.setzeFigur(startOrt());
   if (spieler.figur(1)) await zeigeFigur(1); else buehne.figurZeigen(false); // (before the choice the children stand with the family; indoors: hidden)
   if (spieler.get(2)) await zeigeFigur(2);
