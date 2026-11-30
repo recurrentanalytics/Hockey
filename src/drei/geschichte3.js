@@ -11,9 +11,10 @@ import { weltzustand, auftraege, fehlerAuftraege } from '../rpg/welt.js';
 import { faellig, fehlerVeraenderungen } from '../rpg/umwelt.js';
 import { pruefe, fehlerBedingung } from '../rpg/kern.js';
 import { figurenRegister, mitspieler, platzhalter, fehlerFiguren, aussehenVon, basisVon, massVonAlter, altersZahl } from '../rpg/figuren.js';
-import { ladeFamilie, normalisiere, profilAus, namenListe } from '../rpg/familie.js';
+import { ladeFamilie, normalisiere, profilAus, namenListe, TIERARTEN } from '../rpg/familie.js';
 import { familienBaukasten } from '../rpg/baukasten.js';
-import { ROLLE } from '../rpg/dialog.js';
+import { einrichtungsbuch, ladeEinrichtungen, adressbuch, ladeAdressen, wegArt, fahrtKamera, imViertel, eintritt } from '../rpg/hannover.js';
+import { ROLLE, ROLLEN } from '../rpg/dialog.js';
 import { gefaerbtUrl, gefaerbt } from '../rpg/faerben.js';
 import { ladeSpielstand, speichereSpielstand, exportiere, importiere } from '../rpg/spielstand.js';
 import { dialogBox, figurenWahl, hausWahl, meldung } from '../rpg/anzeige.js';
@@ -28,7 +29,7 @@ import * as speicher from '../engine/storage.js';
 /** The cards of the character choice: what each playable character is called on the card, and its line. */
 const KARTEN = { kind_a: 'Hockeyherz', kind_b: 'Geht eigene Wege', eigenes: 'Name selbst wählen' };
 /** The dialogues of the prologue (dialoge/<id>.json). */
-const DIALOGE = ['prolog.anfang', 'prolog.zuhause', 'prolog.unterwegs', 'prolog.boni', 'prolog.heimkehr'];
+const DIALOGE = ['prolog.anfang', 'prolog.zuhause', 'prolog.unterwegs', 'prolog.boni', 'prolog.heimkehr', 'kapitel1.alltag', 'kapitel1.boni'];
 /** The verbs on the button for what the child can do. */
 const VERB = { springen: 'Springen', ansehen: 'Ansehen', werfen: 'Schneeball', graben: 'Graben', aufheben: 'Aufheben' };
 const GRABEN = 6; // spadefuls until the puck is free
@@ -123,11 +124,14 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   const da = (s) => ([].concat(s).some((x) => !ROLLE.test(x)) ? true : !!wer(s));
   const nameVon = (m) => { const platz = platzVonMitglied(m?.id); return platz ? spieler.name(platz) : m?.art === 'erwachsen' ? fam.anrede(m) : fam.name(m); };
   const alteNamen = platzhalter(spieler, register, geraeteNamen);
+  const PLATZHALTER = new RegExp(`^((?:${ROLLEN.join('|')})(?:\\.[a-z0-9]+)?)\\.(name|anrede|er|ihn|ihm|sein|Er|Ihn|Ihm|Sein|rolle)$`);
   /** The placeholders: {eltern.anrede}, and {<role>.name|anrede|er|ihn|ihm|sein|Er …|rolle} of any role; else as before. */
   const namen = (n) => {
     if (n === 'eltern.anrede') return fam.elternAnrede(ich());
     if (n === 'kinder.namen') return namenListe({ ...fam, name: nameVon, kinder: fam.kinder }, ich());
-    const r = /^((?:elternteil|geschwister|grosseltern|bezugsperson|chronist|erwachsen|kind)(?:\.[a-z0-9]+)?)\.(name|anrede|er|ihn|ihm|sein|Er|Ihn|Ihm|Sein|rolle)$/.exec(n);
+    if (n === 'alltag.alle') return alltagSatz();
+    if (n === 'alltag.ort') return alltagVon(fam.get(ich()))?.artTitel ?? 'Schule';
+    const r = PLATZHALTER.exec(n);
     if (!r) return alteNamen(n);
     const m = wer(r[1]); if (!m) return null;
     if (r[2] === 'name') return nameVon(m);
@@ -169,9 +173,9 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   const massVon = (m) => (m?.art === 'kind' ? massVonAlter(m.alter, register.get(basisVon(register, m.figur, m.aussehen) ?? m.figur)?.alter) : 1);
   /** A member in the world, walking in winter in its colours, at `ab` (court metres), kept under `schluessel`. */
   const stelle = async (schluessel, m, ab) => {
-    const look = aussehenVon(register, m.figur, m.aussehen ?? {}), id = look?.figur ?? m.figur, ersatz = look?.ersatz ?? {};
-    const x = register.get(id); if (!x) return null;
-    const a = asset(register.animation(id, 'laufen', 'winter') ?? register.animation(id, 'stehen', 'winter') ?? x.bild?.winter); if (!a) return null;
+    const look = m.art === 'tier' ? null : aussehenVon(register, m.figur, m.aussehen ?? {}), id = look?.figur ?? m.figur, ersatz = look?.ersatz ?? {};
+    const x = m.art === 'tier' ? {} : register.get(id); if (!x) return null;
+    const a = m.art === 'tier' ? asset(TIERARTEN[m.tierart]?.bild) : asset(register.animation(id, 'laufen', 'winter') ?? register.animation(id, 'stehen', 'winter') ?? x.bild?.winter); if (!a) return null;
     const quelle = new URL(a.file, assets).href, bild = Object.keys(ersatz).length ? await gefaerbt(quelle, ersatz) : await ladeBild(quelle);
     const b = spriteBatch(THREE, bild, { bilder: a.frames ?? 1, anzahl: 1, fenster: buehne.fenster });
     buehne.gruppe.add(b.mesh);
@@ -185,9 +189,11 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   /** Who stands where: 'tuer' (the household before the house; before the choice all children) or 'entgegen' (to meet
    * the child coming home). The grown-ups of the household in turn on their places, the children nobody plays on theirs. */
   async function familieNach(wo) {
+    if (wo === 'tuer' && stand.zuhauseFern) { for (const [id, f] of familie) if (id !== 'spieler2') { f.b.mesh.removeFromParent(); familie.delete(id); } return; } // (home is far: they are there, not at the stop)
     const soll = new Map(), frei = gespielt(), vorWahl = !frei.size;
     let e = 0, k = 0;
     for (const m of fam.haushalt()) {
+      if (m.art === 'tier') continue; // (pets have no pictures yet: they are in the text)
       if (m.art === 'erwachsen') soll.set(m.id, [m, platzAn(wo, 'erwachsen', e++)]);
       else { const n = fam.kinder().indexOf(m); if (vorWahl || !frei.has(m.id)) soll.set(m.id, [m, platzAn(wo, 'kind', wo === 'tuer' ? n : k)]); k++; }
     }
@@ -244,6 +250,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       const portraet = basis ? register.portraet(basis, a.ausdruck) : null, x = portraet && aussehenVon(register, p.figur, p.aussehen, portraet);
       return { name: spieler.name(platz) ?? 'Ich', bild: portraet ? await gefaerbtUrl(url(portraet), x.ersatz) : null };
     }
+    if (m?.art === 'tier') return { name: nameVon(m), bild: null }; // (a pet speaks without a portrait until it has pictures)
     if (m) {
       const basis = basisVon(register, m.figur, m.aussehen ?? {}) ?? m.figur, portraet = register.portraet(basis, a.ausdruck), x = portraet && aussehenVon(register, m.figur, m.aussehen ?? {}, portraet);
       return { name: nameVon(m), bild: portraet ? (x && Object.keys(x.ersatz ?? {}).length ? await gefaerbtUrl(url(portraet), x.ersatz) : url(portraet)) : null };
@@ -259,7 +266,8 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   }
   // the gamepad in the story's screens: the open choice has it (figurenWahl, hausWahl), else the dialogue box
   let padZiel = null;
-  hoere((s, f) => { if (padZiel) padZiel(f); else box.pad(f); });
+  hoere((s, f) => { if (padZiel) padZiel(f); else if (f.west && !box.offen && !waehlt) wechsle(); else box.pad(f); });
+  addEventListener('keydown', (e) => { if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && zusammen && !box.offen && !waehlt && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName ?? '')) { e.preventDefault(); wechsle(); } });
   const blase = Object.assign(document.createElement('div'), { id: 'rpgBlase', hidden: true }); blase.setAttribute('role', 'status'); document.body.append(blase);
   const blasen = []; let blaseBis = 0, blaseLauf = null;
   function naechsteBlase() {
@@ -337,6 +345,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     const kinderBilder = (register.familie?.kinder ?? ['kind_a', 'kind_b']).map((id) => ({ id, titel: register.get(id)?.anzeige ?? id }));
     const erwachseneBilder = (register.familie?.eltern ?? ['mama', 'papa']).map((id) => ({ id, titel: `wie ${register.get(id)?.anzeige ?? id}` }));
     const bild = async (m) => {
+      if (m.art === 'tier') { const t = asset(TIERARTEN[m.tierart]?.bild); return t ? { bild: url(t.id), bilder: t.frames ?? 1, breite: t.frame.w, hoehe: t.frame.h, mass: Math.min(1, (t.worldHeight ?? 0.6) / 1.2) } : null; }
       const a = aussehenVon(register, m.figur, m.aussehen ?? {}), x = a && asset(register.animation(a.figur, 'laufen', 'winter') ?? register.animation(a.figur, 'stehen'));
       return x ? { bild: await gefaerbtUrl(url(x.id), a.ersatz), bilder: x.frames ?? 1, breite: x.frame.w, hoehe: x.frame.h, mass: massVon(m) } : null;
     };
@@ -381,11 +390,26 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       hausMarke = new THREE.Mesh(new THREE.ShapeGeometry(form), material); hausMarke.position.z = h.hoehe + 0.3; hausMarke.renderOrder = 999; hausMarke.frustumCulled = false;
       buehne.gruppe.add(hausMarke); hausLicht = [...h.tuer, 1.2];
     };
-    const i = await hausWahl({ haeuser, start, blaettere: (j, wie) => blaettere(haeuser, j, wie), beiWechsel: zeigeHaus, pad: (fn) => { padZiel = fn; } });
+    // anywhere else in Hannover: the address book loads with the picker (hannover.js; ALKIS, LGLN CC BY 4.0)
+    const buch = adressen ?? (await ladeAdressen(hannover('adressen.json.gz')).then((d) => (adressen = adressbuch(d))).catch((e) => { console.warn('Adressen nicht geladen:', e); return null; }));
+    const suche = buch ? { strassen: (t) => buch.suche(t, 12), nummern: (t) => buch.hausnummern(t) } : null;
+    const i = await hausWahl({ haeuser, start, blaettere: (j, wie) => blaettere(haeuser, j, wie), beiWechsel: zeigeHaus, pad: (fn) => { padZiel = fn; }, suche });
     hausMarke?.removeFromParent(); hausMarke?.geometry.dispose(); material.dispose(); hausMarke = null; hausLicht = null; buehne.isoBlick?.({ stufe: 10 });
-    stand.zuhause = platzVon(haeuser[i]).map((v) => Math.round(v * 10) / 10); orte.zuhause.ort = stand.zuhause; spurPunkte = spurVonHeim();
-    const zur = buehne.zuPlatz([haeuser[i].strassenPunkt[0] - haeuser[i].tuer[0], haeuser[i].strassenPunkt[1] - haeuser[i].tuer[1]]), n = Math.hypot(...zur) || 1;
-    stand.zuhauseRichtung = [Math.round((zur[0] / n) * 1000) / 1000, Math.round((zur[1] / n) * 1000) / 1000]; // (the family stands facing this street)
+    const fern = typeof i === 'object' ? buch?.adresse(i.strasse, i.nr) : null;
+    if (fern && !imViertel(fern.ort)) {
+      // far from the Boni: home is there (local metres, the device only); in the quarter the story begins where the tram
+      // stops, on the way towards home (hannover.js, eintritt), and the family comes to meet the child there
+      stand.zuhauseFern = fern.ort.map((v) => Math.round(v)); stand.zuhauseRichtung = null;
+      stand.zuhause = buehne.frei(buehne.zuPlatz(eintritt(fern.ort)), [0, 0]).map((v) => Math.round(v * 10) / 10);
+    } else {
+      const h = fern ? haeuser.reduce((b, x) => (Math.hypot(x.tuer[0] - fern.ort[0], x.tuer[1] - fern.ort[1]) < Math.hypot(b.tuer[0] - fern.ort[0], b.tuer[1] - fern.ort[1]) ? x : b)) : haeuser[i];
+      stand.zuhauseFern = null;
+      stand.zuhause = platzVon(h).map((v) => Math.round(v * 10) / 10);
+      const zur = buehne.zuPlatz([h.strassenPunkt[0] - h.tuer[0], h.strassenPunkt[1] - h.tuer[1]]), n = Math.hypot(...zur) || 1;
+      stand.zuhauseRichtung = [Math.round((zur[0] / n) * 1000) / 1000, Math.round((zur[1] / n) * 1000) / 1000]; // (the family stands facing this street)
+    }
+    orte.zuhause.ort = stand.zuhause; spurPunkte = spurVonHeim();
+    for (const m of stand.familie.mitglieder) delete m.einrichtung; einrichtungenZuweisen(); // (the nearest Krippe, Kita or school from the new home)
     buehne.setzeFigur(startOrt());
     welt.setze({ flags: { 'anfang.haus': true } });
     await familieNeu();
@@ -394,6 +418,114 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   }
   /** The family put anew before the (perhaps new) home, the children as chosen. */
   async function familieNeu() { for (const f of familie.values()) f.b.mesh.removeFromParent(); familie.clear(); await familieNach('tuer'); }
+
+  // ---- kapitel 1, the everyday: each child to Krippe, Kita or school by its age (the facility from hannover.js when
+  // the data is there and chosen on this device: member.einrichtung), the way there by distance as a trip over the city
+  const ALLTAGSARTEN = [[2, 'krippe', 'Krippe'], [5, 'kita', 'Kita'], [9, 'grundschule', 'Grundschule'], [99, 'schule', 'Schule']];
+  const alltagVon = (m) => {
+    if (!m || m.art !== 'kind') return null;
+    const [, art, titel] = ALLTAGSARTEN.find(([bis]) => (m.alter ?? 8) <= bis);
+    return { art, titel: m.einrichtung?.name ? m.einrichtung.name : titel, ort: Array.isArray(m.einrichtung?.ort) ? m.einrichtung.ort : null, artTitel: titel };
+  };
+  // the facilities and the addresses of the whole city (hannover.js; ODbL and LGLN CC BY 4.0), loaded in the background
+  const hannover = (f) => new URL(`../hannover/${f}`, ort).href;
+  /** Where home is, in local metres: far away (anywhere in Hannover) or at the door in the quarter. */
+  const heimLokal = () => (Array.isArray(stand.zuhauseFern) ? stand.zuhauseFern : lokal(heim()));
+  let einrichtungen = null, adressen = null;
+  /** Each child without one gets the nearest Krippe, Kita or school for its age (kept in the save: the device only). */
+  function einrichtungenZuweisen() {
+    if (!einrichtungen) return;
+    let neu = false;
+    for (const m of stand.familie.mitglieder) {
+      if (m.art !== 'kind' || m.einrichtung) continue;
+      const e = einrichtungen.fuer(m.alter, heimLokal(), { n: 1 })[0];
+      if (e) { m.einrichtung = { id: e.id, name: e.name, ort: e.ort }; neu = true; }
+    }
+    if (neu) { stand.familie = normalisiere(stand.familie); familieNeuLaden(); }
+  }
+  ladeEinrichtungen(hannover('einrichtungen.json')).then((d) => { einrichtungen = einrichtungsbuch(d); einrichtungenZuweisen(); }).catch((e) => console.warn('Einrichtungen nicht geladen:', e));
+  /** A trip over the city from `von` to `nach` (local metres), as one gets there (hannover.js): `zeilen` say it. */
+  async function reise(von, nach, { zeilen = [], halten = false, alter = fam.get(ich())?.alter ?? 8 } = {}) {
+    const pfad = fahrtKamera(von, nach, wegArt(Math.hypot(nach[0] - von[0], nach[1] - von[1]), alter));
+    const z = pfad.zeilen.slice(0, zeilen.length).map((x, i) => ({ ...x, text: zeilen[i].replace(/\{([a-z0-9_.]+)\}/gi, (_, n) => namen(n) ?? '…') }));
+    buehne.figurZeigen(false);
+    await buehne.kamerafahrt({ punkte: pfad.kamera, zeilen: z, halten });
+  }
+  /** „Kind A ging in die Grundschule, Kind B in die Kita. Und die Großen zu ihren Terminen.“ */
+  function alltagSatz() {
+    const k = fam.kinder(), erst = k.find((m) => m.id === ich()) ?? k[0], reihe = [erst, ...k.filter((m) => m !== erst)];
+    const teile = reihe.map((m, i) => `${i === 0 ? `${nameVon(m)} ging in die` : `${nameVon(m)} in die`} ${alltagVon(m).titel}`);
+    const kinder = teile.length < 2 ? teile[0] : `${teile.slice(0, -1).join(', ')} und ${teile.at(-1)}`;
+    return `${kinder}. Und die Großen zu ihren Terminen.`;
+  }
+  /** How one gets there (until hannover.js decides by stops and lines): by distance and age. */
+  const WEGTEXT = {
+    laufen: ['Zu Fuß durch den Schnee, an grauen Häusern vorbei.', 'Niemand auf dem Gehweg sah sich um.'],
+    roller: ['Mit dem Roller über den geräumten Gehweg.', 'Die Großen hasteten vorbei, das Telefon am Ohr.'],
+    rad: ['Mit dem Fahrrad durch die graue Stadt.', 'An jeder Ampel standen die Großen und warteten, ohne aufzusehen.'],
+    bus: ['Im Bus. Alle Großen starrten auf ihre Telefone.', 'Draußen zog die weiße Stadt vorbei, Haltestelle um Haltestelle.'],
+    bahn: ['In der Stadtbahn. Alle Großen starrten auf ihre Telefone.', 'Draußen zog die weiße Stadt vorbei.'],
+  };
+  let schulPunkt = null;
+  async function schulweg(richtung) {
+    waehlt = true; box.verstecke();
+    einrichtungenZuweisen();
+    const m = fam.get(ich()), heimL = heimLokal(), e = alltagVon(m);
+    if (!schulPunkt) schulPunkt = e?.ort ?? [heimL[0] + 650, heimL[1] - 780]; // (no facility known: one a little way off)
+    const [von, nach] = richtung === 'zurueck' ? [schulPunkt, heimL] : [heimL, schulPunkt];
+    const art = wegArt(Math.hypot(nach[0] - von[0], nach[1] - von[1]), m.alter);
+    const [z1, z2] = WEGTEXT[art] ?? WEGTEXT.bahn;
+    await reise(von, nach, { zeilen: richtung === 'zurueck' ? ['Endlich: zurück nach Hause.', '{spieler1.name} dachte nur an eins: den Boni.'] : [z1, z2], halten: richtung !== 'zurueck' });
+    if (richtung === 'zurueck') { buehne.figurZeigen(true); await familieNeu(); }
+    waehlt = false; sichern();
+    d?.fortsetzen(); zeige();
+  }
+  // ---- kapitel 1, together: all the children of the household go out; one plays, the others follow; X or Tab switches
+  let zusammen = false; const begleiter = new Map(); // member id → sprite
+  const kinderLeiste = Object.assign(document.createElement('div'), { id: 'kinderLeiste', hidden: true });
+  kinderLeiste.setAttribute('role', 'group'); kinderLeiste.setAttribute('aria-label', 'Kinder (Tab oder X: wechseln)');
+  document.getElementById('obenLinks')?.append(kinderLeiste);
+  function leisteNeu() {
+    const kinder = fam.kinder().filter((m) => (platzVonMitglied(m.id) ?? 1) === 1 || m.id === ich());
+    kinderLeiste.hidden = !zusammen || kinder.length < 2;
+    kinderLeiste.replaceChildren(...kinder.map((m) => {
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: `k${m.id === ich() ? ' an' : ''}`, textContent: nameVon(m), title: m.id === ich() ? 'Dieses Kind spielst du' : 'Wechseln (Tab oder X)' });
+      b.onclick = () => { if (m.id !== ich()) wechsle(m.id); };
+      return b;
+    }));
+  }
+  async function zusammenLos(an) {
+    zusammen = an; stand.geschichte.zusammen = an;
+    for (const [, f] of begleiter) f.b.mesh.removeFromParent(); begleiter.clear();
+    if (an) {
+      buehne.figurZeigen(true); zimmer.weg();
+      let i = 0;
+      for (const m of [...fam.kinder(), ...fam.tiere().filter((t) => TIERARTEN[t.tierart]?.draussen)]) { // (the dog comes along too)
+        if (m.id === ich() || platzVonMitglied(m.id) > 1) continue;
+        const f = await stelle(`begleiter:${m.id}`, m, plus(buehne.z.ab, [-1.4 * ++i, 0.6])); familie.delete(`begleiter:${m.id}`);
+        if (f) begleiter.set(m.id, f);
+      }
+      for (const m of fam.kinder()) familie.get(m.id)?.b.mesh.removeFromParent(), familie.delete(m.id); // (they are out, not at the door)
+      if (q.zustand('kapitel1.boni') === 'offen') q.starte('kapitel1.boni');
+    }
+    leisteNeu(); sichern();
+  }
+  /** The next child (or `zuId`) plays now: it is where it walked, the one before follows from where it stood. */
+  async function wechsle(zuId = null) {
+    if (!zusammen || waehlt || box.offen) return;
+    const kinder = fam.kinder().filter((m) => !(platzVonMitglied(m.id) > 1));
+    if (kinder.length < 2) return;
+    const i = kinder.findIndex((m) => m.id === ich()), neu = zuId ? fam.get(zuId) : kinder[(i + 1) % kinder.length], alt = fam.get(ich());
+    if (!neu || neu.id === alt.id) return;
+    const f = begleiter.get(neu.id), altAb = [...buehne.z.ab], neuAb = f ? buehne.zuPlatz(f.ort) : altAb;
+    f?.b.mesh.removeFromParent(); begleiter.delete(neu.id);
+    stand.plaetze = { ...stand.plaetze, 1: neu.id };
+    spieler.entferne(1); spieler.setze(1, { figur: neu.figur, name: neu.name, aussehen: neu.aussehen ?? {}, alter: neu.alter });
+    buehne.setzeFigur(neuAb); buehne.gleite(altAb); await zeigeFigur(1);
+    const g = await stelle(`begleiter:${alt.id}`, alt, altAb); familie.delete(`begleiter:${alt.id}`);
+    if (g) begleiter.set(alt.id, g);
+    buehne.klang?.('pass', 0.6); leisteNeu(); sichern();
+  }
 
   // ---- the living room (wohnzimmer3.js): the family in it, the grown-ups grey, the children as big as their age
   const zimmer = starteWohnzimmer();
@@ -406,6 +538,11 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     };
     // the household as the profile has it (familie.js): the grown-ups grey, the children in their colours and sizes
     for (const m of fam.haushalt()) {
+      if (m.art === 'tier') { // (the pets: never grey; only those whose picture is chosen)
+        const t = asset(TIERARTEN[m.tierart]?.bild); if (!t) continue;
+        liste.push({ id: m.id, rolle: 'tier', bild: await ladeBild(new URL(t.file, assets).href), bilder: t.frames ?? 1, fw: t.frame.w, fh: t.frame.h, meter: t.worldHeight ?? 0.6 });
+        continue;
+      }
       const a = aussehenVon(register, m.figur, m.aussehen ?? {}), b = a && (await bildVon(a.figur, a.ersatz)); if (!b) continue;
       const platz = platzVonMitglied(m.id);
       if (m.art === 'erwachsen') liste.push({ id: m.id, rolle: 'eltern', grau: true, ...b });
@@ -416,6 +553,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   async function wohnzimmer(an) {
     if (an) { await zimmerFiguren(); zimmer.zeige(); buehne.figurZeigen(false); return; }
     await zimmer.raus('spieler1');
+    if (stand.zuhauseFern) await reise(stand.zuhauseFern, lokal(heim()), { zeilen: ['Mit der Bahn quer durch die weiße Stadt.', 'An der Haltestelle stieg {spieler1.name} aus. Der Wind wurde stärker.'] }); // (home is far: by tram into the quarter)
     buehne.setzeFigur(startOrt()); buehne.figurZeigen(!!spieler.figur(1)); if (spieler.get(2)) await zeigeFigur(2);
     buehne.kamera('zuhause'); sichern();
   }
@@ -450,7 +588,9 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       case 'puls': puck?.puls(); sturm.puls(); buehne.klang?.('puls'); break;
       case 'familie': familieNach(a.wo).catch((e) => console.error('Familie:', e)); break;
       case 'wohnzimmer': wohnzimmer(!!a.an).catch((e) => { console.error('Wohnzimmer:', e); zimmer.weg(); buehne.figurZeigen(true); }); break;
-      case 'ende': setTimeout(() => meldung({ titel: 'ENDE DES PROLOGS', zeile: 'Was ist dieser Puck? Fortsetzung folgt …', sekunden: 7 }), 600); break;
+      case 'ende': setTimeout(() => meldung(welt.flag('k1.boni') ? { titel: 'KAPITEL 1', zeile: 'Was kann der Puck? Fortsetzung folgt …', sekunden: 7 } : { titel: 'ENDE DES PROLOGS', zeile: 'Was ist dieser Puck? Fortsetzung folgt …', sekunden: 7 }), 600); break;
+      case 'schulweg': schulweg(a.richtung).catch((e) => { console.error('Schulweg:', e); waehlt = false; d?.fortsetzen(); zeige(); }); break;
+      case 'zusammen': zusammenLos(a.an !== false).catch((e) => console.error('Zusammen:', e)); break;
       default: console.debug('Geschichte: Szene ohne Bühne', a);
     }
   }
@@ -602,6 +742,16 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       f.phase += dt * 9;
       const n = f.asset.frames ?? 1;
       f.b.setze(0, { ort: [f.ort[0], f.ort[1], n === 1 && geht ? Math.abs(Math.sin(f.phase)) * 0.06 : 0], w: f.w, h: f.h, spiegel: seite < 0, fest: n > 1 && geht ? Math.floor(f.phase) % n : 0 });
+    }
+    // ---- the children out together (kapitel 1): each follows the one before, the first the child playing
+    let vorne = kind;
+    for (const [, f] of begleiter) {
+      const dx = vorne[0] - f.ort[0], dy = vorne[1] - f.ort[1], dd = Math.hypot(dx, dy), abstandSoll = 1.5, geht = dd > abstandSoll + 0.1;
+      if (dd > 28) f.ort = [vorne[0] - (dx / dd) * abstandSoll, vorne[1] - (dy / dd) * abstandSoll]; // (left far behind: it catches up out of sight)
+      else if (geht) { const v = Math.min(dd - abstandSoll, dt * Math.max(3.2, dd * 1.4)); f.ort = [f.ort[0] + (dx / dd) * v, f.ort[1] + (dy / dd) * v]; }
+      f.phase += dt * 9;
+      f.b.setze(0, { ort: [...f.ort, 0], w: f.w, h: f.h, spiegel: dx * r[0] + dy * r[1] < 0, fest: geht ? Math.floor(f.phase) % (f.asset.frames ?? 1) : 0 });
+      vorne = f.ort;
     }
     if (folger) {
       const dx = kind[0] - folger.ort[0], dy = kind[1] - folger.ort[1], dd = Math.hypot(dx, dy), geht = dd > 1.4;

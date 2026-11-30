@@ -159,3 +159,14 @@
 #rpgFamilie .padFokus { outline: 3px solid var(--gelb); outline-offset: 3px; border-radius: 10px; }
 @media (max-width: 560px) { #rpgFamilie .mitglied { min-width: 64px; } #rpgFamilie .reihe > span { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { #rpgFamilie .lauf { animation: none; } }
+/* a pet until its pictures are chosen (familie.js, TIERARTEN): a little badge with its initial; never grey */
+#rpgFamilie .tierzeichen { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 4px; border-radius: 50%; background: #e8a33d; color: #14151f; font: 700 22px/1 var(--schrift); box-shadow: inset 0 -4px 0 #0002; }
+#rpgFamilie .mitglied.tier { min-height: 96px; }
+#rpgFamilie .hinweis { color: #a9a7b8; }
+/* the house picker: anywhere else in Hannover (hannover.js) */
+#rpgHaus .anderswo { margin-top: 8px; color: #c9cbe0; font-size: 14px; }
+#rpgHaus .anderswo summary { cursor: pointer; }
+#rpgHaus .anderswo .reihe { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+#rpgHaus .anderswo input, #rpgHaus .anderswo select { min-height: 38px; padding: 0 8px; border-radius: 8px; border: 2px solid #4a4b60; background: #0e0f1a; color: #fff; font: inherit; }
+#rpgHaus .anderswo .wort { min-height: 38px; padding: 0 12px; color: #14151f; background: var(--gelb); border: 0; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
+#rpgHaus .anderswo .wort:disabled { opacity: .4; cursor: default; }

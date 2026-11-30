@@ -157,3 +157,6 @@ body:not(.laedt):not(.anflug):not(.gelandet) #vollbildKnopf { display: none; }
 body.anflug:not(.unterwolken) :is(#weatherFx, #sturm) { visibility: hidden; }
 /* the overview far out (welt3.js, ueberblickFern): no snow above the clouds, no speech bubbles over a whole country */
 body.fernblick:not(.unterwolken) #weatherFx, body.fernblick #blasen, body.weitoben #blasen { visibility: hidden; }
+/* the children out together (kapitel 1, geschichte3.js): who plays now, the others follow; a tap, Tab or X switches */
+#kinderLeiste { display: flex; flex-wrap: wrap; gap: 6px; }
+#kinderLeiste .k { min-height: 38px; padding: 0 10px; font-size: 14px; }

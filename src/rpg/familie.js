@@ -17,7 +17,19 @@ const GESCHWISTER = ['geschwister', 'halbgeschwister', 'stiefgeschwister'];
 const ELTERN = ['elternteil', 'stiefelternteil'];
 
 /** How many: the model has no limit, the picture and the living room do. */
-export const GRENZEN = { kinder: [1, 4], erwachsene: [1, 6] };
+export const GRENZEN = { kinder: [1, 4], erwachsene: [1, 6], tiere: [0, 4] };
+
+/** The pets a family can have (30.11.): never grey (only the grown-ups are); whether they come outside, what they can
+ * do, and which group a story line can ask for (kleintier, vogel). Pictures come when the owner has chosen them. */
+export const TIERARTEN = {
+  hund: { titel: 'Hund', draussen: true, faehig: ['spuernase'], bild: 'character.tier.hund' },
+  katze: { titel: 'Katze', draussen: false, faehig: [] },
+  kaninchen: { titel: 'Kaninchen', draussen: false, faehig: [], gruppe: 'kleintier', bild: 'character.tier.kaninchen' },
+  meerschweinchen: { titel: 'Meerschweinchen', draussen: false, faehig: [], gruppe: 'kleintier' },
+  hamster: { titel: 'Hamster', draussen: false, faehig: [], gruppe: 'kleintier' },
+  wellensittich: { titel: 'Wellensittich', draussen: false, faehig: [], gruppe: 'vogel' },
+  fische: { titel: 'Fische', draussen: false, faehig: [] },
+};
 
 /** The pronouns a member can have; `name`: none, the name is said instead. */
 export const PRONOMEN = {
@@ -46,6 +58,7 @@ export function wesenAus(kaertchen = []) {
  * ≥ 11), flink (over things, 7–12 and bold or restless), spuernase (hidden traces, watchful), mutig (dares). A list.
  */
 export function faehigkeiten(m) {
+  if (m?.art === 'tier') return [...(TIERARTEN[m.tierart]?.faehig ?? [])];
   if (!m || m.art !== 'kind') return [];
   const a = altersZahl(m.alter) ?? ALTER.standard, w = { ...wesenAus(), ...(m.wesen ?? {}) }, f = [];
   if (a <= 7) f.push('klein');
@@ -60,8 +73,11 @@ const sauber = (s, n = 24) => String(s ?? '').replace(/[{}<>]/g, '').slice(0, n)
 
 /** A profile made safe: known kinds, clean names, ages in range, known edges between existing members. A new object. */
 export function normalisiere(p) {
-  const mitglieder = (p?.mitglieder ?? []).filter((m) => m && typeof m.id === 'string' && /^[a-z0-9_]{1,16}$/i.test(m.id)).map((m) => ({
+  const mitglieder = (p?.mitglieder ?? []).filter((m) => m && typeof m.id === 'string' && /^[a-z0-9_]{1,16}$/i.test(m.id)).map((m) => (m.art === 'tier' ? {
+    id: m.id, art: 'tier', tierart: m.tierart in TIERARTEN ? m.tierart : 'hund', name: sauber(m.name), figur: sauber(m.figur, 40) || null, pronomen: 'name',
+  } : {
     id: m.id, art: m.art === 'erwachsen' ? 'erwachsen' : 'kind', figur: sauber(m.figur, 40) || null, name: sauber(m.name),
+    ...(m.einrichtung && typeof m.einrichtung.id === 'string' && Array.isArray(m.einrichtung.ort) ? { einrichtung: { id: m.einrichtung.id, name: sauber(m.einrichtung.name, 80), ort: m.einrichtung.ort.slice(0, 2).map(Number) } } : {}), // (Krippe, Kita or school: hannover.js; on the device only)
     ...(m.art === 'erwachsen' ? { anrede: sauber(m.anrede) || null, ...(m.bezug in BEZUG ? { bezug: m.bezug } : {}), ...(m.adoptiv ? { adoptiv: true } : {}) } : { ...(m.geschwisterArt in GESCHWISTERART ? { geschwisterArt: m.geschwisterArt } : {}), alter: altersZahl(m.alter) ?? ALTER.standard, wesen: { ...wesenAus(m.kaertchen), ...pick(m.wesen) }, kaertchen: (m.kaertchen ?? []).filter((k) => KAERTCHEN.some((x) => x.id === k)).slice(0, 2) }),
     pronomen: m.pronomen in PRONOMEN ? m.pronomen : 'name', aussehen: m.aussehen && typeof m.aussehen === 'object' ? { ...m.aussehen } : {},
   }));
@@ -83,7 +99,8 @@ export function fehlerFamilie(p, register = null) {
   for (const m of ms) {
     if (!m?.id) { f.push('ein Mitglied ohne id'); continue; }
     if (ids.has(m.id)) f.push(`${m.id}: doppelt`); ids.add(m.id);
-    if (!['kind', 'erwachsen'].includes(m.art)) f.push(`${m.id}: art ist kind oder erwachsen`);
+    if (!['kind', 'erwachsen', 'tier'].includes(m.art)) f.push(`${m.id}: art ist kind, erwachsen oder tier`);
+    if (m.art === 'tier' && !(m.tierart in TIERARTEN)) f.push(`${m.id}: Tierart „${m.tierart}“ gibt es nicht`);
     if (register && m.figur && !register.hat(m.figur)) f.push(`${m.id}: Figur „${m.figur}“ gibt es nicht`);
     if (m.pronomen && !(m.pronomen in PRONOMEN)) f.push(`${m.id}: Pronomen er, sie oder name`);
   }
@@ -91,6 +108,7 @@ export function fehlerFamilie(p, register = null) {
   if (kinder.length < GRENZEN.kinder[0] || kinder.length > GRENZEN.kinder[1]) f.push(`1 bis 4 Kinder (sind ${kinder.length})`);
   const erw = ms.filter((m) => m.art === 'erwachsen' && haushalt.includes(m.id));
   if (erw.length < GRENZEN.erwachsene[0] || erw.length > GRENZEN.erwachsene[1]) f.push(`1 bis 6 Erwachsene im Haushalt (sind ${erw.length})`);
+  if (ms.filter((m) => m.art === 'tier').length > GRENZEN.tiere[1]) f.push('höchstens 4 Tiere');
   for (const b of p?.beziehungen ?? []) {
     if (!(b.art in KANTEN)) f.push(`Beziehung „${b.art}“ gibt es nicht`);
     if (!ids.has(b.von) || !ids.has(b.zu)) f.push(`Beziehung ${b.von} → ${b.zu}: Mitglied fehlt`);
@@ -115,6 +133,8 @@ export function ladeFamilie(profil, register = null) {
     get: (id) => byId.get(id) ?? null,
     kinder: () => p.mitglieder.filter((m) => m.art === 'kind'),
     erwachsene: () => p.mitglieder.filter((m) => m.art === 'erwachsen'),
+    /** The pets of the household (familie: they never count as children or grown-ups). */
+    tiere: () => p.mitglieder.filter((m) => m.art === 'tier' && imHaushalt(m)),
     haushalt: () => p.haushalt.map((id) => byId.get(id)),
     /** The parents of a child: elternteil and stiefelternteil edges, the household's first (the profile's order). */
     elternVon: (id) => { const e = [...new Set(kanten(ELTERN, 'zu', id).map((b) => b.von))].map((x) => byId.get(x)); return e.sort((a, b) => imHaushalt(b) - imHaushalt(a) || p.mitglieder.indexOf(a) - p.mitglieder.indexOf(b)); },
@@ -143,11 +163,13 @@ export function ladeFamilie(profil, register = null) {
         case 'bezugsperson': return nimm(fam.bezugspersonenVon(ichId));
         case 'chronist': return fam.chronist();
         case 'erwachsen': return nimm(fam.erwachsene().filter(imHaushalt));
-        default: return byId.get(ausdruck) ?? null;
+        case 'haustier': return nimm(fam.tiere());
+        case 'kleintier': case 'vogel': return nimm(fam.tiere().filter((t) => TIERARTEN[t.tierart].gruppe === rolle));
+        default: return rolle in TIERARTEN ? nimm(fam.tiere().filter((t) => t.tierart === rolle)) : byId.get(ausdruck) ?? null;
       }
     },
     /** The name shown: the given one, else the picture's display name. */
-    name: (m) => (m ? m.name || register?.get(m.figur)?.anzeige || (m.art === 'kind' ? 'Kind' : 'Erwachsene') : null),
+    name: (m) => (m ? m.name || (m.art === 'tier' ? TIERARTEN[m.tierart].titel : register?.get(m.figur)?.anzeige) || (m.art === 'kind' ? 'Kind' : 'Erwachsene') : null),
     /** How a child calls an adult: the profile's form („Mama“, „Papi“, „Oma“), else the name. */
     anrede: (m) => (m ? (m.art === 'erwachsen' ? m.anrede || fam.name(m) : fam.name(m)) : null),
     /** All parents of `ich` called at once: „Mama? Papa“, „Mama? Mami“, or just „Papa“. */
@@ -214,11 +236,19 @@ export function erwachseneDazu(profil, { figur = 'mama', anrede = '', bezug = 'e
   return baukastenKanten({ ...p, mitglieder: [...p.mitglieder, { id, art: 'erwachsen', figur, anrede, bezug, pronomen }], haushalt: [...p.haushalt, id] });
 }
 
-/** A member taken out, with its edges; never the last child, never the last grown-up of the household. */
+/** A pet added (up to four): a kind and a name; it lives in the household. */
+export function tierDazu(profil, { tierart = 'hund', name = '' } = {}) {
+  const p = normalisiere(profil);
+  if (p.mitglieder.filter((m) => m.art === 'tier').length >= GRENZEN.tiere[1]) return p;
+  const id = naechsteId(p);
+  return normalisiere({ ...p, mitglieder: [...p.mitglieder, { id, art: 'tier', tierart, name }], haushalt: [...p.haushalt, id] });
+}
+
+/** A member taken out, with its edges; never the last child, never the last grown-up of the household (pets: any). */
 export function entferne(profil, id) {
   const p = normalisiere(profil), m = p.mitglieder.find((x) => x.id === id); if (!m) return p;
-  const gleiche = p.mitglieder.filter((x) => x.art === m.art && (m.art === 'kind' || p.haushalt.includes(x.id)));
-  if (gleiche.length <= 1) return p;
+  const gleiche = p.mitglieder.filter((x) => x.art === m.art && (m.art !== 'erwachsen' || p.haushalt.includes(x.id)));
+  if (m.art !== 'tier' && gleiche.length <= 1) return p;
   return normalisiere({ ...p, mitglieder: p.mitglieder.filter((x) => x.id !== id), beziehungen: p.beziehungen.filter((b) => b.von !== id && b.zu !== id), haushalt: p.haushalt.filter((x) => x !== id), chronist: p.chronist === id ? null : p.chronist });
 }
 

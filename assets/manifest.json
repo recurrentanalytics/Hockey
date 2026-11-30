@@ -3067,6 +3067,54 @@
       "approved": {
         "date": "2026-11-30"
       }
+    },
+    {
+      "id": "character.tier.hund",
+      "kind": "character",
+      "file": "characters/tier/hund.png",
+      "frame": {
+        "w": 32,
+        "h": 24
+      },
+      "frames": 1,
+      "density": 2,
+      "anchor": {
+        "x": 16,
+        "y": 23
+      },
+      "worldHeight": 0.75,
+      "source": {
+        "asset_id": "cab48149-0584-4b5f-84e6-d494301abeb2",
+        "model": "pixel-engine-image-v1"
+      },
+      "sha12": "49568412ced3",
+      "approved": {
+        "date": "2026-11-30"
+      }
+    },
+    {
+      "id": "character.tier.kaninchen",
+      "kind": "character",
+      "file": "characters/tier/kaninchen.png",
+      "frame": {
+        "w": 20,
+        "h": 20
+      },
+      "frames": 1,
+      "density": 2,
+      "anchor": {
+        "x": 10,
+        "y": 19
+      },
+      "worldHeight": 0.45,
+      "source": {
+        "asset_id": "3089ec3a-b372-4e8e-9eac-e55f79b22ada",
+        "model": "pixel-engine-image-v1"
+      },
+      "sha12": "4b509712601d",
+      "approved": {
+        "date": "2026-11-30"
+      }
     }
   ]
 }

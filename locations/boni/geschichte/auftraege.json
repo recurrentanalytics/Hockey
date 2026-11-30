@@ -23,7 +23,23 @@
         { "id": "go_home", "text": { "de": "Bring den Puck nach Hause.", "en": "Bring the puck home." }, "bei": { "typ": "ort_erreicht", "ort": "zuhause" }, "melden": true },
         { "id": "show_family", "text": { "de": "Zeig ihn deiner Familie.", "en": "Show it to your family." }, "bei": { "typ": "familie_gezeigt" } }
       ],
-      "belohnung": { "flags": { "prolog_fertig": true }, "kapitel": 1 }
+      "belohnung": { "flags": { "prolog_fertig": true }, "kapitel": 1, "folgt": "kapitel1.alltag" }
+    },
+    "kapitel1.alltag": {
+      "titel": { "de": "Der Alltag", "en": "Everyday life" },
+      "art": "haupt",
+      "ziele": [
+        { "id": "tag", "text": { "de": "Ein ganz normaler Tag.", "en": "An ordinary day." }, "bei": { "typ": "alltag_vorbei" } }
+      ],
+      "belohnung": { "flags": { "k1.alltag": true }, "folgt": "kapitel1.boni" }
+    },
+    "kapitel1.boni": {
+      "titel": { "de": "Zusammen zum Boni", "en": "Together to the Boni" },
+      "art": "haupt",
+      "ziele": [
+        { "id": "hin", "text": { "de": "Geht zusammen zum Boni.", "en": "Go to the Boni together." }, "bei": { "typ": "ort_erreicht", "ort": "boni" }, "melden": true }
+      ],
+      "belohnung": { "flags": { "k1.boni": true } }
     }
   }
 }

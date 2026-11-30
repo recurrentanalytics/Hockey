@@ -19,6 +19,7 @@ export function aufstellung(liste) {
   eltern.forEach((f, i) => { x[f.id] = 50 + i * 32; });
   andere.forEach((f, i) => { x[f.id] = 112 + i * 18; });
   ich.forEach((f, i) => { x[f.id] = 138 + i * 14; });
+  liste.filter((f) => f.rolle === 'tier').forEach((f, i) => { x[f.id] = 92 + i * 22; }); // (the pets on the rug, in front)
   return x;
 }
 

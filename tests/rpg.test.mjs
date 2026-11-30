@@ -61,7 +61,7 @@ test('a broken dialogue is reported before it runs, and running it never throws'
 
 test('the prologue: the child asks, Mama asks for a name, the dialogue waits for the choice, then the quest starts', () => {
   const bus = ereignisse(), spieler = mitspieler([], register), w = weltzustand(undefined, { spieler });
-  w.hat = () => true; // (a family with a sibling: the story answers this from familie.js)
+  w.hat = (r) => r === 'geschwister' || r.startsWith('elternteil'); // (a family with a sibling and no pets: the story answers this from familie.js)
   const q = auftraege(auftragsDaten, { bus, welt: w });
   bus.an('dialog_aktion', (a) => { if (a.typ === 'auftrag_start') q.starte(a.id); }); // (the stage starts quests; quests know no dialogues)
   const ereig = []; bus.an('dialog_ereignis', (e) => ereig.push(e.typ));
@@ -123,8 +123,10 @@ test('the prologue\'s quests follow the world\'s events and conditions in order;
   bus.sende('welt', { typ: 'ort_erreicht', ort: 'zuhause' });
   bus.sende('welt', { typ: 'familie_gezeigt' });
   assert.deepEqual(fertig, ['prologue.red_ball', 'prologue.homecoming']);
-  assert.equal(w.daten.kapitel, 1); assert.equal(w.geborgen('roter_puck'), true); assert.equal(w.flag('prolog_fertig'), true); assert.equal(w.mission(), null);
-  assert.deepEqual(q.verlauf.map((x) => `${x.id}:${x.was}`).filter((x) => !x.includes(':ziel')), ['prologue.red_ball:gestartet', 'prologue.red_ball:erledigt', 'prologue.homecoming:gestartet', 'prologue.homecoming:erledigt']);
+  assert.equal(w.daten.kapitel, 1); assert.equal(w.geborgen('roter_puck'), true); assert.equal(w.flag('prolog_fertig'), true); assert.equal(w.mission(), 'kapitel1.alltag', 'kapitel 1 follows: the everyday');
+  assert.deepEqual(q.verlauf.map((x) => `${x.id}:${x.was}`).filter((x) => !x.includes(':ziel')), ['prologue.red_ball:gestartet', 'prologue.red_ball:erledigt', 'prologue.homecoming:gestartet', 'prologue.homecoming:erledigt', 'kapitel1.alltag:gestartet']);
+  bus.sende('welt', { typ: 'alltag_vorbei' });
+  assert.equal(q.zustand('kapitel1.alltag'), 'erledigt'); assert.equal(q.zustand('kapitel1.boni'), 'aktiv', 'then together to the Boni');
 });
 
 test('the save: versioned, round trip, a newer or broken one is kept aside and never overwritten unseen', () => {
@@ -563,10 +565,25 @@ test('save migration 2 → 3 (and on): the one prologue quest becomes two, finds
 
 test('an only child at home: the sibling\'s goodbye and the answer to it are left out, nobody is assumed', () => {
   const spieler = mitspieler([], register), w = weltzustand(undefined, { spieler }); spieler.setze(1, { figur: 'kind_a' });
-  w.hat = (r) => r !== 'geschwister'; w.setze({ flags: { 'anfang.kinder': true } });
+  w.hat = (r) => r.startsWith('elternteil'); w.setze({ flags: { 'anfang.kinder': true } });
   const da = (s) => ![].concat(s).every((x) => x.startsWith('geschwister'));
   const d = starteDialog(daten('dialoge/prolog.zuhause.json'), { welt: w, text: platzhalter(spieler, register), da });
   const gesagt = []; while (d.aktuell && gesagt.length < 20) { gesagt.push(d.aktuell.id); d.weiter(); if (d.wartet) d.fortsetzen(); }
   assert.ok(!gesagt.includes('geschwister_001') && !gesagt.includes('kind_005'), gesagt.join(' '));
   assert.equal(gesagt.at(-1), 'kind_004', 'the child goes out after its own line');
+});
+
+test('pets: the dog wants to come along and may not; at the homecoming each kind of pet has its own little line', () => {
+  const spieler = mitspieler([], register), w = weltzustand(undefined, { spieler }); spieler.setze(1, { figur: 'kind_a' });
+  w.setze({ flags: { 'anfang.kinder': true } });
+  const lauf = (datei, tiere) => {
+    w.hat = (r) => r.startsWith('elternteil') || tiere.includes(r);
+    const d = starteDialog(daten(datei), { welt: w, text: platzhalter(spieler, register), da: (s) => [].concat(s).some((x) => !/^(geschwister|hund|katze|kleintier|vogel|fische)/.test(x) || tiere.includes(x)) });
+    const ids = []; while (d.aktuell && ids.length < 40) { ids.push(d.aktuell.id); d.weiter(); if (d.wartet) d.fortsetzen(); }
+    return ids;
+  };
+  assert.ok(lauf('dialoge/prolog.zuhause.json', ['hund']).includes('hund_001'));
+  assert.ok(!lauf('dialoge/prolog.zuhause.json', ['katze']).includes('hund_001'), 'no dog, no line');
+  const heim = lauf('dialoge/prolog.heimkehr.json', ['katze', 'vogel']);
+  assert.ok(heim.includes('tier_katze') && heim.includes('tier_vogel') && !heim.includes('tier_hund') && !heim.includes('tier_fische'), heim.join(' '));
 });

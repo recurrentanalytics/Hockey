@@ -1,0 +1,13 @@
+{
+  "id": "kapitel1.boni",
+  "version": 1,
+  "hinweis": "Kapitel 1: alle Kinder zusammen am Boni (seit 30.11.). Hier beginnt, was der Boni erwecken kann; vorerst endet es mit „Fortsetzung folgt“.",
+  "start": "da_001",
+  "nodes": {
+    "da_001": { "text": { "de": "Da lag er, der Boni. Still und weiß. Nur der Mittelkreis war grün geblieben." }, "weiter": "da_002" },
+    "da_002": { "sprecher": "geschwister", "ausdruck": "aufgeregt", "text": { "de": "Hier hast du ihn gefunden?" }, "weiter": "da_003" },
+    "da_003": { "sprecher": "spieler1", "ausdruck": "laechelnd", "text": { "de": "Genau hier. Und jetzt finden wir raus, was er kann." }, "weiter": "da_004" },
+    "da_004": { "text": { "de": "Der Puck pochte. Einmal, zweimal. Als wollte er sagen: Spielt!" }, "aktionen": [ { "typ": "szene", "was": "puls" } ], "weiter": "ende" },
+    "ende": { "aktionen": [ { "typ": "szene", "was": "ende" } ] }
+  }
+}

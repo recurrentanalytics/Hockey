@@ -17,8 +17,9 @@
     "kind_004": { "sprecher": "spieler1", "ausdruck": "neutral", "text": { "de": "Na gut. Dann gehe ich eben ein bisschen raus." }, "setze": { "flags": { "name_gegeben": true } },
                   "weiter": [ { "wenn": { "spieler": 2 }, "ziel": "zwei_001" }, { "ziel": "geschwister_001" } ] },
     "geschwister_001": { "sprecher": "geschwister", "ausdruck": "laechelnd", "text": { "de": "Bring mir was Schönes mit!" }, "weiter": "kind_005" },
-    "kind_005": { "wenn": { "hat": "geschwister" }, "sprecher": "spieler1", "ausdruck": "verschmitzt", "text": { "de": "Mal sehen!" }, "weiter": "los" },
-    "zwei_001": { "sprecher": "spieler2", "ausdruck": "aufgeregt", "text": { "de": "Ich komm mit!" }, "weiter": "los" },
+    "kind_005": { "wenn": { "hat": "geschwister" }, "sprecher": "spieler1", "ausdruck": "verschmitzt", "text": { "de": "Mal sehen!" }, "weiter": "hund_001" },
+    "zwei_001": { "sprecher": "spieler2", "ausdruck": "aufgeregt", "text": { "de": "Ich komm mit!" }, "weiter": "hund_001" },
+    "hund_001": { "wenn": { "hat": "hund" }, "text": { "de": "{hund.name} springt zur Tür und will mit. „Nein, du bleibst hier“, sagt {elternteil.anrede}. „Bei dem Wetter.“" }, "weiter": "los" },
     "los": { "aktionen": [ { "typ": "auftrag_start", "id": "prologue.red_ball" }, { "typ": "szene", "was": "wohnzimmer", "an": false } ] }
   }
 }

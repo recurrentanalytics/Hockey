@@ -95,6 +95,29 @@ export function kamera(t) {
   return { ...stadtflug(t), stadt: true, t };
 }
 
+/**
+ * A camera path of its own (a trip over the white city: kapitel 1, the way to school; src/rpg/hannover.js fahrtKamera):
+ * points in the flugweg.js format ({ t, ziel, weite, richtung, neigung }), joined the same way (Hermite, the bearing
+ * the shorter way round), still at both ends. Returns (t) → { ziel, weite, richtung, neigung, stadt: true, t }.
+ */
+export function kamerapfad(punkte) {
+  const p = [...punkte].sort((a, b) => a.t - b.t);
+  if (!p.length) return () => null;
+  const werte = p.map((k) => [k.ziel[0], k.ziel[1], k.ziel[2] ?? 0, Math.log(Math.max(1, k.weite)), k.richtung, k.neigung]);
+  for (let i = 1; i < werte.length; i++) { let d = werte[i][4] - werte[i - 1][4]; while (d > 180) d -= 360; while (d < -180) d += 360; werte[i][4] = werte[i - 1][4] + d; }
+  const zeiten = p.map((k) => k.t), n = zeiten.length;
+  const steigung = werte.map((v, i) => (i === 0 || i === n - 1 ? v.map(() => 0) : v.map((x, j) => (werte[i + 1][j] - werte[i - 1][j]) / (zeiten[i + 1] - zeiten[i - 1]))));
+  const zustand = (v, t) => ({ ziel: [v[0], v[1], v[2]], weite: Math.exp(v[3]), richtung: ((v[4] % 360) + 360) % 360, neigung: Math.max(0, Math.min(85, v[5])), stadt: true, t });
+  return (t) => {
+    if (n === 1 || t <= zeiten[0]) return zustand(werte[0], t);
+    if (t >= zeiten[n - 1]) return zustand(werte[n - 1], t);
+    let i = 0; while (i < n - 2 && t > zeiten[i + 1]) i++;
+    const d = zeiten[i + 1] - zeiten[i], s = (t - zeiten[i]) / d, s2 = s * s, s3 = s2 * s;
+    const h00 = 2 * s3 - 3 * s2 + 1, h10 = s3 - 2 * s2 + s, h01 = -2 * s3 + 3 * s2, h11 = s3 - s2;
+    return zustand(werte[i].map((a, j) => h00 * a + h10 * d * steigung[i][j] + h01 * werte[i + 1][j] + h11 * d * steigung[i + 1][j]), t);
+  };
+}
+
 /** The line being told at time t, or null. */
 export const zeile = (t) => GESCHICHTE.findIndex((z) => t >= z.at && t < z.until);
 

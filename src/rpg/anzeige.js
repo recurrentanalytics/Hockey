@@ -205,7 +205,7 @@ export function figurenWahl({ eltern = document.body, karten, frage = 'Wer bist 
  * Left and right a house, up and down a street (`blaettere(i, { schritt | strasse })` gives the next index), Enter or A
  * confirms; touch: the buttons. `pad(handler)` hands over the gamepad's handler. Resolves with the chosen index.
  */
-export function hausWahl({ eltern = document.body, haeuser, start = 0, blaettere, beiWechsel = () => {}, pad = null, titel = 'Wo wohnt ihr?' }) {
+export function hausWahl({ eltern = document.body, haeuser, start = 0, blaettere, beiWechsel = () => {}, pad = null, titel = 'Wo wohnt ihr?', suche = null }) {
   return new Promise((fertig) => {
     let i = start;
     const adresse = el('div', { className: 'adresse', role: 'status' }), zahl = el('small', {});
@@ -217,10 +217,24 @@ export function hausWahl({ eltern = document.body, haeuser, start = 0, blaettere
       el('div', { className: 'reihe' }, knopf('‹', 'Voriges Haus', () => gehe({ schritt: -1 })), adresse, knopf('›', 'Nächstes Haus', () => gehe({ schritt: 1 }))),
       el('div', { className: 'strassen' }, knopf('◂ Straße', 'Vorige Straße', () => gehe({ strasse: -1 })), zahl, knopf('Straße ▸', 'Nächste Straße', () => gehe({ strasse: 1 }))),
       ok, el('small', { className: 'hinweis', textContent: 'Nur auf diesem Gerät gespeichert.' }));
+    // anywhere else in Hannover (hannover.js, adressbuch): a street, a house number; the opening then comes by bus or tram
+    if (suche) {
+      const feld = el('input', { type: 'text', placeholder: 'Straße suchen …', autocomplete: 'off', ariaLabel: 'Straße in Hannover' });
+      const liste = el('datalist', { id: 'rpgStrassen' }); feld.setAttribute('list', 'rpgStrassen');
+      const nummer = el('select', { ariaLabel: 'Hausnummer', disabled: true }), dort = el('button', { type: 'button', className: 'wort', textContent: 'Dort wohnen wir ▶', disabled: true });
+      feld.addEventListener('input', () => {
+        liste.replaceChildren(...suche.strassen(feld.value).map((s) => el('option', { value: s })));
+        const nrn = suche.nummern(feld.value); nummer.replaceChildren(...nrn.map((n) => el('option', { value: n, textContent: n })));
+        nummer.disabled = dort.disabled = !nrn.length;
+      });
+      dort.addEventListener('click', () => { removeEventListener('keydown', taste, true); pad?.(null); huelle.remove(); fertig({ strasse: feld.value.trim(), nr: nummer.value }); });
+      tafel.append(el('details', { className: 'anderswo' }, el('summary', { textContent: 'Anderswo in Hannover …' }), el('div', { className: 'reihe' }, feld, liste, nummer, dort)));
+    }
     const huelle = el('div', { id: 'rpgHaus' }, tafel);
     function zeige() { adresse.textContent = haeuser[i]?.adresse ?? `Haus ${i + 1}`; zahl.textContent = `${i + 1} von ${haeuser.length}`; beiWechsel(i); }
     const ende = () => { removeEventListener('keydown', taste, true); pad?.(null); huelle.remove(); fertig(i); };
     const taste = (e) => {
+      if (e.target.closest?.('.anderswo')) return; // (typing a street: its own keys)
       const wie = { ArrowLeft: { schritt: -1 }, ArrowRight: { schritt: 1 }, ArrowUp: { strasse: -1 }, ArrowDown: { strasse: 1 } }[e.code];
       if (wie) gehe(wie);
       else if (e.code === 'Enter' || e.code === 'NumpadEnter' || (e.code === 'Space' && !e.target.closest?.('button'))) ende();

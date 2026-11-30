@@ -3,7 +3,7 @@
 // kleine Figuren, ein Tipp auf eine öffnet sie zum Bearbeiten (Bild und Farben, Name, Alter, zwei Wesenskärtchen, wie man
 // über sie spricht, was sie füreinander sind), „+ Kind“ und „+ Erwachsene“ holen neue dazu. „So, los!“ startet mit einem
 // Druck. Tastatur, Maus, Finger und Gamepad (Zeilen hoch und runter, links und rechts ändern, A weiter, B zurück).
-import { normalisiere, baukastenKanten, kindDazu, erwachseneDazu, entferne, KAERTCHEN, BEZUG, GESCHWISTERART, ANREDEN, wesenAus, GRENZEN } from './familie.js';
+import { normalisiere, baukastenKanten, kindDazu, erwachseneDazu, tierDazu, entferne, KAERTCHEN, BEZUG, GESCHWISTERART, ANREDEN, TIERARTEN, wesenAus, GRENZEN } from './familie.js';
 import { ALTER, altersZahl } from './figuren.js';
 
 const el = (tag, attr = {}, ...kinder) => { const e = Object.assign(document.createElement(tag), attr); e.append(...kinder.filter((k) => k != null && k !== '')); return e; };
@@ -35,6 +35,7 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
     // ---- a little walking figure of a member, as big as its age makes it
     const figur = (m) => {
       const f = el('div', { className: 'rpg-pixel' });
+      if (m.art === 'tier' && !TIERARTEN[m.tierart]?.bild) return el('div', { className: 'tierzeichen', textContent: (TIERARTEN[m.tierart]?.titel ?? 'Tier').slice(0, 1) }); // (no picture chosen for this kind yet)
       bild(m).then((b) => {
         if (!b?.bild) return;
         const sk = Math.max(1, Math.floor(84 / b.hoehe)) * (b.mass ?? 1);
@@ -46,7 +47,7 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
     };
     /** What a grown-up is to the children: as chosen here, else as its edges in the data say. */
     const bezugVon = (m) => m.bezug ?? p.beziehungen.find((b) => b.von === m.id && b.art in BEZUG)?.art ?? null;
-    const nameVon = (m) => (m.art === 'erwachsen' ? m.anrede || m.name || 'Erwachsene' : m.name || kinderBilder.find((k) => k.id === (m.aussehen?.basis ?? m.figur))?.titel || 'Kind');
+    const nameVon = (m) => (m.art === 'tier' ? m.name || TIERARTEN[m.tierart]?.titel || 'Tier' : m.art === 'erwachsen' ? m.anrede || m.name || 'Erwachsene' : m.name || kinderBilder.find((k) => k.id === (m.aussehen?.basis ?? m.figur))?.titel || 'Kind');
     // ---- rows of the panel: { el, seite(d), ok() } for the gamepad
     let reihen = [];
     const wahlReihe = (titel, optionen, jetzt, waehle, { farbe = false } = {}) => {
@@ -109,6 +110,11 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
         teile.push(el('div', { className: 'reihe knoepfe' },
           knopf(m.id === ichId ? '★ Dieses Kind spielst du' : '☆ Dieses Kind spielen', () => { ichId = m.id; zeichne(); }, { klasse: `wort ${m.id === ichId ? 'an' : ''}` }),
           p.mitglieder.filter((x) => x.art === 'kind').length > 1 ? knopf('Entfernen', () => aendere(entferne(p, m.id))) : null));
+      } else if (m.art === 'tier') {
+        teile.push(wahlReihe('Tier', Object.entries(TIERARTEN).map(([id, t]) => ({ id, titel: t.titel })), m.tierart, (tierart) => setzeM(m.id, { tierart })));
+        teile.push(textReihe('Name', m.name, (name) => setzeM(m.id, { name }), { liste: ['Bello', 'Luna', 'Momo', 'Krümel', 'Pünktchen', 'Flocke'], platzhalter: TIERARTEN[m.tierart]?.titel }));
+        teile.push(el('small', { className: 'hinweis', textContent: TIERARTEN[m.tierart]?.draussen ? 'Kommt mit nach draußen und hat eine feine Nase.' : 'Bleibt zu Hause und wartet auf euch.' }));
+        teile.push(el('div', { className: 'reihe knoepfe' }, knopf('Entfernen', () => aendere(entferne(p, m.id)))));
       } else {
         teile.push(wahlReihe('Bild', erwachseneBilder, m.figur, (id) => setzeM(m.id, { figur: id })));
         teile.push(textReihe('Anrede', m.anrede, (anrede) => setzeM(m.id, { anrede }), { liste: ANREDEN, platzhalter: 'Mama, Papa, Oma, ein Name …' }));
@@ -134,11 +140,11 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
       }));
       chips.hidden = profile.length < 2;
       reihen.push({ el: chips, seite: (d) => chips.querySelectorAll('button')[(welches + d + profile.length) % profile.length]?.click() });
-      const ordnung = [...p.mitglieder.filter((m) => m.art === 'kind'), ...p.mitglieder.filter((m) => m.art === 'erwachsen')];
+      const ordnung = [...p.mitglieder.filter((m) => m.art === 'kind'), ...p.mitglieder.filter((m) => m.art === 'erwachsen'), ...p.mitglieder.filter((m) => m.art === 'tier')];
       const kacheln = ordnung.map((m) => {
         const b = el('button', { type: 'button', role: 'option', className: `mitglied ${m.art} ${p.haushalt.includes(m.id) ? '' : 'weg'}` },
           figur(m), el('b', { textContent: nameVon(m) }),
-          el('small', { textContent: m.art === 'kind' ? `${m.alter} Jahre${m.id === ichId ? ' · ★' : ''}` : BEZUG[bezugVon(m)] ?? (p.haushalt.includes(m.id) ? 'zu Hause' : 'woanders') }));
+          el('small', { textContent: m.art === 'tier' ? TIERARTEN[m.tierart]?.titel : m.art === 'kind' ? `${m.alter} Jahre${m.id === ichId ? ' · ★' : ''}` : BEZUG[bezugVon(m)] ?? (p.haushalt.includes(m.id) ? 'zu Hause' : 'woanders') }));
         b.setAttribute('aria-selected', String(m.id === auswahl));
         b.addEventListener('click', () => { auswahl = m.id; zeichne(); });
         return b;
@@ -148,8 +154,10 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
       const dazuErw = el('button', { type: 'button', className: 'mitglied dazu', textContent: '+ Erwachsene', disabled: erwachsene >= GRENZEN.erwachsene[1] });
       dazuKind.addEventListener('click', () => { const vorher = new Set(p.mitglieder.map((m) => m.id)); aendere(kindDazu(p, { figur: kinderBilder[kinder % kinderBilder.length]?.id ?? 'kind_a', alter: 6 })); auswahl = p.mitglieder.find((m) => !vorher.has(m.id))?.id ?? auswahl; zeichne(); });
       dazuErw.addEventListener('click', () => { const vorher = new Set(p.mitglieder.map((m) => m.id)); aendere(erwachseneDazu(p, { figur: erwachseneBilder[erwachsene % erwachseneBilder.length]?.id ?? 'mama' })); auswahl = p.mitglieder.find((m) => !vorher.has(m.id))?.id ?? auswahl; zeichne(); });
-      foto.replaceChildren(...kacheln, dazuKind, dazuErw);
-      const fotoKnoepfe = [...kacheln, dazuKind, dazuErw];
+      const dazuTier = el('button', { type: 'button', className: 'mitglied dazu', textContent: '+ Tier', disabled: p.mitglieder.filter((m) => m.art === 'tier').length >= GRENZEN.tiere[1] });
+      dazuTier.addEventListener('click', () => { const vorher = new Set(p.mitglieder.map((m) => m.id)); aendere(tierDazu(p, { tierart: 'hund' })); auswahl = p.mitglieder.find((m) => !vorher.has(m.id))?.id ?? auswahl; zeichne(); });
+      foto.replaceChildren(...kacheln, dazuKind, dazuErw, dazuTier);
+      const fotoKnoepfe = [...kacheln, dazuKind, dazuErw, dazuTier];
       reihen.push({ el: foto, seite: (d) => { const i = Math.max(0, ordnung.findIndex((m) => m.id === auswahl)); const n = Math.min(ordnung.length - 1, Math.max(0, i + d)); if (i + d >= ordnung.length) { (d > 0 ? dazuKind : null)?.focus(); return; } auswahl = ordnung[n].id; zeichne(); }, ok: () => { const f = document.activeElement; if (fotoKnoepfe.includes(f)) f.click(); } });
       zeichnePanel();
       reihen.push({ el: los, ok: () => los.click() });

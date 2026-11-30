@@ -174,3 +174,25 @@ Nicht dabei: 13 Kacheln am Stadtrand gibt es beim LGLN unter diesem Namen nicht 
 Rand. Aus der Nähe sind die Blöcke Klötze ohne Dachform; das LoD2 gibt es nur im Umkreis und im Korridor. Gemessen nur
 ohne Grafikkarte (SwiftShader): JavaScript-Speicher 131 MB mit allen Kacheln; Bildraten auf echter Hardware und auf dem
 Telefon: **nicht gemessen**.
+
+## Hannover für den Alltag: Adressen, Schulen, Kitas, Halte, Wege (30.11.)
+
+Daten für Kapitel 1 („Der Alltag“) und den frei wählbaren Wohnort in ganz Hannover. Welche Adresse das eigene Zuhause
+ist und welche Schule ein Kind besucht, steht **nur auf dem Gerät**; im Repository liegen nur die öffentlichen Listen.
+
+- **Adressen** (`tools/ort/adressen.py` → `locations/boni/hannover/adressen.json.gz`): jede Gebäudeadresse der
+  Landeshauptstadt aus ALKIS vereinfacht (WFS `alkis_wfs_einfach`, GebaeudeBauwerk: `lagebeztxt`, `funktion`,
+  Gemeindeschlüssel 03241001), in 500-m-Kacheln geladen, eine volle Seite (1000) geviertelt. Je Adresse die Mitte des
+  größten Gebäudes und ob dort gewohnt wird (die Funktion nennt „Wohn…“). Gruppiert nach Straße, ganze Meter um den
+  Platz. Lizenz laut den Capabilities des Dienstes: CC BY 4.0, Quellenvermerk „LGLN (Jahr)“, keine Gebühren.
+- **Einrichtungen und Halte** (`tools/ort/einrichtungen.py` → `locations/boni/hannover/einrichtungen.json`): Schulen, Kitas,
+  Krippen und Horte (OSM `amenity=school|kindergarten|childcare`) innerhalb der Stadtgrenze, nach Alter eingeteilt
+  (`krippe` 0–3, `kita` 3–6, `hort` 6–12, `grundschule` 6–10, `weiterfuehrend` 10–19, `foerderschule`, `sonstige` für
+  Erwachsene); Kitas mit `min_age`/`max_age` gehören allen Arten, deren Alter sie abdecken. Dazu die Halte von
+  Stadtbahn und Bus, je Name zusammengefasst. © OpenStreetMap-Mitwirkende, ODbL (Overpass API).
+- **Modul** `src/rpg/hannover.js` (rein, Node-getestet): `adressbuch` (Straßensuche ohne Groß-/Kleinschreibung,
+  Umlaute und ß; Hausnummern; nächste Adresse), `einrichtungsbuch` (`fuer(alter, punkt)`: nächste zuerst;
+  `naechsterHalt`), `alltagsArt(alter)`, `imViertel`, `eintritt(von)` (wo eine Reise ins begehbare Viertel kommt),
+  `wegArt(distanz, alter)` (laufen bis 600/900/1200 m nach Alter, Roller 4–9 Jahre bis 2 km, Rad ab 8 bis 4 km, sonst
+  Bus oder ab 3 km Stadtbahn), `reisezeit`, `fahrtKamera(von, nach, art)` (8–25 s über die weiße Stadt, im Format von
+  `flugweg.js`, mit 2–4 Plätzen für Zeilen) und `kameraBei(pfad, t)`.

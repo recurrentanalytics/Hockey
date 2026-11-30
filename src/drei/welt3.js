@@ -13,7 +13,7 @@ import { usable, fahrbahnen, vomFahrdamm, bibliotheksPlan, frameImages, ersatzfa
 import { ladeSzenen, aufgeloest, besetzung, reaktion, kalenderSchmuck } from '../welt/szene.js';
 import { schmuckAssets } from '../welt/schmuck.js';
 import { stelleSchmuck3 } from './schmuck3.js';
-import { starteAnflug } from '../welt/anflug.js';
+import { starteAnflug, kamerapfad } from '../welt/anflug.js';
 import { ANFLUG_VIDEO, videoFuer, sparsam, wolkenSchleier, unterWolken, WOLKEN } from '../welt/anflugvideo.js';
 import { spieleAnflugVideo3, ladeAnflugVideo, videoFov } from './anflugvideo3.js';
 import { starteErde3, ankunft, flugZustand, flugTiefe } from './erde3.js';
@@ -393,8 +393,10 @@ async function main() {
   const FOV = 50, fovRig = (a) => (a >= 1 ? 2 * Math.atan(Math.tan(rad(FOV) / 2) * a) : rad(FOV));
   const fovThree = (r, a) => ((a >= 1 ? 2 * Math.atan(Math.tan(r / 2) / a) : r) * 180) / Math.PI;
   /** What a view shows now, in the rig's terms (local metres east/north/up, compass degrees). */
+  let gleit = [0, 0]; // (local metres) the camera behind the figure for a moment: a switch to another child glides over (buehne.gleite)
+  const kamPunkt = () => { const f = zuLokal(z.ab); return [f[0] + gleit[0], f[1] + gleit[1]]; };
   function zustand(name) {
-    const f = zuLokal(z.ab), a = aspekt();
+    const f = kamPunkt(), a = aspekt();
     if (name === 'iso') return { ziel: [f[0] + isoVersatz[0], f[1] + isoVersatz[1], 0], kurs: richtung(frame.kompassrichtung_b_grad, dreh), neigung: ISO.neigung, breite: sichtBreite(flaeche.w, ISO.stufen[stufe]), fov: RIG.fovMin, ortho: true };
     if (name === 'schraeg') return { ziel: [...ueber.ziel], kurs: ueber.kurs, neigung: ueber.neigung, breite: breiteBei(ueber.abstand, fovRig(a), a), fov: fovRig(a), ortho: false };
     return { ziel: [f[0], f[1], 1], kurs, neigung: neigungBei(abstand), breite: breiteBei(abstand, fovRig(a), a), fov: fovRig(a), ortho: false };
@@ -419,7 +421,7 @@ async function main() {
       k.layers.mask = anflugVideo?.verdeckt ? (anflugVideo.dom ? 0 : 2) : 3; // under the video only its own layer (the video, the snow); then the whole world (as a page element: nothing under it)
       return k;
     }
-    const w = flaeche.w, h = flaeche.h, f = zuLokal(z.ab);
+    const w = flaeche.w, h = flaeche.h, f = kamPunkt();
     if (ansicht === 'fahren') {
       const p = rad(neigungBei(abstand)), k = rad(kurs), ziel = [f[0], f[1], 1];
       const auge = [ziel[0] - Math.sin(k) * Math.cos(p) * abstand, ziel[1] - Math.cos(k) * Math.cos(p) * abstand, ziel[2] + Math.sin(p) * abstand];
@@ -763,6 +765,8 @@ async function main() {
     marke('verkehr'); { const folgt = ansichtJetzt() !== 'schraeg'; verkehrBlase.mitte = folgt ? [E0 + f[0], N0 + f[1]] : ueber.abstand < 600 ? [E0 + ueber.ziel[0], N0 + ueber.ziel[1]] : null; verkehrBlase.figur = folgt ? verkehrBlase.mitte : null; verkehr?.takt(); }
     bedienung.markiere();
     zoomFolgen(dt); leisteZeigen(); // (a + or − on its way; the bar top left shows the level)
+    if (gleit[0] || gleit[1]) { const k = Math.exp(-4.5 * dt); gleit = gleit.map((v) => (Math.abs(v * k) < 0.02 ? 0 : v * k)); }
+    kamerafahrtTakt(jetzt); // (a trip over the city: the story's way to school, kamerafahrt)
     ueberblickFern(); // (far out in the overview: the earth, as in the approach)
     marke('kamera'); const kam = stelleKamera();
     // the window round the figure in the views that follow it; none in the overview
@@ -937,6 +941,31 @@ async function main() {
   let ueberFern = false, erdeLaedt = null;
   // the overview's cloud deck lies high (30.11.): the approach's (1.3–3.2 km) came from the old fog rule and stood in the way
   const UEBER_WOLKEN = { oben: 16000, mitte: 11000, unten: 8000, dicht: Object.fromEntries(Object.entries(WOLKEN.dicht).map(([k, v]) => [k, v * 0.7])) };
+  // ---- a trip over the white city (the story's way to school and back, buehne.kamerafahrt): the approach's camera
+  // along a path of its own, the far city round it, the cinema bars with the captions; then back to the view as it was
+  let fahrtJetzt = null, fahrtLoslassen = null;
+  function kamerafahrt(punkte, zeilen, halten = false) {
+    fahrtLoslassen?.();
+    return new Promise((fertig) => {
+      const f = kamerapfad(punkte), ende = Math.max(...punkte.map((p) => p.t)), t0 = performance.now(), u = $('untertitel');
+      document.body.classList.add('kino'); stadt?.fernLaden(); if (stadt) { stadt.fern = true; stadt.sichtweite = 5200; } weitSicht = true;
+      fahrtJetzt = (jetzt) => {
+        const t = (jetzt - t0) / 1000, k = f(Math.min(t, ende));
+        flugWeite = Math.min(k.weite, 600); flugJetzt = flugZustand(k, k.ziel, fovRig(aspekt()), aspekt()); landen(flugWeite);
+        const z = zeilen.find((x) => t >= x.at && t < x.until); u.textContent = z?.text ?? ''; u.classList.toggle('an', !!z);
+        if (t < ende) return;
+        const aufraeumen = () => {
+          fahrtJetzt = null; fahrtLoslassen = null; landen(UEBER.min); flugJetzt = null; ankunftJetzt = null; weitSicht = false;
+          if (stadt) { stadt.fern = false; stadt.sichtweite = null; }
+          document.body.classList.remove('kino', 'unterwolken'); u.classList.remove('an'); u.textContent = '';
+          licht.roh(0); himmelSetze(); schleier.visible = false; kameraW.layers.mask = 1; rahmen.frisch();
+        };
+        if (halten) { if (!fahrtLoslassen) { fahrtLoslassen = aufraeumen; u.classList.remove('an'); fertig(); } return; } // (the last picture stays until let go)
+        aufraeumen(); fertig();
+      };
+    });
+  }
+  const kamerafahrtTakt = (jetzt) => fahrtJetzt?.(jetzt);
   // ---- zoom levels (zoomstufen.js): + and − step, the bar top left shows the level and, in iso, which way is up
   let zoomZiel = null; // { fahren | schraeg: metres } while a step glides
   function zoomSchritt(r) {
@@ -978,6 +1007,7 @@ async function main() {
     }).catch((e) => { console.error(e); melde('Erde nicht geladen: ' + e.message); });
   }
   function ueberblickFern() {
+    if (fahrtJetzt) return; // (a trip over the city drives the far city itself)
     const imFlug = document.body.classList.contains('anflug') || document.body.classList.contains('gelandet') || spiel.imSpiel;
     if (imFlug) { ueberFern = false; return; } // (the approach and the title drive the earth themselves)
     const drin = ansicht === 'schraeg' && !fahrt.laeuft;
@@ -1133,6 +1163,13 @@ async function main() {
       zuhauseMenue(fn) { const b = $('zuhauseZeile'); if (b) { b.hidden = false; b.onclick = () => { rahmen.menue.zeige(false); fn(); }; } },
       /** A menu row of the story (shown only in the story): its id in welt.html, what it does. */
       menueZeile(id, fn) { const b = $(id); if (b) { b.hidden = false; b.onclick = () => { rahmen.menue.zeige(false); fn(); }; } },
+      /** A trip over the white city (kapitel 1: to school and back): the camera along `punkte` (anflug.js kamerapfad),
+       * `zeilen` [{ at, until, text }] in the cinema bars. Resolves when it is over; the view is as before. */
+      kamerafahrt: ({ punkte, zeilen = [], halten = false }) => kamerafahrt(punkte, zeilen, halten),
+      /** After a trip that holds its last picture (halten): back to the view as it was. */
+      kamerafahrtLoslassen: () => { fahrtLoslassen?.(); },
+      /** The figure moved to another place at once (a switch to another child): the camera glides over from `vonAb`. */
+      gleite(vonAb) { const a = zuLokal(vonAb), b = zuLokal(z.ab); gleit = [a[0] - b[0] + gleit[0], a[1] - b[1] + gleit[1]]; },
     };
     geschichte = await import('./geschichte3.js').then((m) => m.starteGeschichte3({ manifest, assets: ASSETS, ort: new URL('../../locations/boni/geschichte/', import.meta.url), buehne }))
       .catch((e) => { console.error(e); melde('Geschichte nicht geladen: ' + e.message); return null; });

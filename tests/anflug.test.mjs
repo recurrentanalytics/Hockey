@@ -2,7 +2,7 @@
 // (locations/boni/flugweg.js: Eilenriede, Maschsee, round the Neues Rathaus, Altstadt, Hauptbahnhof, Lister Meile) to the Boni.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { kamera, zeile, GESCHICHTE, ENDE, STADTFLUG } from '../src/welt/anflug.js';
+import { kamera, zeile, GESCHICHTE, ENDE, STADTFLUG, kamerapfad } from '../src/welt/anflug.js';
 import FLUGWEG from '../locations/boni/flugweg.js';
 
 test('approach: starts above the whole planet and only comes down until the flight over the city begins', () => {
@@ -72,4 +72,12 @@ test('the town hall: the camera goes once all the way round its dome, close and 
     const hoehe = k.ziel[2] + k.weite * Math.cos((k.neigung * Math.PI) / 180);
     assert.ok(hoehe > 110 && k.weite < 450, `above the dome (${hoehe.toFixed(0)} m) and close (${k.weite.toFixed(0)} m)`);
   }
+});
+
+test('a camera path of its own (a trip over the city): through its points, smooth, still at the ends, the shorter way round', () => {
+  const f = kamerapfad([{ t: 0, ziel: [0, 0, 0], weite: 300, richtung: 350, neigung: 50 }, { t: 6, ziel: [1500, -800, 0], weite: 900, richtung: 20, neigung: 60 }, { t: 12, ziel: [3000, -2000, 0], weite: 250, richtung: 40, neigung: 55 }]);
+  assert.deepEqual(f(0).ziel, [0, 0, 0]); assert.ok(Math.abs(f(6).weite - 900) < 1e-6); assert.deepEqual(f(99).ziel, [3000, -2000, 0]);
+  let alt = f(0);
+  for (let t = 0.05; t <= 12; t += 0.05) { const k = f(t); assert.ok(Math.hypot(k.ziel[0] - alt.ziel[0], k.ziel[1] - alt.ziel[1]) < 40, `smooth at ${t}`); alt = k; }
+  const r = [3, 4.5].map((t) => f(t).richtung); assert.ok(r.every((x) => x > 340 || x < 30), 'over north, not round the long way');
 });

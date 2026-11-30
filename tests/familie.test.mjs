@@ -116,3 +116,18 @@ test('the builder: add and remove children and grown-ups, choose what they are t
   assert.equal(namenListe(ladeFamilie(normalisiere(FAMILIEN.zwei_zwei), register), 'k2'), 'Nk2 und Nk1');
   assert.equal(namenListe(ladeFamilie(normalisiere(FAMILIEN.drei_allein), register)), 'Nk1, Nk2 und Nk3');
 });
+
+test('pets: in the household, never children or grown-ups; their kind is a role; at most four; any can leave', async () => {
+  const { tierDazu, entferne, TIERARTEN } = await import('../src/rpg/familie.js');
+  let p = profilAus(daten);
+  p = tierDazu(p, { tierart: 'hund', name: 'Bello' }); p = tierDazu(p, { tierart: 'meerschweinchen' }); p = tierDazu(p, { tierart: 'katze' }); p = tierDazu(p, { tierart: 'fische' }); p = tierDazu(p);
+  assert.equal(p.mitglieder.filter((m) => m.art === 'tier').length, 4, 'four at most');
+  assert.deepEqual(fehlerFamilie(p, register), []);
+  const f = ladeFamilie(p, register);
+  assert.equal(f.kinder().length, 2); assert.equal(f.erwachsene().length, 2); assert.equal(f.tiere().length, 4);
+  assert.equal(f.name(f.wer('hund')), 'Bello'); assert.equal(f.name(f.wer('kleintier')), 'Meerschweinchen', 'no name: the kind');
+  assert.equal(f.wer('vogel'), null); assert.ok(f.faehig(f.wer('hund'), 'spuernase'));
+  assert.ok(!TIERARTEN.katze.draussen && TIERARTEN.hund.draussen);
+  const ohne = entferne(entferne(entferne(entferne(p, 'm5'), 'm6'), 'm7'), 'm8');
+  assert.equal(ohne.mitglieder.filter((m) => m.art === 'tier').length, 0, 'the last pet can leave too');
+});

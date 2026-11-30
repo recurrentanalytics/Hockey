@@ -49,6 +49,11 @@
       "aktionen": [ { "typ": "szene", "was": "aufheben", "an": false }, { "typ": "berge", "ding": "roter_puck" }, { "typ": "dialog", "id": "prolog.unterwegs", "ab": "heim_001" } ] },
     { "id": "still", "bei": { "art": "nach", "takt": "mitnehmen", "sekunden": 14 }, "merken": false, "aktionen": [ { "typ": "dialog", "id": "prolog.unterwegs", "ab": "heim_003" } ] },
     { "id": "heimkehr", "bei": { "art": "ort", "ort": "zuhause", "radius": 5 }, "wenn": { "und": [ { "fund": "roter_puck" }, { "auftrag": ["prologue.homecoming", "aktiv"] } ] },
-      "aktionen": [ { "typ": "welt", "ereignis": "ort_erreicht", "ort": "zuhause" }, { "typ": "zeit", "vergehe": 1 }, { "typ": "wetter", "sturm": 0, "sekunden": 0 }, { "typ": "dialog", "id": "prolog.heimkehr" } ] }
+      "aktionen": [ { "typ": "welt", "ereignis": "ort_erreicht", "ort": "zuhause" }, { "typ": "zeit", "vergehe": 1 }, { "typ": "wetter", "sturm": 0, "sekunden": 0 }, { "typ": "dialog", "id": "prolog.heimkehr" } ] },
+    { "id": "k1_abend", "bei": { "art": "ereignis", "name": "dialog_ende", "dialog": "prolog.heimkehr" }, "aktionen": [ { "typ": "zeit", "vergehe": 14 } ] },
+    { "id": "k1_morgen", "bei": { "art": "nach", "takt": "k1_abend", "sekunden": 9 }, "wenn": { "auftrag": ["kapitel1.alltag", "aktiv"] }, "merken": false, "aktionen": [ { "typ": "dialog", "id": "kapitel1.alltag" } ] },
+    { "id": "k1_wieder", "bei": { "art": "start" }, "wenn": { "und": [ { "auftrag": ["kapitel1.alltag", "aktiv"] }, { "nicht": { "flag": "k1.alltag" } } ] }, "merken": false, "aktionen": [ { "typ": "dialog", "id": "kapitel1.alltag" } ] },
+    { "id": "k1_zusammen_wieder", "bei": { "art": "start" }, "wenn": { "auftrag": ["kapitel1.boni", "aktiv"] }, "merken": false, "aktionen": [ { "typ": "szene", "was": "zusammen", "an": true } ] },
+    { "id": "k1_boni", "bei": { "art": "ort", "ort": "boni" }, "wenn": { "auftrag": ["kapitel1.boni", "aktiv"] }, "aktionen": [ { "typ": "welt", "ereignis": "ort_erreicht", "ort": "boni" }, { "typ": "dialog", "id": "kapitel1.boni" } ] }
   ]
 }

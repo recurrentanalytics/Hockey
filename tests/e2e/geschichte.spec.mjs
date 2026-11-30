@@ -30,7 +30,7 @@ async function hausNehmen(page) {
 }
 
 test('the prologue: the children, the house, the living room, storm, digging, silence, the puck carried home, the family; kept after a reload', async ({ page }) => {
-  test.setTimeout(400_000);
+  test.setTimeout(720_000); // (the prologue and all of kapitel 1: on a machine drawing in software several minutes)
   await page.goto('/welt.html?geschichte=1&ohneanflug&google=0&ton=0');
   await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
   // ---- the opening: the family builder (baukasten.js), the standard family to start with
@@ -89,7 +89,7 @@ test('the prologue: the children, the house, the living room, storm, digging, si
   expect(await pruef(page, () => document.getElementById('weatherFx').style.visibility)).toBe('hidden');
   expect(await pruef(page, () => welt3.geschichte.pruefung.welt.daten.getaut.map((g) => g.id))).toEqual(['mittelkreis']);
   // ---- picking the puck up: it is carried
-  await page.waitForFunction(() => welt3.geschichte.pruefung.moeglich()?.art === 'aufheben', null, { timeout: 120_000 }); // (six seconds of game time: on a machine drawing in software, frames are few and long, and game time runs slower)
+  await page.waitForFunction(() => welt3.geschichte.pruefung.moeglich()?.art === 'aufheben', null, { timeout: 240_000 }); // (six seconds of game time: on a machine drawing in software, frames are few and long, and game time runs slower)
   await page.locator('#spielstart').click();
   await page.waitForFunction(() => welt3.geschichte.pruefung.puck.getragen && welt3.geschichte.pruefung.welt.fund('roter_puck'), null, { timeout: 5_000 }); // (the direction takes it up in the next frame)
   // ---- home: the family meets the child; the sibling speaks of the brother with his pronoun
@@ -109,7 +109,25 @@ test('the prologue: the children, the house, the living room, storm, digging, si
   await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
   await page.waitForTimeout(1500);
   expect(await pruef(page, () => { const p = welt3.geschichte.pruefung; return [p.puck.getragen, p.welt.daten.getaut.length, p.q.zustand('prologue.homecoming'), p.welt.daten.kapitel]; })).toEqual([true, 1, 'erledigt', 1]);
-  await expect(page.locator('#rpgDialog')).toBeHidden();
+  // ---- kapitel 1, the everyday: the morning, the way to school and back as a trip over the city, the afternoon
+  await expect(text(page)).toHaveText('Am nächsten Morgen war alles wie immer. Fast.', { timeout: 20_000 });
+  await weiter(page, 'Und die Großen zu ihren Terminen.');
+  await expect(text(page)).toContainText('Testkind ging in die'); await expect(text(page)).toContainText('Testbruder in die');
+  await page.keyboard.press('Space');
+  await expect(text(page)).toContainText('war alles grau', { timeout: 90_000 }); // (after the trip there)
+  await weiter(page, 'Am Nachmittag');
+  await expect(text(page)).toContainText('Am Nachmittag', { timeout: 90_000 }); // (after the trip back)
+  await weiter(page);
+  // ---- together: both children out, Tab switches who plays; at the Boni the chapter's first picture
+  await expect(page.locator('#kinderLeiste')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('#kinderLeiste .k.an')).toHaveText('Testkind');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#kinderLeiste .k.an')).toHaveText('Testbruder');
+  expect(await pruef(page, () => welt3.geschichte.pruefung.q.zustand('kapitel1.boni'))).toBe('aktiv');
+  await setze(page, [0, 0]);
+  await expect(text(page)).toContainText('Da lag er, der Boni', { timeout: 30_000 });
+  await weiter(page);
+  await expect(page.locator('#rpgMeldung')).toContainText('KAPITEL 1', { timeout: 10_000 });
 });
 
 test('a save of Stand 133 (version 2) is carried over: the puck lies dug out, the centre circle stays melted when one leaves and comes back; a save file loads', async ({ page }) => {

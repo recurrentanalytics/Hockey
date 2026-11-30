@@ -46,6 +46,8 @@ export const SZENE = {
   puls: [],                 // the puck beats once, strongly
   familie: ['wo'],          // where the family stands: 'tuer' (at the door), 'entgegen' (towards the child)
   wohnzimmer: ['an'],       // the family's living room (true: shown; false: the child walks out of the door)
+  schulweg: ['richtung'],   // kapitel 1: the way to Krippe, Kita or school ('hin') and back ('zurueck'), by distance (hannover.js)
+  zusammen: ['an'],         // kapitel 1: all the children of the household go out together; one plays, the others follow (switch)
   ende: [],                 // the chapter's last picture
 };
 
@@ -85,7 +87,8 @@ export function fehlerDialog(d, { sprecher = () => true, ausdruck = () => true }
 
 /** A speaker that is a role in the family (familie.js, wer): elternteil, elternteil.2, geschwister.juengstes, grosseltern,
  * bezugsperson, chronist, erwachsen, kind.N (a list in the data is a chain: the first that exists speaks). */
-export const ROLLE = /^(elternteil|geschwister|grosseltern|bezugsperson|chronist|erwachsen|kind)(\.[a-z0-9]+)?$/;
+export const ROLLEN = ['elternteil', 'geschwister', 'grosseltern', 'bezugsperson', 'chronist', 'erwachsen', 'kind', 'haustier', 'hund', 'katze', 'kaninchen', 'meerschweinchen', 'hamster', 'wellensittich', 'fische', 'kleintier', 'vogel'];
+export const ROLLE = new RegExp(`^(${ROLLEN.join('|')})(\\.[a-z0-9]+)?$`);
 
 /**
  * Who speaks: { art: 'spieler', platz } (place 1 or 2), { art: 'rolle', rolle } (a role of the family, or a chain;
