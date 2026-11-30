@@ -444,9 +444,12 @@ async function main() {
   const bildKurs = () => (fahrt.laeuft && wechselZustand ? wechselZustand.kurs : ansicht === 'fahren' ? kurs : ansicht === 'iso' ? richtung(frame.kompassrichtung_b_grad, dreh) : ueber.kurs);
   const ansichtJetzt = () => fahrt.wohin ?? ansicht;
   let nachFlug = null; // what the approach still has to tidy when its last change of view is cut short by another
+  // (the cinema bars, the earth, the cloud deck: gone even if the change after „Losfahren“ never ends; every change of
+  // camera calls it, also the story's own cues, which cut that change short at once: 30.11., the bars stayed)
+  const flugAufraeumen = () => { if (nachFlug) { const f = nachFlug; nachFlug = null; f(); } };
   function view(name) {
     if (spiel.imSpiel || name === ansichtJetzt()) return;
-    if (nachFlug) { const f = nachFlug; nachFlug = null; f(); } // (the cinema bars, the earth: gone even if the change after „Losfahren“ never ends)
+    flugAufraeumen();
     if (name === 'iso' || name === 'fahren') merke(ISO.schluessel, name === 'iso' ? 'iso' : 'a'); // remembered for the next visit, however it was chosen
     if (name === 'schraeg') ueber.ziel = [...zuLokal(z.ab), 0]; // the overview opens over the figure
     fahrt.wechsle({ nach: () => zustand(name), amEnde: () => { ansicht = name; }, wohin: name });
@@ -455,7 +458,7 @@ async function main() {
 
   // ---- the match on the court (spiel3.js): the game's own see-through canvas over this scene, its fixed camera
   const spiel = starteSpiel3({ THREE, ort: ORT, A, B, zuLokal, inSzene, baeume: baumOrte, fern,
-    beiWechsel: (an) => { document.body.classList.toggle('imspiel', an); gedrueckt.clear(); padWert = [0, 0]; stick = [0, 0]; fahrt.stoppe(); rahmen?.frisch(); } });
+    beiWechsel: (an) => { document.body.classList.toggle('imspiel', an); gedrueckt.clear(); padWert = [0, 0]; stick = [0, 0]; flugAufraeumen(); fahrt.stoppe(); rahmen?.frisch(); } });
   const amPlatz = () => !geschichte && aufDemPlatz(z.ab) && ansichtJetzt() !== 'schraeg'; // the match starts from a view that shows the figure (not in the story)
   const starteSpiel = () => { if (amPlatz()) spiel.betrete(); };
 
@@ -828,7 +831,10 @@ async function main() {
   // ?stadt=b|c the other treatments (M switches them), ?stadt=0 the photo instead
   let stadt = null, ball = null;
   const geschichteGruppe = new THREE.Group(); welt.add(geschichteGruppe); // (the story's things: geschichte3.js)
-  const akt = Q.has('akt') ? Number(Q.get('akt')) : Q.has('geschichte') ? 0 : null; // (the story's acts; ?akt=0 shows the white start; ?geschichte=1 plays it)
+  // the story is the game (since Stand 151): it runs at the bare address, in the grey world of act 0. ?geschichte=0 opens
+  // the free world without it (the colourful quarter, the afternoon, the festival); so do the test views (?sicht=…)
+  const mitGeschichte = Q.has('geschichte') ? Q.get('geschichte') !== '0' : !Q.has('sicht') && !Q.has('akt');
+  const akt = Q.has('akt') ? Number(Q.get('akt')) : mitGeschichte ? 0 : null; // (the story's acts; ?akt=0 shows the grey start without the story)
   // in act 0 only these stay in the world: the white model, the figure, the ball, the earth of the approach
   const bleibt = (c) => c === stadt?.gruppe || c === figur.mesh || c === ball?.gruppe || c === erde?.gruppe || c === geschichteGruppe;
   if (mitStadt) {
@@ -1071,6 +1077,10 @@ async function main() {
       const ausgelassen = []; scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; ausgelassen.push(o); } });
       licht.zeichne(scene, kam);
       for (const o of ausgelassen) o.frustumCulled = true;
+      // and wiped again: that picture is the court from the drive camera, and it stayed on the canvas until the
+      // approach drew its first frame; on a slow device the Boni flashed up between loading screen and video (30.11.)
+      { const farbe = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
+        renderer.setRenderTarget(null); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.setClearColor(farbe, alpha); }
     }
     flug = starteAnflug({
       // (over the city, flugweg.js: the camera's target moves; the quarter and the far city show, the letterbox comes)
@@ -1117,13 +1127,14 @@ async function main() {
     }
   }
   if (anflugVideo?.warm) { ladeSchritt('videowarm'); await anflugVideo.warm; } // (the video warmed up under the loading screen)
-  // ---- the story (geschichte3.js, docs/rpg/): so far only with ?geschichte=1, in the white world of act 0. The world
-  // lends it a stage: the figure and how it moves, the camera, a group for its things, the puck, the pixel ground
-  if (Q.has('geschichte')) {
+  // ---- the story (geschichte3.js, docs/rpg/), in the grey world of act 0 (mitGeschichte above). The world lends it a
+  // stage: the figure and how it moves, the camera, a group for its things, the puck, the pixel ground
+  if (mitGeschichte) {
     if (!ball) { ball = startePuck3({ THREE }); welt.add(ball.gruppe); }
     const knopfText = { jetzt: undefined };
     /** The story's camera cues (dialogue and direction data): smoothly, from where the camera is. */
     const kameraCue = (cue) => {
+      flugAufraeumen();
       const f = zuLokal(z.ab);
       if (cue === 'zuhause' || cue === 'iso' || cue === 'mittelkreis') {
         stufe = cue === 'zuhause' ? 10 : 9; isoVersatz = cue === 'mittelkreis' ? [-f[0], -f[1]] : [0, 0];
