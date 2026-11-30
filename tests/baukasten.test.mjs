@@ -113,11 +113,13 @@ test('Kreis: die gewählte Person steht groß vorn in der Mitte, der Rest kleine
   for (const n of [1, 2, 3, 6, 14]) for (const v of [0, n - 1]) {
     const a = kreisPlaetze(n, v);
     assert.equal(a.length, n); assert.deepEqual([a[v].x, a[v].tiefe, a[v].skala, a[v].vorn], [0, 0, 1, true]);
-    a.forEach((x, i) => { if (i !== v) { assert.ok(x.skala < 0.7 && x.skala > 0.4 && !x.vorn); assert.ok(Math.abs(x.x) <= 1 && x.tiefe >= 0 && x.tiefe <= 1); } });
+    a.forEach((x, i) => { if (i !== v) { assert.ok(x.skala <= 0.62 && x.skala >= 0.42 && x.blass >= 0.75 && x.blass <= 1 && !x.vorn); assert.ok(Math.abs(x.x) <= 1 && x.tiefe >= 0 && x.tiefe <= 1); } });
   }
   const a = kreisPlaetze(4, 1);
   assert.ok(a[2].x > 0, 'der nächste (Index + 1) steht rechts'); assert.ok(a[0].x < 0, 'der vorherige links');
   assert.ok(kreisPlaetze(5, 0)[3].tiefe > kreisPlaetze(5, 0)[1].tiefe, 'die hinteren stehen höher');
+  const b = kreisPlaetze(5, 0); assert.ok(b[3].skala < b[1].skala && b[3].blass < b[1].blass, 'je weiter hinten, desto kleiner und blasser');
+  for (const n of [3, 6, 14]) { const q = kreisPlaetze(n, 0); for (let i = 1; i < n; i++) assert.ok(Math.abs(q[i].x) >= 0.49, 'keiner steht in der Mitte hinter der großen Figur'); }
   assert.deepEqual(kreisPlaetze(0), []);
 });
 

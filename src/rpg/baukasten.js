@@ -139,9 +139,11 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
     // the buttons stay in the page, so a change slides them (css transition), it does not rebuild them
     const kreisEl = el('div', { className: 'buehne kreis', role: 'group', ariaLabel: 'Eure Familie: die gewählte Person steht vorn' });
     const kreisKnoepfe = new Map();
+    kreisEl.append(el('div', { className: 'scheibe', ariaHidden: 'true' }));
+    for (const [d, text, titel] of [[-1, '◀', 'Eine Person zurück'], [1, '▶', 'Eine Person weiter']]) kreisEl.append(knopf(text, () => dreh(d), { klasse: `kreispfeil ${d < 0 ? 'links' : 'rechts'}`, titel }));
     const kreisSync = () => {
       const liste = kreisListe(), vorn = Math.max(0, liste.findIndex((m) => m.id === auswahl)), plaetze = kreisPlaetze(liste.length, vorn);
-      const hoehe = Math.max(250, Math.min(innerHeight * 0.4, 400)), ziel = hoehe * 0.6;
+      const hoehe = Math.max(220, Math.min(innerHeight * (innerWidth < 600 ? 0.33 : 0.36), 400)), ziel = hoehe * 0.55;
       kreisEl.style.setProperty('--kh', `${hoehe}px`);
       const da = new Set(liste.map((m) => m.id));
       for (const [id, k] of kreisKnoepfe) if (!da.has(id)) { k.b.remove(); kreisKnoepfe.delete(id); }
@@ -156,7 +158,7 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
         const pl = plaetze[i];
         k.b.className = `figurknopf ${m.art}${pl.vorn ? ' vorn' : ''}`; k.b.title = nameVon(m); k.b.ariaLabel = nameVon(m); k.b.setAttribute('aria-pressed', String(pl.vorn));
         k.b.firstChild.hidden = m.id !== ichId;
-        Object.assign(k.b.style, { left: `${50 + pl.x * 37}%`, bottom: `${4 + pl.tiefe * 42}%`, zIndex: String(100 - Math.round(pl.tiefe * 50)), transform: `translateX(-50%) scale(${pl.skala})` });
+        Object.assign(k.b.style, { left: `${50 + pl.x * 40}%`, bottom: `${7 + pl.tiefe * 44}%`, zIndex: String(100 - Math.round(pl.tiefe * 50)), opacity: String(pl.blass), transform: `translateX(-50%) scale(${pl.skala})` });
       });
     };
     const dreh = (d) => { const l = kreisListe(), i = Math.max(0, l.findIndex((m) => m.id === auswahl)); auswahl = l[(i + d + l.length) % l.length].id; zeichne(); };
