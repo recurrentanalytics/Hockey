@@ -669,7 +669,7 @@ async function main() {
     // how far the Boni has woken the city (locations/boni/erwachen.json, kept by the club; ?erwachen=1…6 to look at a stage)
     const erwachen = await json(new URL('erwachen.json', new URL('../../locations/boni/', import.meta.url))).catch(() => null);
     const stufeNr = Number(Q.get('erwachen')) || erwachen?.stufe || 1, saum = erwachen?.stufen?.find((x) => x.nr === stufeNr)?.saum_m ?? 0;
-    const stadt = (wz.stadt = await import('./stadt3.js').then((m) => m.starteStadt3({ THREE, welt, assets: ASSETS, licht: haeuser.material.uniforms, viertel: viertelM, utm0: [E0, N0], stil: stadtStil, saum, fenster }))
+    const stadt = (wz.stadt = await import('./stadt3.js').then((m) => m.starteStadt3({ THREE, welt, assets: ASSETS, licht: haeuser.material.uniforms, viertel: viertelM, utm0: [E0, N0], stil: stadtStil, saum, fenster, autos: (autos?.liste ?? []).map((a) => ({ ort: lokal(a.p), achse: a.achse, typ: a.typ, farbe: a.farbe })) }))
       .catch((e) => { console.error(e); melde('Stadtmodell nicht geladen: ' + e.message); return null; }));
     if (stadt) {
       bodenAuf(viertelM); await stadt.geladen;
