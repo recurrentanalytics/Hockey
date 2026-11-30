@@ -210,6 +210,27 @@ export function strassenPlaetze(art, { west, sued, ost, nord, mitte = [0, 0], fr
   return aus;
 }
 
+/**
+ * The curse's rows (look fluch, outside the thawed circle): lamps and bins in strict rows, always the same distance, always
+ * facing the road, one after the other (lamp, bin, lamp, …). Only where a pavement meets a road and no house (as the other
+ * kerb things; none near the court). A street along y puts its things on the lattice of y, one along x on the lattice of x.
+ * Each: { art, x, y, winkel }.
+ */
+export function reihenPlaetze(art, { west, sued, ost, nord, mitte = [0, 0], frei = 22, abstand = 18 }) {
+  const aus = [], WINKEL = { '+x': 0, '-x': Math.PI, '+y': Math.PI / 2, '-y': -Math.PI / 2 };
+  for (let x = Math.ceil(west) + 0.5; x < ost; x += 1) for (let y = Math.ceil(sued) + 0.5; y < nord; y += 1) {
+    if (art(x, y) !== 2 || Math.hypot(x - mitte[0], y - mitte[1]) < frei) continue;
+    const r = [art(x + 1.6, y) === 1, art(x - 1.6, y) === 1, art(x, y + 1.6) === 1, art(x, y - 1.6) === 1];
+    if (r.filter(Boolean).length !== 1) continue;
+    if ([[2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dy]) => { const a = art(x + dx, y + dy); return a === 3 || a === 4; })) continue;
+    const seite = ['+x', '-x', '+y', '-y'][r.indexOf(true)], entlang = seite[1] === 'x' ? y : x, zelle = Math.round((entlang - 0.5) / abstand);
+    if (Math.abs(entlang - 0.5 - zelle * abstand) > 0.01) continue; // (only on the lattice: the same distance everywhere)
+    if (aus.some((p) => Math.hypot(p.x - x, p.y - y) < 4)) continue; // (a kerb two pixels wide gives the place once)
+    aus.push({ art: zelle % 2 === 0 ? 'lampe' : 'tonne', x, y, winkel: WINKEL[seite] });
+  }
+  return aus;
+}
+
 /** Foot tracks: chains of steps along the pavement from a start; stops where the pavement ends. [{ x, y, winkel }] per step. */
 export function fussSpuren(art, plaetze, { zahl = 40, schritt = 0.72 } = {}) {
   const aus = [];
@@ -259,6 +280,7 @@ uniform vec3 u_licht;
 uniform float u_nacht;
 uniform float u_look;
 uniform float u_zeit;
+uniform float u_daemm;
 uniform vec4 u_tau;
 in vec3 vL; in vec3 vN; in float vTeil; in vec3 vFarbe; in float vZufall; in float vTiefe;
 out vec4 aus;
@@ -275,7 +297,7 @@ void main() {
   bool fl = u_look > 3.5; // the curse: grey dust, fresh white snow in the circle
   vec3 schnee = fl ? mix(vec3(0.64, 0.61, 0.555), vec3(1.0, 1.0, 1.02), tauK) : vec3(0.965, 0.972, 0.985), c;
   int t = int(vTeil + 0.5);
-  if (t == 7 && hash(floor(gl_FragCoord.xy / 2.0)) < tauK * 1.4) discard; // (no snow in the thawed circle: no tracks in it either)
+  if (t == 7 && hash(floor(gl_FragCoord.xy / 2.0)) < tauK * 1.4 && u_look < 3.5) discard; // (no snow in the thawed circle: no tracks in it either)
   bool lack = vFarbe.r >= 0.0; // (instances with a paint colour: the cars; the others give -1)
   float zelle = hash(floor(vL.xy / 0.2) + floor(vL.z / 0.2) * 7.0);
   if (t == 0) {
@@ -297,7 +319,7 @@ void main() {
   float boden = mix(0.72, 1.0, smoothstep(0.0, 0.55, vL.z)); // (the foot of a thing: darker, as if shaded by the ground)
   vec3 licht = fl ? mix(vec3(0.8, 0.77, 0.7), vec3(0.62, 0.76, 1.0), tauK) * (0.5 + 0.24 * n.z + 0.1) * boden + vec3(1.0, 0.96, 0.9) * zur * 0.85
                   : vec3(0.9, 0.93, 1.0) * (0.5 + 0.24 * n.z + 0.1) * boden + vec3(1.0, 0.97, 0.92) * zur * 0.6;
-  aus = vec4(c * licht * mix(1.0, 0.35, u_nacht), 1.0);
+  aus = vec4(c * licht * mix(1.0, 0.35, u_nacht) * (fl ? mix(1.0, 0.3, u_daemm) : 1.0), 1.0);
 }`;
 
 const SICHT = 125;
@@ -315,7 +337,7 @@ export function baueStrassenzeug3({ THREE, gruppe, u, grund, grundLage, autos = 
   const ziel = new THREE.Vector2(1e9, 1e9), gemacht = new THREE.Vector2(1e9, 1e9);
   const material = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-    uniforms: { u_inLokal: u.u_inLokal, u_licht: u.u_licht, u_nacht: u.u_nacht, u_look: { value: look === 'fluch' ? 4 : 3 }, u_zeit: u.u_zeit, u_tau: u.u_tau, u_fenster: u.u_fenster },
+    uniforms: { u_inLokal: u.u_inLokal, u_licht: u.u_licht, u_nacht: u.u_nacht, u_look: { value: look === 'fluch' ? 4 : 3 }, u_zeit: u.u_zeit, u_daemm: u.u_daemm, u_tau: u.u_tau, u_fenster: u.u_fenster },
   });
   const wurzel = new THREE.Group(); wurzel.visible = false; wurzel.frustumCulled = false; gruppe.add(wurzel);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), ort = new THREE.Vector3(), sk = new THREE.Vector3(1, 1, 1), z = new THREE.Vector3(0, 0, 1);
@@ -343,6 +365,8 @@ export function baueStrassenzeug3({ THREE, gruppe, u, grund, grundLage, autos = 
     meshes.push({ m, liste, mats, farbe, art3, fa, aa, dichtFern, dreiecke: form.dreiecke });
   };
   /** Fill each mesh with what lies near the view (a few thousand instances in all: a loop of microseconds). */
+  const innen = (a) => { const t = u.u_tau.value; return t.w > 0 && Math.hypot(a.x - t.x, a.y - t.y) < t.z * 0.8; };
+  let tauStand = '';
   const auswahl = () => {
     dreiecke = 0; instanzen = 0;
     for (const t of meshes) {
@@ -350,6 +374,7 @@ export function baueStrassenzeug3({ THREE, gruppe, u, grund, grundLage, autos = 
       for (let i = 0; i < t.liste.length; i++) {
         const a = t.liste[i], d = Math.hypot(a.x - ziel.x, a.y - ziel.y);
         if (d > SICHT) continue;
+        if (a.modus && (a.modus === 'var') !== innen(a)) continue; // (the curse: the circle's variety inside, the sameness outside)
         const f = Math.min(1, Math.max(0, (d - 30) / (SICHT - 30)));
         if ((a.rang ?? 0) > 1 + (t.dichtFern - 1) * f * f * (3 - 2 * f)) continue;
         t.m.instanceMatrix.array.set(t.mats.subarray(i * 16, i * 16 + 16), k * 16);
@@ -362,6 +387,7 @@ export function baueStrassenzeug3({ THREE, gruppe, u, grund, grundLage, autos = 
     gemacht.copy(ziel);
   };
   // ---- the cars: shape by size (mix up to the van), a little crooked, some sunk into the plough's wall
+  const gleichfoermig = look === 'fluch'; // (look fluch: outside the thawed circle everything alike; inside, variety as in d)
   const jeForm = { klein: [], kombi: [], suv: [], liefer: [] }, raeder = [], waelle = [], spuren = [];
   autos.forEach((a, i) => {
     const wk = Math.atan2(a.achse[1], a.achse[0]), r = streu(Math.round(a.ort[0] * 10), Math.round(a.ort[1] * 10), 7), c = a.farbe ?? '#888888';
@@ -370,10 +396,11 @@ export function baueStrassenzeug3({ THREE, gruppe, u, grund, grundLage, autos = 
     const form = a.typ === 'liefer' ? 'liefer' : a.typ === 'klein' ? (r < 0.15 ? 'kombi' : 'klein') : r < 0.3 ? 'suv' : 'kombi';
     const seite = raeumSeite(art, a.ort, a.achse), imWall = seite !== 0 && r > 0.5;
     const quer = (streu(i, 11, 2) - 0.5) * 0.2, sch = (streu(i, 12, 3) - 0.5) * 0.14 * (imWall ? 2 : 1); // (some crooked: up to 4°, those in the wall up to 8°)
-    jeForm[form].push({ x: a.ort[0] - a.achse[1] * quer, y: a.ort[1] + a.achse[0] * quer, winkel: wk + sch, z: imWall ? -0.1 : 0, farbe, rang: streu(i, 5, 5) * 0.8, zufall: r, frei: streu(i, 6, 6) < 0.3 ? 1 : 0, skala: 0.97 + streu(i, 8, 8) * 0.08, kipp: imWall ? seite * 0.05 : 0 });
-    if (imWall) { const l = [-a.achse[1], a.achse[0]]; waelle.push({ x: a.ort[0] + l[0] * seite * (AUTOFORMEN[form].W / 2 + 0.55), y: a.ort[1] + l[1] * seite * (AUTOFORMEN[form].W / 2 + 0.55), winkel: wk, rang: streu(i, 5, 5) * 0.8, zufall: r }); }
+    if (gleichfoermig) jeForm.kombi.push({ x: a.ort[0], y: a.ort[1], winkel: wk, farbe: [0.5, 0.5, 0.5], rang: 0, zufall: 0.5, frei: 0, skala: 1, modus: 'uni' }); // (the curse: one model, one size, exactly parallel)
+    jeForm[form].push({ modus: gleichfoermig ? 'var' : undefined, x: a.ort[0] - a.achse[1] * quer, y: a.ort[1] + a.achse[0] * quer, winkel: wk + sch, z: imWall ? -0.1 : 0, farbe, rang: streu(i, 5, 5) * 0.8, zufall: r, frei: streu(i, 6, 6) < 0.3 ? 1 : 0, skala: 0.97 + streu(i, 8, 8) * 0.08, kipp: imWall ? seite * 0.05 : 0 });
+    if (imWall) { const l = [-a.achse[1], a.achse[0]]; waelle.push({ modus: gleichfoermig ? 'var' : undefined, x: a.ort[0] + l[0] * seite * (AUTOFORMEN[form].W / 2 + 0.55), y: a.ort[1] + l[1] * seite * (AUTOFORMEN[form].W / 2 + 0.55), winkel: wk, rang: streu(i, 5, 5) * 0.8, zufall: r }); }
     const ln = [-a.achse[1], a.achse[0]], roadSide = -seite || 1, sx = a.ort[0] + ln[0] * roadSide * 3.4, sy = a.ort[1] + ln[1] * roadSide * 3.4;
-    if (seite !== 0 && art(sx, sy) === 1) for (const d of [-0.8, 0.8]) spuren.push({ x: sx + ln[0] * d, y: sy + ln[1] * d, winkel: wk, laenge: 11 + streu(i, 14, 14) * 6, tyre: true });
+    if (seite !== 0 && art(sx, sy) === 1) for (const d of [-0.8, 0.8]) spuren.push({ modus: gleichfoermig ? 'var' : undefined, x: sx + ln[0] * d, y: sy + ln[1] * d, winkel: wk, laenge: 11 + streu(i, 14, 14) * 6, tyre: true });
   });
   for (const [k, liste] of Object.entries(jeForm)) stelle(schneeAuto(AUTOFORMEN[k]), liste, 0.7);
   const form = dinge();
@@ -382,13 +409,19 @@ export function baueStrassenzeug3({ THREE, gruppe, u, grund, grundLage, autos = 
   // ---- the things of the street
   const [vw, vs, ve, vn] = viertel, plaetze = strassenPlaetze(art, { west: vw - 20, sued: vs - 20, ost: ve + 20, nord: vn + 20 });
   const nach = {};
-  for (const p of plaetze) (nach[p.art] ??= []).push({ x: p.x, y: p.y, winkel: p.winkel, rang: p.rang, zufall: p.zufall, skala: p.art === 'lampe' ? 1 : 0.95 + p.zufall * 0.12 });
+  const erinnerung = { schlitten: 0, schneemann: 0 };
+  for (const p of plaetze) {
+    // (the curse: sledge and snowman stay, a few single memories, everywhere; the rest only in the circle)
+    const bleibt = gleichfoermig && p.art in erinnerung && erinnerung[p.art]++ < 3;
+    (nach[p.art] ??= []).push({ modus: gleichfoermig && !bleibt ? 'var' : undefined, x: p.x, y: p.y, winkel: p.winkel, rang: bleibt ? 0 : p.rang, zufall: p.zufall, skala: p.art === 'lampe' ? 1 : 0.95 + p.zufall * 0.12 });
+  }
+  if (gleichfoermig) for (const p of reihenPlaetze(art, { west: vw - 20, sued: vs - 20, ost: ve + 20, nord: vn + 20 })) (nach[p.art] ??= []).push({ modus: 'uni', x: p.x, y: p.y, winkel: p.winkel, rang: 0, zufall: 0.5, skala: 1 });
   for (const [k, liste] of Object.entries(nach)) stelle(form[k], liste);
   // ---- tracks: flat strips just over the ground (feet: small, tyres: long double lines)
   const schritte = fussSpuren(art, plaetze).map((p, i) => ({ x: p.x, y: p.y, z: 0.02, winkel: p.winkel, rang: streu(i, 2, 2) * 0.9, zufall: streu(i, 1, 1) }));
   const quad = (hx, hy) => { const f = bau(); f.flaeche([[-hx, -hy, 0], [hx, -hy, 0], [hx, hy, 0], [-hx, hy, 0]], TEIL.spur, [0, 0, -1]); return f.fertig(); };
   const fuss = quad(0.09, 0.16), reifen = quad(7, 0.09);
-  stelle({ ...fuss, dreiecke: 2 }, schritte);
+  stelle({ ...fuss, dreiecke: 2 }, schritte.map((s) => ({ ...s, modus: gleichfoermig ? 'var' : undefined })));
   stelle({ ...reifen, dreiecke: 2 }, spuren.map((s, i) => ({ x: s.x, y: s.y, z: 0.025, winkel: s.winkel, rang: 0.3 * streu(i, 4, 4), zufall: streu(i, 2, 4) })));
   const nachGrund = new THREE.Vector3(), rich = new THREE.Vector3();
   return {
@@ -402,7 +435,8 @@ export function baueStrassenzeug3({ THREE, gruppe, u, grund, grundLage, autos = 
         nachGrund.applyMatrix4(inLokal); rich.transformDirection(inLokal); // (in the quarter's own metres: z is up there)
         const t = rich.z < -0.05 ? -nachGrund.z / rich.z : 0; nachGrund.addScaledVector(rich, Math.min(Math.max(t, 0), 900));
         ziel.set(nachGrund.x, nachGrund.y);
-        if (ziel.distanceTo(gemacht) > 6) auswahl();
+        const ts = u.u_tau.value.toArray().join('|'); // (the circle grows: what stands in it changes)
+        if (ziel.distanceTo(gemacht) > 6 || ts !== tauStand) { tauStand = ts; auswahl(); }
       }
     },
     info: () => ({ instanzen, dreiecke, ziel: [ziel.x, ziel.y], autos: autos.length, plaetze: plaetze.length, spuren: spuren.length }),

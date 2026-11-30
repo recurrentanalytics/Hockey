@@ -3,7 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LOOKS, lookAusAdresse, tauKreis, tauAn, TAU_BLATT, streu } from '../src/drei/look3.js';
-import { bau, schneeAuto, schneeRad, dinge, AUTOFORMEN, TEIL, grundLeser, strassenPlaetze, fussSpuren, raeumSeite } from '../src/drei/strassenzeug3.js';
+import { sonnenRichtung, schwadeWeiter, schwadeSicht } from '../src/drei/staublicht3.js';
+import { fensterLichter, MAX_FENSTERLICHT } from '../src/drei/look3.js';
+import { reihenPlaetze, bau, schneeAuto, schneeRad, dinge, AUTOFORMEN, TEIL, grundLeser, strassenPlaetze, fussSpuren, raeumSeite } from '../src/drei/strassenzeug3.js';
 
 test('?look= wählt a bis d, alles andere bleibt beim Standard a', () => {
   assert.equal(lookAusAdresse(''), 'a');
@@ -128,4 +130,31 @@ test('Fußspuren bleiben auf dem Gehweg; Räumwall liegt auf der Seite ohne Fahr
   // ein Auto auf der Fahrbahn, nach Osten geparkt: links (Norden) liegt der Gehweg, rechts die Fahrbahn
   assert.equal(raeumSeite(art, [0, -1.2], [1, 0]), 1, 'der Wall links, wo der Gehweg ist');
   assert.equal(raeumSeite(art, [0, -7], [1, 0]), 0, 'mitten auf der Fahrbahn: unbekannt');
+});
+
+test('Reihen im Fluch: Laternen und Tonnen immer im gleichen Abstand, abwechselnd, nur am Bordstein, nie am Platz', () => {
+  const { art } = grundBild();
+  const r = reihenPlaetze(art, { west: -298, sued: -9, ost: 298, nord: 20, mitte: [0, 1.5], frei: 22, abstand: 18 });
+  assert.ok(r.length > 20, `Reihe da (${r.length})`);
+  const xs = r.map((p) => p.x).sort((a, b) => a - b);
+  for (let i = 1; i < xs.length; i++) assert.ok((xs[i] - xs[i - 1]) % 18 === 0 && xs[i] - xs[i - 1] >= 18, `Abstand ein Vielfaches von 18 (${xs[i] - xs[i - 1]}; größer nur dort, wo der Platz Raum nimmt)`);
+  r.sort((a, b) => a.x - b.x).forEach((p, i) => { if (i && p.x - r[i - 1].x === 18) assert.notEqual(p.art, r[i - 1].art, 'abwechselnd'); assert.equal(art(p.x, p.y), 2); assert.ok(Math.hypot(p.x, p.y - 1.5) >= 22); });
+  assert.deepEqual(r, reihenPlaetze(art, { west: -298, sued: -9, ost: 298, nord: 20, mitte: [0, 1.5], frei: 22, abstand: 18 }).sort((a, b) => a.x - b.x), 'immer dasselbe');
+});
+
+test('Fensterlicht: ein Ort ist ein Eintrag, aus nimmt ihn weg, höchstens acht, Unsinn wird übergangen', () => {
+  const f = fensterLichter();
+  assert.equal(f.setze([10, 20], true), 1); assert.equal(f.setze({ x: 10.4, y: 20.3 }, true, 9), 1, 'derselbe Ort');
+  assert.deepEqual(f.alle(), [[10.4, 20.3, 9]]);
+  assert.equal(f.setze([10, 20], false), 0);
+  f.setze([NaN, 1], true); assert.equal(f.alle().length, 0);
+  for (let i = 0; i < 12; i++) f.setze([i * 50, 0]);
+  assert.equal(f.alle().length, MAX_FENSTERLICHT); assert.equal(f.alle()[0][0], 4 * 50, 'das älteste geht');
+});
+
+test('Staublicht: die Sonne steht tief neben der Blickrichtung, Schwaden laufen im Kasten um und blenden am Rand aus', () => {
+  const d = sonnenRichtung(0); assert.ok(Math.abs(Math.hypot(...d) - 1) < 1e-9 && d[2] > 0 && d[2] < 0.2, 'tief');
+  const p = schwadeWeiter([99, 0], [1, 0], 2, [0, 0], 100); assert.ok(p[0] < -97 && p[0] >= -99, 'läuft hinten wieder herein');
+  const q = schwadeWeiter([-99, 5], [-1, 0], 3, [0, 0], 100); assert.ok(q[0] > 96);
+  assert.ok(schwadeSicht([0, 0], [0, 0], 100, 40) > 0.99); assert.equal(schwadeSicht([100, 0], [0, 0], 100, 40), 0); assert.equal(schwadeSicht([0, 0], [0, 0], 100, 2), 0, 'direkt vor der Kamera: nichts');
 });
