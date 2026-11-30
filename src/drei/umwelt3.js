@@ -12,7 +12,7 @@ import { wetterLauf, weatherPanel, LEUCHT_FARBE, FERNSEH_FARBE } from '../intro/
 const mix = (a, b, t) => a + (b - a) * t;
 
 /** Die Farben des Himmels (0 … 1): klarer Tag, grauer Tag, Nacht; dazu der Dunst, wenn die Google-Kacheln an sind. */
-export const HIMMEL3 = { blau: [0.663, 0.784, 0.886], grau: [0.72, 0.75, 0.78], nacht: [0.03, 0.04, 0.08], dunst: [0.8, 0.84, 0.86], fluch: [0.64, 0.615, 0.565] };
+export const HIMMEL3 = { blau: [0.663, 0.784, 0.886], grau: [0.72, 0.75, 0.78], nacht: [0.03, 0.04, 0.08], dunst: [0.8, 0.84, 0.86], fluch: [0.6, 0.64, 0.71] };
 /** Wie grau der Himmel bei welchem Wetter ist (wie in der Welt: HIMMEL.grau). */
 export const GRAU = { clouds: 1, rain: 1, fog: 1, snow: 0.9, partly: 0.3 };
 

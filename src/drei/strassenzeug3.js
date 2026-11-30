@@ -14,7 +14,7 @@ import { streu } from './look3.js';
 // ------------------------------------------------------------------ the shapes (no browser needed)
 
 /** The parts' numbers (the shader's colours): 0 snow, 1 dark, 2 paint, 3 scraped windscreen, 4 light, 5 grey thing, 6 fir. */
-export const TEIL = { schnee: 0, dunkel: 1, lack: 2, scheibe: 3, licht: 4, ding: 5, tanne: 6, spur: 7 };
+export const TEIL = { schnee: 0, dunkel: 1, lack: 2, scheibe: 3, licht: 4, ding: 5, tanne: 6, spur: 7, papier: 8, leim: 9 };
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const kreuz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -141,6 +141,20 @@ export function schneeAuto(form) {
   return b.fertig();
 }
 
+/**
+ * The curse's car (look fluch): one model, one size, one colour: a plain box body, a box cabin, dark windows, blank plates, frosted over
+ * (no cap of snow: the paint is iced, the shader grows frost on it). Front is +x, the origin on the ground in the middle.
+ */
+export function eisAuto() {
+  const b = bau(), L = 4.5, W = 1.8;
+  b.kasten(-L / 2, L / 2, -W / 2, W / 2, 0.3, 0.95, TEIL.lack).kasten(-1.3, 0.95, -0.83, 0.83, 0.95, 1.5, TEIL.lack);
+  for (const y of [-1, 1]) b.kasten(-1.15, 0.8, y * 0.83 - 0.006, y * 0.83 + 0.006, 1.02, 1.44, TEIL.dunkel);
+  b.kasten(0.94, 0.96, -0.72, 0.72, 1.02, 1.44, TEIL.dunkel).kasten(-1.31, -1.29, -0.72, 0.72, 1.02, 1.44, TEIL.dunkel);
+  for (const x of [-L / 2, L / 2]) b.kasten(x - 0.02, x + 0.02, -0.32, 0.32, 0.45, 0.6, TEIL.licht); // the blank plates
+  for (const x of [-1.4, 1.4]) for (const y of [-1, 1]) b.rad(x, 0.36, y > 0 ? 0.78 : -1.04, y > 0 ? 1.04 : -0.78, 0.36, TEIL.dunkel, 8);
+  return b.fertig();
+}
+
 /** A bicycle under snow, 1.7 m long: two dark wheels, a frame, a small drift on it. */
 export function schneeRad() {
   const b = bau();
@@ -154,7 +168,9 @@ export function schneeRad() {
 export function dinge() {
   const out = {};
   const tonne = bau(); tonne.walze(0, 0, 0, 0.95, 0.28, 0.32, TEIL.ding, 10).kuppel(0, 0, 0.93, 0.36, 0.36, 0.17, TEIL.schnee, { seg: 10, ring: 3 }).kasten(0.3, 0.35, -0.12, 0.12, 0.5, 0.58, TEIL.dunkel); out.tonne = tonne.fertig();
-  const lampe = bau(); lampe.walze(0, 0, 0, 5.2, 0.075, 0.055, TEIL.dunkel, 7, false).kasten(-0.08, 0.95, -0.04, 0.04, 5.0, 5.1, TEIL.dunkel).kasten(0.55, 1.15, -0.17, 0.17, 4.9, 5.08, TEIL.dunkel).kasten(0.55, 1.15, -0.15, 0.15, 5.08, 5.12, TEIL.schnee).kasten(0.6, 1.1, -0.1, 0.1, 4.87, 4.9, TEIL.licht); out.lampe = lampe.fertig();
+  const lampe = bau(); lampe.walze(0, 0, 0, 5.2, 0.075, 0.055, TEIL.dunkel, 7, false).kasten(-0.08, 0.95, -0.04, 0.04, 5.0, 5.1, TEIL.dunkel).kasten(0.55, 1.15, -0.17, 0.17, 4.9, 5.08, TEIL.dunkel).kasten(0.55, 1.15, -0.15, 0.15, 5.08, 5.12, TEIL.schnee).kasten(0.6, 1.1, -0.1, 0.1, 4.87, 4.9, TEIL.licht);
+  for (const [x, y, l] of [[0.62, -0.1, 0.3], [0.8, 0.12, 0.42], [0.95, -0.08, 0.26], [1.1, 0.1, 0.36]]) lampe.walze(x, y, 4.88 - l, 4.9, 0, 0.03, TEIL.leim, 5, false); // frozen glue under the lantern
+  out.lampe = lampe.fertig();
   const brief = bau(); brief.kasten(-0.18, 0.18, -0.15, 0.15, 0.95, 1.5, TEIL.ding).kasten(-0.04, 0.04, -0.04, 0.04, 0, 0.95, TEIL.dunkel).kuppel(0, 0, 1.49, 0.22, 0.19, 0.09, TEIL.schnee, { seg: 8, ring: 2 }); out.briefkasten = brief.fertig();
   const litfass = bau(); litfass.walze(0, 0, 0, 3.0, 0.62, 0.62, TEIL.ding, 14, false).walze(0, 0, 0, 0.35, 0.68, 0.68, TEIL.dunkel, 14).walze(0, 0, 2.95, 3.2, 0.7, 0.55, TEIL.dunkel, 14).kuppel(0, 0, 3.18, 0.6, 0.6, 0.2, TEIL.schnee, { seg: 14, ring: 3 }); out.litfass = litfass.fertig();
   const wart = bau(); wart.kasten(-1.6, 1.6, -0.06, 0.04, 0.15, 2.3, TEIL.scheibe).kasten(-1.65, 1.65, -0.8, 0.12, 2.3, 2.45, TEIL.ding).kasten(-1.7, 1.7, -0.85, 0.17, 2.45, 2.62, TEIL.schnee).kasten(-1.6, -1.52, -0.8, 0.04, 0.15, 2.3, TEIL.ding).kasten(1.52, 1.6, -0.8, 0.04, 0.15, 2.3, TEIL.ding).kasten(-1.2, 1.2, -0.5, -0.1, 0.45, 0.52, TEIL.dunkel).kasten(-1.2, 1.2, -0.5, -0.4, 0.52, 0.55, TEIL.schnee); out.wartehaus = wart.fertig();
@@ -166,6 +182,14 @@ export function dinge() {
   const baum = bau(); baum.walze(0, 0, 0, 0.35, 0.1, 0.1, TEIL.dunkel, 6, false);
   [[0.3, 1.05, 0.95], [0.85, 1.6, 0.7], [1.4, 2.0, 0.45]].forEach(([z0, z1, r]) => { baum.walze(0, 0, z0, z1 + 0.4, r, 0.04, TEIL.tanne, 9, false); baum.kuppel(0, 0, z0 + (z1 - z0) * 0.55 + 0.25, r * 0.7, r * 0.7, 0.14, TEIL.schnee, { seg: 9, ring: 2 }); });
   baum.kuppel(0, 0, 2.38, 0.07, 0.07, 0.07, TEIL.licht, { seg: 5, ring: 2 }); out.weihnachtsbaum = baum.fertig();
+  // the curse's square things (outside the circle): a bin and a lamp built of blocks, the same everywhere
+  const tonneE = bau(); tonneE.kasten(-0.3, 0.3, -0.3, 0.3, 0, 0.95, TEIL.ding).kasten(-0.33, 0.33, -0.33, 0.33, 0.95, 1.03, TEIL.dunkel).kasten(0.3, 0.34, -0.1, 0.1, 0.5, 0.58, TEIL.dunkel); out.tonneE = tonneE.fertig();
+  const lampeE = bau(); lampeE.kasten(-0.07, 0.07, -0.07, 0.07, 0, 5.2, TEIL.dunkel).kasten(-0.07, 0.95, -0.05, 0.05, 5.0, 5.12, TEIL.dunkel).kasten(0.55, 1.15, -0.17, 0.17, 4.9, 5.1, TEIL.dunkel).kasten(0.6, 1.1, -0.12, 0.12, 4.86, 4.9, TEIL.licht);
+  for (const [x, y, l] of [[0.62, -0.1, 0.3], [0.8, 0.12, 0.42], [0.95, -0.08, 0.26], [1.1, 0.1, 0.36]]) lampeE.kasten(x - 0.025, x + 0.025, y - 0.025, y + 0.025, 4.88 - l, 4.9, TEIL.leim); out.lampeE = lampeE.fertig();
+  const schild = bau(); schild.walze(0, 0, 0, 2.4, 0.045, 0.045, TEIL.dunkel, 6, false).kasten(-0.03, 0.03, -0.45, 0.45, 1.8, 2.5, TEIL.ding).kasten(-0.035, 0.035, -0.4, 0.4, 1.85, 2.45, TEIL.licht); out.schild = schild.fertig(); // (an empty sign on a post)
+  const kiste = bau(); for (const [y, z] of [[-0.5, 0], [0.5, 0], [0, 0.45]]) kiste.kasten(-0.28, 0.28, y - 0.25, y + 0.25, z, z + 0.4, TEIL.ding).kasten(0.275, 0.285, y - 0.1, y + 0.1, z + 0.22, z + 0.3, TEIL.licht); out.kiste = kiste.fertig(); // (file boxes, stacked the same everywhere, each with a blank label)
+  const hand = bau(); hand.walze(0, 0, 0, 0.9, 0.03, 0.03, TEIL.dunkel, 5, false).kasten(-0.06, 0.06, -0.04, 0.04, 0.9, 1.0, TEIL.dunkel).kasten(-0.07, 0.07, -0.05, 0.05, 0.66, 0.84, TEIL.ding).kasten(0.07, 0.12, -0.04, 0.04, 0.7, 0.78, TEIL.ding); out.handschuh = hand.fertig(); // (a child's mitten on a fence post)
+  const blatt = bau(); blatt.flaeche([[-0.15, -0.105, 0], [0.15, -0.105, 0], [0.15, 0.105, 0], [-0.15, 0.105, 0]], TEIL.papier, [0, 0, -1]); out.blatt = blatt.fertig(); // (a sheet of paper, A4's shape)
   const wall = bau(); wall.kuppel(0, 0, -0.1, 2.9, 0.8, 0.85, TEIL.schnee, { seg: 14, ring: 4 }).kuppel(-1.4, 0.15, -0.1, 1.5, 0.6, 0.6, TEIL.schnee, { seg: 10, ring: 3 }); out.raeumwall = wall.fertig();
   return out;
 }
@@ -226,9 +250,39 @@ export function reihenPlaetze(art, { west, sued, ost, nord, mitte = [0, 0], frei
     const seite = ['+x', '-x', '+y', '-y'][r.indexOf(true)], entlang = seite[1] === 'x' ? y : x, zelle = Math.round((entlang - 0.5) / abstand);
     if (Math.abs(entlang - 0.5 - zelle * abstand) > 0.01) continue; // (only on the lattice: the same distance everywhere)
     if (aus.some((p) => Math.hypot(p.x - x, p.y - y) < 4)) continue; // (a kerb two pixels wide gives the place once)
-    aus.push({ art: zelle % 2 === 0 ? 'lampe' : 'tonne', x, y, winkel: WINKEL[seite] });
+    aus.push({ art: ['lampe', 'schild', 'tonne'][((zelle % 3) + 3) % 3], x, y, winkel: WINKEL[seite] });
+  }
+  // file boxes along the house walls, on a lattice of their own (half a step off): the same stack at the same distance
+  for (let x = Math.ceil(west) + 0.5; x < ost; x += 1) for (let y = Math.ceil(sued) + 0.5; y < nord; y += 1) {
+    if (art(x, y) !== 2 || Math.hypot(x - mitte[0], y - mitte[1]) < frei) continue;
+    const h = [[2, 0], [-2, 0], [0, 2], [0, -2]].map(([dx, dy]) => { const a = art(x + dx, y + dy); return a === 3 || a === 4; });
+    if (h.filter(Boolean).length !== 1 || [[2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dy]) => art(x + dx, y + dy) === 1)) continue;
+    const seite = ['+x', '-x', '+y', '-y'][h.indexOf(true)], entlang = seite[1] === 'x' ? y : x;
+    if (Math.abs(entlang - 0.5 - abstand / 2 - Math.round((entlang - 0.5 - abstand / 2) / abstand) * abstand) > 0.01) continue;
+    if (aus.some((p) => Math.hypot(p.x - x, p.y - y) < 4)) continue;
+    aus.push({ art: 'kiste', x, y, winkel: WINKEL[seite] });
   }
   return aus;
+}
+
+/**
+ * Sheets of paper lying about (look fluch): drifts against house walls and kerbs, loose sheets between. `art(x, y)` from the ground.
+ * Each place of a drift gets a heap of sheets (tilted, over one another); a few single sheets lie on their own. Returns at most `hoechst`
+ * of { x, y, z, winkel, kipp, skala, zufall }.
+ */
+export function papierBlaetter(art, { west, sued, ost, nord, mitte = [0, 0], frei = 20, hoechst = 1400 }) {
+  const aus = [];
+  for (let i = 0, x = west; x < ost && aus.length < hoechst; i++, x += 2) for (let j = 0, y = sued; y < nord && aus.length < hoechst; j++, y += 2) {
+    const px = x + streu(i, j, 21) * 2, py = y + streu(i, j, 22) * 2, a = art(px, py);
+    if ((a !== 2 && a !== 1) || Math.hypot(px - mitte[0], py - mitte[1]) < frei) continue;
+    const rand = [[2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dy]) => { const b = art(px + dx, py + dy); return a === 2 ? b === 3 || b === 4 || b === 1 : b === 2; });
+    const r = streu(i, j, 23);
+    if (rand && r < 0.1) { // a drift
+      const n = 6 + Math.floor(streu(i, j, 24) * 9);
+      for (let k = 0; k < n; k++) aus.push({ x: px + (streu(i, j, 30 + k) - 0.5) * 1.8, y: py + (streu(i, j, 50 + k) - 0.5) * 1.2, z: 0.02 + 0.2 * streu(i, j, 70 + k) * (1 - k / n), winkel: streu(i, j, 90 + k) * 6.28, kipp: (streu(i, j, 110 + k) - 0.5) * 0.9, skala: 0.9 + 0.3 * streu(i, j, 130 + k), zufall: streu(i, j, 150 + k) });
+    } else if (r > 0.93) aus.push({ x: px, y: py, z: 0.02, winkel: streu(i, j, 25) * 6.28, kipp: 0, skala: 1, zufall: streu(i, j, 26) }); // a loose sheet
+  }
+  return aus.slice(0, hoechst);
 }
 
 /** Foot tracks: chains of steps along the pavement from a start; stops where the pavement ends. [{ x, y, winkel }] per step. */
@@ -295,7 +349,7 @@ void main() {
   vec3 n = normalize(vN);
   float tauK = u_look > 2.5 ? tauen(vL.xy) : 0.0;
   bool fl = u_look > 3.5; // the curse: grey dust, fresh white snow in the circle
-  vec3 schnee = fl ? mix(vec3(0.64, 0.61, 0.555), vec3(1.0, 1.0, 1.02), tauK) : vec3(0.965, 0.972, 0.985), c;
+  vec3 schnee = fl ? mix(vec3(0.5, 0.57, 0.66), vec3(1.0, 1.0, 1.02), tauK) : vec3(0.965, 0.972, 0.985), c;
   int t = int(vTeil + 0.5);
   if (t == 7 && hash(floor(gl_FragCoord.xy / 2.0)) < tauK * 1.4 && u_look < 3.5) discard; // (no snow in the thawed circle: no tracks in it either)
   bool lack = vFarbe.r >= 0.0; // (instances with a paint colour: the cars; the others give -1)
@@ -309,7 +363,9 @@ void main() {
     if (fl) { vec2 gz = floor(vL.xy / 0.12) + floor(vL.z / 0.12) * 3.1; c += step(0.993, hash(gz + floor(u_zeit * 2.0 + hash(gz) * 7.0))) * 0.5 * tauK * smoothstep(0.4, 0.8, n.z); }
   }
   else if (t == 1) c = vec3(0.2, 0.21, 0.24);
-  else if (t == 2) c = mix(fl ? vec3(0.46, 0.44, 0.41) : vec3(0.56, 0.57, 0.6), vFarbe, tauK);
+  else if (t == 2) c = mix(fl ? vec3(0.42, 0.49, 0.58) + 0.22 * smoothstep(0.7, 0.95, n.z) + step(0.95, hash(floor(vL.xy / 0.07) + floor(vL.z / 0.07) * 5.0)) * 0.2 : vec3(0.56, 0.57, 0.6), vFarbe, tauK);
+  else if (t == 8) c = vec3(0.9, 0.85, 0.72) * (0.9 + 0.1 * vZufall); // paper: the one warm thing
+  else if (t == 9) c = vec3(0.74, 0.52, 0.22) * (0.85 + 0.3 * smoothstep(0.0, 0.5, n.z + 0.4)); // frozen glue
   else if (t == 3) c = vec3(0.24, 0.27, 0.33);
   else if (t == 4) c = vec3(0.96, 0.93, 0.8);
   else if (t == 5) c = mix(vec3(0.55, 0.56, 0.58), mix(vec3(0.2, 0.42, 0.3), vec3(0.7, 0.3, 0.25), step(0.5, vZufall)), tauK * 0.9);
@@ -317,7 +373,7 @@ void main() {
   else c = mix(vec3(0.84, 0.85, 0.88), vec3(0.78, 0.79, 0.82), step(0.5, vZufall)); // tracks
   float zur = max(dot(n, u_licht), 0.0) * (1.0 - u_nacht);
   float boden = mix(0.72, 1.0, smoothstep(0.0, 0.55, vL.z)); // (the foot of a thing: darker, as if shaded by the ground)
-  vec3 licht = fl ? mix(vec3(0.8, 0.77, 0.7), vec3(0.62, 0.76, 1.0), tauK) * (0.5 + 0.24 * n.z + 0.1) * boden + vec3(1.0, 0.96, 0.9) * zur * 0.85
+  vec3 licht = fl ? mix(vec3(0.74, 0.82, 0.95), vec3(0.62, 0.76, 1.0), tauK) * (0.5 + 0.24 * n.z + 0.1) * boden + vec3(1.0, 0.96, 0.9) * zur * 0.85
                   : vec3(0.9, 0.93, 1.0) * (0.5 + 0.24 * n.z + 0.1) * boden + vec3(1.0, 0.97, 0.92) * zur * 0.6;
   aus = vec4(c * licht * mix(1.0, 0.35, u_nacht) * (fl ? mix(1.0, 0.3, u_daemm) : 1.0), 1.0);
 }`;
@@ -388,7 +444,7 @@ export function baueStrassenzeug3({ THREE, gruppe, u, grund, grundLage, autos = 
   };
   // ---- the cars: shape by size (mix up to the van), a little crooked, some sunk into the plough's wall
   const gleichfoermig = look === 'fluch'; // (look fluch: outside the thawed circle everything alike; inside, variety as in d)
-  const jeForm = { klein: [], kombi: [], suv: [], liefer: [] }, raeder = [], waelle = [], spuren = [];
+  const jeForm = { klein: [], kombi: [], suv: [], liefer: [] }, eisAutos = [], raeder = [], waelle = [], spuren = [];
   autos.forEach((a, i) => {
     const wk = Math.atan2(a.achse[1], a.achse[0]), r = streu(Math.round(a.ort[0] * 10), Math.round(a.ort[1] * 10), 7), c = a.farbe ?? '#888888';
     const farbe = [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16) / 255);
@@ -396,26 +452,32 @@ export function baueStrassenzeug3({ THREE, gruppe, u, grund, grundLage, autos = 
     const form = a.typ === 'liefer' ? 'liefer' : a.typ === 'klein' ? (r < 0.15 ? 'kombi' : 'klein') : r < 0.3 ? 'suv' : 'kombi';
     const seite = raeumSeite(art, a.ort, a.achse), imWall = seite !== 0 && r > 0.5;
     const quer = (streu(i, 11, 2) - 0.5) * 0.2, sch = (streu(i, 12, 3) - 0.5) * 0.14 * (imWall ? 2 : 1); // (some crooked: up to 4°, those in the wall up to 8°)
-    if (gleichfoermig) jeForm.kombi.push({ x: a.ort[0], y: a.ort[1], winkel: wk, farbe: [0.5, 0.5, 0.5], rang: 0, zufall: 0.5, frei: 0, skala: 1, modus: 'uni' }); // (the curse: one model, one size, exactly parallel)
+    if (gleichfoermig) { const gleicheRichtung = Math.cos(wk) > 0.1 || (Math.abs(Math.cos(wk)) <= 0.1 && Math.sin(wk) >= 0); eisAutos.push({ x: a.ort[0], y: a.ort[1], winkel: gleicheRichtung ? wk : wk + Math.PI, farbe: [0.5, 0.5, 0.5], rang: 0, zufall: 0.5, frei: 0, skala: 1, modus: 'uni' }); } // (the curse: one model, one colour, all the same way) // (the curse: one model, one size, exactly parallel)
     jeForm[form].push({ modus: gleichfoermig ? 'var' : undefined, x: a.ort[0] - a.achse[1] * quer, y: a.ort[1] + a.achse[0] * quer, winkel: wk + sch, z: imWall ? -0.1 : 0, farbe, rang: streu(i, 5, 5) * 0.8, zufall: r, frei: streu(i, 6, 6) < 0.3 ? 1 : 0, skala: 0.97 + streu(i, 8, 8) * 0.08, kipp: imWall ? seite * 0.05 : 0 });
     if (imWall) { const l = [-a.achse[1], a.achse[0]]; waelle.push({ modus: gleichfoermig ? 'var' : undefined, x: a.ort[0] + l[0] * seite * (AUTOFORMEN[form].W / 2 + 0.55), y: a.ort[1] + l[1] * seite * (AUTOFORMEN[form].W / 2 + 0.55), winkel: wk, rang: streu(i, 5, 5) * 0.8, zufall: r }); }
     const ln = [-a.achse[1], a.achse[0]], roadSide = -seite || 1, sx = a.ort[0] + ln[0] * roadSide * 3.4, sy = a.ort[1] + ln[1] * roadSide * 3.4;
     if (seite !== 0 && art(sx, sy) === 1) for (const d of [-0.8, 0.8]) spuren.push({ modus: gleichfoermig ? 'var' : undefined, x: sx + ln[0] * d, y: sy + ln[1] * d, winkel: wk, laenge: 11 + streu(i, 14, 14) * 6, tyre: true });
   });
   for (const [k, liste] of Object.entries(jeForm)) stelle(schneeAuto(AUTOFORMEN[k]), liste, 0.7);
+  if (eisAutos.length) stelle(eisAuto(), eisAutos, 1);
   const form = dinge();
   stelle(schneeRad(), raeder);
   stelle(form.raeumwall, waelle);
   // ---- the things of the street
   const [vw, vs, ve, vn] = viertel, plaetze = strassenPlaetze(art, { west: vw - 20, sued: vs - 20, ost: ve + 20, nord: vn + 20 });
   const nach = {};
-  const erinnerung = { schlitten: 0, schneemann: 0 };
+  const erinnerung = { schlitten: 0, schneemann: 0, handschuh: 0 };
   for (const p of plaetze) {
     // (the curse: sledge and snowman stay, a few single memories, everywhere; the rest only in the circle)
-    const bleibt = gleichfoermig && p.art in erinnerung && erinnerung[p.art]++ < 3;
+    const bleibt = gleichfoermig && p.art in erinnerung && p.art !== 'schneemann' && erinnerung[p.art]++ < 3; // (without snow: a forgotten sledge, a mitten on the fence)
     (nach[p.art] ??= []).push({ modus: gleichfoermig && !bleibt ? 'var' : undefined, x: p.x, y: p.y, winkel: p.winkel, rang: bleibt ? 0 : p.rang, zufall: p.zufall, skala: p.art === 'lampe' ? 1 : 0.95 + p.zufall * 0.12 });
   }
-  if (gleichfoermig) for (const p of reihenPlaetze(art, { west: vw - 20, sued: vs - 20, ost: ve + 20, nord: vn + 20 })) (nach[p.art] ??= []).push({ modus: 'uni', x: p.x, y: p.y, winkel: p.winkel, rang: 0, zufall: 0.5, skala: 1 });
+  if (gleichfoermig) { // a mitten on a post, a few of them, between the rows' places
+    const hs = plaetze.filter((p) => p.art === 'tonne' || p.art === 'briefkasten').slice(0, 3);
+    for (const p of hs) (nach.handschuh ??= []).push({ x: p.x + 0.7, y: p.y, winkel: 0, rang: 0, zufall: 0.5, skala: 1 });
+    stelle(form.blatt, papierBlaetter(art, { west: vw - 20, sued: vs - 20, ost: ve + 20, nord: vn + 20 }).map((s) => ({ ...s, modus: 'uni', rang: 0.3 * s.zufall })), 0.4);
+  }
+  if (gleichfoermig) for (const p of reihenPlaetze(art, { west: vw - 20, sued: vs - 20, ost: ve + 20, nord: vn + 20 })) (nach[p.art === 'lampe' || p.art === 'tonne' ? p.art + 'E' : p.art] ??= []).push({ modus: 'uni', x: p.x, y: p.y, winkel: p.winkel, rang: 0, zufall: 0.5, skala: 1 });
   for (const [k, liste] of Object.entries(nach)) stelle(form[k], liste);
   // ---- tracks: flat strips just over the ground (feet: small, tyres: long double lines)
   const schritte = fussSpuren(art, plaetze).map((p, i) => ({ x: p.x, y: p.y, z: 0.02, winkel: p.winkel, rang: streu(i, 2, 2) * 0.9, zufall: streu(i, 1, 1) }));
