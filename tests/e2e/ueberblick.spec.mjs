@@ -60,3 +60,29 @@ test('the shoulders turn the iso view a quarter, the north button goes on to the
   // (the earth's pictures come from outside, which the tests block: those failed fetches are expected, nothing else)
   expect(watched.problems.filter((p) => !/Failed to fetch|Failed to load tile/.test(p)), 'no errors').toEqual([]);
 });
+
+// Review R2 (docs/review/STAND-124-150.md): the white city's shadow map is drawn anew when the sun moves; the far city
+// (the flight, the overview) must stay out of that pass, its materials read the very texture drawn into (a WebGL
+// feedback loop: the driver drops the draw and complains)
+test('the white city\'s shadow pass leaves the far city out (no WebGL feedback loop)', async () => {
+  test.setTimeout(240_000);
+  const schleifen = [];
+  const hoer = (m) => { if (/feedback loop/i.test(m.text())) schleifen.push(m.text()); };
+  page.on('console', hoer);
+  test.skip(!(await page.evaluate(() => !!window.welt3.stadt)), 'no white city in this world');
+  // out over the city in the overview (the far city shows from 700 m: welt3.js, ueberblickFern), by the wheel
+  await page.evaluate(() => window.welt3.view('schraeg')); await page.waitForTimeout(3000);
+  await page.mouse.move(500, 320);
+  for (let i = 0; i < 60 && (await blick()).ueber.abstand < 1500; i++) { await page.mouse.wheel(0, 400); await page.waitForTimeout(400); }
+  await expect.poll(() => page.evaluate(() => window.welt3.stadt.fern), { message: 'the far city is shown', timeout: 60_000 }).toBe(true);
+  await page.evaluate(() => window.welt3.stadt.fernLaden());
+  const vorher = await page.evaluate(() => window.welt3.stadt.info().schatten);
+  for (const stunde of [10, 13, 16]) { // (the sun moves by far more than half a degree: the map is drawn again)
+    await page.evaluate((h) => window.welt3.umwelt.set({ mode: 'pick', look: 'sun', season: 'winter', hour: h }), stunde);
+    await page.waitForTimeout(2500);
+  }
+  await expect.poll(() => page.evaluate(() => window.welt3.stadt.info().schatten), { message: 'the shadow map was drawn again', timeout: 60_000 }).toBeGreaterThan(vorher);
+  page.off('console', hoer);
+  await page.evaluate(() => window.welt3.view('fahren'));
+  expect(schleifen, 'no feedback loop while drawing the shadows').toEqual([]);
+});
