@@ -171,7 +171,10 @@
 /* the names: at the end, only if wanted */
 #rpgFamilie .frage { margin: 0; text-align: center; font-size: 18px; text-shadow: 0 2px 0 #0006; }
 #rpgFamilie .namen { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #14151fb8; border-radius: 12px; }
-#rpgFamilie .namenzeile { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 4px; border-radius: 12px; }
+#rpgFamilie .namenzeile { display: flex; flex-direction: column; gap: 6px; padding: 4px; border-radius: 12px; }
+#rpgFamilie .namenkopf { display: flex; align-items: center; gap: 12px; }
+#rpgFamilie .pron { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-left: 4px; }
+#rpgFamilie .pron span { font-size: 14px; margin-right: 4px; }
 #rpgFamilie .namenzeile input { flex: 1; min-width: 0; min-height: 48px; padding: 0 12px; color: #fff; background: #1b1c2a; border: 3px solid #4a4b60; border-radius: 10px; font: inherit; font-size: 18px; }
 #rpgFamilie .namenzeile input:focus { border-color: var(--gelb); outline: none; }
 /* the foot: the one press to start, always in sight */

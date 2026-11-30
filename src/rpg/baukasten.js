@@ -6,13 +6,14 @@
 // Maus, Tastatur (Pfeile, Enter = Los), Finger und Gamepad (hoch/runter: Zeile, links/rechts: ändern, A: tun, B: zurück,
 // START: Los). Nach „Los“: Blitz und das Familienfoto (familienfoto.js), das auf dem Gerät bleibt. Das Familienmodell
 // (familie.js) ist unverändert; die Logik ohne Seite steht in baukasten-kern.js.
-import { normalisiere, baukastenKanten, entferne, TIERARTEN } from './familie.js';
+import { normalisiere, baukastenKanten, entferne, TIERARTEN, GROESSEN, groesseFaktor } from './familie.js';
 import { RASTER, MAX_ZEICHEN, anfang, schritt } from './bildtastatur.js';
 import { machFoto } from './familienfoto.js';
-import { kreisPlaetze, kandidaten, kandidatKey, imFotoListe, zaehle, probe, dazuKandidat, wegKandidat, wechsleBild, setzeFarbe, setzeAnrede, setzeAlter, nocheins, voll, fotoOrdnung } from './baukasten-kern.js';
+import { kreisPlaetze, kandidaten, kandidatKey, imFotoListe, zaehle, probe, dazuKandidat, wegKandidat, wechsleBild, setzeFarbe, setzeAnrede, setzeAlter, setzeGroesse, HAUT_STANDARD, nocheins, voll, fotoOrdnung } from './baukasten-kern.js';
 
 const el = (tag, attr = {}, ...kinder) => { const e = Object.assign(document.createElement(tag), attr); e.append(...kinder.filter((k) => k != null && k !== '')); return e; };
-const GRUPPEN = { haar: 'Haare', jacke: 'Jacke', muetze: 'Mütze' };
+const GRUPPEN = { haut: 'Haut', haar: 'Haare', jacke: 'Jacke', muetze: 'Mütze' };
+const GROESSE_TEXT = { klein: 'klein', mittel: 'mittel', gross: 'groß' };
 
 /**
  * The builder. `profile`: [{ id, titel, profil, geraet }] (the first is the standard); `start`: which one opens;
@@ -23,6 +24,7 @@ const GRUPPEN = { haar: 'Haare', jacke: 'Jacke', muetze: 'Mütze' };
 export function familienBaukasten({ eltern = document.body, profile, start = 0, bild, kinderBilder, farben = {}, erwachseneBilder, ich = null, vorschlaege = [], pad = null }) {
   return new Promise((fertig) => {
     const kands = kandidaten({ kinderBilder, erwachseneBilder });
+    farben = { haut: farben.haut ?? HAUT_STANDARD, ...farben };
     let welches = Math.max(0, Math.min(profile.length - 1, start)), p = normalisiere(profile[welches].profil), geaendert = false;
     const ersteKind = () => p.mitglieder.find((m) => m.art === 'kind')?.id;
     let ichId = p.mitglieder.find((m) => m.id === ich && m.art === 'kind')?.id ?? ersteKind(), auswahl = ichId;
@@ -39,8 +41,8 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
     // ---- the pictures: a little figure of a member (or a candidate) as big as its age makes it, still unless `lauf`
     const bilder = new Map();
     const bildVon = (m) => {
-      const k = JSON.stringify([m.art, m.figur, m.aussehen, m.tierart, m.art === 'kind' ? m.alter : 0]); let e = bilder.get(k);
-      if (!e) { e = { v: undefined }; e.p = Promise.resolve(bild(m)).catch(() => null).then((v) => { e.v = v; return v; }); bilder.set(k, e); }
+      const k = JSON.stringify([m.art, m.figur, m.aussehen, m.tierart, m.art === 'kind' ? m.alter : 0, m.groesse]); let e = bilder.get(k);
+      if (!e) { e = { v: undefined }; e.p = Promise.resolve(bild(m)).catch(() => null).then((v) => { if (v && m.art === 'erwachsen') v = { ...v, mass: groesseFaktor(m) }; e.v = v; return v; }); bilder.set(k, e); }
       return e;
     };
     const figur = (m, ziel, lauf = false) => {
@@ -81,8 +83,8 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
       return null;
     };
     /** colours: `jetzt` the chosen names, `setze(gruppe, name)`; a tab per group, the swatches of the open one. */
-    const farbZeile = (jetzt, setze) => {
-      const gruppen = Object.keys(farben).filter((g) => farben[g]?.length); if (!gruppen.length) return null;
+    const farbZeile = (jetzt, setze, nur = null) => {
+      const gruppen = Object.keys(farben).filter((g) => farben[g]?.length && (!nur || nur.includes(g))); if (!gruppen.length) return null;
       if (!gruppen.includes(farbGruppe)) farbGruppe = gruppen[0];
       const tabs = gruppen.map((g) => { const b = knopf(GRUPPEN[g] ?? g, () => { farbGruppe = g; zeichne(); }, { klasse: 'tab' }); b.setAttribute('aria-pressed', String(g === farbGruppe)); return b; });
       const liste = farben[farbGruppe], punkte = liste.map((f) => { const b = knopf('', () => setze(farbGruppe, f.name), { klasse: 'farbe', titel: f.name }); b.style.background = f.farbe; b.setAttribute('aria-pressed', String(jetzt?.[farbGruppe] === f.name)); return b; });
@@ -101,11 +103,16 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
     };
     const kreisListe = () => fotoOrdnung(p, null); // (a stable order: the circle turns, the places do not change)
     const auswahlDanach = (id) => { const l = kreisListe(), i = l.findIndex((m) => m.id === id); return (l[i + 1] ?? l[i - 1])?.id; };
+    const groesseZeile = (m) => {
+      const jetzt = m.groesse ?? 'mittel', teile = Object.keys(GROESSEN).map((g) => { const b = knopf(GROESSE_TEXT[g], () => aendere(setzeGroesse(p, m.id, Object.keys(GROESSEN).indexOf(g) - Object.keys(GROESSEN).indexOf(jetzt)), m.id), { klasse: 'tab', titel: `Größe: ${GROESSE_TEXT[g]}` }); b.setAttribute('aria-pressed', String(g === jetzt)); return b; });
+      return zeile('groesse', el('div', { className: 'zeile', role: 'group', ariaLabel: 'Größe' }, ...teile), (d) => aendere(setzeGroesse(p, m.id, d), m.id));
+    };
     const regler = (m, { mitAussehen = true, mitFarbe = true } = {}) => {
       const w = el('div', { className: 'regler' });
       if (mitAussehen && kands.filter((k) => k.art === m.art).length > 1) w.append(ausehenZeile(m));
       const wer = werZeile(m); if (wer) w.append(wer);
-      if (mitFarbe && m.art === 'kind') { const f = farbZeile(m.aussehen, (g, name) => aendere(setzeFarbe(p, m.id, g, name), m.id)); if (f) w.append(f); }
+      if (mitFarbe && m.art !== 'tier') { const f = farbZeile(m.aussehen, (g, name) => aendere(setzeFarbe(p, m.id, g, name), m.id), m.art === 'kind' ? null : ['haut']); if (f) w.append(f); }
+      if (m.art === 'erwachsen') w.append(groesseZeile(m));
       w.append(aktionZeile(m));
       return w;
     };
@@ -160,14 +167,24 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
 
     // ---- the names: at the end and only if wanted (a pad's A opens the picture keyboard)
     const namen = () => {
-      const liste = fotoOrdnung(p, ichId).filter((m) => m.art !== 'erwachsen');
+      const liste = [...kreisListe().filter((m) => m.art === 'kind'), ...kreisListe().filter((m) => m.art === 'erwachsen'), ...kreisListe().filter((m) => m.art === 'tier')];
+      const PRON = [{ id: 'er', text: 'er' }, { id: 'sie', text: 'sie' }, { id: 'name', text: 'nur den Namen' }];
       const felder = liste.map((m) => {
-        const feld = el('input', { type: 'text', maxLength: 24, autocomplete: 'off', value: m.name ?? '', placeholder: m.art === 'tier' ? (TIERARTEN[m.tierart]?.titel ?? 'Tier') : 'Name (freiwillig)', ariaLabel: `Name: ${nameVon(m)}` });
-        const setze = (t) => { p = normalisiere({ ...p, mitglieder: p.mitglieder.map((x) => (x.id === m.id ? { ...x, name: t } : x)) }); geaendert = true; };
+        const erw = m.art === 'erwachsen', wert = erw ? m.anrede ?? '' : m.name ?? '';
+        const feld = el('input', { type: 'text', maxLength: 24, autocomplete: 'off', value: wert, placeholder: m.art === 'tier' ? (TIERARTEN[m.tierart]?.titel ?? 'Tier') : erw ? 'Mama, Papa, Oma, ein Name …' : 'Name (freiwillig)', ariaLabel: `${erw ? 'Anrede' : 'Name'}: ${nameVon(m)}` });
+        const aendern = (f) => { p = normalisiere({ ...p, mitglieder: p.mitglieder.map((x) => (x.id === m.id ? { ...x, ...f } : x)) }); geaendert = true; };
+        const setze = (t) => aendern(erw ? { anrede: t } : { name: t });
         feld.addEventListener('change', () => setze(feld.value.trim()));
         feld.addEventListener('keydown', (e) => { if (e.code === 'Enter') { e.preventDefault(); feld.blur(); } });
-        const z = el('label', { className: 'namenzeile' }, figur(m, 64), feld);
-        return zeile(`name:${m.id}`, z, (d) => { const i = vorschlaege.indexOf(feld.value); if (vorschlaege.length) { feld.value = vorschlaege[(i + d + vorschlaege.length) % vorschlaege.length]; setze(feld.value); } }, () => oeffneTastatur(z, feld, (t) => { feld.value = t; setze(t); }));
+        const kopf = el('div', { className: 'namenkopf' }, figur(m, 64), feld), z = el('div', { className: 'namenzeile' }, kopf);
+        let pron = m.pronomen ?? 'name', knoepfe = [];
+        if (m.art !== 'tier') {
+          const zeigePron = () => knoepfe.forEach((b, i) => b.setAttribute('aria-pressed', String(PRON[i].id === pron)));
+          knoepfe = PRON.map((x) => knopf(x.text, () => { pron = x.id; aendern({ pronomen: pron }); zeigePron(); }, { klasse: 'tab' }));
+          zeigePron(); z.append(el('div', { className: 'pron', role: 'group', ariaLabel: 'Wie sagt man?' }, el('span', { textContent: 'Wie sagt man?' }), ...knoepfe));
+        }
+        const links = (d) => { if (m.art === 'tier') return; const i = PRON.findIndex((x) => x.id === pron); knoepfe[(i + d + PRON.length) % PRON.length].click(); };
+        return zeile(`name:${m.id}`, z, links, () => oeffneTastatur(z, feld, (t) => { feld.value = t; setze(t); }));
       });
       const ok = knopf('Weiter ▶', () => { namenOffen = false; fokus = 'los'; zeichne(); }, { klasse: 'haupt' });
       zeile('namenok', ok, null, () => ok.click());
