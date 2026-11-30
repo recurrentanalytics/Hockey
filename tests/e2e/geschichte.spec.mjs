@@ -39,19 +39,22 @@ test('the prologue: the children, the house, the living room, storm, digging, si
   await expect(text(page)).toHaveText('Dort, mitten in der verschneiten Stadt, lebte eine Familie.', { timeout: 30_000 });
   await page.keyboard.press('Space');
   await expect(page.locator('#rpgFamilie')).toBeVisible();
-  await expect(page.locator('#rpgFamilie h2')).toHaveText('Wer gehört zu eurer Familie?');
-  await expect(page.locator('#rpgFamilie .mitglied:not(.dazu)')).toHaveCount(4);
+  await expect(page.locator('#rpgFamilie h2')).toHaveText('Wer kommt mit aufs Foto?');
+  const figuren = page.locator('#rpgFamilie .buehne .figurknopf');
+  await expect(figuren).toHaveCount(4); // (the standard family stands in the photo from the start: „Los“ would do)
   // ---- Kind B plays, two years older than drawn; Kind A, the big brother, a year younger
-  await page.locator('#rpgFamilie .mitglied').nth(1).click();
-  await page.getByRole('button', { name: '☆ Dieses Kind spielen' }).click();
-  await page.locator('#rpgFamilie .bearbeiten input').first().fill('Testkind'); await page.keyboard.press('Enter');
-  await expect(page.locator('#rpgFamilie .alter b')).toHaveText('7 Jahre');
-  for (let i = 0; i < 2; i++) await page.locator('#rpgFamilie .alter button').last().click();
-  await page.locator('#rpgFamilie .mitglied').nth(0).click();
-  await page.locator('#rpgFamilie .bearbeiten input').first().fill('Testbruder'); await page.keyboard.press('Enter');
-  await page.locator('#rpgFamilie .alter button').first().click();
-  await expect(page.locator('#rpgFamilie .alter b')).toHaveText('9 Jahre');
-  await page.locator('#rpgFamilie button.haupt').click();
+  await page.locator('#rpgFamilie .buehne .figurknopf.kind').nth(1).click();
+  await page.locator('#rpgFamilie button[title="Dieses Kind spielen"]').click();
+  await expect(page.locator('#rpgFamilie .zeile[aria-label="Alter"] span')).toHaveText('7 Jahre');
+  for (let i = 0; i < 2; i++) await page.locator('#rpgFamilie button[title="älter"]').click();
+  await page.locator('#rpgFamilie .buehne .figurknopf.kind').nth(1).click(); // (the one playing stands first now: this is Kind A)
+  await page.locator('#rpgFamilie button[title="jünger"]').click();
+  await expect(page.locator('#rpgFamilie .zeile[aria-label="Alter"] span')).toHaveText('9 Jahre');
+  // the names come last and are optional
+  await page.locator('#rpgFamilie .namenknopf').click();
+  await page.locator('#rpgFamilie input[aria-label="Name: Kind B"]').fill('Testkind'); await page.keyboard.press('Enter');
+  await page.locator('#rpgFamilie input[aria-label="Name: Kind A"]').fill('Testbruder'); await page.keyboard.press('Enter');
+  await page.locator('#rpgFamilie button.haupt.los').click();
   await expect(text(page)).toHaveText('Das waren Testkind und Testbruder.', { timeout: 15_000 });
   await page.keyboard.press('Space');
   // ---- the house: one of the neighbourhood, chosen on this device
@@ -230,13 +233,13 @@ test('another family: an only child with one parent; the lines adapt, nobody mis
   await page.keyboard.press('Space');
   await expect(page.locator('#rpgFamilie')).toBeVisible();
   // the second child and the second parent leave
-  await page.locator('#rpgFamilie .mitglied').nth(1).click(); await page.getByRole('button', { name: 'Entfernen' }).click();
-  await expect(page.locator('#rpgFamilie .mitglied.kind')).toHaveCount(1);
-  await page.locator('#rpgFamilie .mitglied.erwachsen').nth(1).click(); await page.getByRole('button', { name: 'Entfernen' }).click();
-  await expect(page.locator('#rpgFamilie .mitglied.erwachsen')).toHaveCount(1);
-  await page.locator('#rpgFamilie .mitglied.kind').click();
-  await page.locator('#rpgFamilie .bearbeiten input').first().fill('Einzelkind'); await page.keyboard.press('Enter');
-  await page.locator('#rpgFamilie button.haupt').click();
+  await page.locator('#rpgFamilie .buehne .figurknopf.kind').nth(1).click(); await page.locator('#rpgFamilie .aktion .raus').click();
+  await expect(page.locator('#rpgFamilie .buehne .figurknopf.kind')).toHaveCount(1);
+  await page.locator('#rpgFamilie .buehne .figurknopf.erwachsen').nth(1).click(); await page.locator('#rpgFamilie .aktion .raus').click();
+  await expect(page.locator('#rpgFamilie .buehne .figurknopf.erwachsen')).toHaveCount(1);
+  await page.locator('#rpgFamilie .namenknopf').click();
+  await page.locator('#rpgFamilie input[aria-label^="Name:"]').first().fill('Einzelkind'); await page.keyboard.press('Enter');
+  await page.locator('#rpgFamilie button.haupt.los').click();
   await expect(text(page)).toHaveText('Das war Einzelkind.', { timeout: 15_000 });
   await page.keyboard.press('Space');
   await expect(text(page)).toContainText('Sie lebten hier'); await page.keyboard.press('Space');
