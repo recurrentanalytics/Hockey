@@ -11,7 +11,8 @@ import { weltzustand, auftraege, fehlerAuftraege } from '../rpg/welt.js';
 import { faellig, fehlerVeraenderungen } from '../rpg/umwelt.js';
 import { pruefe, fehlerBedingung } from '../rpg/kern.js';
 import { figurenRegister, mitspieler, platzhalter, fehlerFiguren, aussehenVon, basisVon, massVonAlter, altersZahl } from '../rpg/figuren.js';
-import { ladeFamilie, normalisiere, profilAus } from '../rpg/familie.js';
+import { ladeFamilie, normalisiere, profilAus, namenListe } from '../rpg/familie.js';
+import { familienBaukasten } from '../rpg/baukasten.js';
 import { ROLLE } from '../rpg/dialog.js';
 import { gefaerbtUrl, gefaerbt } from '../rpg/faerben.js';
 import { ladeSpielstand, speichereSpielstand, exportiere, importiere } from '../rpg/spielstand.js';
@@ -125,6 +126,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   /** The placeholders: {eltern.anrede}, and {<role>.name|anrede|er|ihn|ihm|sein|Er …|rolle} of any role; else as before. */
   const namen = (n) => {
     if (n === 'eltern.anrede') return fam.elternAnrede(ich());
+    if (n === 'kinder.namen') return namenListe({ ...fam, name: nameVon, kinder: fam.kinder }, ich());
     const r = /^((?:elternteil|geschwister|grosseltern|bezugsperson|chronist|erwachsen|kind)(?:\.[a-z0-9]+)?)\.(name|anrede|er|ihn|ihm|sein|Er|Ihn|Ihm|Sein|rolle)$/.exec(n);
     if (!r) return alteNamen(n);
     const m = wer(r[1]); if (!m) return null;
@@ -223,7 +225,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   const box = dialogBox({
     ...(Number.isFinite(einst.texttempo) ? { tempo: einst.texttempo } : {}), ...(Array.isArray(einst.tasten) && einst.tasten.length ? { tasten: einst.tasten } : {}),
     beiWeiter: async () => {
-      if (wahlOffen === 'kinder') { await waehleFigur(1, { anfang: true }); return; }
+      if (wahlOffen === 'kinder') { await waehleFamilie(); return; }
       if (wahlOffen === 'haus') { await waehleHaus(); return; }
       if (wahlOffen) { await waehleFigur(wahlOffen); return; }
       d.weiter(); zeige();
@@ -319,6 +321,41 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     if (da && platz === 1 && !imZimmer()) buehne.setzeFigur(buehne.zuPlatz(da.ort));
     await zeigeFigur(platz);
     await familieNeu();
+    wahlOffen = null; waehlt = false; sichern();
+    d.fortsetzen(); zeige();
+  }
+
+  // ---- the opening's family: the family builder (baukasten.js) with the standard family and this device's own ones
+  async function waehleFamilie() {
+    waehlt = true; box.verstecke();
+    const geraet = speicher.load('familien', { liste: [] }), liste = Array.isArray(geraet?.liste) ? geraet.liste : [];
+    const standard = profilAus(famDaten);
+    const profile = [{ id: 'standard', titel: standard.name || 'Familie am Boni', profil: standard }, ...liste.map((x) => ({ id: x.id, titel: x.titel, profil: x.profil, geraet: true }))];
+    const start = Math.max(0, profile.findIndex((x) => x.id === geraet?.zuletzt));
+    const eigenes = register.get('eigenes');
+    const farben = Object.fromEntries(['haar', 'jacke', 'muetze'].filter((g) => eigenes?.editor?.[g]).map((g) => [g, Object.entries(register.paletten[g] ?? {}).map(([name, f]) => ({ name, farbe: f[0] }))]));
+    const kinderBilder = (register.familie?.kinder ?? ['kind_a', 'kind_b']).map((id) => ({ id, titel: register.get(id)?.anzeige ?? id }));
+    const erwachseneBilder = (register.familie?.eltern ?? ['mama', 'papa']).map((id) => ({ id, titel: `wie ${register.get(id)?.anzeige ?? id}` }));
+    const bild = async (m) => {
+      const a = aussehenVon(register, m.figur, m.aussehen ?? {}), x = a && asset(register.animation(a.figur, 'laufen', 'winter') ?? register.animation(a.figur, 'stehen'));
+      return x ? { bild: await gefaerbtUrl(url(x.id), a.ersatz), bilder: x.frames ?? 1, breite: x.frame.w, hoehe: x.frame.h, mass: massVon(m) } : null;
+    };
+    const r = await familienBaukasten({ profile, start, bild, kinderBilder, farben, erwachseneBilder, ich: stand.plaetze?.[1], vorschlaege: figDaten.vorschlaege?.namen ?? [], pad: (fn) => { padZiel = fn; } });
+    // a changed family is kept on this device (never in the repository), the last one used opens next time
+    let profilId = r.profilId;
+    if (r.geaendert) {
+      if (profilId === 'standard') profilId = `eigene-${Date.now().toString(36)}`;
+      const titel = profile.find((x) => x.id === r.profilId && x.geraet)?.titel ?? 'Unsere Familie';
+      speicher.save('familien', { liste: [{ id: profilId, titel, profil: r.profil }, ...liste.filter((x) => x.id !== profilId)].slice(0, 6), zuletzt: profilId });
+    } else speicher.save('familien', { liste, zuletzt: profilId });
+    stand.familie = r.profil; stand.plaetze = { 1: r.ich }; familieNeuLaden();
+    // the player's place as before (figuren.js, mitspieler): the child's picture, name, age and look
+    const m = fam.get(r.ich);
+    spieler.entferne(2); spieler.entferne(1);
+    spieler.setze(1, { figur: m.figur, name: m.name, aussehen: m.aussehen ?? {}, alter: m.alter });
+    stand.geschwister = { alter: fam.geschwisterVon(r.ich)[0]?.alter ?? null }; // (for a save read by Stand 146)
+    welt.setze({ flags: { 'anfang.kinder': true } });
+    await zeigeFigur(1); await familieNeu();
     wahlOffen = null; waehlt = false; sichern();
     d.fortsetzen(); zeige();
   }

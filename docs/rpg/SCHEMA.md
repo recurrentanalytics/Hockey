@@ -57,12 +57,19 @@ Eine Familie ist ein **Profil aus Daten**; jede Familienform ist nur andere Date
 - Im Repository steht nur die **neutrale Standardfamilie** (Kind A, Kind B, Mama, Papa). Eine echte Familie ist ein
   Profil **auf dem Gerät**, nie im Repository.
 
+**Der Familienbaukasten** (`src/rpg/baukasten.js`, in der Eröffnung statt der Kinderwahl): ein Familienfoto mit allen
+Mitgliedern; ein Tipp öffnet eines (Bild und Farben, Name, Alter, zwei Wesenskärtchen, „man sagt er/sie/den Namen“, bei
+Kindern Geschwister/Halb/Stief, bei Erwachsenen Anrede, was sie für die Kinder sind, adoptiert, wohnt bei uns,
+Chronik); „+ Kind“, „+ Erwachsene“, Entfernen; „So, los!“ startet mit der gezeigten Familie. Eine geänderte Familie
+bleibt **auf dem Gerät** (`inline-hockey:familien`, höchstens sechs) und öffnet beim nächsten Mal zuerst. Die Kanten
+folgen den Wahlen (`baukastenKanten`). Gamepad: Zeilen hoch und runter, links und rechts ändern, A weiter.
+
 **Rollen** in Gesprächen und Texten, vom spielenden Kind aus gesehen (`ladeFamilie().wer`): `elternteil`,
 `elternteil.2`, `geschwister` (eines, das niemand spielt), `geschwister.juengstes`, `geschwister.aeltestes`,
 `grosseltern`, `bezugsperson`, `chronist`, `erwachsen`, `kind.N`. Als Sprecher ist eine **Liste** eine Ersatzkette
 (`["elternteil.2", "elternteil"]`: das zweite Elternteil, sonst das eine). Gibt es niemanden mit der Rolle, **fällt die
 Zeile weg** (`starteDialog(…, { da })`). Platzhalter: `{eltern.anrede}` („Mama? Papa“, „Mama? Mami“, „Papa“),
-`{<rolle>.name}`, `{<rolle>.anrede}`, `{<rolle>.er|ihn|ihm|sein}` (groß: `.Er` …), `{<rolle>.rolle}` („kleine Schwester“).
+`{<rolle>.name}`, `{<rolle>.anrede}`, `{<rolle>.er|ihn|ihm|sein}` (groß: `.Er` …), `{<rolle>.rolle}` („kleine Schwester“), `{kinder.namen}` („Mika, Ida und Ole“).
 Bedingungen dazu: `{ "hat": "elternteil.2" }`, `{ "kinder": [">=", 2] }`, `{ "faehig": ["ich", "klein"] }`.
 
 ## Gespräche (`dialoge/<id>.json`, Version 1)

@@ -1,7 +1,7 @@
 {
   "id": "prolog.anfang",
   "version": 1,
-  "hinweis": "Der Anfang (Stand 145): wer die beiden Kinder sind (Aussehen, Name, Alter: kinderwahl), welches Haus der Nachbarschaft ihr Zuhause ist (hauswahl; nur auf dem Gerät), dann das Wohnzimmer, immer dasselbe. Was schon gewählt ist, wird nicht noch einmal gefragt (flags anfang.kinder, anfang.haus, die der Spielstand behält: ein Knoten, dessen Bedingung nicht gilt, wird übersprungen). Danach beginnt prolog.zuhause (Regie, Takt wohnzimmer). Ohne Sprecher spricht der Erzähler.",
+  "hinweis": "Der Anfang (Stand 145): wer zur Familie gehört (der Familienbaukasten, src/rpg/baukasten.js: kinderwahl), welches Haus der Nachbarschaft ihr Zuhause ist (hauswahl; nur auf dem Gerät), dann das Wohnzimmer, immer dasselbe. Was schon gewählt ist, wird nicht noch einmal gefragt (flags anfang.kinder, anfang.haus, die der Spielstand behält: ein Knoten, dessen Bedingung nicht gilt, wird übersprungen). Danach beginnt prolog.zuhause (Regie, Takt wohnzimmer). Ohne Sprecher spricht der Erzähler.",
   "start": "kinder_001",
   "nodes": {
     "kinder_001": {
@@ -11,7 +11,7 @@
         }
       },
       "text": {
-        "de": "Dort, mitten in der verschneiten Stadt, gab es ein Kind und sein Geschwisterkind."
+        "de": "Dort, mitten in der verschneiten Stadt, lebte eine Familie."
       },
       "aktionen": [
         {
@@ -19,11 +19,30 @@
         }
       ],
       "wartet": true,
-      "weiter": "kinder_002"
+      "weiter": [
+        {
+          "wenn": {
+            "kinder": [
+              "==",
+              1
+            ]
+          },
+          "ziel": "kinder_002e"
+        },
+        {
+          "ziel": "kinder_002"
+        }
+      ]
     },
     "kinder_002": {
       "text": {
-        "de": "Das waren {spieler1.name} und {geschwister.name}."
+        "de": "Das waren {kinder.namen}."
+      },
+      "weiter": "haus_001"
+    },
+    "kinder_002e": {
+      "text": {
+        "de": "Das war {kinder.namen}."
       },
       "weiter": "haus_001"
     },

@@ -89,3 +89,30 @@ test('faults: unknown picture, edge to nobody, too many children, no adult; name
   const p = normalisiere({ mitglieder: [{ id: 'a', art: 'kind', name: '<b>{x}</b>Kai', alter: 40 }, { id: 'b', art: 'erwachsen', anrede: 'Mama' }], beziehungen: [{ von: 'b', zu: 'a', art: 'erfunden' }] });
   assert.equal(p.mitglieder[0].name, 'bx/bKai'); assert.equal(p.mitglieder[0].alter, 14); assert.deepEqual(p.beziehungen, []);
 });
+
+test('the builder: add and remove children and grown-ups, choose what they are to each other; the edges follow', async () => {
+  const { kindDazu, erwachseneDazu, entferne, baukastenKanten, namenListe, naechsteId } = await import('../src/rpg/familie.js');
+  let p = profilAus(daten);
+  p = kindDazu(p, { figur: 'kind_b', alter: 4 }); p = kindDazu(p, { alter: 12 }); p = kindDazu(p);
+  assert.equal(p.mitglieder.filter((m) => m.art === 'kind').length, 4, 'four at most');
+  p = erwachseneDazu(p, { figur: 'mama', anrede: 'Oma', bezug: 'grosselternteil' });
+  let f = ladeFamilie(p, register);
+  assert.deepEqual(fehlerFamilie(p, register), []);
+  assert.equal(f.wer('grosseltern', 'm1').anrede, 'Oma'); assert.equal(f.geschwisterVon('m1').length, 3);
+  // a stepchild: marked, the sibling edges become step edges for it
+  p = baukastenKanten({ ...p, mitglieder: p.mitglieder.map((m) => (m.id === 'm5' ? { ...m, geschwisterArt: 'stief' } : m)) });
+  assert.ok(p.beziehungen.some((b) => b.art === 'stiefgeschwister' && (b.von === 'm5' || b.zu === 'm5')));
+  // a single parent: the second one leaves; nobody leaves when they are the last
+  p = entferne(p, 'm4'); f = ladeFamilie(p, register);
+  assert.equal(f.elternAnrede('m1'), 'Mama'); assert.equal(f.wer('elternteil.2', 'm1'), null);
+  assert.equal(entferne(entferne(p, 'm3'), 'm8').mitglieder.filter((m) => m.art === 'erwachsen').length, 1, 'the last grown-up stays');
+  // two mothers, an adoptive one
+  p = baukastenKanten({ ...p, mitglieder: [...p.mitglieder, { id: naechsteId(p), art: 'erwachsen', figur: 'mama', anrede: 'Mami', bezug: 'elternteil', adoptiv: true }], haushalt: [...p.haushalt, naechsteId(p)] });
+  f = ladeFamilie(p, register);
+  assert.equal(f.elternAnrede('m1'), 'Mama? Mami');
+  assert.ok(p.beziehungen.some((b) => b.adoptiv));
+  assert.ok(namenListe(f, 'm2').startsWith('Kind B, ') && namenListe(f, 'm2').includes(' und '), 'the one playing first, then the others');
+  assert.equal(namenListe(ladeFamilie(normalisiere(FAMILIEN.einzelkind), register)), 'Nk1');
+  assert.equal(namenListe(ladeFamilie(normalisiere(FAMILIEN.zwei_zwei), register), 'k2'), 'Nk2 und Nk1');
+  assert.equal(namenListe(ladeFamilie(normalisiere(FAMILIEN.drei_allein), register)), 'Nk1, Nk2 und Nk3');
+});

@@ -33,21 +33,23 @@ test('the prologue: the children, the house, the living room, storm, digging, si
   test.setTimeout(400_000);
   await page.goto('/welt.html?geschichte=1&ohneanflug&google=0&ton=0');
   await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
-  // ---- the opening: a child and its sibling, with names and ages
-  await expect(text(page)).toHaveText('Dort, mitten in der verschneiten Stadt, gab es ein Kind und sein Geschwisterkind.', { timeout: 30_000 });
+  // ---- the opening: the family builder (baukasten.js), the standard family to start with
+  await expect(text(page)).toHaveText('Dort, mitten in der verschneiten Stadt, lebte eine Familie.', { timeout: 30_000 });
   await page.keyboard.press('Space');
-  await expect(page.locator('#rpgWahl')).toBeVisible();
-  await expect(page.locator('#rpgWahl h2')).toHaveText('Wer seid ihr?');
-  // ---- the choice: Kind B, two years older than drawn; the sibling (Kind A, the big brother) a year younger
-  await page.locator('#rpgWahl .karte').nth(1).click();
-  await expect(page.locator('#rpgWahl .geschwister')).toContainText('großer Bruder');
-  await page.locator('#rpgWahl input').nth(0).fill('Testkind');
-  await page.locator('#rpgWahl .geschwister input').fill('Testbruder');
-  await expect(page.locator('#rpgWahl .kind .alter b')).toHaveText('7 Jahre');
-  for (let i = 0; i < 2; i++) await page.locator('#rpgWahl .kind .alter button').last().click();
-  await page.locator('#rpgWahl .geschwister .alter button').first().click();
-  await expect(page.locator('#rpgWahl .geschwister .alter b')).toHaveText('9 Jahre');
-  await page.locator('#rpgWahl button.haupt').click();
+  await expect(page.locator('#rpgFamilie')).toBeVisible();
+  await expect(page.locator('#rpgFamilie h2')).toHaveText('Wer gehört zu eurer Familie?');
+  await expect(page.locator('#rpgFamilie .mitglied:not(.dazu)')).toHaveCount(4);
+  // ---- Kind B plays, two years older than drawn; Kind A, the big brother, a year younger
+  await page.locator('#rpgFamilie .mitglied').nth(1).click();
+  await page.getByRole('button', { name: '☆ Dieses Kind spielen' }).click();
+  await page.locator('#rpgFamilie .bearbeiten input').first().fill('Testkind'); await page.keyboard.press('Enter');
+  await expect(page.locator('#rpgFamilie .alter b')).toHaveText('7 Jahre');
+  for (let i = 0; i < 2; i++) await page.locator('#rpgFamilie .alter button').last().click();
+  await page.locator('#rpgFamilie .mitglied').nth(0).click();
+  await page.locator('#rpgFamilie .bearbeiten input').first().fill('Testbruder'); await page.keyboard.press('Enter');
+  await page.locator('#rpgFamilie .alter button').first().click();
+  await expect(page.locator('#rpgFamilie .alter b')).toHaveText('9 Jahre');
+  await page.locator('#rpgFamilie button.haupt').click();
   await expect(text(page)).toHaveText('Das waren Testkind und Testbruder.', { timeout: 15_000 });
   await page.keyboard.press('Space');
   // ---- the house: one of the neighbourhood, chosen on this device
@@ -181,4 +183,35 @@ test('a save from before the walk (Stand 130–132: the quest begun at home, not
   await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
   await expect(page.locator('#rpgMeldung')).toContainText('WEITER', { timeout: 10_000 });
   await expect(page.locator('#rpgDialog')).toBeHidden();
+});
+
+test('another family: an only child with one parent; the lines adapt, nobody missing is spoken for, the family stays on the device', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.goto('/welt.html?geschichte=1&ohneanflug&google=0&ton=0');
+  await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
+  await expect(text(page)).toHaveText('Dort, mitten in der verschneiten Stadt, lebte eine Familie.', { timeout: 30_000 });
+  await page.keyboard.press('Space');
+  await expect(page.locator('#rpgFamilie')).toBeVisible();
+  // the second child and the second parent leave
+  await page.locator('#rpgFamilie .mitglied').nth(1).click(); await page.getByRole('button', { name: 'Entfernen' }).click();
+  await expect(page.locator('#rpgFamilie .mitglied.kind')).toHaveCount(1);
+  await page.locator('#rpgFamilie .mitglied.erwachsen').nth(1).click(); await page.getByRole('button', { name: 'Entfernen' }).click();
+  await expect(page.locator('#rpgFamilie .mitglied.erwachsen')).toHaveCount(1);
+  await page.locator('#rpgFamilie .mitglied.kind').click();
+  await page.locator('#rpgFamilie .bearbeiten input').first().fill('Einzelkind'); await page.keyboard.press('Enter');
+  await page.locator('#rpgFamilie button.haupt').click();
+  await expect(text(page)).toHaveText('Das war Einzelkind.', { timeout: 15_000 });
+  await page.keyboard.press('Space');
+  await expect(text(page)).toContainText('Sie lebten hier'); await page.keyboard.press('Space');
+  await hausNehmen(page);
+  await expect(text(page)).toContainText('Ihr Wohnzimmer sah aus', { timeout: 15_000 });
+  await expect(page.locator('#rpgWohnzimmer')).toBeVisible();
+  await weiter(page, 'Mir ist langweilig.');
+  await expect(text(page)).toHaveText('Mama? Mir ist langweilig.', { timeout: 15_000 });
+  const gesagt = [];
+  for (let i = 0; i < 20 && (await page.locator('#rpgDialog').isVisible()); i++) { gesagt.push(await text(page).textContent()); await page.keyboard.press('Space'); await page.waitForTimeout(150); }
+  expect(gesagt.join(' | '), 'no sibling says goodbye').not.toContain('Bring mir was Schönes mit!');
+  const st = await pruef(page, () => { const s = welt3.geschichte.spielstand; return { kinder: s.familie.mitglieder.filter((m) => m.art === 'kind').length, erw: s.familie.mitglieder.filter((m) => m.art === 'erwachsen').length, geraet: JSON.parse(localStorage.getItem('inline-hockey:familien') ?? 'null') }; });
+  expect([st.kinder, st.erw]).toEqual([1, 1]);
+  expect(st.geraet?.liste?.[0]?.titel, 'the changed family is kept on this device').toBe('Unsere Familie');
 });

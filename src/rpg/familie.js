@@ -62,7 +62,7 @@ const sauber = (s, n = 24) => String(s ?? '').replace(/[{}<>]/g, '').slice(0, n)
 export function normalisiere(p) {
   const mitglieder = (p?.mitglieder ?? []).filter((m) => m && typeof m.id === 'string' && /^[a-z0-9_]{1,16}$/i.test(m.id)).map((m) => ({
     id: m.id, art: m.art === 'erwachsen' ? 'erwachsen' : 'kind', figur: sauber(m.figur, 40) || null, name: sauber(m.name),
-    ...(m.art === 'erwachsen' ? { anrede: sauber(m.anrede) || null } : { alter: altersZahl(m.alter) ?? ALTER.standard, wesen: { ...wesenAus(m.kaertchen), ...pick(m.wesen) }, kaertchen: (m.kaertchen ?? []).filter((k) => KAERTCHEN.some((x) => x.id === k)).slice(0, 2) }),
+    ...(m.art === 'erwachsen' ? { anrede: sauber(m.anrede) || null, ...(m.bezug in BEZUG ? { bezug: m.bezug } : {}), ...(m.adoptiv ? { adoptiv: true } : {}) } : { ...(m.geschwisterArt in GESCHWISTERART ? { geschwisterArt: m.geschwisterArt } : {}), alter: altersZahl(m.alter) ?? ALTER.standard, wesen: { ...wesenAus(m.kaertchen), ...pick(m.wesen) }, kaertchen: (m.kaertchen ?? []).filter((k) => KAERTCHEN.some((x) => x.id === k)).slice(0, 2) }),
     pronomen: m.pronomen in PRONOMEN ? m.pronomen : 'name', aussehen: m.aussehen && typeof m.aussehen === 'object' ? { ...m.aussehen } : {},
   }));
   const ids = new Set(mitglieder.map((m) => m.id));
@@ -166,6 +166,66 @@ export function ladeFamilie(profil, register = null) {
     faehig: (m, f) => faehigkeiten(m).includes(f),
   };
   return fam;
+}
+
+// ------------------------------------------------------------------ the family builder (baukasten.js)
+
+/** What a grown-up is to the children, in the builder (one choice for all children of the household). */
+export const BEZUG = { elternteil: 'Elternteil', stiefelternteil: 'Stiefelternteil', grosselternteil: 'Großelternteil', bezugsperson: 'Bezugsperson' };
+/** What a child is to the others, in the builder: a sibling, a half or a step sibling. */
+export const GESCHWISTERART = { geschwister: 'Geschwister', halb: 'Halbgeschwister', stief: 'Stiefgeschwister' };
+/** Forms of address to tap in the builder (any other can be typed). */
+export const ANREDEN = ['Mama', 'Papa', 'Mami', 'Papi', 'Oma', 'Opa'];
+
+/**
+ * The edges from the builder's choices: each grown-up with `bezug` to every child (adoptive as chosen), the children
+ * pairwise siblings (half or step when either of the two is marked so). Members without `bezug` keep their edges from
+ * the data. A new profile.
+ */
+export function baukastenKanten(profil) {
+  const p = normalisiere(profil), kinder = p.mitglieder.filter((m) => m.art === 'kind');
+  const gewaehlt = new Set(p.mitglieder.filter((m) => m.art === 'erwachsen' && m.bezug).map((m) => m.id));
+  const behalten = p.beziehungen.filter((b) => !gewaehlt.has(b.von) && !(kinder.some((k) => k.id === b.von) && kinder.some((k) => k.id === b.zu)));
+  const neu = [];
+  for (const e of p.mitglieder) if (gewaehlt.has(e.id)) for (const k of kinder) neu.push({ von: e.id, zu: k.id, art: e.bezug, ...(e.adoptiv && e.bezug === 'elternteil' ? { adoptiv: true } : {}) });
+  for (let i = 0; i < kinder.length; i++) for (let j = i + 1; j < kinder.length; j++) {
+    const a = kinder[i].geschwisterArt, b = kinder[j].geschwisterArt;
+    neu.push({ von: kinder[i].id, zu: kinder[j].id, art: a === 'stief' || b === 'stief' ? 'stiefgeschwister' : a === 'halb' || b === 'halb' ? 'halbgeschwister' : 'geschwister' });
+  }
+  return normalisiere({ ...p, beziehungen: [...behalten, ...neu] });
+}
+
+/** The next free member id (m1, m2 …). */
+export const naechsteId = (p) => { let n = 1; const ids = new Set((p?.mitglieder ?? []).map((m) => m.id)); while (ids.has(`m${n}`)) n++; return `m${n}`; };
+
+/** A child added (as long as there are fewer than four): a picture, an age; it lives in the household. */
+export function kindDazu(profil, { figur = 'kind_a', alter = ALTER.standard, pronomen = 'name' } = {}) {
+  const p = normalisiere(profil);
+  if (p.mitglieder.filter((m) => m.art === 'kind').length >= GRENZEN.kinder[1]) return p;
+  const id = naechsteId(p);
+  return baukastenKanten({ ...p, mitglieder: [...p.mitglieder, { id, art: 'kind', figur, name: '', alter, pronomen }], haushalt: [...p.haushalt, id] });
+}
+
+/** A grown-up added (up to six in the household): a picture, a form of address, what it is to the children. */
+export function erwachseneDazu(profil, { figur = 'mama', anrede = '', bezug = 'elternteil', pronomen = 'name' } = {}) {
+  const p = normalisiere(profil);
+  if (p.mitglieder.filter((m) => m.art === 'erwachsen' && p.haushalt.includes(m.id)).length >= GRENZEN.erwachsene[1]) return p;
+  const id = naechsteId(p);
+  return baukastenKanten({ ...p, mitglieder: [...p.mitglieder, { id, art: 'erwachsen', figur, anrede, bezug, pronomen }], haushalt: [...p.haushalt, id] });
+}
+
+/** A member taken out, with its edges; never the last child, never the last grown-up of the household. */
+export function entferne(profil, id) {
+  const p = normalisiere(profil), m = p.mitglieder.find((x) => x.id === id); if (!m) return p;
+  const gleiche = p.mitglieder.filter((x) => x.art === m.art && (m.art === 'kind' || p.haushalt.includes(x.id)));
+  if (gleiche.length <= 1) return p;
+  return normalisiere({ ...p, mitglieder: p.mitglieder.filter((x) => x.id !== id), beziehungen: p.beziehungen.filter((b) => b.von !== id && b.zu !== id), haushalt: p.haushalt.filter((x) => x !== id), chronist: p.chronist === id ? null : p.chronist });
+}
+
+/** The children's names said together, the one playing first: „Mika“, „Mika und Ida“, „Mika, Ida und Ole“. */
+export function namenListe(fam, ich = null) {
+  const k = fam.kinder(), erst = k.find((m) => m.id === ich) ?? k[0], liste = [erst, ...k.filter((m) => m !== erst)].map((m) => fam.name(m));
+  return liste.length < 2 ? liste[0] ?? '' : `${liste.slice(0, -1).join(', ')} und ${liste.at(-1)}`;
 }
 
 /** Profiles from data (familien.json): { standard, profile: { id: profil } } → the one asked for, else the standard. */

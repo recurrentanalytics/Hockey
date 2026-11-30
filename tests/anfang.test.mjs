@@ -74,11 +74,12 @@ test('the opening dialogue: the children, the house, the room; what was chosen i
   assert.deepEqual(fehlerDialog(d), []);
   const lauf = (flags = {}) => {
     const bus = ereignisse(), w = weltzustand(), aus = [];
+    w.kinder = () => flags.kinder ?? 2; // (the story answers this from the family: familie.js)
     w.setze({ flags }); bus.an('dialog_aktion', (a) => aus.push(a.typ === 'szene' ? `szene:${a.was}` : a.typ));
     const x = starteDialog(d, { welt: w, bus }); return { x, aus };
   };
   let { x, aus } = lauf();
-  assert.match(x.aktuell.text, /ein Kind und sein Geschwisterkind/);
+  assert.match(x.aktuell.text, /lebte eine Familie/);
   x.weiter(); assert.equal(x.aktuell.id, 'kinder_001', 'it waits for the choice'); assert.deepEqual(aus, ['kinderwahl']);
   x.fortsetzen(); assert.equal(x.aktuell.id, 'kinder_002');
   x.weiter(); assert.equal(x.aktuell.id, 'haus_001'); x.fortsetzen();
@@ -87,6 +88,7 @@ test('the opening dialogue: the children, the house, the room; what was chosen i
   assert.equal(x.aktuell.id, 'kinder_002', 'both chosen: who they are, then the room'); x.weiter();
   assert.equal(x.aktuell.id, 'zimmer_001'); assert.deepEqual(aus, ['szene:wohnzimmer']);
   ({ x } = lauf({ 'anfang.kinder': true })); x.weiter(); assert.equal(x.aktuell.id, 'haus_001', 'an old save: only the house is new');
+  ({ x } = lauf({ 'anfang.kinder': true, 'anfang.haus': true, kinder: 1 })); assert.equal(x.aktuell.id, 'kinder_002e', 'one child: „Das war …“');
   // the home conversation: named already, it does not ask again, and it ends at the door
   const zuhause = json('geschichte/dialoge/prolog.zuhause.json'), w = weltzustand(), bus = ereignisse(), z = [];
   w.setze({ flags: { 'anfang.kinder': true } }); bus.an('dialog_aktion', (a) => z.push(a.typ === 'szene' ? `szene:${a.was}:${a.an}` : a.typ));
