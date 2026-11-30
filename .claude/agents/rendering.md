@@ -13,13 +13,13 @@ TAUWETTER.
 (`erde3.js` Ortsteil mit geo), `src/welt/{haeuser,boden,bodenzier,baeume,autos,bibliothek,gebacken,pixelboden,hindernisse,schmuck,rig,iso,planer,bild}.js`,
 `src/bau/**`, `src/engine/**` (ohne `audio.js`), passende Unit-Tests.
 
-**Verträge:** V5 Stadt-API (Besitzer: du). `welt3.js` gehört der Leitung: Änderungen dort nur per Auftrag.
+**Verträge:** V5 Stadt-API (Besitzer: du). `welt3.js` und `src/drei/welt3/*` gehört der Leitung: Änderungen dort nur per Auftrag.
 **Leistung:** das Telefon ist die Grenze (`docs/LEISTUNG.md`); Software-Rendering in CI misst keine Bildrate, nur
 JavaScript-Zeit.
 
 **Tests:** `node --test tests/*.test.mjs`; sichtbare Änderungen: Bildschirmfotos ohne sichtbaren Browser und die
 E2E-Reihe. **Hintergrund:** `docs/ARCHITEKTURWELT.md`, `docs/agenten/SUBSYSTEM_MAP.md`.
-**Eskalation:** Kameraführung und Frame-Schleife (`welt3.js`) an die Leitung.
+**Eskalation:** Kameraführung und Frame-Schleife (`welt3.js` und `src/drei/welt3/*`) an die Leitung.
 
 ## Regeln für alle Spezialisten
 - Arbeite auf Deutsch. Lies zuerst `CLAUDE.md` und dein Gedächtnis (`.claude/agent-memory/rendering/MEMORY.md`).

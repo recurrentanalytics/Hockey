@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/drei/welt3.js"
+  - "src/drei/welt3/*.js"
   - "src/drei/geschichte3.js"
   - "welt.html"
   - "assets/manifest.json"

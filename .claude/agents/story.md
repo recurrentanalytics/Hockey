@@ -20,8 +20,8 @@ Familie (`familie.js`); eine Familienform ist nie ein Sonderfall.
 tests/e2e/geschichte.spec.mjs tests/e2e/dialog.spec.mjs`. Neue Spielstand-Felder nur mit Migration.
 
 **Hintergrund:** `docs/rpg/SCHEMA.md`, `docs/bibel/STORY.md`, `docs/agenten/SUBSYSTEM_MAP.md`.
-**Eskalation:** braucht eine Geschichte neue Bühnen-Funktionen in `welt3.js` (V2), beschreib sie der Leitung, statt
-`welt3.js` zu ändern.
+**Eskalation:** braucht eine Geschichte neue Bühnen-Funktionen in `src/drei/welt3/buehne.js` (V2), beschreib sie der Leitung, statt
+sie selbst einzubauen.
 
 ## Regeln für alle Spezialisten
 - Arbeite auf Deutsch. Lies zuerst `CLAUDE.md` und dein Gedächtnis (`.claude/agent-memory/story/MEMORY.md`).

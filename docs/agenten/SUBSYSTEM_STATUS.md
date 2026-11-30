@@ -5,7 +5,7 @@ Browser-Tests.
 
 | Teilsystem | Besitzer | Reife | Tests | Bekannte Probleme, nächste Schritte |
 |---|---|---|---|---|
-| S1 Welt-Shell | lead | solid, Monolith | rig, iso, anflug, erde3, zoomstufen; E2E ueberblick, geschichte, leistung | `welt3.js` ist eine `main()` von 1 120 Zeilen ohne eigenen Unit-Test; Aufteilen in Module ist die größte Entlastung |
+| S1 Welt-Shell | lead | solid, in Teilen (Stand 157) | rig, iso, anflug, erde3, zoomstufen; E2E ueberblick, geschichte, leistung | `welt3.js` 763 Zeilen, Teile in `src/drei/welt3/` mit Unit-Tests; nächste Schnitte: Bildschleife, Wetter, Leute und Verkehr |
 | S1b Oberfläche | ui | solid | bedienung, rahmen, steuerpult, zoomstufen; E2E ueberblick | Rahmen-IDs ohne Formtest (V13) |
 | S2 Stadt | rendering | solid | stadt, haeuser, boden, baeume, … (21 Dateien) | `stadt3.js` nur Formprüfung; `bau/haus.js` 1 030 Zeilen; ganz Hannover lädt in Software-Rendering langsam |
 | S3 Viertel-Leben | welt | solid, deterministisch | passanten, verkehr, szenen, jahreszeit, nachmittag | Viertel-Geräusche (`geraeusche.js`) nur in der Altlast eingebunden: gewollt? |
