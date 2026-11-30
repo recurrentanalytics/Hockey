@@ -12,7 +12,7 @@ export const STANDARD_LOOK = 'a';
 /** Der Look einer Adresse (`?look=…`; alles andere: der Standard). `suche`: location.search. */
 export function lookAusAdresse(suche = globalThis.location?.search ?? '') {
   const v = new URLSearchParams(suche).get('look')?.toLowerCase();
-  return v in LOOKS ? v : STANDARD_LOOK;
+  return v && Object.hasOwn(LOOKS, v) ? v : STANDARD_LOOK;
 }
 
 /** Der feste Kreis für das Blatt bei `?look=d`: am Mittelpunkt des Boni (Ursprung des Platzes, locations/boni), Meter. */

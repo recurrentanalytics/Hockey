@@ -120,9 +120,9 @@ export function zeigeFamilienfoto() {
   let uhr = 0, A = true, B = true;
   const schliesse = () => { cancelAnimationFrame(uhr); removeEventListener('keydown', taste, true); huelle.remove(); };
   const taste = (e) => { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); e.stopImmediatePropagation(); schliesse(); } };
-  const pad = () => { // (B or A on the pad closes; a press still held from before does not)
+  const pad = () => { // (B on the pad closes, a press still held from before does not; A stays with the game, it would also fire the story's action)
     const p = [...(navigator.getGamepads?.() ?? [])].find(Boolean), a = !!p?.buttons[0]?.pressed, b = !!p?.buttons[1]?.pressed;
-    if ((b && !B) || (a && !A)) return schliesse();
+    if (b && !B) return schliesse();
     A = a; B = b; uhr = requestAnimationFrame(pad);
   };
   huelle.addEventListener('click', schliesse); addEventListener('keydown', taste, true); uhr = requestAnimationFrame(pad);

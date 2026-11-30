@@ -401,7 +401,7 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
   const ordner = new URL('welt/stadt/', assets);
   const liste = await (await fetch(new URL('stadt.json', ordner))).json();
   const inLokal = new THREE.Matrix4(), auge = new THREE.Vector3();
-  const look = lookGegeben in LOOKS ? lookGegeben : lookAusAdresse(); // (a, b, c, d: look3.js)
+  const look = lookGegeben && Object.hasOwn(LOOKS, lookGegeben) ? lookGegeben : lookAusAdresse(); // (a, b, c, d: look3.js)
   const grauTex = new THREE.DataTexture(new Uint8Array([150, 150, 154, 255]), 1, 1); grauTex.needsUpdate = true;
   const u = {
     u_stil: { value: STILE[stil] ?? 0 }, u_licht: licht.u_licht, u_nacht: licht.u_nacht, u_auge: { value: auge },
