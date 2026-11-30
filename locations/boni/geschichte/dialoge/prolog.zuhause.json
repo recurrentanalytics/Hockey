@@ -5,7 +5,7 @@
   "start": "kind_001",
   "nodes": {
     "kind_001": { "sprecher": "spieler1", "ausdruck": "gelangweilt", "text": { "de": "{eltern.anrede}? Mir ist langweilig." }, "aktionen": [ { "typ": "kamera", "cue": "zuhause" } ], "weiter": "mama_001" },
-    "mama_001": { "sprecher": "elternteil", "ausdruck": "beschaeftigt", "text": { "de": "Ich habe gerade wirklich keine Zeit." }, "weiter": "kind_002" },
+    "mama_001": { "sprecher": "elternteil", "ausdruck": "beschaeftigt", "text": { "de": "Ich habe gerade keine Zeit, Schatz. Aber der Kakao ist gleich fertig." }, "weiter": "kind_002" },
     "kind_002": { "sprecher": "spieler1", "ausdruck": "aufgeregt", "text": { "de": "Aber draußen fällt Papier!" }, "weiter": "papa_001" },
     "papa_001": { "sprecher": ["elternteil.2", "elternteil"], "ausdruck": "ernst", "text": { "de": "Bei dieser Kälte? Bleib lieber in der Nähe." }, "weiter": "kind_003" },
     "kind_003": { "sprecher": "spieler1", "ausdruck": "trotzig", "text": { "de": "Ich bin ja nicht aus Zucker." }, "weiter": "mama_002" },
@@ -16,13 +16,15 @@
     "papa_002": { "sprecher": ["elternteil.2", "elternteil"], "ausdruck": "laechelnd", "text": { "de": "Na, ihr zwei. Passt auf euch auf!" }, "weiter": "boni_001" },
     "boni_001": { "sprecher": "spieler1", "ausdruck": "neutral", "text": { "de": "Ich geh nur bis zum Boni." }, "wenn": { "nicht": { "flag": "heim.fern" } }, "weiter": [ { "wenn": { "flag": "heim.fern" }, "ziel": "boni_002" }, { "ziel": "boni_003" } ] },
     "boni_002": { "sprecher": "spieler1", "ausdruck": "neutral", "text": { "de": "Ich fahr nur kurz zum Boni." }, "weiter": "boni_003" },
-    "boni_003": { "sprecher": "elternteil", "ausdruck": "nachdenklich", "text": { "de": "Da spielt doch schon lange keiner mehr." }, "weiter": "kind_004" },
+    "boni_003": { "sprecher": "elternteil", "ausdruck": "nachdenklich", "text": { "de": "Da spielt doch keiner mehr … dafür bräuchte man bestimmt einen Antrag. Ach, egal." }, "weiter": "kind_004" },
     "kind_004": { "sprecher": "spieler1", "ausdruck": "neutral", "text": { "de": "Dann spiel eben ich da." }, "setze": { "flags": { "name_gegeben": true } },
                   "weiter": [ { "wenn": { "spieler": 2 }, "ziel": "zwei_001" }, { "ziel": "geschwister_001" } ] },
     "geschwister_001": { "sprecher": "geschwister", "ausdruck": "laechelnd", "text": { "de": "Bring mir was Schönes mit!" }, "weiter": "kind_005" },
     "kind_005": { "wenn": { "hat": "geschwister" }, "sprecher": "spieler1", "ausdruck": "verschmitzt", "text": { "de": "Mal sehen!" }, "weiter": "hund_001" },
     "zwei_001": { "sprecher": "spieler2", "ausdruck": "aufgeregt", "text": { "de": "Ich komm mit!" }, "weiter": "hund_001" },
-    "hund_001": { "wenn": { "hat": "hund" }, "text": { "de": "{hund.name} will mit. „Nein, du bleibst hier“, sagt {elternteil.anrede}. „Bei dem Wetter.“" }, "weiter": "los" },
+    "hund_001": { "wenn": { "hat": "hund" }, "text": { "de": "{hund.name} will mit. „Nein, du bleibst hier“, sagt {elternteil.anrede}. „Bei dem Wetter.“" }, "weiter": "abschied_001" },
+    "abschied_001": { "sprecher": "elternteil", "ausdruck": "laechelnd", "text": { "de": "Warte, die Mütze sitzt schief. So. Und pass auf dich auf." }, "weiter": "abschied_002" },
+    "abschied_002": { "text": { "de": "Von der Tür winkte {elternteil.anrede}, bis niemand mehr zu sehen war." }, "weiter": "los" },
     "los": { "aktionen": [ { "typ": "auftrag_start", "id": "prologue.red_ball" }, { "typ": "szene", "was": "wohnzimmer", "an": false } ] }
   }
 }

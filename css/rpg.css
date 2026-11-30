@@ -14,6 +14,11 @@
 #rpgDialog .bild { position: absolute; left: 12px; bottom: 10px; height: 160px; width: 126px; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
 #rpgDialog .bild img { height: 100%; width: auto; max-width: none; filter: drop-shadow(0 4px 0 #00000088); transform-origin: 50% 100%; }
 #rpgDialog .bild img.neu { animation: rpgAuftritt 0.22s ease-out; }
+/* Heimkehr („Das Graue nimmt die Farben, nicht die Liebe“): ein Hauch Farbe auf den Wangen des Elternteils im Porträt */
+#rpgDialog.farbhauch .bild { position: absolute; }
+#rpgDialog.farbhauch .bild::before { content: ''; position: absolute; left: 20%; right: 20%; top: 18%; height: 14%; z-index: 1; opacity: .75; animation: rpgFarbhauch 1.6s ease-out both;
+  background: radial-gradient(ellipse 22% 60% at 18% 50%, #ff7f8ecc, #ff7f8e00), radial-gradient(ellipse 22% 60% at 82% 50%, #ff7f8ecc, #ff7f8e00); }
+@keyframes rpgFarbhauch { from { opacity: 0; } to { opacity: .75; } }
 @keyframes rpgAuftritt { from { transform: translateY(8px) scale(0.96); opacity: 0.4; } to { transform: none; opacity: 1; } }
 #rpgDialog .name { position: absolute; top: -16px; left: 146px; padding: 2px 12px; font: 700 16px/1.4 var(--schrift);
                    color: var(--tinte); background: var(--gelb); border: 3px solid var(--tinte); border-radius: 8px; }

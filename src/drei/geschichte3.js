@@ -506,7 +506,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
    * heim.fahrt keeps a reload from losing the trip (the regie begins it again), heim.da holds until the homecoming is told. */
   const HEIMTEXT = {
     laufen: ['Der Rest des Weges war nicht mehr weit.', 'Dann tauchte das Haus auf, und im Fenster brannte Licht.'],
-    roller: ['Auf dem Roller ging es den geräumten Gehweg entlang.', 'Dann tauchte das Haus auf, und im Fenster brannte Licht.'],
+    roller: ['Auf dem Roller ging es den leeren Gehweg entlang.', 'Dann tauchte das Haus auf, und im Fenster brannte Licht.'],
     rad: ['Mit dem Fahrrad durch die graue Stadt, den Puck fest in der Jackentasche.', 'Dann tauchte das Haus auf, und im Fenster brannte Licht.'],
     bus: ['Im Bus nach Hause. Draußen zog die graue Stadt vorbei.', 'Dann tauchte das Haus auf, und im Fenster brannte Licht.'],
     bahn: ['In der Stadtbahn nach Hause. Draußen zog die graue Stadt vorbei.', 'Dann tauchte das Haus auf, und im Fenster brannte Licht.'],
@@ -536,8 +536,8 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   }
   /** How one gets there (until hannover.js decides by stops and lines): by distance and age. */
   const WEGTEXT = {
-    laufen: ['Zu Fuß durch den Schnee, an grauen Häusern vorbei.', 'Niemand auf dem Gehweg sah sich um.'],
-    roller: ['Mit dem Roller über den geräumten Gehweg.', 'Die Großen hasteten vorbei, das Telefon am Ohr.'],
+    laufen: ['Zu Fuß durch Reif und Papier, an grauen Häusern vorbei.', 'Niemand auf dem Gehweg sah sich um.'],
+    roller: ['Mit dem Roller über den leeren Gehweg.', 'Die Großen hasteten vorbei, das Telefon am Ohr.'],
     rad: ['Mit dem Fahrrad durch die graue Stadt.', 'An jeder Ampel standen die Großen und warteten, ohne aufzusehen.'],
     bus: ['Im Bus. Alle Großen starrten auf ihre Telefone.', 'Draußen zog die graue Stadt vorbei, Haltestelle um Haltestelle.'],
     bahn: ['In der Stadtbahn. Alle Großen starrten auf ihre Telefone.', 'Draußen zog die graue Stadt vorbei.'],
@@ -661,6 +661,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       case 'spur': spurAn = !!a.sichtbar; spurHeim = a.richtung === 'heim'; break; // (richtung 'heim': read backwards, from the Boni to the door)
       case 'graben': grabenAn = !!a.an; break;
       case 'aufheben': aufhebenAn = !!a.an; if (aufhebenAn && puck && !puck.liegtFrei) puck.frei(); break;
+      case 'farbhauch': document.getElementById('rpgDialog')?.classList.toggle('farbhauch', a.an !== false); break; // (a hint of colour on the cheeks of the one who speaks: css/rpg.css)
       case 'puls': puck?.puls(); sturm.puls(); buehne.klang?.('puls'); break;
       case 'familie': familieNach(a.wo).catch((e) => console.error('Familie:', e)); break;
       case 'wohnzimmer': wohnzimmer(!!a.an).catch((e) => { console.error('Wohnzimmer:', e); zimmer.weg(); buehne.figurZeigen(true); }); break;
@@ -675,7 +676,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   bus.an('regie_takt', (e) => { if (e.takt === 'stille') stilleBis = zeit + 2.5; }); // (the music holds its breath for 2.5 s)
   bus.an('dialog_aktion', (a) => tu(a, 'dialog'));
   bus.an('regie_aktion', (a) => tu(a, 'regie'));
-  bus.an('dialog_ende', (e) => { if (e.dialog === 'prolog.heimkehr' && welt.flag('heim.da')) welt.setze({ flags: { 'heim.da': false } }); sichern(); }); // (the far home: the story goes on from the stop again)
+  bus.an('dialog_ende', (e) => { document.getElementById('rpgDialog')?.classList.remove('farbhauch'); if (e.dialog === 'prolog.heimkehr' && welt.flag('heim.da')) welt.setze({ flags: { 'heim.da': false } }); sichern(); }); // (the far home: the story goes on from the stop again)
   bus.an('dialog_knoten', (e) => {
     if (dialoge[e.dialog]?.art === 'beilaeufig') return;
     const v = stand.dialoge.verlauf; v.push(`${e.dialog}.${e.knoten}`); if (v.length > 300) v.splice(0, v.length - 300); // (what was said, for later chapters)

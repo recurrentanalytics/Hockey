@@ -41,7 +41,8 @@ export const AKTIONEN = {
 export const SZENE = {
   leuchten: ['stufe'],      // the red light at the Boni: 0 none … 1 bright (also through the storm)
   spur: ['sichtbar'],       // the red trail on the ground (optional `richtung: 'heim'`: read backwards, from the Boni to the door)
-  graben: ['an'],           // digging at the light may begin
+  farbhauch: ['an'],        // a hint of colour on the cheeks in the speaker's portrait (the homecoming: „Das Graue nimmt die Farben, nicht die Liebe“)
+  graben: ['an'],          // digging at the light may begin
   aufheben: ['an'],         // the puck may be picked up
   puls: [],                 // the puck beats once, strongly
   heimweg: [],              // a far home: the trip on from the stop to the real address, the family waiting there; `danach`: the dialogue after it

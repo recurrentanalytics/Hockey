@@ -68,10 +68,10 @@ test('a near address that is no listed house is home itself: the way home ends a
   expect(await pruef(page, () => welt3.geschichte.spielstand.zuhauseFern)).toBeNull();
   expect(abstand(await pruef(page, () => welt3.geschichte.pruefung.orte.zuhause.ort), ziel)).toBeLessThan(25);
   // a reload in the middle of the homecoming conversation: it goes on at its line (P1), the family comes out of the door again
-  await page.keyboard.press('Space'); await expect(text(page)).toHaveText('Komm her. Du bist ja ganz kalt.');
+  await page.keyboard.press('Space'); await expect(text(page)).toHaveText('Komm her. Du bist ja ganz kalt. Der Kakao steht schon da.');
   await pruef(page, () => welt3.geschichte.pruefung.sichern());
   await page.reload(); await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
-  await expect(text(page)).toHaveText('Komm her. Du bist ja ganz kalt.', { timeout: 60_000 });
+  await expect(text(page)).toHaveText('Komm her. Du bist ja ganz kalt. Der Kakao steht schon da.', { timeout: 60_000 });
   await weiter(page);
   expect(await pruef(page, () => welt3.geschichte.pruefung.q.zustand('prologue.homecoming'))).toBe('erledigt');
   expect(watched.problems.filter((p) => !/Failed to fetch|Failed to load tile/.test(p)), 'no errors').toEqual([]);
