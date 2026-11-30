@@ -5,11 +5,17 @@
 //   fluch  Der Fluch ist Aktenstaub: matter grauer Staub statt Schnee, klare Kanten, kühle Schatten, Dunst in der Ferne;
 //          im getauten Kreis weißer, glitzernder Winter mit Farbe darunter (die Wahl der Leitung nach dem Blatt, 30.11.)
 //   d  Mischung           (b) + ein getauter Kreis (Bausatz-Texturen und Farbe, weicher Rand) + Autos unter Schnee + Straßenzeug
-// Gelesen wird `?look=a|b|c|d` (Standard `a`). Die Zahlen sind die des Shaders (u_look).
+// Gelesen wird `?look=a|b|c|d|fluch` (Standard `fluch`). Die Zahlen sind die des Shaders (u_look).
 // Oben rein rechnend (tests/look3.test.mjs): der Rest ist die Wahl und der getaute Kreis als Zahl.
 
 export const LOOKS = { a: 0, b: 1, c: 2, d: 3, fluch: 4 };
-export const STANDARD_LOOK = 'a';
+export const STANDARD_LOOK = 'fluch'; // (seit 1.12.: der Fluch ist der Prolog; `?look=a` zeigt die alte graue Stadt)
+
+/** Der Look, den die graue Stadt gerade zeigt (`stadt3.js` setzt ihn beim Start); ohne graue Stadt (freie Welt) null –
+ * so färbt der Fluch den Himmel nur, wo die graue Stadt auch steht. */
+let aktiv = null;
+export const aktiverLook = () => aktiv;
+export const setzeAktivenLook = (look) => { aktiv = look ?? null; };
 
 /** Der Look einer Adresse (`?look=…`; alles andere: der Standard). `suche`: location.search. */
 export function lookAusAdresse(suche = globalThis.location?.search ?? '') {

@@ -6,7 +6,7 @@
 //   - die Farbe des Himmels nach Tag, Nacht und Wolken
 //   - das Licht der Häuser (Sonne, Fenster in der Nacht)
 // Oben rein rechnend (tests/umwelt3.test.mjs), unten die Seite.
-import { lookAusAdresse } from './look3.js';
+import { aktiverLook } from './look3.js';
 import { wetterLauf, weatherPanel, LEUCHT_FARBE, FERNSEH_FARBE } from '../intro/environment.js';
 
 const mix = (a, b, t) => a + (b - a) * t;
@@ -18,7 +18,7 @@ export const GRAU = { clouds: 1, rain: 1, fog: 1, snow: 0.9, partly: 0.3 };
 
 /** Die Farbe des Himmels für die Bildwerte `v` (environment.js visuals) und ein Wetter; `dunstig`: Google-Kacheln an. */
 export function himmelFarbe(v, look, dunstig = false) {
-  if (lookAusAdresse() === 'fluch') return HIMMEL3.fluch.map((c, i) => mix(HIMMEL3.nacht[i], c, v.day)); // (the curse: dull grey-beige, like old paper)
+  if (aktiverLook() === 'fluch') return HIMMEL3.fluch.map((c, i) => mix(HIMMEL3.nacht[i], c, v.day)); // (the curse: dull grey-beige, like old paper)
   const tag = dunstig ? HIMMEL3.dunst : HIMMEL3.blau.map((c, i) => mix(c, HIMMEL3.grau[i], GRAU[look] ?? 0));
   return tag.map((c, i) => mix(HIMMEL3.nacht[i], c, v.day));
 }

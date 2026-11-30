@@ -7,14 +7,14 @@ import { sonnenRichtung, schwadeWeiter, schwadeSicht } from '../src/drei/staubli
 import { fensterLichter, MAX_FENSTERLICHT, festeSonne, sonnenFlackern, wolkenMaske, wolkenTor } from '../src/drei/look3.js';
 import { reihenPlaetze, papierBlaetter, eisAuto, bau, schneeAuto, schneeRad, dinge, AUTOFORMEN, TEIL, grundLeser, strassenPlaetze, fussSpuren, raeumSeite } from '../src/drei/strassenzeug3.js';
 
-test('?look= wählt a bis d, alles andere bleibt beim Standard a', () => {
-  assert.equal(lookAusAdresse(''), 'a');
+test('?look= wählt a bis d oder fluch, alles andere bleibt beim Standard fluch', () => {
+  assert.equal(lookAusAdresse(''), 'fluch');
   for (const k of Object.keys(LOOKS)) assert.equal(lookAusAdresse(`?x=1&look=${k}`), k);
   assert.equal(lookAusAdresse('?look=D'), 'd', 'Großschreibung gilt');
   assert.equal(lookAusAdresse('?look=fluch'), 'fluch', 'der Fluch ist Aktenstaub');
-  assert.equal(lookAusAdresse('?look=constructor'), 'a', 'nur eigene Namen gelten');
-  assert.equal(lookAusAdresse('?look=z'), 'a');
-  assert.equal(lookAusAdresse('?look='), 'a');
+  assert.equal(lookAusAdresse('?look=constructor'), 'fluch', 'nur eigene Namen gelten');
+  assert.equal(lookAusAdresse('?look=z'), 'fluch');
+  assert.equal(lookAusAdresse('?look='), 'fluch');
 });
 
 test('der getaute Kreis: bereinigt, innen voll, weich nach außen, null bei Radius 0 oder Unsinn', () => {

@@ -8,7 +8,7 @@
 import { ladeBinaer } from '../welt/gebacken.js';
 import { FENSTER_GLSL } from './fenster3.js';
 import { kachelWahl, reichweite } from '../welt/kachelwahl.js';
-import { LOOKS, lookAusAdresse, TAU_BLATT, tauKreis, fensterLichter, MAX_FENSTERLICHT, festeSonne, sonnenFlackern, wolkenMaske, wolkenTor } from './look3.js';
+import { LOOKS, lookAusAdresse, setzeAktivenLook, TAU_BLATT, tauKreis, fensterLichter, MAX_FENSTERLICHT, festeSonne, sonnenFlackern, wolkenMaske, wolkenTor } from './look3.js';
 import { baueStaublicht3 } from './staublicht3.js';
 import { baueStrassenzeug3 } from './strassenzeug3.js';
 
@@ -533,6 +533,7 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
   const liste = await (await fetch(new URL('stadt.json', ordner))).json();
   const inLokal = new THREE.Matrix4(), auge = new THREE.Vector3();
   const look = lookGegeben && Object.hasOwn(LOOKS, lookGegeben) ? lookGegeben : lookAusAdresse(); // (a, b, c, d: look3.js)
+  setzeAktivenLook(look);
   // the curse: no flakes of snow (#weatherFx hidden): its weather is paper, drawn by sturm3.js
   if (look === 'fluch') { const fx = globalThis.document?.getElementById('weatherFx'); if (fx) fx.style.display = 'none'; }
   const grauTex = new THREE.DataTexture(new Uint8Array([150, 150, 154, 255]), 1, 1); grauTex.needsUpdate = true;
