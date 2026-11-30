@@ -38,6 +38,32 @@ export function tauAn(kreis, x, y) {
   return k.staerke * (1 - t * t * (3 - 2 * t));
 }
 
+/** Wie viele Fenstergruppen gleichzeitig warm leuchten können (Uniform-Feld im Shader). */
+export const MAX_FENSTERLICHT = 8;
+
+/**
+ * Die Fenster, die im Fluch warm leuchten (Dämmerung): Orte (Meter Ost/Nord lokal) mit einem Radius, an und aus. Die Geschichte
+ * schaltet „die Fenster der eigenen Familie“ über `stadt.fensterLicht(ort, an)`; ein Ort ist ein Haus: alle Fenster im Umkreis
+ * (Standard 14 m). Derselbe Ort (auf einen Meter genau) ist derselbe Eintrag. Mehr als MAX_FENSTERLICHT werden nicht gemerkt
+ * (das älteste geht). `alle()` gibt [x, y, radius] je Eintrag.
+ */
+export function fensterLichter() {
+  let liste = [];
+  const gleich = (a, b) => Math.abs(a[0] - b[0]) < 1 && Math.abs(a[1] - b[1]) < 1;
+  return {
+    setze(ort, an = true, radius = 14) {
+      const o = Array.isArray(ort) ? [ort[0], ort[1]] : [ort?.x, ort?.y];
+      if (!Number.isFinite(o[0]) || !Number.isFinite(o[1])) return liste.length;
+      liste = liste.filter((e) => !gleich(e, o));
+      if (an) liste.push([o[0], o[1], Math.max(1, Number.isFinite(radius) ? radius : 14)]);
+      if (liste.length > MAX_FENSTERLICHT) liste.shift();
+      return liste.length;
+    },
+    alle: () => liste.map((e) => [...e]),
+    leer() { liste = []; },
+  };
+}
+
 /** Ein Zufall 0 … 1 aus Ganzzahlen, überall gleich (für Plätze und Formen: gleiche Adresse, gleiches Bild). */
 export function streu(a, b = 0, c = 0) {
   let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 2147483647 & 1274126177)) | 0;
