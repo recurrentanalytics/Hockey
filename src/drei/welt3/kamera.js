@@ -3,6 +3,7 @@
 // smoothly over the world's rig (src/welt/rig.js, fuehrung): one perspective that closes to the orthographic one as a
 // dolly zoom, while the figure drives on. Only the in-between perspective (kameraW) is the rig's. Also the zoom
 // levels (+ and −, the bar top left) and the overview's reach.
+import { blickRueckkehr } from '../../welt/bedienung.js';
 import { neigungBei } from '../../welt/spieler.js';
 import { fuehrung, stand, sichtwinkel, breiteBei, RIG } from '../../welt/rig.js';
 import { ISO, richtung, sichtBreite } from '../../welt/iso.js';
@@ -39,6 +40,8 @@ export function starteKamera(wz) {
   const $ = (id) => document.getElementById(id);
   const kameraP = new THREE.PerspectiveCamera(50, 1, 0.5, 4000), kameraO = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 5000), kameraW = new THREE.PerspectiveCamera(50, 1, 1, 4000);
   wz.ansicht = Q.get('sicht') === 'iso' || Q.get('sicht') === 'schraeg' ? Q.get('sicht') : !Q.has('sicht') && merke(ISO.schluessel) === 'iso' ? 'iso' : 'fahren';
+  wz.blick ??= { neig: 0, ruhe: 0 }; // the look-round tilt of one finger in the driving view (bedienung.js, BLICK)
+  const fahrNeigung = () => Math.min(85, Math.max(2, neigungBei(wz.abstand) + wz.blick.neig));
   const ueberZoom = (f) => { wz.ueber.abstand = ueberAbstand(wz.ueber.abstand, f); };
   const ueberKippen = (d) => { wz.ueber.neigung = ueberNeigung(wz.ueber.neigung, d); };
   const ueberSchieben = (d) => { wz.ueber.ziel = ueberZiel(wz.ueber.ziel, d); };
@@ -55,7 +58,7 @@ export function starteKamera(wz) {
     const f = kamPunkt(), a = aspekt(), ueber = wz.ueber;
     if (name === 'iso') return { ziel: [f[0] + wz.isoVersatz[0], f[1] + wz.isoVersatz[1], 0], kurs: richtung(frame.kompassrichtung_b_grad, wz.dreh), neigung: ISO.neigung, breite: sichtBreite(flaeche.w, ISO.stufen[wz.stufe]), fov: RIG.fovMin, ortho: true };
     if (name === 'schraeg') return { ziel: [...ueber.ziel], kurs: ueber.kurs, neigung: ueber.neigung, breite: breiteBei(ueber.abstand, fovRig(a), a), fov: fovRig(a), ortho: false };
-    return { ziel: [f[0], f[1], 1], kurs: wz.kurs, neigung: neigungBei(wz.abstand), breite: breiteBei(wz.abstand, fovRig(a), a), fov: fovRig(a), ortho: false };
+    return { ziel: [f[0], f[1], 1], kurs: wz.kurs, neigung: fahrNeigung(), breite: breiteBei(wz.abstand, fovRig(a), a), fov: fovRig(a), ortho: false };
   }
   const fahrt = fuehrung({ lese: () => wz.flugJetzt ?? zustand(wz.ansicht), setze: (s) => { wz.wechselZustand = s; }, gesten: () => null, sperre() {}, gib() {}, ruhe() {} });
   /** A perspective camera for a rig state (the one in between two views). */
@@ -76,7 +79,7 @@ export function starteKamera(wz) {
     }
     const breitePx = flaeche.w, h = flaeche.h, f = kamPunkt();
     if (wz.ansicht === 'fahren') {
-      const p = rad(neigungBei(wz.abstand)), k = rad(wz.kurs), ziel = [f[0], f[1], 1], abstand = wz.abstand;
+      const p = rad(fahrNeigung()), k = rad(wz.kurs), ziel = [f[0], f[1], 1], abstand = wz.abstand;
       const auge = [ziel[0] - Math.sin(k) * Math.cos(p) * abstand, ziel[1] - Math.cos(k) * Math.cos(p) * abstand, ziel[2] + Math.sin(p) * abstand];
       kameraP.fov = FOV; kameraP.aspect = breitePx / h; kameraP.near = 0.5; kameraP.far = fern(); kameraP.updateProjectionMatrix();
       kameraP.position.copy(inSzene(auge)); kameraP.lookAt(inSzene(ziel));
@@ -105,7 +108,7 @@ export function starteKamera(wz) {
     flugAufraeumen();
     if (name === 'iso' || name === 'fahren') merke(ISO.schluessel, name === 'iso' ? 'iso' : 'a'); // remembered for the next visit, however it was chosen
     if (name === 'schraeg') wz.ueber.ziel = [...zuLokal(wz.z.ab), 0]; // the overview opens over the figure
-    fahrt.wechsle({ nach: () => zustand(name), amEnde: () => { wz.ansicht = name; }, wohin: name });
+    fahrt.wechsle({ nach: () => zustand(name), amEnde: () => { wz.ansicht = name; if (name !== 'fahren') wz.blick.neig = 0; }, wohin: name });
     wz.rahmen?.frisch();
   }
   const iso = { zoom: (r) => { wz.stufe = Math.min(ISO.stufen.length - 1, Math.max(0, wz.stufe + r)); }, dreh: (r) => { wz.dreh += r; } };
@@ -122,6 +125,7 @@ export function starteKamera(wz) {
   }
   function zoomFolgen(dt) {
     const zoomZiel = wz.zoomZiel, ueber = wz.ueber;
+    if (wz.blick.neig && !wz.blickGehalten) Object.assign(wz.blick, blickRueckkehr(wz.blick.neig, wz.blick.ruhe, dt)); // the tilt eases back after the finger left
     if (!zoomZiel) return;
     const k = Math.min(1, dt * 5), weich = (a, b) => Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * k);
     if (zoomZiel.fahren && wz.ansicht === 'fahren') { wz.abstand = weich(wz.abstand, zoomZiel.fahren); if (Math.abs(Math.log(wz.abstand / zoomZiel.fahren)) < 0.01) { wz.abstand = zoomZiel.fahren; wz.zoomZiel = null; } }
