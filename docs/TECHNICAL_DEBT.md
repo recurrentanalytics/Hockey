@@ -1,39 +1,51 @@
 # BORSTENBOOM! – Technische Schulden und Risiken
 
-Stand: 27. November 2026, Commit `3938495`. Jede Position ist am Code geprüft. Grundlage: [PROJECT_AUDIT.md](PROJECT_AUDIT.md).
+Stand: 30. November 2026, Stand 150 (`6bbb395`). Erstfassung vom 27. November (`3938495`), Grundlage [PROJECT_AUDIT.md](PROJECT_AUDIT.md). Am 30.11. ist jede Position T1–T17 am heutigen Code nachgeprüft. Neu sind T18–T24 aus dem Review von Stand 124–150 ([review/STAND-124-150.md](review/STAND-124-150.md)).
 
 **Priorität:** 🔴 hoch (Fehler oder Risiko für den Betrieb, oder blockiert die nächsten Phasen) · 🟠 mittel (kostet bei jeder Erweiterung Zeit) · 🟢 niedrig (Aufräumen)
 **Aufwand:** S (unter einer Stunde) · M (ein halber bis ganzer Tag) · L (mehrere Tage)
+**Zustand:** ✅ erledigt · ⏸ durch den Umzug auf Three.js überholt (betrifft nur noch `welt-cesium.html`) · offen
 
-Nichts davon ist umgesetzt. Jede Position ist ein eigener kleiner Auftrag.
+**Wichtig seit Stand 123:** `welt.html` ist die Three.js-Welt (`src/drei/`). Viele Positionen nannten Dateien der CesiumJS-Welt. Sie gelten nur noch, soweit die Three.js-Welt dieselben Teile nutzt.
 
 ---
 
 ## Übersicht
 
-| # | Thema | Prio | Aufwand | Nutzen |
+| # | Thema | Prio | Aufwand | Zustand am 30.11. |
 |---|---|---|---|---|
-| T1 | ✅ Android-Ersatzkopie unvollständig (App 0.8) | – | S | App offline wieder vollständig |
-| T2 | Kein Test für den Boni-Pfad (3D und Testplatz) | 🔴 | M | jeder Umbau prüfbar |
-| T3 | ✅ Ortsdaten nicht reproduzierbar (`tools/ort/abrufen.py`) | – | M | Boni neu baubar, zweiter Ort möglich |
-| T4 | Keine Messung auf echten Geräten | 🔴 | S–M | Grundlage aller Performance-Entscheidungen |
-| T5 | Boni-Konstanten an acht Stellen | 🟠 | M | eine Quelle der Wahrheit, Voraussetzung für Ortsmodell |
-| T6 | `photoreal.js` und `environment.js` zu breit | 🟠 | L | Intro, Prolog und Welt unabhängig erweiterbar |
-| T7 | Ort wird beim Import festgelegt | 🟠 | M (Weg A) | Ortswechsel per `?ort=` |
-| T8 | Untergrund wirkt nicht auf Torhüter und KI | 🟠 | M | spürbar besseres Spielgefühl bei Wetter |
-| T9 | Sonnenstrahl zweimal implementiert | 🟠 | S | Figuren- und Bodenschatten stimmen überein |
-| T10 | Zufall ohne Seed | 🟠 | M | reproduzierbare Physiktests |
-| T11 | Hymne (4 MB) im Precache | 🟠 | S | schnellere Installation, weniger Datenvolumen |
-| T12 | Jahreszeit-Shader läuft auf allen Kacheln | 🟠 | S | weniger GPU-Last auf Tablets |
-| T13 | Spiel-Canvas zeichnet immer in voller Auflösung | 🟢–🟠 | M | Akku und Wärme auf Tablets, falls T4 es zeigt |
-| T14 | Veraltete Dokumente | 🟢 | S | Klarheit für alle, die mitarbeiten |
-| T15 | Reste und doppelte Kleinigkeiten | 🟢 | S | Aufräumen |
-| T16 | Drei Speicherschemata | 🟢 | S | ein Spielstand, einfacher Export |
-| T17 | Signaturschlüssel nicht übergeben | 🔴 | S | App-Updates ohne Neuinstallation |
+| T1 | Android-Ersatzkopie unvollständig (App 0.8) | – | S | ✅ |
+| T2 | Kein Test für den Boni-Pfad | 🟠 | M | größtenteils ✅: Browser-Tests für Testplatz, Welt (Cesium), Geschichte, Überblick, Leistung (`tests/e2e/`); offen bleiben Standbilder an festen Kameras (Roadmap 0.4) |
+| T3 | Ortsdaten nicht reproduzierbar | – | M | ✅ (`tools/ort/abrufen.py`) |
+| T4 | Keine Messung auf echten Geräten | – | S–M | ✅ Handy (Mali-G610) gemessen, `docs/DREI_PROBE.md`; offen: Tablet; die weiße Stadt (Stand 125–150) ist auf dem Handy ungemessen (T21) |
+| T5 | Boni-Konstanten an mehreren Stellen | 🟠 | M | teilweise: `locations/boni/ort.js`; offen `tools/intro/court_glb.py`, `shadow_casters.py` |
+| T6 | `photoreal.js` und `environment.js` zu breit | 🟠 | M | `photoreal.js` ist weg (Intro entfernt). `environment.js` mischt Reines (von `src/drei/umwelt3.js` genutzt) und CesiumJS: das Reine abtrennen (mit T22) |
+| T7 | Ort wird beim Import festgelegt (`BONI_3D`) | 🟠 | M | offen (`src/config.js`, `projection.js`, `scenes/rink.js` lesen `BONI_3D` beim Laden) |
+| T8 | Untergrund wirkt nicht auf Torhüter und KI | 🟢 | M | Torhüter ✅ (`goalie.js` liest `SURF`); `ai.js` importiert den Untergrund nicht, ob die KI ihn mittelbar kennt, ist nicht geprüft |
+| T9 | Sonnenstrahl zweimal implementiert | – | S | ⏸ (`photoreal.js` weg; Three.js-Welt hat eigene Schatten) |
+| T10 | Zufall ohne Seed | 🟠 | M | offen (38 × `Math.random` in `src/game`, `src/world`) |
+| T11 | Hymne (4 MB) im Precache | 🟠 | S | offen |
+| T12 | Jahreszeit-Shader auf allen Kacheln | – | S | ⏸ (CesiumJS-Kacheln) |
+| T13 | Spiel-Canvas zeichnet immer in voller Auflösung | 🟢–🟠 | M | offen; wird mit `LEISTUNG.md` Schritt 4 (Spiel in der 3D-Szene) gelöst |
+| T14 | Veraltete Dokumente | 🟢 | S | teilweise: `ROADMAP`, `TECHNICAL_DEBT`, `UEBERGABE-SESSION` am 30.11. nachgezogen; `README.md` (englisch, Halle), `HANDOVER.md`, `SPEC.md`, `VISUELLE_NEUAUSRICHTUNG.md` offen |
+| T15 | Reste und doppelte Kleinigkeiten | 🟢 | S | teilweise: `id="gl"` und `__pycache__` erledigt; `window.app` ohne `?debug`, alte Boni-Variante der Halle offen |
+| T16 | Speicherschemata | 🟢 | S | offen, gewachsen: `inline-hockey:*` (Spielstand, Familien, Namen, Nachmittag) und `boni.*` direkt (Anflug, Bild, Szene, Zoom), dazu der Token |
+| T17 | Signaturschlüssel nicht übergeben | – | S | ✅ (2026-11-28 direkt an den Besitzer) |
+| T18 | Schulkinder bekommen Hort oder Kita (R1) | 🔴 | S | offen |
+| T19 | Schattenkarte der weißen Stadt: WebGL-Rückkopplung (R2) | 🟠 | S | offen |
+| T20 | Sprites der Geschichte ohne `dispose` (R3) | 🟢 | S | offen |
+| T21 | Ganz Hannover: kein Entladen, 15 MB, ungemessen (R4) | 🟠 | M | offen; zuerst messen |
+| T22 | Offline-Speicher und App mit Teilen der alten Welt (R7) | 🟢 | S–M | offen; mit Umzug Schritt 9 |
+| T23 | `welt3.js` zu breit (R8) | 🟠 | L (stückweise) | offen |
+| T24 | Google-Logo bei den 3D-Kacheln ungeklärt (R6) | 🟠 | S | offen; Bedingungen lesen |
+
+Kleinere Befunde (Spielstand alle 2 s, Exportdatei mit Wohnort, Quellenzeile ohne Lizenz) stehen nur im Review (R5, R9).
 
 ---
 
 ## Details
+
+Die Beschreibungen sind die vom 27.11. Was heute gilt, steht in der Übersicht oben (Spalte „Zustand am 30.11.“).
 
 ### T1 ✅ Android-Ersatzkopie unvollständig (S) – erledigt in App 0.8
 `tools/android/build.sh` kopiert nur `assets/intro` und `assets/app` in die App. Es fehlen `assets/pixel`, `assets/fonts`, `assets/voice`, außerdem `test.html` und `src/test/`. Ohne Netz zeigt die App deshalb vermutlich keine Pixel-Grafiken (Logo, Bonny, „TOOOR!“), keine Pixelify-Schrift und keinen Kommentar.
@@ -113,11 +125,17 @@ Der Release-Schlüssel der Android-App liegt nur in der Arbeitsumgebung. Ohne ih
 
 ---
 
+## T18–T24 (neu am 30.11.)
+
+Beschreibung, Fundstellen und Vorschläge: [review/STAND-124-150.md](review/STAND-124-150.md), Befunde R1–R8.
+
+---
+
 ## Risiken außerhalb des Codes
 
 | Risiko | Wirkung | Umgang |
 |---|---|---|
-| Cesium ion Community: 1 000 Sitzungen im Monat, nur nicht-kommerziell | Bei mehr Spielern bricht die 3D-Ansicht weg, Rückfall auf die Halle | Nutzung im Cesium-Konto beobachten; Testplatz als vollwertiger Rückfall |
+| Cesium ion Community: 1 000 Sitzungen im Monat, nur nicht-kommerziell (seit Stand 87 nur noch für den Zugang zu den Google-Kacheln) | Bei mehr Spielern fallen die Google-Kacheln weg; die Welt selbst läuft ohne sie | Nutzung im Cesium-Konto beobachten; Testplatz als vollwertiger Rückfall |
 | Google-3D-Kacheln: Bedingungen, Verfügbarkeit, Aufnahmestand | Kulisse kann sich ändern oder wegfallen | Ortsdaten (LGLN) unabhängig halten; Testplatz und Luftbild-Boden als Rückfall |
 | Öffentliches Repository | Namen von Kindern weltweit lesbar | siehe [GAME_DESIGN.md](GAME_DESIGN.md) Abschnitt 11 |
 | Open-Meteo ohne Schlüssel | Ratenbegrenzung, Ausfall | Rückfall „Sonne“ ist vorhanden; letzte Werte merken |

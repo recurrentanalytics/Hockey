@@ -1,80 +1,47 @@
-# Übergabe an eine neue Sitzung (Stand 2026-11-29, „Stand 72“)
+# Übergabe an eine neue Sitzung (Stand 150 · 30.11.2026)
 
-Diesen Text als erste Nachricht in eine neue Sitzung kopieren.
+Diesen Text als erste Nachricht in eine neue Sitzung kopieren. Die Kurzfassung der Regeln steht in `CLAUDE.md` im Wurzelordner; dieser Text ergänzt sie.
 
 ---
 
-Du übernimmst die Arbeit an **BORSTENBOOM!**, einem Browser-Spiel für den Kinder-Inlinehockeyverein Boni Borstentiere aus Hannover-List. Repository: `recurrentanalytics/Hockey`, öffentlicher Branch `claude/inline-hockey-game-v0a0yo` (GitHub Pages zeigt ihn). Arbeite und pushe nur auf diesem Branch, erstelle keine Pull Requests.
+Du übernimmst die Arbeit an **BORSTENBOOM! – „Tauwetter – Das Hockeyherz von Hannover“**, einem Browser-Spiel für den Kinder-Inlinehockeyverein Boni Borstentiere aus Hannover-List. Repository: `recurrentanalytics/Hockey`. GitHub Pages zeigt den Branch `claude/inline-hockey-game-v0a0yo`. Erstelle keine Pull Requests.
 
-## Dein Auftrag
+## Zusammenarbeit (seit 30.11.)
 
-Der Plan „Belebtes Viertel“ (`docs/ROADMAP.md`) ist mit Stand 44 in allen sieben Schritten gebaut. Was es gibt und wo es beschrieben ist:
+Mehrere Agenten und Konten arbeiten am Projekt (`docs/AGENT_WORKFLOW.md`, `orchestration/`):
+- **Aufgaben:** Sie stehen in Linear (Workspace `krawalker`, Team KRA, Projekt Tauwetter). Agenten legen Issues nur in Triage an.
+- **Zusammenführen:** Das tut nur der Hauptagent (Pool A, Desktop-App) auf `work/max-development`, und nur er pusht auf `claude/inline-hockey-game-v0a0yo`.
+- **Alle anderen:** Sie arbeiten auf einem eigenen Branch `task/…`, abgezweigt von `work/max-development`, und ändern nur die Dateien, die ihre Aufgabe nennt.
+- **Übergabe:** fünf Zeilen fürs Issue (getan / Dateien / Prüfungen / Kosten / offen).
 
-| Schritt | Beschreibung |
-|---|---|
-| Szenen-Baukasten mit Schlüsseln `besetzung`, `reaktionen`, `schmuck`, `fahrzeuge`, `passanten` | `docs/SZENEN.md` |
-| Boden mit Kleinteilen, Wetter und Nachtlicht, freigegeben | `docs/BODEN.md` |
-| Festschmuck und Buden fürs Volksfest | `docs/SZENEN.md` |
-| Parkende Autos und Fahrräder als Modelle mit SpriteCook-Seiten | `docs/AUTOS.md` |
-| Passanten mit Tagesplänen, Tauben fliegen auf | `docs/PASSANTEN.md` |
-| Fahrende Autos; nachts und bei Regen weniger draußen | `docs/VERKEHR.md` |
-| Fenster und Laternen abends | `docs/BODEN.md` |
-| Geräusche | `docs/GERAEUSCHE.md` |
+Bist du der Hauptagent, gilt der Ablauf in `AGENT_WORKFLOW.md`. Sonst: Frag, welche Aufgabe und welcher Branch deine sind.
 
-Mit Stand 48 und 49 kam die Inszenierung dazu: Fahrkamera tiefer und näher mit Zoom, runde Fenster in Bäumen vor der Figur, Schatten für alle Sprites, Abendrot und Lichtkegel unter Laternen, Wolken, Autodächer mit Details, Schnee als Decke, Auswärtstrikot bei ähnlichen Farben, Rasenstreifen als Vorgärten. Beschrieben in `docs/BONI_ORT.md`, Abschnitt „Inszenierung“.
+## Was es gibt (Stand 150)
 
-Mit Stand 61 gibt es die **Hockeyfiguren aus der Bibliothek**: Feldspieler und Torhüter als bestellte Zeichnung, eine für alle Teams, die Teamfarben tauscht das Spiel (`src/world/pixelfiguren.js`, Werkzeug `tools/assets/hockeyfiguren.mjs`, Beschreibung `docs/art/prompts/hockey.md`). Vom Besitzer am 2026-11-29 freigegeben; seit Stand 66 spielen sie überall.
+| Bereich | Stand | Beschreibung |
+|---|---|---|
+| **Die Welt in Three.js** | Seit Stand 123 ist `welt.html` die Three.js-Welt; die alte CesiumJS-Welt bleibt als `welt-cesium.html` erreichbar. Umzug Schritte 1–8 fertig, Schritt 9 (Aufräumen) offen | `docs/UMZUG-THREE.md` |
+| **Gemessen** | Handy Mali-G610: 60 Bilder/s gegen 5,5 mit CesiumJS | `docs/DREI_PROBE.md` |
+| **Leistung** | Vorbacken (Stand 117), Planer (begonnen), Leistungsprüfung in der CI (Stand 119); offen: Spiel in der 3D-Szene, Zeichnen im Worker | `docs/LEISTUNG.md` |
+| **Anflug** | Aus dem All als Video, dann ein Flug über Hannover (Maschsee, Rathaus, Bahnhof, Lister Meile) zum Boni, mit geschriebener Geschichte in Kinobalken (Stand 137–145) | `src/welt/anflug.js`, `locations/boni/flugweg.js`, `src/drei/anflugvideo3.js`, `src/drei/erde3.js` |
+| **Die weiße Stadt** | Akt 0 der Geschichte: Hannover grau und verschneit, Stil A „weißes Modell“; erst die Architekturwelt ums Viertel (Stand 124–126), seit Stand 149 jedes Haus innerhalb der Stadtgrenze in 1-km-Kacheln. Vom Boni aus sickert Leben ins Weiß (`locations/boni/erwachen.json`, Stand 127) | `src/drei/stadt3.js`, `tools/stadt/`, `docs/ARCHITEKTURWELT.md` |
+| **Die Geschichte** | Weltbibel, Story, Entscheidungsregister und Fahrplan; Erzähl-Rollenspiel mit Gesprächs-Engine, Aufträgen, Weltzustand, Regie und Spielstand (Version 5); Prolog spielbar (Stand 133); Familienbaukasten (Stand 148); Haustiere, Kapitel 1 „Der Alltag“ mit Schulweg über die Stadt, Wohnort überall in Hannover (Stand 150) | `docs/bibel/` (`STORY.md`, `WELTBIBEL.md`, `ENTSCHEIDUNGEN.md`, `FAHRPLAN.md`), `docs/rpg/` (`PHASE1_ARCHITEKTUR.md`, `SCHEMA.md`), Kern `src/rpg/`, Bühne `src/drei/geschichte3.js`, Daten `locations/boni/geschichte/` |
+| **Klang** | Audio-Vision, Leitmotiv „Hockeyherz“, Musik im Spiel (Stand 140–144) | `docs/audio/`, `src/klang/`, `src/drei/musik3.js`, `labor/klang.html` |
+| **Titel** | „Tauwetter – Das Hockeyherz von Hannover“, Logo auf Titelbild und in der Halle (Stand 141–143) | |
 
-Mit Stand 62 haben die **Passanten Ansichten von hinten und vorn** (`docs/art/prompts/passanten.md`, `ansicht()` in `src/welt/passanten.js`). Freigegeben mit Stand 66.
+Aus der Zeit vor dem Umzug gilt weiter, was in `docs/BONI_ORT.md`, `docs/SZENEN.md`, `docs/PASSANTEN.md`, `docs/VERKEHR.md`, `docs/AUTOS.md` und `docs/GRAFIK.md` steht: Szenen, Passanten, Verkehr, Nachmittag und Hockeyfiguren. In der Three.js-Welt sind sie neu angebunden (`src/drei/*3.js`), die Regeln liegen weiter in `src/welt/`.
 
-Mit Stand 63 kam die zweite Lichtrunde: Wolkenschatten, Scheinwerfer der fahrenden Autos, Spiegelstreifen bei Regen, Fernsehlicht hinter Fenstern (`docs/BONI_ORT.md`, letzter Abschnitt).
-
-**Zum Prüfen des Wetters von Hand:** `welt.umwelt.set({ mode: 'pick', look: 'rain', season: 'sommer', hour: 23 })`. Die Jahreszeiten heißen deutsch (`SEASONS` in `environment.js`), die Wetterlagen `sun, partly, clouds, rain, snow, fog`. Ein falscher Schlüssel fällt still auf „Sonne, 15 Uhr“ zurück.
-
-Mit Stand 64 gibt es den **Kalender** (`locations/boni/szenen/kalender.json`, `docs/SZENEN.md`): Lichterketten im Advent, Kürbislaternen Ende Oktober (`prop.kuerbis`).
-
-Mit Stand 65 halten die neuen Torhüter eine Kelle (im Spiel gezeichnet, `docs/art/prompts/hockey.md`).
-
-**Freigaben:** Mit Stand 66 hat der Besitzer Hockeyfiguren, Passanten-Ansichten und Kürbis freigegeben. Offen sind nur noch `character.skater.skate` und die Fassaden-Bausätze.
-
-Mit Stand 67 liest das Spiel Controller so vorsichtig wie die Welt (`docs/BONI_ORT.md`, „Controller im Spiel“): Achsen mit schiefer Ruhelage, unberührte Meldungen und eine gehaltene Taste steuern nicht mehr mit. **Am echten Controller des Besitzers noch nicht bestätigt.**
-
-Mit Stand 68 heilt sich eine Seite selbst, wenn nach einem Update alte und neue Skripte nicht zusammenpassen (`src/app/heile.js`, `docs/BONI_ORT.md`, letzter Abschnitt). **Lehre:** Der Besitzer probiert sofort nach jedem Push. Wer einem Modul einen neuen Export gibt, den ein anderes sofort braucht, muss damit rechnen, dass beim Besitzer zehn Minuten lang Alt und Neu gemischt laufen.
-
-Mit Stand 69 zeigt der Anflug echte Satellitenbilder bis kurz vor der Ankunft, die Figuren laden vor dem Spielstart, und unten links steht eine Controller-Marke (`docs/BONI_ORT.md`, letzter Abschnitt). **Nach Prüfungen mit simuliertem Controller in der Browser-Ansicht der App immer auf eine frisch geladene Seite stellen**, sonst verdrängt die Simulation den echten Controller des Besitzers.
-
-Mit Stand 70 gibt es **Grafik B zum Testen**: die Welt in isometrischer Pixel-Optik (orthografische Kamera mit 2:1-Treppe, grobe Pixel, Farbpass mit Kontur; `docs/GRAFIK.md`, `src/welt/iso.js`, Knopf „Isometrisch (B)“ oder `welt.html?grafik=iso`). Die Entwurfsdatei einer früheren Sitzung dazu kam nie im Repository an; B ist neu aufgesetzt. Der Besitzer hat sich für die **echte 2D-Pixel-Engine mit einer festen Blickrichtung** entschieden. Vorgabe des Besitzers: **nichts neu erzeugen, alles Vorhandene nutzen.** Seit Stand 72 backt die vorhandene 3D-Welt die Kulisse, und eine 2D-Bühne zeichnet darauf Figur, Menge und Passanten mit den vorhandenen Sprites und Regeln (`welt.html?pixel=1`, `src/pixel/`, `docs/PIXELWELT.md`, dort auch, was noch fehlt).
-
-Mit Stand 74/75 laufen die Wechsel zwischen der 3D-Welt und Grafik B weich über das Kamera-Rig (`src/welt/rig.js`). B zeichnet seit Stand 75 ohne eigenen Farbpass und zoomt bis etwa 2,4 km. Die Pixelwelt (`?pixel=1`) ist gelöscht (`docs/GRAFIK.md`). Seit Stand 76 stehen die Ansichten (Fahren, Iso, Überblick) und eine Hilfe als Knöpfe im Bild. Auf Touch-Geräten gibt es ein Steuerkreuz; Entwickler-Ebenen liegen in der „Werkstatt“ (`?werkstatt`).
-
-**Stand 80–83 (Sprint „echte Geräte und erster Nachmittag“):**
-- **Messen:** `welt.html?fps` misst je Abschnitt (3D steht oder fährt, weit, Iso, Wechsel, Spiel); „Kopieren“ liefert einen Bericht; `&messfahrt` fährt die Runde von selbst (`docs/PERFORMANCE_TEST.md`, G).
-- **Steuerkreuz:** sanftes Anfahren und Auslaufen, leuchtende Pfeile; Stellschrauben in `PAD` (`src/welt/bedienung.js`).
-- **Auslieferung:** `docs/AUSLIEFERUNG.md`; `tools/android/build.sh` warnt bei Debug-Signatur und prüft den Vereinsschlüssel gegen `android/signatur.txt` (noch anzulegen).
-- **Der Nachmittag:** `src/welt/nachmittag.js`. Herausforderung über `RinkScene({ regeln, schwierigkeit })` und `torGrenze` im Schiedsrichter. Spielstand im localStorage (`inline-hockey:nachmittag`).
-- **Spieltest:** `docs/SPIELTEST.md`; `welt.html?spieltest` schreibt lokal eine Zeitleiste mit (📝).
-
-**Stand 84, Leistung:** Außerhalb eines Spiels zeichnet die Welt jetzt jedes Bild; die alten Takte von 50/80/100 ms waren eingebautes Ruckeln. Die Bildstufen `voll`, `mittel` und `sparsam` stehen in `src/welt/leistung.js` und werden automatisch nach der Bildzeit gewählt; Handys beginnen bei `mittel`. Fest wählen kann man im Menü unter „Bildqualität“ oder mit `?stufe=`. Die Engpass-Suche läuft mit `?fps&messfahrt=engpass` (`docs/PERFORMANCE_TEST.md`, H). Gerätewerte stehen aus.
-
-Frag den Besitzer, was als Nächstes kommt. Naheliegend:
-
-- Hecken mit Höhe an den Vorgärten (heute ein flacher dunkler Saum).
-- Im Spiel eine Kamera, die dem Geschehen leicht folgt; größere Figuren.
-- Seit Stand 51 dreht die Fahrkamera mit der Figur (`DREHEN` in `src/welt/spieler.js`). Die Figur zeigt sich dabei von hinten, vorn oder der Seite (freigegeben mit Stand 52). Offen: ein weicher Übergang von der gedrehten Fahrsicht in die Spielkamera.
-- Roadmap 0.4: Bildvergleich an festen Kameras.
-- Leben im Erdgeschoss (Läden mit Schildern und Markisen, wo die Karte sie kennt, Türen, Blumenkästen): vom Besitzer gewünscht, noch nicht gebaut. Braucht neue Assets und einen Blick in die Kartendaten (`shop`, `amenity` in OpenStreetMap).
-
-- Müllabfuhr als Ereignis. Der Eiswagen (Stand 45) ist noch der rosa Lieferwagen; er ist nicht im Bild geprüft und seine Melodie nicht angehört.
-- Autos biegen ab, statt an Straßenenden auf- und abzutauchen.
-- Passanten weichen einander und den Rädern aus.
-- Front, Heck und Dach der Autos als Sprites.
-- Die Geräusche anhören lassen.
-- Die Fassaden-Bausätze freigeben lassen (mit Bild).
+**Offen und bekannt** (`docs/TECHNICAL_DEBT.md`, `docs/review/STAND-124-150.md`):
+- Schulkinder bekommen oft einen Hort statt einer Schule (T18).
+- Die Schattenkarte der weißen Stadt bildet eine WebGL-Rückkopplung (T19).
+- Die weiße Stadt ist auf dem Handy ungemessen (T21).
+- Das Google-Logo bei den 3D-Kacheln ist ungeklärt (T24).
+- Umzug Schritt 9 steht aus.
 
 ## Feste Regeln
 
 - **Sprache:** Antworte auf Deutsch. Code-Kommentare sind Englisch, Doku und Commit-Texte Deutsch.
-- **Datenschutz:** Das Repository ist öffentlich. Nie Namen von Kindern, Familienangaben oder persönliche Daten ins Repository. Fotos von Kindern sind nur lokale Referenz. In der Spieldoku heißen die Kinder „Kind A“ und „Kind B“.
+- **Datenschutz:** `docs/familie/` bleibt auf dem Gerät (nie committen). Das Repository ist öffentlich. Nie Namen von Kindern, Familienangaben oder persönliche Daten ins Repository. Fotos von Kindern sind nur lokale Referenz. In der Spieldoku heißen die Kinder „Kind A“ und „Kind B“.
 - **Geheimnisse:** Cesium-Token, Signaturschlüssel und Passwörter nie ins Repository und nie in den Chat. Den Token trägt der Besitzer selbst ein.
 - **Google-3D-Kacheln:** nie dauerhaft speichern oder offline vorhalten.
 - **Assets:** Jedes neue Asset wählt der Besitzer selbst aus. Kandidaten bestellen, als nummerierten Vergleichsbogen zeigen, erst nach seiner Wahl eintragen (`tools/assets/library.mjs`, `assets/manifest.json`, Aufträge in `docs/art/prompts/`). Die Freigabe (`library.mjs approve`) erst nach einem klaren Ja auf eine gestellte Frage.
@@ -83,37 +50,68 @@ Frag den Besitzer, was als Nächstes kommt. Naheliegend:
   - **Keine Figur darf im Spiel zweimal vorkommen.** Dieselbe Zeichnung braucht andere Farben (`varianten` im Manifest), oder Zeichnungen werden gemischt.
   - Ein Hockeyschläger hat einen geraden Schaft und nur unten eine Kelle, nie eine Biegung an beiden Enden.
 - **Quellenangaben:** „© GeoBasis-DE / LGLN, CC BY 4.0“ (Luftbild, ALKIS), „© GeoBasis-DE / LGLN, dl-de/by-2-0“ (LoD2-Dächer), „© OpenStreetMap-Mitwirkende, ODbL“, „EOxCloudless (cloudless.eox.at) von EOX IT Services GmbH, enthält veränderte Copernicus-Sentinel-Daten 2016, CC BY 4.0“ (Satellitenbild im Anflug).
-- **Commits:** Erst committen und pushen, wenn alles geprüft ist. Geprüftes ohne Rückfrage pushen.
-  - `node --test tests/*.test.mjs` (heute 192 bestanden; auch mit `TZ=UTC` laufen lassen, die CI rechnet in Weltzeit)
+- **Commits:** Erst committen, wenn alles geprüft ist. Wohin gepusht wird, regelt `docs/AGENT_WORKFLOW.md` (unten, „Zusammenarbeit“).
+  - `node --test tests/*.test.mjs` (am 30.11. 383 bestanden; auch mit `TZ=UTC` laufen lassen, die CI rechnet in Weltzeit)
   - `npm run -s assets:check` (0 Fehler)
   - `npm run -s precache:check` (nach einer neuen Datei unter `src/` vorher `node tools/app/precache.cjs`)
   - Vor dem Push `git fetch`; wird er abgelehnt, `git merge`, kein Force-Push. Danach die CI ansehen (`gh run list`): Die Browser-Tests (`tests/e2e/`) laufen nur dort.
   - Im Commit-Text keine Modellnamen; die Zeilen am Ende gibt die Umgebung vor.
-  - Bei jeder sichtbaren Änderung der Welt „Stand N · Datum“ und `welt.js?v=N` in `welt.html` hochzählen (heute 60).
+  - Bei jeder sichtbaren Änderung der Welt „Stand N · Datum“ und `welt3.js?v=N` in `welt.html` hochzählen (am 30.11. 150).
 - **Ehrlich berichten:** Was nicht geprüft werden konnte, so benennen.
 
 ## Wo was steht
 
-- **Einstieg:** Die nackte Adresse führt in die Welt (`welt.html`: Anflug, 3D-Viertel mit CesiumJS, Spiel auf dem echten Platz). `index.html` ist das Hallenspiel und der Offline-Rückfall, `test.html` ein flacher Testplatz. Dazu eine Android-App (`android/`).
-- **Überblick:** `docs/ROADMAP.md`, `docs/BONI_ORT.md` (datierte Abschnitte zu allem, was in der Welt gebaut wurde), `docs/SZENEN.md`, `docs/art/README.md`, `docs/art/HAEUSER.md`, `docs/TESTING.md`.
-- **Weltansicht:** `src/welt/welt.js`. Ebenen, Schatten, Himmel, Takt, Spielstart. Auf der Konsole: `window.welt`.
-- **Szenen:** `locations/boni/szenen/` (`index.json`, `orte.json`, je Szene eine Datei), gerechnet in `src/welt/szene.js`, gezeichnet in `src/welt/bibliothek.js` (`placeLibrary`). Umschalten: Tafel, `?szene=name`, `window.welt.szene.setze(name)`. Das Spiel meldet Ereignisse über `globalThis.BONI_3D.ereignis` (`src/scenes/rink.js`); die Szene entscheidet, ob die Menge jubelt.
-- **Art-Bibliothek:** `assets/manifest.json`. Dinge mit festem Ort (Bänke, Laternen, Bäume) tragen `place`; Figuren haben keinen Ort, sie stellt die Szene auf. `worldHeight` in Metern, `varianten` für eigene Farben, `huepft` für den Jubel.
+- **Einstieg:**
+  - `welt.html` ist die Welt (Anflug, Titel, Viertel, Spiel auf dem echten Platz, Geschichte).
+  - `index.html` ist das Hallenspiel und der Offline-Rückfall, `test.html` ein flacher Testplatz.
+  - `welt-cesium.html` ist die alte Welt.
+  - Dazu eine Android-App (`android/`, `docs/AUSLIEFERUNG.md`).
+- **Lokal starten:** `python3 serve.py` oder die Vorschau `game` aus `.claude/launch.json`. Zum Backen braucht es einen Server, der parallel bedient (`python3 -m http.server`).
+- **Überblick:** `docs/ROADMAP.md` (Stand nach Kategorien, laufende Pläne), `docs/TECHNICAL_DEBT.md`, `docs/DECISIONS.md`, `docs/TESTING.md`.
+- **Welt (Three.js):**
+  - `src/drei/welt3.js` hält alles zusammen: Laden, Kameras, Anflug, Überblick, Google-Kacheln, Nachmittag, Spielbrücke.
+  - Die Teile liegen in eigenen Dateien: `haeuser3`, `boden3`, `umwelt3`, `passanten3`, `autos3`, `schmuck3`, `kacheln3`, `stadt3`, `spiel3`, `geschichte3`.
+  - Auf der Konsole: `window.welt3`.
+- **Regeln ohne Grafik:** `src/welt/` (Szenen, Bedienung, Rig, Iso, Hindernisse, Spieler-Physik, Nachmittag, Verkehr, Kachelwahl, Planer), `src/bau/haus.js` (Häuser). `src/welt/welt.js`, `haeuser.js`, `baeume.js` und `autos.js` sind noch die CesiumJS-Fassungen.
+- **Vorgebacken:**
+  - `assets/welt/gebacken/` (Häuser, Boden, Bäume, Autos), gebaut mit `tools/backen/backen.mjs` (`docs/LEISTUNG.md`, Schritt 1). `tests/gebacken.test.mjs` schlägt fehl, wenn eine Eingabe sich geändert hat: dann neu backen.
+  - Die weiße Stadt liegt in `assets/welt/stadt/`, gebaut mit `tools/stadt/*.py`.
+- **Geschichte:**
+  - Kern `src/rpg/` (rein, unter Node getestet: `tests/rpg.test.mjs`, `familie.test.mjs`, `hannover.test.mjs`, `anfang.test.mjs`).
+  - Bühne `src/drei/geschichte3.js`.
+  - Daten `locations/boni/geschichte/` (Figuren, Familien, Orte, Aufträge, Regie, Gespräche); neue Gespräche zusätzlich in `DIALOGE` in `geschichte3.js` eintragen.
+  - Hannover-Daten `locations/boni/hannover/` (Adressen aus ALKIS, Einrichtungen und Halte aus OSM).
+- **Spielstand:** `src/rpg/spielstand.js`, Version 5 mit Migrationen, nur auf dem Gerät (`inline-hockey:spielstand`). Namen, Zuhause und Einrichtung der Kinder stehen nur dort.
+- **Szenen:** `locations/boni/szenen/`, gerechnet in `src/welt/szene.js`. `?szene=name`.
+- **Art-Bibliothek:** `assets/manifest.json` (`worldHeight` in Metern, `varianten` für eigene Farben). Freigegebene Assets sind gegen Überschreiben geschützt (`tools/assets/library.mjs`, KRA-6).
 - **Ort:** `locations/boni/ort.js`, Geodaten in `locations/boni/geo/`. Platzmeter: Achse a längs (Zaun bei ±12,6), Achse b quer (Zaun bei ±9).
-- **Häuser:** Regeln in `src/bau/haus.js`, Adapter `src/welt/haeuser.js`, Bausätze `assets/welt/haeuser/bausaetze.json`. `tests/referenz/viertel.json` hält das Ergebnis fest; gewollte Änderungen schreibt `UPDATE_REFERENZ=1 node --test tests/viertel-referenz.test.mjs` neu.
-- **Bäume:** `src/welt/baeume.js` (Jahreszeiten, Wiegen, fallendes Laub, Schattenwurf).
-- **Maßstab** (`assets/welt/massstab.json`): Kulisse (Häuser, Boden) 12,5 Pixel je Meter; Bühne (Figuren, Möbel) 23; Bäume 9.
-- **Schalter an der Adresse:** `?spuren=0`, `?pult` (zeigt die Rohdaten des Controllers), `?figurenschatten=0`, `?wolken=0`, `?preview=art` (auch wartende Assets), `?szene=`, `?sicht=schraeg|oben|spiel|platz|fahren`, `?ohneanflug`, `?fps`, `?schlagschatten=0`, `?baumschatten=0`, `?relief=0`, `?anbauten=0`.
+- **Schalter an der Adresse:**
+
+  | Schalter | Wirkung |
+  |---|---|
+  | `?fps` | Messung je Abschnitt, Bericht zum Kopieren |
+  | `?anflug=1` | Anflug noch einmal |
+  | `?ohneanflug`, `?sicht=iso` | direkt ins Viertel |
+  | `?szene=` | Szene wählen |
+  | `?erwachen=1…6` | Stufe des Erwachens |
+  | `?stufe=0…3` | feste Qualitätsstufe der weißen Stadt |
+  | `?gebacken=0` | alles selbst rechnen |
+  | `?google=0` | ohne Google-Kacheln |
+  | `?werkstatt` | Entwickler-Ebenen |
 
 ## Stolpersteine, die schon Zeit gekostet haben
 
 - **Browser-Cache:** Module und Bilder bleiben im Cache. Vor dem Neuladen jede geänderte Datei mit `fetch(url, { cache: 'reload' })` holen, sonst prüfst du den alten Stand.
-- **Die Welt zeichnet nur auf Bedarf** (`requestRenderMode`). Bewegung gibt es nur, wenn ein Takt läuft: im Spiel 20 Bilder je Sekunde, beim Fahren 10, in den Übersichten keiner. Für kurze Bewegung `anstossen(ms)` in `welt.js`.
-- **Sprites in Metern:** CesiumJS schneidet bei `sizeInMeters` die Höhe auf ganze Zahlen ab. Immer `tafelmass()` aus `src/welt/bild.js` nehmen.
-- **Eigene Shader:** CesiumJS erkennt Normalen-Variablen am Namensteil `v_normal`. Für Schattenempfang braucht ein Shader `v_normalEC` und `v_positionEC`.
+- **Alt und Neu gemischt:** Der Besitzer probiert sofort nach jedem Push. Wer einem Modul einen neuen Export gibt, den ein anderes sofort braucht, muss damit rechnen, dass beim Besitzer zehn Minuten lang Alt und Neu gemischt laufen (`src/app/heile.js` heilt das).
+- **Three.js und GLSL3:**
+  - Bei `glslVersion: THREE.GLSL3` deklariert Three.js keine Ausgabe des Fragment-Shaders; jeder eigene Shader braucht sein `out vec4 …`.
+  - Eine Textur, in deren Ziel gerade gezeichnet wird, darf kein Material des Durchgangs als Uniform haben, auch nicht ungelesen (WebGL-Rückkopplung; siehe T19).
+- **Entsorgen:** Was aus der Szene genommen wird, gibt Three.js erst mit `dispose()` frei (Geometrie, Material, Textur).
+- **Software-Grafik:** In der Testumgebung und in der CI zeichnet SwiftShader. Bildraten von dort sagen nur Verhältnisse. Spielzeit-Wartezeiten in Browser-Tests großzügig wählen.
 - **`streuung(text)`** (stabiler Zufall): Namen, die sich nur im letzten Zeichen unterscheiden, liefern ähnliche Werte. Das Wechselnde nach vorn stellen.
-- **Menü und Werkstatt (seit Stand 78):** Die alte Tafel gibt es nicht mehr. Selten Gebrauchtes liegt im Menü ☰ oben rechts, Macher-Dinge in der Werkstatt (`?werkstatt`). Browser-Tests dürfen versteckte Bedienelemente nicht anklicken.
-- **Gemerkte Szene:** Die Wahl im Menü steht im `localStorage` (`boni.szene`). `?szene=` geht vor.
+- **Menü und Werkstatt:** Selten Gebrauchtes liegt im Menü ☰, Macher-Dinge in der Werkstatt (`?werkstatt`). Browser-Tests dürfen versteckte Bedienelemente nicht anklicken.
+- **Gemerkte Wahl:** Szene, Bildqualität, Zoom und „Anflug gesehen“ stehen im `localStorage` (`boni.*`). Die Adresse geht vor.
+- **Controller-Simulation:** Nach Prüfungen mit simuliertem Controller in der Browser-Ansicht der App immer auf eine frisch geladene Seite stellen, sonst verdrängt die Simulation den echten Controller des Besitzers.
 
 ## SpriteCook
 
@@ -124,34 +122,6 @@ Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 - Das Bildmodell überliest Verneinungen („no hockey stick“ kam trotzdem mit Schläger). Lieber beschreiben, was zu sehen sein soll.
 - Der Anschluss kann nicht löschen. Sammlungen im Projekt: „Im Spiel (benutzt)“ für alles, worauf das Repository verweist; für offene Kandidaten eine eigene. Wer ein Asset einträgt, legt es in „Im Spiel (benutzt)“ ab. Den unsortierten Rest löscht der Besitzer selbst in der SpriteCook-App.
 
-## Stand
-
-**Heute erledigt (alles veröffentlicht, CI grün):**
-
-- Schlagschatten der Häuser und Bäume, Himmel mit Atmosphäre, Dachüberstände, Balkone und Erker nach Regel.
-- Bäume durchs Jahr mit weichen Übergängen, fallendes Laub, Zaun- und Netzschatten auf dem Platz.
-- Elf animierte Figuren (Zuschauer und Tiere), alle freigegeben, jede in eigenen Farben.
-- Szenen-Baukasten mit drei Szenen (leer, Alltag, Volksfest als Standard), Jubel der Menge bei Toren.
-
-- Stand 74: Kamera-Rig (`src/welt/rig.js`), weicher Wechsel zwischen der 3D-Welt und Grafik B (Dolly-Zoom), Steuerung in Bildschirmrichtung und Sichtfreiheit in B, Baumschatten in B (`docs/GRAFIK.md`, `docs/KAMERA_AUDIT.md`).
-
-**Nicht geprüft:**
-
-- Jubel bei einem echten Tor im Spiel (das Ereignis wurde von Hand ausgelöst) und die Spielkamera mit voller Menge als Bild.
-- Handy und Tablet, insgesamt und mit den gut 400 Figurenbildern des Volksfests.
-- Echte Google-3D-Kacheln mit dem neuen Himmel und den Schatten.
-- Die Android-App ist nicht neu gebaut.
-
-**Offen neben deinem Auftrag:**
-
-1. Der Besitzer hat den echten 8BitDo SN30 Pro per Bluetooth mit Stand 58 geprüft: „ALLES geht, auch die Steuerung.“ Die Schultertasten (Stand 59) sind nur mit einem nachgestellten Controller geprüft.
-1. Nicht geprüft seit Stand 46: die neue Fahrkamera und der Zwei-Finger-Zoom auf Handy und Tablet; Wolken im Bild; Google-3D-Kacheln mit der neuen Kamera.
-1. Nicht geprüft seit Stand 34: Handy und Tablet mit Autos, Passanten und Ton. Das Stehenbleiben der Passanten und Autos vor der Figur und das Auffliegen der Tauben sind nur im Code geprüft, nicht im Browser mit laufender Figur. In der Software-Grafik der Testumgebung dauert das Aufstellen der vielen umgefärbten Figuren über eine Minute.
-2. Roadmap 0.4: automatischer Boni-Test mit Standbildern an festen Kameras (Wetter und Zeit dafür fest setzen).
-3. Technische Schuld T5, Rest: `tools/intro/court_glb.py` und `shadow_casters.py` auf `tools/ort/ort.py` umstellen; die Türen des Platzes stehen doppelt in `court_glb.py` und `src/welt/hindernisse.js`.
-4. Messung auf echten Geräten (macht der Besitzer mit `welt.html?fps`).
-5. `character.skater.skate` wartet auf Freigabe.
-
 ## Wie der Besitzer arbeiten möchte
 
 - **Rückmeldung:** Kurze, klare Antworten, ohne Rückfragen-Schleifen bei Kleinigkeiten. Bei echten Entscheidungen (Kosten, Stil, Umfang) kurz fragen, mit Empfehlung.
@@ -160,4 +130,4 @@ Frag den Besitzer, was als Nächstes kommt. Naheliegend:
 - **Leistung:** Flüssig im Browser hat Vorrang vor Tablet-Spezialfällen.
 - **Geschichte:** Im Spiel wird der Boni erst nach und nach bekannt und voll. Das Volksfest ist das Schaubild von heute, nicht der Anfang der Geschichte.
 
-Lies zuerst `docs/ROADMAP.md` (Abschnitt „Belebtes Viertel“), `docs/SZENEN.md` und `docs/art/README.md`, führe die Tests aus und fang dann mit Boden und Festschmuck an.
+Lies zuerst `CLAUDE.md`, `docs/AGENT_WORKFLOW.md`, `docs/ROADMAP.md` und `docs/bibel/FAHRPLAN.md`, führe die Prüfungen aus (`npm run assets:check && npm run precache:check && npm test`) und frag dann nach deiner Aufgabe.
