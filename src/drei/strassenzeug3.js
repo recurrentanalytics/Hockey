@@ -273,7 +273,7 @@ void main() {
   vec3 n = normalize(vN);
   float tauK = u_look > 2.5 ? tauen(vL.xy) : 0.0;
   bool fl = u_look > 3.5; // the curse: grey dust, fresh white snow in the circle
-  vec3 schnee = fl ? mix(vec3(0.74, 0.75, 0.78), vec3(0.985, 0.99, 1.0), tauK) : vec3(0.965, 0.972, 0.985), c;
+  vec3 schnee = fl ? mix(vec3(0.64, 0.61, 0.555), vec3(1.0, 1.0, 1.02), tauK) : vec3(0.965, 0.972, 0.985), c;
   int t = int(vTeil + 0.5);
   if (t == 7 && hash(floor(gl_FragCoord.xy / 2.0)) < tauK * 1.4) discard; // (no snow in the thawed circle: no tracks in it either)
   bool lack = vFarbe.r >= 0.0; // (instances with a paint colour: the cars; the others give -1)
@@ -287,7 +287,7 @@ void main() {
     if (fl) { vec2 gz = floor(vL.xy / 0.12) + floor(vL.z / 0.12) * 3.1; c += step(0.993, hash(gz + floor(u_zeit * 2.0 + hash(gz) * 7.0))) * 0.5 * tauK * smoothstep(0.4, 0.8, n.z); }
   }
   else if (t == 1) c = vec3(0.2, 0.21, 0.24);
-  else if (t == 2) c = mix(vec3(0.56, 0.57, 0.6), vFarbe, tauK);
+  else if (t == 2) c = mix(fl ? vec3(0.46, 0.44, 0.41) : vec3(0.56, 0.57, 0.6), vFarbe, tauK);
   else if (t == 3) c = vec3(0.24, 0.27, 0.33);
   else if (t == 4) c = vec3(0.96, 0.93, 0.8);
   else if (t == 5) c = mix(vec3(0.55, 0.56, 0.58), mix(vec3(0.2, 0.42, 0.3), vec3(0.7, 0.3, 0.25), step(0.5, vZufall)), tauK * 0.9);
@@ -295,7 +295,7 @@ void main() {
   else c = mix(vec3(0.84, 0.85, 0.88), vec3(0.78, 0.79, 0.82), step(0.5, vZufall)); // tracks
   float zur = max(dot(n, u_licht), 0.0) * (1.0 - u_nacht);
   float boden = mix(0.72, 1.0, smoothstep(0.0, 0.55, vL.z)); // (the foot of a thing: darker, as if shaded by the ground)
-  vec3 licht = fl ? mix(vec3(0.6, 0.7, 0.9), vec3(0.88, 0.92, 1.0), tauK) * (0.45 + 0.24 * n.z + 0.1) * boden + vec3(1.0, 0.96, 0.9) * zur * 0.85
+  vec3 licht = fl ? mix(vec3(0.8, 0.77, 0.7), vec3(0.62, 0.76, 1.0), tauK) * (0.5 + 0.24 * n.z + 0.1) * boden + vec3(1.0, 0.96, 0.9) * zur * 0.85
                   : vec3(0.9, 0.93, 1.0) * (0.5 + 0.24 * n.z + 0.1) * boden + vec3(1.0, 0.97, 0.92) * zur * 0.6;
   aus = vec4(c * licht * mix(1.0, 0.35, u_nacht), 1.0);
 }`;

@@ -92,7 +92,7 @@ export function starteSturm3({ eltern = document.body, lautstaerke = () => 0.75 
       if (s > 0.01) {
         const fx = figur ? figur.x / PIX : W / 2, fy = figur ? figur.y / PIX : H / 2, kurz = Math.min(W, H), r0 = sicht(s) * kurz;
         const verlauf = g.createRadialGradient(fx, fy, r0 * 0.35, fx, fy, r0 * 1.15 + 1);
-        const weiss = (a) => (staub ? `rgba(148,153,163,${Math.min(0.94, a).toFixed(3)})` : `rgba(236,240,246,${Math.min(0.97, a).toFixed(3)})`);
+        const weiss = (a) => (staub ? `rgba(150,140,122,${Math.min(0.94, a).toFixed(3)})` : `rgba(236,240,246,${Math.min(0.97, a).toFixed(3)})`);
         verlauf.addColorStop(0, weiss(0)); verlauf.addColorStop(1, weiss(0.92 * Math.min(1, s * 1.25)));
         g.fillStyle = verlauf; g.fillRect(0, 0, W, H);
         // gusts: wide plumes of blown snow passing through
@@ -122,7 +122,7 @@ export function starteSturm3({ eltern = document.body, lautstaerke = () => 0.75 
       while (flocken.length < want) flocken.push({ x: Math.random() * W, y: Math.random() * H, v: 0.5 + Math.random(), z: Math.random() < 0.15 ? 2 : 1 });
       flocken.length = Math.min(flocken.length, want);
       const vx = ((8 + 230 * s * b) / PIX) * rich[0], vy = (22 + 60 * s) / PIX + ((230 * s * b) / PIX) * rich[1] * 0.4;
-      g.fillStyle = staub ? 'rgba(120,124,133,0.9)' : 'rgba(255,255,255,0.92)';
+      g.fillStyle = staub ? 'rgba(112,104,90,0.9)' : 'rgba(255,255,255,0.92)';
       for (const f of flocken) {
         f.x += vx * f.v * dt * 3; f.y += vy * f.v * dt * 3 + Math.sin(zeit * 2 + f.v * 9) * 0.05;
         if (f.x > W + 2 || f.x < -3) { f.x = rich[0] >= 0 ? -2 : W + 2; f.y = Math.random() * H; } if (f.y > H + 2) { f.y = -2; f.x = Math.random() * W; }
@@ -138,14 +138,14 @@ export function starteSturm3({ eltern = document.body, lautstaerke = () => 0.75 
           if (f.x > W + 6 || f.x < -8) { f.x = rich[0] >= 0 ? -6 : W + 6; f.y = Math.random() * H; } if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; } if (f.y < -8) f.y = H + 6;
           const l = f.gr + 1, br = Math.abs(Math.cos(f.w)) * 0.7 + 0.3; // (turning edge-on: thinner)
           g.save(); g.translate(Math.round(f.x), Math.round(f.y)); g.rotate(Math.sin(f.w * 0.5) * 0.9);
-          g.fillStyle = 'rgba(226,225,218,0.95)'; g.fillRect(-l, -Math.round(l * br * 0.7), l * 2, Math.max(1, Math.round(l * br * 1.4)));
+          g.fillStyle = 'rgba(214,208,190,0.95)'; g.fillRect(-l, -Math.round(l * br * 0.7), l * 2, Math.max(1, Math.round(l * br * 1.4)));
           g.fillStyle = 'rgba(176,176,172,0.95)'; g.fillRect(l - 1, -Math.round(l * br * 0.7), 1, 1); // the folded corner
           g.restore();
         }
       }
       // ---- snow swept over the ground round the child's feet
       if (s > 0.3 && figur) {
-        g.fillStyle = staub ? `rgba(130,134,143,${(0.5 * s).toFixed(3)})` : `rgba(255,255,255,${(0.5 * s).toFixed(3)})`;
+        g.fillStyle = staub ? `rgba(120,111,96,${(0.5 * s).toFixed(3)})` : `rgba(255,255,255,${(0.5 * s).toFixed(3)})`;
         for (let i = 0; i < 18 * s; i++) { const t = (zeit * (1.2 + (i % 5) * 0.2) + i * 0.37) % 1; g.fillRect(Math.round(figur.x / PIX - 60 + t * 120 + (i * 13) % 20), Math.round(figur.y / PIX + 2 + (i * 7) % 12 - 6), 4 + (i % 3) * 2, 1); }
       }
       // ---- puffs and snowballs
