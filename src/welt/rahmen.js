@@ -100,6 +100,21 @@ export function starteRahmen({ ton, anflug, zeigeHilfe, zustand }) {
     ton: () => { ton.setze(!ton.an()); auffrischen(); },
     vollbild: () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())?.catch?.(() => {}); },
     anflug: () => anflug(),
+    // the sources and licences: in the menu, not over the picture all the time (the title shows the short line)
+    quellen: () => {
+      zeigeMenue(false); zeigeHilfe(false);
+      const h = $('hilfe'); if (!h) return;
+      const zeile = (t) => `<li>${t}</li>`;
+      h.innerHTML = `<h3>Quellen und Lizenzen <button class="k zu" type="button" aria-label="Schließen">✕</button></h3><ul>${[
+        'Gebäude (3D-Gebäudemodell LoD2), Nutzung (ALKIS), Luftbild: © GeoBasis-DE / LGLN 2026, CC BY 4.0, Daten geändert',
+        'Straßen, Wege, Bäume, Landmaske: © OpenStreetMap-Mitwirkende, ODbL',
+        'Satellitenbild der Erde: EOX Sentinel-2 cloudless (enthält veränderte Copernicus-Sentinel-2-Daten), CC BY 4.0',
+        'Schnee nach den Nachtlichtern: NASA Earth Observatory / NOAA NCEI, Black Marble 2016, über NASA EOSDIS GIBS',
+        ...($('quellenGoogle')?.textContent ? [`3D-Kacheln: ${$('quellenGoogle').textContent.replace(/^ · /, '')}`] : []),
+      ].map(zeile).join('')}</ul>`;
+      h.querySelector('.zu').onclick = () => { h.hidden = true; };
+      h.hidden = false;
+    },
   };
   for (const b of menue.querySelectorAll('[data-menue]')) b.onclick = () => tun[b.dataset.menue]?.();
   document.addEventListener('fullscreenchange', auffrischen);

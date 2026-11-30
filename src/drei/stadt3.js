@@ -87,8 +87,11 @@ void main() {
   kontakt *= mix(0.5, 1.0, frei); // the yards and the street canyons darker below
   vec3 c;
   if (u_stil == 0) {
-    c = mix(vec3(0.925, 0.92, 0.905), vec3(0.975, 0.972, 0.962), dach);
-    if (klasse > 1.5) c *= vec3(1.02, 0.995, 0.955);
+    // the adults' city (ENTSCHEIDUNGEN E1, 30.11. evening): pale grey walls, and snow over everything that faces the sky
+    vec3 wand = vec3(0.6, 0.607, 0.62) * (0.96 + 0.08 * zufall), schnee = vec3(0.975, 0.98, 0.99);
+    if (klasse > 1.5) wand *= vec3(0.97, 0.97, 0.98); // landmarks: a little darker stone
+    float liegt = smoothstep(0.25, 0.55, n.z); // where snow can lie: roofs, ledges, flat tops
+    c = mix(wand, schnee, max(liegt, dach * smoothstep(-0.2, 0.2, n.z) * 0.85));
     // the detail of a competition model, still all white: window reveals and slabs on the walls, courses on pitched
     // roofs. It fades where a cell would be smaller than a few pixels (no shimmer far away)
     vec2 t = normalize(vec2(-n.y, n.x) + 1e-5);
@@ -100,7 +103,7 @@ void main() {
       float fenster = step(0.3, g) * step(g, 0.8) * step(0.24, b) * step(b, 0.76) * step(1.2, h) * oben;
       float laibung = fenster * (step(g, 0.36) + step(b, 0.3)); // the reveal's shaded inner edge
       float decke = 1.0 - smoothstep(0.0, 0.035, abs(g - 0.04)); // the slab line
-      c = mix(c, c * vec3(0.86, 0.88, 0.91), fenster * 0.55 * fein);
+      c = mix(c, c * vec3(0.7, 0.72, 0.76), fenster * 0.6 * fein); // (the windows: a darker, dull grey)
       c *= 1.0 - (laibung * 0.12 + decke * 0.05) * fein;
     } else if (n.z < 0.95 && fein > 0.0) {
       vec2 r = normalize(n.xy + 1e-5);
@@ -171,7 +174,7 @@ void main() {
   if (imFenster(vTiefe)) discard;
   vec3 n = normalize(vN);
   float zur = dot(n, u_licht), sonne = max(zur, 0.0) * (1.0 - u_nacht) * schatten(vS), himmel = 0.55 + 0.25 * n.z;
-  vec3 c = u_stil == 0 ? vec3(0.95, 0.948, 0.94) : u_stil == 1 ? vec3(0.74, 0.76, 0.72) : vec3(0.8, 0.9, 0.84);
+  vec3 c = u_stil == 0 ? mix(vec3(0.58, 0.59, 0.6), vec3(0.97, 0.975, 0.985), smoothstep(-0.15, 0.45, n.z)) : u_stil == 1 ? vec3(0.74, 0.76, 0.72) : vec3(0.8, 0.9, 0.84); // (grey crowns, snow on top)
   if (leben(vStamm, 4.0) > 0.5) { // awake: a green crown, its light in a few steps (pixel-like)
     float stufen = floor((0.5 + 0.5 * dot(n, u_licht)) * 4.0) / 4.0;
     c = mix(vec3(0.22, 0.45, 0.2), vec3(0.5, 0.75, 0.32), stufen) * 1.15;
@@ -208,13 +211,18 @@ void main() {
   vec3 c;
   bool gruen = art > 4.5 && art < 6.5, wasser = art > 6.5 && art < 7.5, strasse = art > 0.5 && art < 2.5;
   if (u_stil == 0) {
-    // sterile: the adults' city has no green; parks only a finer grain, water a cooler white
-    c = vec3(0.895, 0.89, 0.878);
-    if (strasse) c = vec3(0.958, 0.956, 0.95);
-    if (art > 1.5 && art < 2.5) c = vec3(0.935, 0.932, 0.925); // pavements and squares
-    if (gruen) c = vec3(0.905, 0.903, 0.895) - 0.012 * raster(vL.x / 1.6 + raster(vL.y / 1.6, 1.0) * 0.5, 1.0);
-    if (wasser) c = vec3(0.86, 0.885, 0.9);
-    if (art > 7.5) c = vec3(0.87, 0.865, 0.855) - 0.04 * raster(vL.x / 1.435, 1.0);
+    // snow over everything: the land fresh white, the streets trodden a little greyer, the rails' lines through it;
+    // water is ice, cool and shimmering (a slow glitter in pixel cells)
+    c = vec3(0.955, 0.96, 0.968);
+    if (strasse) c = vec3(0.88, 0.885, 0.895);
+    if (art > 1.5 && art < 2.5) c = vec3(0.925, 0.93, 0.94); // pavements and squares
+    if (gruen) c = vec3(0.97, 0.975, 0.982) - 0.01 * raster(vL.x / 1.6 + raster(vL.y / 1.6, 1.0) * 0.5, 1.0);
+    if (wasser) {
+      vec2 z = floor(vL.xy / 0.8); float fl = hash(z), blitz = step(0.985, fl) * pow(0.5 + 0.5 * sin(u_zeit * (1.5 + fl * 3.0) + fl * 40.0), 6.0);
+      float schliere = 0.04 * sin((vL.x * 0.07 + vL.y * 0.11) + sin(vL.y * 0.05) * 2.0);
+      c = vec3(0.74, 0.82, 0.88) + schliere + vec3(0.25) * blitz;
+    }
+    if (art > 7.5) c = vec3(0.86, 0.865, 0.87) - 0.06 * raster(vL.x / 1.435, 1.0);
   } else if (u_stil == 1) {
     c = vec3(0.72, 0.715, 0.7);
     if (strasse) c = vec3(0.56, 0.565, 0.57);

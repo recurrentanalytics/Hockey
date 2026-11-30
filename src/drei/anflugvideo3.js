@@ -40,13 +40,13 @@ export function ladeAnflugVideo(url) {
  * Hintergrund hinkommt; `jahreszeitU`: die Uniform der Erde (erde3.js); `jedesBild(fn)`: fn vor jedem Bild.
  * Gibt { bereit (Promise: läuft es?), get verdeckt, get t }.
  */
-export function spieleAnflugVideo3({ THREE, renderer = null, url, video = null, flug, szene, jahreszeitU, jedesBild, beiErgebnis = () => {}, regeln = ANFLUG_VIDEO }) {
+export function spieleAnflugVideo3({ THREE, renderer = null, url, video = null, flug, szene, jahreszeitU, grauU = { value: 0 }, jedesBild, beiErgebnis = () => {}, regeln = ANFLUG_VIDEO }) {
   const v = video ?? ladeAnflugVideo(url); // (loaded since the page started, ladeAnflugVideo)
   // ?videodom (for measuring): the video as a page element over the world, without copying every frame into the 3D
   // scene, and so without season and snow; to find out whether that copy is what stutters on a phone
   const dom = new URLSearchParams(globalThis.location?.search ?? '').has('videodom');
   const textur = new THREE.VideoTexture(v); textur.colorSpace = THREE.NoColorSpace;
-  const u = { u_video: { value: textur }, u_deckung: { value: 1 }, u_ausschnitt: { value: new THREE.Vector4(0, 0, 1, 1) }, u_jahreszeit: jahreszeitU };
+  const u = { u_video: { value: textur }, u_deckung: { value: 1 }, u_ausschnitt: { value: new THREE.Vector4(0, 0, 1, 1) }, u_jahreszeit: jahreszeitU, u_grau: grauU };
   const bild = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, transparent: true, depthTest: false, depthWrite: false }));
   bild.frustumCulled = false; bild.renderOrder = 1000; bild.layers.set(1); // over the world while it fades, under the snow
   let an = false, vorbei = false, t = 0;

@@ -21,7 +21,7 @@ Stand 29.11.2026. Was gilt, was du entscheiden musst, was offen bleibt.
 
 | # | Frage | Vorschlag |
 |---|---|---|
-| **E1** ✅ | **Fotorealismus und weiße Stadt** | **Entschieden 29.11.:** steriles Architektenweiß, aber in sehr hoher Detailtiefe. Der Planet von außen lebt (Satellitenbild, Anflug). Die Stadt, die Welt der Erwachsenen, ist weiß und öde. Der Boni haucht der Welt über die kleinen Spieler das Leben ein |
+| **E1** ✅ | **Fotorealismus und graue Stadt** | **Entschieden 29.11., geändert 30.11. abends:** Die Welt der Großen ist **fahles Grau** unter **Schnee über allem**, in sehr hoher Detailtiefe: graue Häuser mit verschneiten Dächern, graues Land, Wasser als schimmerndes Eis; auch das Satellitenbild des Anflugs ist grau, der Schnee liegt über ganz Europa, am dichtesten, wo Menschen leben. Später werden auch die Erwachsenen grau, keine Tiere, die meisten Kinder nicht oder nur wenig. Der Boni haucht der Welt über die kleinen Spieler das Leben (und die Farben) ein. (Vorher: steriles Architektenweiß, der Planet von außen lebendig.) |
 | **E2** | **Comicstil und Waldtier-Bande** (VISUELLE_NEUAUSRICHTUNG §10 nennt sie entschieden; der Code ist seit 27.11. Pixel-Art mit Kindern) | Endgültig ruhen lassen; das Dokument als „abgelöst“ kennzeichnen. Die Tier-Embleme der Gegner bleiben |
 | **E3** | **Name**: „Pixel Awakening“ auf Deutsch | „Das Pixel-Erwachen“; die Energie heißt „Pixel-Energie“ |
 | **E4** | **Gemeinsame Welt.** Bisher: alles nur auf dem Gerät, kein Konto | Zuerst ohne Server: Der Verein pflegt `erwachen.json` nach echten Ereignissen. Ein Online-Speicher erst später und nur ohne Kinderdaten |

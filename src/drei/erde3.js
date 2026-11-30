@@ -72,9 +72,10 @@ export async function starteErde3({ THREE, welt, renderer, ursprung, ort, assets
   gruppe.add(tiles.group); welt.add(gruppe);
   // the season over the summer picture (jahreszeit.js), one uniform for every tile and the coarse earth below
   const jahreszeitU = { value: new THREE.Vector3(0, 0, 0) };
+  const grauU = { value: 0 }; // (the story's grey world, jahreszeit.js: u_grau)
   const mitJahreszeit = (m, schluessel) => {
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.u_jahreszeit = jahreszeitU;
+      sh.uniforms.u_jahreszeit = jahreszeitU; sh.uniforms.u_grau = grauU;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + JAHRESZEIT_GLSL)
         .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = jahreszeit(diffuseColor.rgb);');
     };
@@ -135,6 +136,8 @@ export async function starteErde3({ THREE, welt, renderer, ursprung, ort, assets
     gruppe, quelle: EOX.quelle, tiles, schnee, get grund() { return grund; },
     /** The season over the summer picture, for day `tag` of the year (jahreszeit.js); the video of the approach takes the same. */
     jahreszeit(tag) { jahreszeitU.value.set(...jahreszeitWerte(tag)); },
+    /** The story's grey world over the picture: 0 … 1 (jahreszeit.js). */
+    grau(x) { grauU.value = x; }, grauU,
     jahreszeitU, // (tiles: for the recording of the approach, tools/anflug/aufnahme.mjs: is everything loaded?)
     an(ja) { an = ja; gruppe.visible = ja; if (!ja) stadt.hidden = true; },
     /** Each frame of the flight: load what this camera sees, show the outline and the city at the heights the story names them. */

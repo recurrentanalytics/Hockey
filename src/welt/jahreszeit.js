@@ -28,6 +28,7 @@ export function jahreszeitWerte(tag) {
 /** Das GLSL-Stück: `uniform vec3 u_jahreszeit` (braun, blass, frisch) und `vec3 jahreszeit(vec3 farbe)`. */
 export const JAHRESZEIT_GLSL = `
 uniform vec3 u_jahreszeit;
+uniform float u_grau; // the story's pale grey world (ENTSCHEIDUNGEN E1): 0 the picture's colours … 1 all grey, water icy
 vec3 jahreszeit(vec3 c) {
   float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), s = mx > 0.0 ? (mx - mn) / mx : 0.0;
   // how much a colour is vegetation: green the strongest channel, a little saturated (forest, field, meadow)
@@ -39,6 +40,10 @@ vec3 jahreszeit(vec3 c) {
   vec3 r = mix(c, braun, u_jahreszeit.x * gruen);
   r = mix(r, grau, u_jahreszeit.y * gruen);
   r = mix(r, frisch, u_jahreszeit.z * gruen);
+  // grey land, roofs and fields alike; water (blue, darker) a cold, pale ice
+  float wasser = smoothstep(0.015, 0.07, c.b - max(c.r, c.g)) * (1.0 - smoothstep(0.3, 0.5, l));
+  vec3 fahl = vec3(0.08 + l * 0.95) * vec3(0.97, 0.99, 1.03), eis = vec3(0.6, 0.68, 0.76) + l * 0.3;
+  r = mix(r, mix(fahl, eis, wasser * 0.75), u_grau);
   return r;
 }
 `;

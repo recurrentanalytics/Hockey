@@ -19,7 +19,7 @@ export const SCHNEE = {
 export const SIEDLUNG = {
   hellAb: 0.05, hellVoll: 0.2,       // yellowness of the night lights ((r + g) / 2 − b, 0 … 1) from which a place is lived in, and fully
   streuung: 3.4,                    // how strongly the snow spreads round settlements into the land
-  grund: 0.4,                       // a thin snow over all land (nature: less, never none), more near people
+  grund: 0.82,                      // a thin snow over all land (nature: less, never none), more near people
   europa: [-12, 34, 34, 66],        // the fine map [w, s, e, n] in degrees: from Portugal to Finland, Ireland to the Black Sea
 };
 
@@ -57,7 +57,7 @@ export function deckung(hell, w, h, { hellAb = SIEDLUNG.hellAb, hellVoll = SIEDL
   // (`land`: the share of land per pixel, 0 … 1; snow only there, and a thin cover over all land near people)
   return Float32Array.from(siedlung, (s, i) => {
     const l = land ? land[i] : 1, nah = Math.min(1, streu[i] * 8);
-    return l * Math.min(1, Math.max(s, Math.max(0, Math.min(1, streu[i] * streuung)) ** 0.6, grund * (0.4 + 0.6 * nah)));
+    return l * Math.min(1, Math.max(s, Math.max(0, Math.min(1, streu[i] * streuung)) ** 0.6, grund * (0.75 + 0.25 * nah))); // (snow over all land; the towns whitest)
   });
 }
 

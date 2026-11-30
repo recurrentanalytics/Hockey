@@ -121,3 +121,10 @@ body::before { top: 0; } body::after { bottom: 0; }
 body.kino::before, body.kino::after { height: 11vh; }
 body.kino #untertitel { bottom: 1vh; max-height: 9.5vh; display: flex; align-items: center; justify-content: center; font-size: clamp(13px, 2.2vw, 24px); line-height: 1.25; }
 @media (prefers-reduced-motion: reduce) { body::before, body::after { transition: none; } }
+
+/* full screen from the start: a button while the world loads, during the approach and on the title (a browser lets a
+   page go full screen only after a press) */
+#vollbildKnopf { position: fixed; left: var(--ol); top: var(--ot); z-index: 12; }
+body:not(.laedt):not(.anflug):not(.gelandet) #vollbildKnopf { display: none; }
+/* no snow falling in space: only below the cloud deck */
+body.anflug:not(.unterwolken) :is(#weatherFx, #sturm) { visibility: hidden; }

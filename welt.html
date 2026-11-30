@@ -29,6 +29,8 @@
     #drei { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; display: block; }
     /* bottom right: the sources of what is on screen */
     #quellen { position: fixed; right: var(--or); bottom: var(--ou); z-index: 3; max-width: calc(100vw - 20px); text-align: right; font: 11px/1.3 system-ui, sans-serif; color: #ffffffd0; text-shadow: 0 1px 1px #000; pointer-events: none; }
+    /* the short line only on the title (the full list: menu, „Quellen und Lizenzen“); Google's line whenever its tiles show */
+    #quellen { display: none; } body.gelandet #quellen, #quellen.google { display: block; }
   </style>
 </head>
 <body class="laedt">
@@ -54,11 +56,12 @@
     <label class="zeile" id="szeneWahl">Szene <select id="szene" aria-label="Szene"></select></label>
     <button class="zeile" type="button" id="googleZeile" hidden aria-pressed="false">Google-3D-Kacheln <b id="googleWert">aus</b></button>
     <button class="zeile" type="button" data-menue="anflug">Anflug noch einmal ansehen <b>▶</b></button>
+    <button class="zeile" type="button" data-menue="quellen">Quellen und Lizenzen <b>©</b></button>
     <button class="zeile" type="button" id="zuhauseZeile" hidden title="Nur auf diesem Gerät gespeichert">Zuhause hierher legen <b>⌂</b></button>
     <button class="zeile" type="button" id="neuZeile" hidden title="Der bisherige Spielstand bleibt aufgehoben">Geschichte von vorn <b>↺</b></button>
     <button class="zeile" type="button" id="sichernZeile" hidden title="Der Spielstand als Datei, etwa für ein anderes Gerät">Spielstand sichern <b>⤓</b></button>
     <button class="zeile" type="button" id="ladenZeile" hidden title="Einen gesicherten Spielstand laden">Spielstand laden <b>⤒</b></button>
-    <div class="fuss"><small>Stand 137 · 30.11.</small></div>
+    <div class="fuss"><small>Stand 138 · 30.11.</small></div>
   </div>
   <div id="hilfe" hidden></div>
   <!-- what happened this afternoon, and the jerseys it brought (src/welt/nachmittag.js) -->
@@ -76,6 +79,7 @@
   <!-- the approach from space and the title after it (src/welt/anflug.js, src/drei/erde3.js) -->
   <div id="untertitel"></div>
   <button class="k" id="ueberspringen" type="button">Überspringen ›</button>
+  <button class="k" id="vollbildKnopf" type="button" hidden aria-label="Vollbild">⛶ Vollbild</button>
   <div id="landung"><img src="assets/pixel/logo.png" alt="BORSTENBOOM!" /><div>Ein Inlinehockey-Abenteuer der Boni Borstentiere</div>
     <span><button class="haupt" id="los" type="button">Losfahren ▶</button><button class="k" id="losSpiel" type="button">Gleich ein Spiel</button></span></div>
   <button class="haupt" id="spielstart" type="button">Spiel starten ▶</button>
@@ -106,7 +110,7 @@
   } }</script>
   <script src="src/app/heile.js"></script>
   <script src="src/native/pads.js"></script>
-  <script type="module" src="src/drei/welt3.js?v=137"></script>
+  <script type="module" src="src/drei/welt3.js?v=138"></script>
   <script type="module">if (new URLSearchParams(location.search).has('fps')) import('./src/diag/fps.js');</script>
 </body>
 </html>

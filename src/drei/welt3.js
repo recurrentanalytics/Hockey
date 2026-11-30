@@ -59,6 +59,13 @@ const melde = starteMeldung(); // the one place for messages, as in the world (s
 
 async function main() {
   melde('Lade die Welt …');
+  // full screen: a button from the first moment (loading, approach, title); gone once full screen or not possible
+  {
+    const vk = $('vollbildKnopf'), geht = !!(document.documentElement.requestFullscreen && document.fullscreenEnabled !== false);
+    const frisch = () => { if (vk) vk.hidden = !geht || !!document.fullscreenElement; };
+    if (vk) vk.onclick = () => { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch?.(() => {}); };
+    document.addEventListener('fullscreenchange', frisch); frisch();
+  }
   let geschichte = null; // the story (geschichte3.js, ?geschichte=1), once it runs
   const GEO = new URL('../../locations/boni/geo/', import.meta.url), ASSETS = new URL('../../assets/', import.meta.url);
   // where the start is (a start that hangs says where: globalThis.BONI_LADEN, read by tools/diag/profil.mjs)
@@ -801,7 +808,7 @@ async function main() {
     const q = kacheln?.istAn ? kacheln.quellen() : [], b = kacheln?.istAn ? kacheln.quellenBilder?.() ?? [] : [];
     const text = q.length ? ' · ' + q.join(' · ') : kacheln?.istAn ? ' · Google' : '', stand = text + b.join();
     if (stand === quellenStand) return; quellenStand = stand;
-    const ziel = $('quellenGoogle'); ziel.textContent = text;
+    const ziel = $('quellenGoogle'); ziel.textContent = text; $('quellen').classList.toggle('google', !!text);
     for (const src of b) ziel.append(Object.assign(document.createElement('img'), { src, alt: 'Google', style: 'height:1em;vertical-align:middle;margin-left:.4em' }));
   }, 1000);
   // ---- the afternoon (src/welt/nachmittag.js), as in the world: the kid at the court who challenges, a ball to bring
@@ -892,6 +899,7 @@ async function main() {
     $('quellenEox').hidden = false; // the satellite picture is on screen: its source too
     ladeSchritt('erde'); erde = await starteErde3({ THREE, welt, renderer, ursprung: [E0, N0], ort: mitteGeo, assets: ASSETS, fehler: Number(Q.get('erdefehler')) || undefined }).catch((e) => { console.error(e); melde('Erde nicht geladen: ' + e.message); return null; });
     if (!Q.has('roh')) erde?.jahreszeit(jahrestag); // (the recording keeps the summer picture: the season comes when it plays)
+    if (akt === 0 && !Q.has('roh')) erde?.grau(1); // the story's world: grey land, icy water, snow over it (ENTSCHEIDUNGEN E1)
     stadt?.fernLaden(); // the far city for the flight over Hannover (fernstadt.py): it loads while the approach comes down from space
     if (erde?.schnee) { $('quellenSchnee').hidden = false; erde.schnee.amBoni(schneeAmBoni); }
     // the quarter's shaders and pictures made ready now, while it still shows: hidden for the flight, it came all at once
@@ -948,7 +956,7 @@ async function main() {
     else if (videoVorab && erde) {
       {
         flug.setze(0); // held at the start until the video plays or is given up
-        ladeSchritt('video'); anflugVideo = spieleAnflugVideo3({ THREE, renderer, video: videoVorab, flug, szene: scene, jahreszeitU: erde.jahreszeitU, jedesBild: (fn) => vorBild.push(fn), beiErgebnis: (t) => { videoStand = `${t}, ${videoArt}`; } });
+        ladeSchritt('video'); anflugVideo = spieleAnflugVideo3({ THREE, renderer, video: videoVorab, flug, szene: scene, jahreszeitU: erde.jahreszeitU, grauU: erde.grauU, jedesBild: (fn) => vorBild.push(fn), beiErgebnis: (t) => { videoStand = `${t}, ${videoArt}`; } });
         anflugVideo.bereit.then((laeuft) => { if (!laeuft && !flug.fertig) flug.laufe(0); });
       }
     }

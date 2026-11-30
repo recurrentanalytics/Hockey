@@ -46,14 +46,14 @@ test('the landmarks lie on the way: each one within reach of the camera\'s targe
 });
 
 test('approach: every line of the story is told once, in order, with pauses, and the flight outlasts the last one', () => {
-  assert.equal(GESCHICHTE.length, 13);
+  assert.equal(GESCHICHTE.length, 14);
   for (let i = 0; i < GESCHICHTE.length; i++) {
     assert.equal(zeile((GESCHICHTE[i].at + GESCHICHTE[i].until) / 2), i);
     if (i) assert.ok(GESCHICHTE[i].at >= GESCHICHTE[i - 1].until);
   }
   const pausen = GESCHICHTE.slice(1).filter((g, i) => g.at - GESCHICHTE[i].until >= 2.5).length;
-  assert.ok(pausen >= 4, 'room without words, for the city');
-  assert.ok(GESCHICHTE.some((g) => /Farbe/.test(g.text)) && GESCHICHTE.some((g) => /flach/.test(g.text)), 'the houses lost their colour and became flat');
+  assert.ok(pausen >= 3, 'room without words, for the city');
+  assert.ok(GESCHICHTE.some((g) => /Farbe/.test(g.text)) && GESCHICHTE.some((g) => /flach und grau/.test(g.text)) && GESCHICHTE.some((g) => /Eis/.test(g.text)), 'the houses lost their colour, grey and flat; the lake is ice');
   assert.ok(!GESCHICHTE.some((g) => /Ball/.test(g.text)), 'a puck now, and a secret');
   assert.equal(zeile(0), -1);
   assert.ok(ENDE >= GESCHICHTE.at(-1).until);

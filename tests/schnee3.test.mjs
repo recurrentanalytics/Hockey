@@ -19,7 +19,7 @@ test('snow where people live, less round about, a thin cover over the land, none
   const d = deckung(hell, w, h, { weite: 3, land });
   assert.equal(d[20 * w + 20], 1, 'the town is white');
   assert.ok(d[20 * w + 24] > d[20 * w + 30] && d[20 * w + 30] > 0, 'less with distance, never none on land');
-  assert.ok(d[0] > 0 && d[0] < 0.5, 'far nature: a thin cover');
+  assert.ok(d[0] > 0.5 && d[0] < d[20 * w + 20], 'far nature: snow too (over everything), less than in the town');
   assert.equal(d[20 * w + 40], 0, 'nothing on the sea');
   assert.ok(Array.from(d).every((x) => Number.isFinite(x) && x >= 0 && x <= 1));
 });
