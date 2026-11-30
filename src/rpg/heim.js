@@ -141,3 +141,48 @@ export function spurProben(pfad, ab, { vor = true, schritt = 3, lang = 90 } = {}
   for (let k = 0; k * schritt <= lang; k++) { const s = beste.s + (vor ? 1 : -1) * k * schritt; if (s < 0 || s > cum.at(-1)) break; aus.push({ p: wo(s), s: k * schritt }); }
   return aus;
 }
+
+/** Length of a trail (a list of [x, y]) in metres. */
+export const weglaenge = (pfad) => (Array.isArray(pfad) ? pfad.reduce((s, p, i) => (i ? s + abstand(pfad[i - 1], p) : 0), 0) : 0);
+
+/** Where on the trail `pfad` the point `ab` is nearest: { s: metres from the first point, d: distance to the trail, i: the piece, q: that point }. */
+export function laengsAb(pfad, ab) {
+  let beste = { s: 0, d: Infinity, i: 0, q: pfad?.[0] ?? ab }, lauf = 0;
+  for (let i = 0; i < (pfad?.length ?? 0) - 1; i++) {
+    const q = amStueck(ab, pfad[i], pfad[i + 1]), d = abstand(ab, q);
+    if (d < beste.d) beste = { s: lauf + abstand(pfad[i], q), d, i, q };
+    lauf += abstand(pfad[i], pfad[i + 1]);
+  }
+  return beste;
+}
+
+/** How far `p` is from the trail (metres); Infinity without one. */
+export const abweichung = (pfad, p) => (pfad?.length > 1 ? laengsAb(pfad, p).d : Infinity);
+
+/** The trail from the point of it nearest to `ab` on to its end: [that point, the corners after it]. */
+export function restWeg(pfad, ab) {
+  if (!Array.isArray(pfad) || pfad.length < 2) return pfad ? [...pfad] : [];
+  const { i, q } = laengsAb(pfad, ab);
+  return [q, ...pfad.slice(i + 1)].filter((p, k, l) => !k || abstand(p, l[k - 1]) > 0.05);
+}
+
+/**
+ * The red thread's way from where the child stands (`von`) to the goal, along the streets (`segs`): along `basis` (a
+ * trail in the direction of travel, e.g. the data's trail, or it backwards) from the child's nearest point on, with a
+ * way over the streets to that point when the child is off it; without a `basis` the shortest way over the streets to
+ * `ziel`. Straight where the streets do not lead. Always starts at `von`.
+ */
+export function fadenWeg({ von, basis = null, ziel = null, segs = null }) {
+  const gerade = (a, b) => (abstand(a, b) > 0.05 ? [a, b] : [a]);
+  if (Array.isArray(basis) && basis.length > 1) {
+    const rest = restWeg(basis, von), d = abstand(von, rest[0]);
+    if (d <= 2.5) return [von, ...rest.slice(1)];
+    const anschluss = wegAmNetz(von, rest[0], segs), lang = anschluss ? weglaenge(anschluss) : Infinity;
+    if (anschluss && lang <= Math.max(40, d * 3)) return [von, ...anschluss.slice(1, -1), ...rest];
+    return [von, ...rest];
+  }
+  if (!ziel) return [von];
+  const weg = wegAmNetz(von, ziel, segs), gl = abstand(von, ziel);
+  if (weg && weglaenge(weg) <= Math.max(60, gl * 4)) return [von, ...weg.slice(1, -1), ziel];
+  return gerade(von, ziel);
+}
