@@ -1,0 +1,59 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "anthropic/claude-sonnet-5-5",
+  "small_model": "anthropic/claude-haiku-5-5",
+  "instructions": ["CLAUDE.md", "docs/AGENT_WORKFLOW.md"],
+  "provider": {
+    "anthropic": {
+      "options": {
+        "apiKey": "{env:BORSTENBOOM_ANTHROPIC_API_KEY}",
+        "baseURL": "https://api.anthropic.com/v1"
+      }
+    }
+  },
+  "permission": {
+    "edit": "ask",
+    "bash": {
+      "*": "ask",
+      "git status*": "allow",
+      "git diff*": "allow",
+      "git log*": "allow",
+      "ls*": "allow",
+      "grep*": "allow",
+      "npm test*": "allow",
+      "npm run assets:check": "allow",
+      "npm run precache:check": "allow",
+      "git push*": "deny",
+      "git commit*": "deny"
+    },
+    "webfetch": "ask"
+  },
+  "agent": {
+    "forscher": {
+      "description": "Nur lesen: Code finden, Doku abgleichen, zusammenfassen. Günstig (Haiku).",
+      "mode": "subagent",
+      "model": "anthropic/claude-haiku-5-5",
+      "prompt": "{file:./.claude/agents/forscher.md}",
+      "permission": { "edit": "deny", "webfetch": "allow" }
+    },
+    "pruefer": {
+      "description": "Unabhängiges Review eines Diffs oder Branches. Nur lesen.",
+      "mode": "subagent",
+      "model": "anthropic/claude-sonnet-5-5",
+      "prompt": "{file:./.claude/agents/pruefer.md}",
+      "permission": { "edit": "deny" }
+    },
+    "qa": {
+      "description": "Tests schreiben, reparieren und ausführen.",
+      "mode": "subagent",
+      "model": "anthropic/claude-sonnet-5-5",
+      "prompt": "{file:./.claude/agents/qa.md}"
+    },
+    "umsetzer": {
+      "description": "Routineumsetzung eines Linear-Issues im eigenen Worktree.",
+      "mode": "primary",
+      "model": "anthropic/claude-sonnet-5-5",
+      "prompt": "Du arbeitest den Auftrag ab, den der Besitzer dir aus einem Linear-Issue gibt. Halte dich an 'Darf ändern' und an den Kostendeckel; ist er erreicht, halte an und gib den Zwischenstand als kurze Übergabe (getan, Dateien, Prüfungen, Kosten, offen). Nicht committen und nicht pushen – das macht der Hauptagent nach dem Review."
+    }
+  }
+}

@@ -1,30 +1,46 @@
 # Arbeitsweise mit mehreren Agenten und Konten
 
-Kurzfassung: Der Hauptagent (Claude Max, Desktop-App, `~/Hockey-Max`) ist Architekt und Integrator. Andere Konten und die API liefern zusätzliche, getrennt abgerechnete Arbeitskraft. Geteilt werden nur Git, die Doku und die Aufgabendateien.
+Kurzfassung: Der Hauptagent (Claude Max, Desktop-App, `~/Hockey-Max`) ist Architekt und Integrator. Andere Konten und die API liefern zusätzliche, getrennt abgerechnete Arbeitskraft. Geteilt werden nur Git, die Doku und **Linear** (Workspace `krawalker`, Team KRA, Projekt BORSTENBOOM).
 
 - Pools und Zugänge: [orchestration/RESOURCE_POOLS.md](../orchestration/RESOURCE_POOLS.md)
 - Welche Aufgabe wohin: [orchestration/ROUTING_RULES.md](../orchestration/ROUTING_RULES.md)
 - Kosten: [orchestration/BUDGETS.md](../orchestration/BUDGETS.md)
-- Warteschlange und Vorlage: [orchestration/TASK_QUEUE.md](../orchestration/TASK_QUEUE.md)
 
 ## Ablauf einer Aufgabe
 
-1. **A legt an:** Datei nach Vorlage in `orchestration/tasks/pending/`, Eintrag in `TASK_QUEUE.md`.
-2. **Start:** Datei nach `active/`, Zeile in `ACTIVE_WORK.md`. Für B/C legt A den Worktree an (unten) und nennt dem Besitzer den Startbefehl.
-3. **Arbeit:** Der Arbeiter ändert nur „Darf ändern“, führt die Abnahme aus, füllt „Übergabe“ aus. Arbeiter aus B/C committen auf ihren Aufgaben-Branch, **pushen nie** auf `claude/inline-hockey-game-v0a0yo`.
-4. **Review:** Datei nach `review/`. A (oder Subagent `pruefer`, bei großen Stücken ein anderes Konto) prüft den Diff.
-5. **Integration (nur A):** in `~/Hockey-Max` mergen, volle Prüfkette, Commit, Push nach den Projektregeln. Datei nach `completed/`, Worktree entfernen.
+Linear ist die einzige Aufgabenliste. Status: Triage (Idea Inbox) → Backlog / Research Needed → Ready → In Progress → Review → Done; daneben Blocked und Parked. Eine Idee wird erst **Ready**, wenn der Besitzer sie freigibt – Agenten legen höchstens Vorschläge in Triage an.
+
+1. **Issue (A):** Beschreibung nach der Vorlage unten, Labels Projekt, Art, Pool, Risiko; Priorität mit Linears eigener Priorität.
+2. **Start:** Status In Progress. Für B/C legt A den Worktree an (unten) und nennt dem Besitzer den Startbefehl.
+3. **Arbeit:** Der Arbeiter ändert nur „Darf ändern“, führt die Abnahme aus und schreibt die Übergabe als Kommentar ins Issue. Arbeiter aus B/C committen auf ihren Aufgaben-Branch, **pushen nie** auf `claude/inline-hockey-game-v0a0yo`.
+4. **Review:** Status Review. A (oder Subagent `pruefer`, bei großen Stücken ein anderes Konto) prüft den Diff.
+5. **Integration (nur A):** in `~/Hockey-Max` mergen, volle Prüfkette, Commit (Issue-ID im Text, z. B. `KRA-12`), Push nach den Projektregeln. Status Done, Worktree entfernen.
+
+Pool-C-Arbeiter (OpenCode) haben keinen Linear-Zugang: A kopiert den Issue-Text in die Sitzung und trägt die Übergabe zurück.
+
+### Vorlage für die Issue-Beschreibung
+
+```markdown
+**Ziel:** <ein Satz>
+**Pool / Modell:** A | B1 | B2 | C – opus | sonnet | haiku
+**Kostendeckel (nur C):** <USD>
+**Branch / Worktree:** task/KRA-NN-kurzname in ~/Hockey-KRA-NN
+**Lesen:** <Pfade>
+**Darf ändern:** <Pfade – alles andere ist tabu>
+**Ergebnis:** <was abgegeben wird>
+**Abnahme:** <Prüfungen, die grün sein müssen>
+```
 
 ## Git-Konventionen
 
 - `~/Hockey` – Original (`claude/inline-hockey-game-v0a0yo`), nicht anfassen.
 - `~/Hockey-Max` – Integration, Branch `work/max-development`, nur Pool A.
 - `~/Hockey-Pro` – `work/pro-review`, Pool B1 für unabhängige Reviews.
-- Aufgaben: Branch `task/T-NNN-kurzname`, Worktree `~/Hockey-T-NNN`, abgezweigt vom aktuellen `work/max-development`:
+- Aufgaben: Branch `task/KRA-NN-kurzname`, Worktree `~/Hockey-KRA-NN`, abgezweigt vom aktuellen `work/max-development`:
   ```bash
-  git -C ~/Hockey-Max worktree add ~/Hockey-T-NNN -b task/T-NNN-kurzname work/max-development
+  git -C ~/Hockey-Max worktree add ~/Hockey-KRA-NN -b task/KRA-NN-kurzname work/max-development
   ```
-  Danach `npm ci` im neuen Worktree (`node_modules` ist nicht geteilt). Aufräumen: `git worktree remove ~/Hockey-T-NNN`.
+  Danach `npm ci` im neuen Worktree (`node_modules` ist nicht geteilt). Aufräumen: `git worktree remove ~/Hockey-KRA-NN`.
 - Kein `git stash` ohne eindeutigen Namen (der Stash ist über alle Worktrees geteilt). Kein Force-Push. Bei abgelehntem Push: fetch und merge.
 - Vor dem Merge: `git merge --no-commit --no-ff task/…` und Konflikte prüfen; bei Konflikten in Dateien außerhalb von „Darf ändern“ zurückweisen.
 - `docs/familie/` steht in der lokalen Ausschlussliste (`.git/info/exclude`) und taucht in keinem Worktree als neue Datei auf.
@@ -33,9 +49,9 @@ Kurzfassung: Der Hauptagent (Claude Max, Desktop-App, `~/Hockey-Max`) ist Archit
 
 Im Terminal, im Aufgaben-Worktree:
 ```bash
-cd ~/Hockey-T-NNN && claude-pro
+cd ~/Hockey-KRA-NN && claude-pro
 ```
-Erste Nachricht: „Arbeite `orchestration/tasks/active/T-NNN-….md` ab.“ Die Spezialisten aus `.claude/agents/` stehen dort ebenfalls zur Verfügung, weil sie im Repo liegen.
+Erste Nachricht: „Arbeite Linear-Issue KRA-NN ab.“ (Linear-MCP ist im Profil eingetragen; einmal `/mcp` → linear anmelden.) Die Spezialisten aus `.claude/agents/` stehen dort ebenfalls zur Verfügung, weil sie im Repo liegen.
 
 ## Pool C einrichten (OpenCode, API) – einmalig
 
@@ -53,4 +69,4 @@ Erste Nachricht: „Arbeite `orchestration/tasks/active/T-NNN-….md` ab.“ Die
 
 ## Übergabe-Format
 
-Fünf Zeilen im Abschnitt „Übergabe“ der Aufgabendatei: getan / geänderte Dateien / Prüfungen mit Ergebnis / Kosten oder Kontingent / offene Punkte. Keine Logs, keine Dateiinhalte.
+Fünf Zeilen als Kommentar im Linear-Issue: getan / geänderte Dateien / Prüfungen mit Ergebnis / Kosten oder Kontingent / offene Punkte. Keine Logs, keine Dateiinhalte.
