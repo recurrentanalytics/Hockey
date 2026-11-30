@@ -2821,6 +2821,252 @@
       "approved": {
         "date": "2026-11-29"
       }
+    },
+    {
+      "id": "character.kind-b.winter",
+      "kind": "character",
+      "file": "characters/kind-b/winter.png",
+      "frame": {
+        "w": 24,
+        "h": 34
+      },
+      "frames": 8,
+      "density": 2,
+      "anchor": {
+        "x": 12,
+        "y": 33
+      },
+      "worldHeight": 1.2,
+      "source": {
+        "asset_id": "b8135962-0951-4030-955d-c8d2fab20ba1",
+        "model": "pixel-engine-v1.5",
+        "prompt": "docs/art/prompts/kinder.md"
+      },
+      "sha12": "a1bf83322ac7",
+      "approved": {
+        "date": "2026-11-30"
+      }
+    },
+    {
+      "id": "character.kind-a.hockey",
+      "kind": "character",
+      "file": "characters/kind-a/hockey.png",
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "frames": 1,
+      "density": 2,
+      "anchor": {
+        "x": 16,
+        "y": 31
+      },
+      "worldHeight": 1.35,
+      "source": {
+        "asset_id": "b90c5694-c719-4ba1-9590-36c2e7987b9f",
+        "model": "gemini-nano-banana-2.1",
+        "prompt": "docs/art/prompts/kinder.md"
+      },
+      "sha12": "a27b37c808c4",
+      "approved": {
+        "date": "2026-11-30"
+      }
+    },
+    {
+      "id": "character.kind-b.hockey",
+      "kind": "character",
+      "file": "characters/kind-b/hockey.png",
+      "frame": {
+        "w": 32,
+        "h": 32
+      },
+      "frames": 1,
+      "density": 2,
+      "anchor": {
+        "x": 16,
+        "y": 31
+      },
+      "worldHeight": 1.2,
+      "source": {
+        "asset_id": "386b69ce-c1bb-4272-ae84-8eda3f37ac3a",
+        "model": "gemini-nano-banana-2.1",
+        "prompt": "docs/art/prompts/kinder.md"
+      },
+      "sha12": "3fdbb6f4c2b9",
+      "approved": {
+        "date": "2026-11-30"
+      }
+    },
+    {
+      "id": "character.mama.winter",
+      "kind": "character",
+      "file": "characters/mama/winter.png",
+      "frame": {
+        "w": 24,
+        "h": 38
+      },
+      "frames": 1,
+      "density": 2,
+      "anchor": {
+        "x": 12,
+        "y": 37
+      },
+      "worldHeight": 1.6,
+      "source": {
+        "asset_id": "c097aedd-29ff-4096-a279-914f90d78d91",
+        "model": "pixel-engine-image-v1",
+        "prompt": "docs/art/prompts/kinder.md"
+      },
+      "sha12": "e82cfe574e42",
+      "approved": {
+        "date": "2026-11-30"
+      }
+    },
+    {
+      "id": "character.papa.winter",
+      "kind": "character",
+      "file": "characters/papa/winter.png",
+      "frame": {
+        "w": 30,
+        "h": 44
+      },
+      "frames": 1,
+      "density": 2,
+      "anchor": {
+        "x": 15,
+        "y": 43
+      },
+      "worldHeight": 1.9,
+      "source": {
+        "asset_id": "1d9667a9-2784-4186-a760-1053f6832258",
+        "model": "pixel-engine-image-v1",
+        "prompt": "docs/art/prompts/kinder.md"
+      },
+      "sha12": "cf52b42c2cb4",
+      "approved": {
+        "date": "2026-11-30"
+      }
+    },
+    {
+      "id": "ui.portrait.kind-a",
+      "kind": "ui",
+      "file": "ui/portrait/kind-a.png",
+      "frame": {
+        "w": 16,
+        "h": 32
+      },
+      "frames": 1,
+      "density": 2,
+      "anchor": {
+        "x": 8,
+        "y": 31
+      },
+      "source": {
+        "asset_id": "3586ed5d-99d1-47b0-ba35-6b6311baf175",
+        "model": "gemini-nano-banana-2.1",
+        "prompt": "docs/art/prompts/kinder.md"
+      },
+      "sha12": "537aca5a1f47",
+      "approved": {
+        "date": "2026-11-30"
+      }
+    },
+    {
+      "id": "ui.portrait.kind-b",
+      "kind": "ui",
+      "file": "ui/portrait/kind-b.png",
+      "frame": {
+        "w": 16,
+        "h": 32
+      },
+      "frames": 1,
+      "density": 2,
+      "anchor": {
+        "x": 8,
+        "y": 31
+      },
+      "source": {
+        "asset_id": "aaee7108-4865-45d3-820e-5fde96f21c3f",
+        "model": "gemini-nano-banana-2.1",
+        "prompt": "docs/art/prompts/kinder.md"
+      },
+      "sha12": "05bee4c23aa0",
+      "approved": {
+        "date": "2026-11-30"
+      }
+    },
+    {
+      "id": "ui.portrait.mama",
+      "kind": "ui",
+      "file": "ui/portrait/mama.png",
+      "frame": {
+        "w": 50,
+        "h": 98
+      },
+      "frames": 1,
+      "density": 2,
+      "anchor": {
+        "x": 25,
+        "y": 97
+      },
+      "source": {
+        "asset_id": "3e8948d8-b4a0-4824-9845-49ab510dcecb",
+        "model": "gemini-nano-banana-2.1",
+        "prompt": "docs/art/prompts/kinder.md"
+      },
+      "sha12": "2fcfc1c7b739",
+      "approved": {
+        "date": "2026-11-30"
+      }
+    },
+    {
+      "id": "ui.portrait.papa",
+      "kind": "ui",
+      "file": "ui/portrait/papa.png",
+      "frame": {
+        "w": 56,
+        "h": 96
+      },
+      "frames": 1,
+      "density": 2,
+      "anchor": {
+        "x": 28,
+        "y": 95
+      },
+      "source": {
+        "asset_id": "2b9a5d46-c681-40b2-8424-108b2f723e7c",
+        "model": "gemini-nano-banana-2.1",
+        "prompt": "docs/art/prompts/kinder.md"
+      },
+      "sha12": "865891845a73",
+      "approved": {
+        "date": "2026-11-30"
+      }
+    },
+    {
+      "id": "character.kind-a.winter",
+      "kind": "character",
+      "file": "characters/kind-a/winter.png",
+      "frame": {
+        "w": 24,
+        "h": 34
+      },
+      "frames": 8,
+      "density": 2,
+      "anchor": {
+        "x": 12,
+        "y": 33
+      },
+      "worldHeight": 1.35,
+      "source": {
+        "asset_id": "124eb69a-16cf-4d0d-a3f1-5bc747a48cee",
+        "model": "pixel-engine-v1.5",
+        "prompt": "docs/art/prompts/kinder.md"
+      },
+      "sha12": "ab204c473e46",
+      "approved": {
+        "date": "2026-11-30"
+      }
     }
   ]
 }

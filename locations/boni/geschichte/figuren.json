@@ -1,12 +1,73 @@
 {
-  "version": 1,
-  "hinweis": "Die Figuren der Geschichte (docs/rpg/PHASE1_ARCHITEKTUR.md). Keine echten Namen: Die spielbaren Kinder heißen hier Kind A und Kind B; den Namen gibt man auf dem Gerät. Porträts stehen erst hier, wenn ihre Bilder gewählt sind (docs/art/prompts/kinder.md); bis dahin zeigt die Dialogbox nur den Namen.",
-  "figuren": {
-    "kind_a": { "anzeige": "Kind A", "spielbar": true, "bild": { "winter": "character.kind_a.winter", "hockey": "character.kind_a.hockey" }, "groesse_m": 1.35, "portraets": {}, "editor": [] },
-    "kind_b": { "anzeige": "Kind B", "spielbar": true, "bild": { "winter": "character.kind_b.winter", "hockey": "character.kind_b.hockey" }, "groesse_m": 1.2, "portraets": {}, "editor": [] },
-    "eigenes": { "anzeige": "Eigenes Kind", "spielbar": true, "mehrfach": true, "bild": { "hockey": "character.skater.stride" }, "groesse_m": 1.4, "portraets": {},
-                 "editor": ["name"], "editor_spaeter": ["haare", "haarfarbe", "gesicht", "kleidung", "muetze", "zubehoer"] },
-    "mama": { "anzeige": "Mama", "bild": { "winter": "character.mama.winter" }, "groesse_m": 1.6, "portraets": {} },
-    "papa": { "anzeige": "Papa", "bild": { "winter": "character.papa.winter" }, "groesse_m": 1.9, "portraets": {} }
+ "version": 1,
+ "hinweis": "Die Figuren der Geschichte (docs/rpg/PHASE1_ARCHITEKTUR.md). Keine echten Namen: Die spielbaren Kinder heißen hier Kind A und Kind B; den Namen gibt man auf dem Gerät. Porträts: bisher je ein neutrales (docs/art/prompts/kinder.md); weitere Ausdrücke kommen als Einträge dazu.",
+ "figuren": {
+  "kind_a": {
+   "anzeige": "Kind A",
+   "spielbar": true,
+   "bild": {
+    "winter": "character.kind-a.winter",
+    "hockey": "character.kind-a.hockey"
+   },
+   "groesse_m": 1.35,
+   "portraets": {
+    "neutral": "ui.portrait.kind-a"
+   },
+   "editor": []
+  },
+  "kind_b": {
+   "anzeige": "Kind B",
+   "spielbar": true,
+   "bild": {
+    "winter": "character.kind-b.winter",
+    "hockey": "character.kind-b.hockey"
+   },
+   "groesse_m": 1.2,
+   "portraets": {
+    "neutral": "ui.portrait.kind-b"
+   },
+   "editor": []
+  },
+  "eigenes": {
+   "anzeige": "Eigenes Kind",
+   "spielbar": true,
+   "mehrfach": true,
+   "bild": {
+    "hockey": "character.skater.stride"
+   },
+   "groesse_m": 1.4,
+   "portraets": {},
+   "editor": [
+    "name"
+   ],
+   "editor_spaeter": [
+    "haare",
+    "haarfarbe",
+    "gesicht",
+    "kleidung",
+    "muetze",
+    "zubehoer"
+   ]
+  },
+  "mama": {
+   "anzeige": "Mama",
+   "bild": {
+    "winter": "character.mama.winter"
+   },
+   "groesse_m": 1.6,
+   "portraets": {
+    "neutral": "ui.portrait.mama"
+   }
+  },
+  "papa": {
+   "anzeige": "Papa",
+   "bild": {
+    "winter": "character.papa.winter"
+   },
+   "groesse_m": 1.9,
+   "portraets": {
+    "neutral": "ui.portrait.papa"
+   }
   }
+ }
 }

@@ -297,10 +297,17 @@ async function main() {
     if (passantenRegeln && bodenPlan) passantenLauf = startePassanten3({ THREE, welt, regeln: passantenRegeln, netz: await ofen('gehwege', () => gehwege({ plan: bodenPlan, wege, frame }, passantenRegeln)), manifest, lokal, fenster });
   }
   // ---- the figure: the club's skater, with the world's own physics (spieler.js, schritt) and walls (hindernisse.js)
-  const figurAsset = manifest.assets.find((a) => a.id === 'character.skater.stride');
+  let figurAsset = manifest.assets.find((a) => a.id === 'character.skater.stride');
   ladeSchritt('figur');
-  const figur = spriteBatch(THREE, await ladeBild(new URL(figurAsset.file, ASSETS).href), { bilder: figurAsset.frames ?? 8, anzahl: 1 });
+  let figur = spriteBatch(THREE, await ladeBild(new URL(figurAsset.file, ASSETS).href), { bilder: figurAsset.frames ?? 8, anzahl: 1 });
   welt.add(figur.mesh);
+  /** Put another figure up (the story's chosen child, geschichte3.js): same place, its own pictures and height. */
+  async function figurWechseln(id) {
+    const a = manifest.assets.find((x) => x.id === id); if (!a || a === figurAsset) return;
+    const neu = spriteBatch(THREE, await ladeBild(new URL(a.file, ASSETS).href), { bilder: a.frames ?? 1, anzahl: 1 });
+    welt.remove(figur.mesh); welt.add(neu.mesh); figur = neu; figurAsset = a;
+    fh = a.worldHeight ?? 1.44; fw = fh * (a.frame.w / a.frame.h);
+  }
   const hindernisse = baueHindernisse({ gebaeude, einfriedungen, platz, frame });
   // ---- the cars (autos3.js), as in the world: parked in the marked bays, bicycles at the stands (both walls for the
   // figure, the bicycles not), and the moving ones on the streets (verkehr.js), as many as light and weather let out
@@ -336,7 +343,7 @@ async function main() {
     }
   }
   const z = { ab: [0, -2], tasten: [0, 0], ziel: null, rechts: true, faehrt: false, phase: 0, gas: 1, sprint: false };
-  const fh = figurAsset.worldHeight ?? 1.44, fw = fh * (figurAsset.frame.w / figurAsset.frame.h);
+  let fh = figurAsset.worldHeight ?? 1.44, fw = fh * (figurAsset.frame.w / figurAsset.frame.h);
 
   // ---- cameras: behind the figure (Fahren), isometric (Iso), free over the quarter (Überblick). A change of view runs
   // smoothly over the world's rig (src/welt/rig.js, fuehrung): one perspective that closes to the orthographic one as
@@ -657,7 +664,8 @@ async function main() {
     const drin = amPlatz();
     if (drin !== amPlatzWar) { amPlatzWar = drin; startKnopf.style.display = drin ? 'block' : 'none'; rahmen.frisch(); }
     // the way: the stick, else a finger on the pad, else the keys; a stick or pad pushed a little drives slowly
-    const k = rahmen.menue.offen ? [0, 0] : taste(), quelle = stick[0] || stick[1] ? stick : padWert[0] || padWert[1] ? padWert : k;
+    const gesperrt = rahmen.menue.offen || geschichte?.sperrt; // (a conversation or the character choice has the keys and the pad)
+    const k = gesperrt ? [0, 0] : taste(), quelle = gesperrt ? k : stick[0] || stick[1] ? stick : padWert[0] || padWert[1] ? padWert : k;
     if ((quelle[0] || quelle[1]) && ansicht === 'schraeg' && !fahrt.laeuft) view('fahren'); // driving wants a view that follows
     z.gas = quelle === k ? 1 : Math.min(1, Math.hypot(...quelle));
     const sprint = z.sprint; z.sprint = sprint || padSprint;
@@ -700,7 +708,7 @@ async function main() {
     }
     marke('kacheln'); if (!flugJetzt || (ankunftJetzt?.google && !anflugVideo?.verdeckt)) kacheln?.takt(kam);
     stadt?.takt(kam, renderer);
-    if (akt === 0) { for (const c of welt.children) if (!bleibt(c)) c.visible = false; ball?.takt((jetzt - start) / 1000, kam.position.distanceTo(inSzene([0, 0, 0]))); }
+    if (akt === 0) { for (const c of welt.children) if (!bleibt(c)) c.visible = false; ball?.takt((jetzt - start) / 1000, kam.isOrthographicCamera ? (kam.right - kam.left) / (kam.zoom || 1) * 0.5 : kam.position.distanceTo(inSzene([0, 0, 0]))); } // (iso: by the picture's width, not the far camera)
     if (flugJetzt) { if (anflugVideo?.verdeckt) erde?.schnee?.takt(flugWeite); else erde?.takt(kam, flugWeite); }
     marke('boden'); if (!fahrt.laeuft && (!flugJetzt || ankunftJetzt?.viertel)) bodenGezeichnet?.takt(kam);
     marke('lampen'); lampenLicht(kam, f, fahrt.laeuft && wechselZustand ? wechselZustand.neigung : ansicht === 'iso' ? ISO.neigung : ansicht === 'schraeg' ? ueber.neigung : neigungBei(abstand)); // not while the view changes: every tile would want another fineness at once (measured: 18 % of frames late)
@@ -748,8 +756,8 @@ async function main() {
   }
   // ---- the white city round the quarter (stadt3.js, docs/ARCHITEKTURWELT.md): the adults' world, white and still;
   // ?stadt=b|c the other treatments (M switches them), ?stadt=0 the photo instead
-  let stadt = null, ball = null;
-  const akt = Q.has('akt') ? Number(Q.get('akt')) : null; // (the story's acts; ?akt=0 shows the white start)
+  let stadt = null, ball = null, geschichte = null;
+  const akt = Q.has('akt') ? Number(Q.get('akt')) : Q.has('geschichte') ? 0 : null; // (the story's acts; ?akt=0 shows the white start; ?geschichte=1 plays it)
   // in act 0 only these stay in the world: the white model, the figure, the ball, the earth of the approach
   const bleibt = (c) => c === stadt?.gruppe || c === figur.mesh || c === ball?.gruppe || c === erde?.gruppe;
   if (mitStadt) {
@@ -923,6 +931,11 @@ async function main() {
     }
   }
   if (anflugVideo?.warm) { ladeSchritt('videowarm'); await anflugVideo.warm; } // (the video warmed up under the loading screen)
+  // ---- the story (geschichte3.js, docs/rpg/): so far only with ?geschichte=1, in the white world of act 0
+  if (Q.has('geschichte')) {
+    geschichte = await import('./geschichte3.js').then((m) => m.starteGeschichte3({ manifest, assets: ASSETS, figurWechseln, ort: new URL('../../locations/boni/geschichte/', import.meta.url) }))
+      .catch((e) => { console.error(e); melde('Geschichte nicht geladen: ' + e.message); return null; });
+  }
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); bedienung.markiere();
   requestAnimationFrame(bild);

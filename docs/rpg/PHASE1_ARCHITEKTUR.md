@@ -159,3 +159,15 @@ Menüs heute) und **ein Adapter** zur Welt. Alles redet über Ereignisse, nichts
 - Leistung: Grenzen in CI (`tests/e2e/leistung.spec.mjs`), der Planer, die Qualitätsstufen.
 - Offline-Liste (`sw-files.js`), Heilung gemischter Stände (`heile.js`), die Android-App.
 - Datenschutz: keine Namen, Adressen, Fotos von Kindern im Repository.
+
+## Stand der Phasen
+
+- **Phase 2, Kern (Stand 129):** `src/rpg/kern.js`, `dialog.js`, `welt.js`, `figuren.js`, `spielstand.js`; Daten in
+  `locations/boni/geschichte/`; Schema in `docs/rpg/SCHEMA.md`; Tests `tests/rpg.test.mjs`.
+- **Phase 3, Anzeige (Stand 130):** `src/rpg/anzeige.js` und `css/rpg.css` (Dialogbox mit großem Porträt, Tippen und
+  Weiter, Wahl mit Pfeilen; Figurenwahl mit drei Karten, laufender Vorschau, Name nur auf dem Gerät; Missionsmeldung),
+  Adapter `src/drei/geschichte3.js`, in der Welt mit `?geschichte=1` (weißer Akt 0). Die gewählte Figur steht sofort in
+  der Welt; ein gespeicherter Spielstand bringt dieselbe Figur zurück und spielt das Gespräch nicht noch einmal.
+  Bilder: Kind A, Kind B (Winter laufend, Hockey), Mama, Papa (Welt), vier Porträts (je nur neutral).
+- **Noch nicht:** die Szenen B–F (Weg durch den Schneesturm, rote Spur, Ausgraben, Tauen), weitere Ausdrücke,
+  Mama und Papa in der Welt neben dem Kind, das Zuhause.
