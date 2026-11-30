@@ -169,5 +169,12 @@ Menüs heute) und **ein Adapter** zur Welt. Alles redet über Ereignisse, nichts
   Adapter `src/drei/geschichte3.js`, in der Welt mit `?geschichte=1` (weißer Akt 0). Die gewählte Figur steht sofort in
   der Welt; ein gespeicherter Spielstand bringt dieselbe Figur zurück und spielt das Gespräch nicht noch einmal.
   Bilder: Kind A, Kind B (Winter laufend, Hockey), Mama, Papa (Welt), vier Porträts (je nur neutral).
+- **Figurenidentität (Stand 131):** Register mit Animationen, Porträts und Aussehen; Editor für das eigene Kind;
+  `{player.name}`; Spielstand Version 2.
+- **Gesprächs-Engine (Stand 132):** `dialog.js` mit fester Aktionsliste (`AKTIONEN`, geprüft, nur weitergereicht),
+  Sprecherarten (Figur, Spieler 1, Spieler 2, Erzähler), Unterbrechen und Fortsetzen aus dem Spielstand
+  (`dialoge.offen`), Knoten ohne Text als Weiche, `{wert.x}` und `{beziehung.x}`. Die Dialogbox nimmt Tempo und
+  Tasten aus `spielstand.einstellungen`, Escape verlässt ein Gespräch nur, wo es `unterbrechbar` ist. Beispiel:
+  `dialoge/beispiel.json`, Testbühne `tests/e2e/dialog-buehne.html`, Browser-Tests `tests/e2e/dialog.spec.mjs`.
 - **Noch nicht:** die Szenen B–F (Weg durch den Schneesturm, rote Spur, Ausgraben, Tauen), weitere Ausdrücke,
   Mama und Papa in der Welt neben dem Kind, das Zuhause.

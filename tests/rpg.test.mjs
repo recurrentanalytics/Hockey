@@ -189,3 +189,120 @@ test('the save brings back exactly the same child, look and name; version 1 is m
   assert.deepEqual(wieder.get(1), sp.get(1));
   assert.deepEqual(aussehenVon(register, 'eigenes', wieder.get(1).aussehen), aussehenVon(register, 'eigenes', sp.get(1).aussehen));
 });
+
+// ── Phase 3: the dialogue engine (src/rpg/dialog.js) with the example dialogue (dialoge/beispiel.json) ──
+import { AKTIONEN, sprecherArt, geschichtenText, DIALOG_VERSION } from '../src/rpg/dialog.js';
+const beispiel = daten('dialoge/beispiel.json');
+const buehne = ({ zwei = false, zeit = 'tag' } = {}) => {
+  const spieler = mitspieler([], register); spieler.setze(1, { figur: 'kind_a', name: 'Testkind' });
+  if (zwei) spieler.setze(2, { figur: 'kind_b', name: 'Zweitkind' });
+  const welt = weltzustand(undefined, { spieler, umwelt: { tageszeit: () => zeit } }), bus = ereignisse(), log = [];
+  bus.an('*', (e, n) => log.push([n, e]));
+  return { spieler, welt, bus, log, text: geschichtenText({ namen: platzhalter(spieler, register), welt }) };
+};
+const pruefeMit = (d) => fehlerDialog(d, { sprecher: (s) => /^spieler\d$/.test(s) || register.hat(s), ausdruck: (s, a) => !register.hat(s) || register.ausdruecke(s).includes(a) });
+
+test('the example is valid (only expressions without a picture are noted), and every dialogue file has the version', () => {
+  const f = pruefeMit(beispiel);
+  assert.ok(f.every((x) => x.includes('hat kein Bild')), f.join('\n'));
+  for (const n of readdirSync(new URL('../locations/boni/geschichte/dialoge/', import.meta.url))) assert.equal(daten(`dialoge/${n}`).version, DIALOG_VERSION, n);
+});
+
+test('sequence and speakers: NPC, player 1, player 2, narrator; the text in the language asked, else German', () => {
+  assert.deepEqual(sprecherArt('papa'), { art: 'figur', figur: 'papa' });
+  assert.deepEqual(sprecherArt('spieler2'), { art: 'spieler', platz: 2 });
+  assert.deepEqual(sprecherArt(null), { art: 'erzaehler' });
+  const b = buehne(), d = starteDialog(beispiel, { ...b, lang: 'en' });
+  assert.equal(d.aktuell.id, 'papa_001'); assert.equal(d.aktuell.art, 'figur'); assert.equal(d.aktuell.ausdruck, 'stolz');
+  assert.match(d.aktuell.text, /frozen water/);
+  d.weiter(); assert.equal(d.aktuell.id, 'mama_001'); assert.equal(d.aktuell.text, 'Und was heißt das für uns?'); // (no English: German)
+  d.weiter(); assert.equal(d.aktuell.wahl.length, 2, 'the answer for two players is hidden with one');
+  d.weiter(); assert.equal(d.aktuell.id, 'papa_002', 'on does not pass an open choice');
+});
+
+test('a choice: relationship, number and flag change; the branch depends on them; names fill in', () => {
+  const b = buehne(), d = starteDialog(beispiel, b);
+  d.weiter(); d.weiter(); d.waehle(0);
+  assert.equal(d.aktuell.id, 'ja_001'); assert.equal(d.aktuell.art, 'spieler'); assert.equal(d.aktuell.text, 'Testkind ist dabei!');
+  assert.equal(b.welt.beziehung('papa'), 1); assert.equal(b.welt.wert('schneemaenner'), 1);
+  d.weiter(); assert.equal(d.aktuell.id, 'mama_lob', 'the relationship chose the branch (mama_002 has no text and is passed on)');
+  assert.equal(d.aktuell.text, 'Schneemänner bis jetzt: 1. Ich schreib\'s auf.');
+  d.weiter(); assert.equal(d.aktuell, null); assert.equal(d.fertig, true);
+  assert.deepEqual(d.verlauf, ['papa_001', 'mama_001', 'papa_002', 'ja_001', 'mama_002', 'mama_lob']);
+  const c = buehne(), e = starteDialog(beispiel, c);
+  e.weiter(); e.weiter(); e.waehle(1);
+  assert.equal(c.welt.flag('lieber_hockey'), true); assert.equal(e.aktuell.id, 'nein_001');
+  e.weiter(); e.weiter(); assert.equal(e.aktuell.id, 'mama_ende');
+  const n = buehne({ zeit: 'nacht' }), g = starteDialog(beispiel, n);
+  g.weiter(); g.weiter(); g.waehle(0); g.weiter(); assert.equal(g.aktuell.id, 'mama_nacht', 'the time of day comes first');
+  e.waehle(5); assert.equal(e.aktuell.id, 'mama_ende', 'an answer that does not exist does nothing');
+});
+
+test('two players: the second one\'s answer and line appear, with the first one\'s name', () => {
+  const b = buehne({ zwei: true }), d = starteDialog(beispiel, b);
+  d.weiter(); d.weiter();
+  assert.deepEqual(d.aktuell.wahl.map((w) => w.i), [0, 1, 2]);
+  d.waehle(2); assert.equal(d.aktuell.art, 'spieler'); assert.equal(d.aktuell.platz, 2);
+  assert.equal(d.aktuell.text, 'Ich mache den Kopf, Testkind den Bauch!'); assert.equal(b.welt.wert('schneemaenner'), 2);
+});
+
+test('actions are handed on as events, never run; a world event reaches the quests; unknown ones are reported', () => {
+  assert.ok(AKTIONEN.kamera && AKTIONEN.welt && !AKTIONEN.eval);
+  const b = buehne(), d = starteDialog(beispiel, b);
+  assert.deepEqual(b.log.filter(([n]) => n === 'dialog_aktion').map(([, e]) => [e.typ, e.cue]), [['kamera', 'nah_papa']]);
+  d.weiter(); d.weiter(); d.waehle(0); d.weiter();
+  const welt = b.log.filter(([n]) => n === 'welt').map(([, e]) => e);
+  assert.deepEqual(welt, [{ typ: 'chronik_notiz', thema: 'papas_theorie' }]);
+  assert.deepEqual(b.log.filter(([n]) => n.startsWith('dialog_') && n !== 'dialog_aktion' && n !== 'dialog_ereignis').map(([n]) => n).slice(-2), ['dialog_knoten', 'dialog_knoten']);
+  const kaputt = { id: 'k', version: 1, start: 'a', nodes: { a: { text: 'x', aktionen: [{ typ: 'eval', code: '1' }, { typ: 'kamera' }] } } };
+  const f = fehlerDialog(kaputt);
+  assert.ok(f.some((x) => x.includes('unbekannte Aktion „eval“'))); assert.ok(f.some((x) => x.includes('kamera braucht „cue“')));
+  const c = buehne(), fehler = console.error; console.error = () => {};
+  try { starteDialog(kaputt, c); } finally { console.error = fehler; }
+  assert.ok(!c.log.some(([, e]) => e.typ === 'eval'), 'an unknown action never goes out');
+});
+
+test('validation: missing nodes, unknown speakers, missing pictures, bad conditions, wrong version, empty nodes', () => {
+  const d = { id: 't', version: 2, start: 'x', nodes: {
+    a: { sprecher: 'niemand', text: 'Hallo', weiter: 'fehlt' },
+    b: { sprecher: 'mama', ausdruck: 'wuetend', text: 'Na!', wenn: { zauber: 1 } },
+    c: { },
+    e: { text: 'Wahl', wahl: [{ text: 'ja', ziel: 'nirgends' }] } } };
+  const f = pruefeMit(d).join('\n');
+  for (const s of ['Version 2', 'Start „x“ fehlt', 'unbekannter Sprecher „niemand“', 'weiter zu „fehlt“', 'Ausdruck „wuetend“ hat kein Bild', 'zauber', 'weder Text noch Wahl', 'Ziel „nirgends“ fehlt']) assert.ok(f.includes(s), `${s}\n${f}`);
+  assert.equal(register.portraet('mama', 'wuetend'), register.portraet('mama', 'neutral'), 'a missing expression shows the neutral portrait');
+  assert.equal(register.portraet('niemand', 'neutral'), null, 'an unknown character has none (the box shows only the name)');
+});
+
+test('interrupt where allowed and enter again; save and load in the middle without doing anything twice', () => {
+  const b = buehne(), d = starteDialog(beispiel, b);
+  d.weiter(); d.weiter(); d.waehle(0);
+  assert.equal(d.unterbrechbar, true);
+  const z = JSON.parse(JSON.stringify(d.zustand()));
+  assert.deepEqual(z, { dialog: 'beispiel.papas_theorie', knoten: 'ja_001', wartet: false, verlauf: ['papa_001', 'mama_001', 'papa_002', 'ja_001'] });
+  assert.equal(d.abbrechen(), true); assert.equal(d.aktuell, null);
+  assert.ok(b.log.some(([n, e]) => n === 'dialog_abbruch' && e.zustand.knoten === 'ja_001'));
+  const vorher = b.log.length, wieder = starteDialog(beispiel, { ...b, zustand: z });
+  assert.equal(wieder.aktuell.id, 'ja_001'); assert.equal(b.welt.beziehung('papa'), 1, 'the choice was not made twice');
+  assert.equal(b.log.length, vorher, 'resuming sends nothing again');
+  wieder.weiter(); assert.equal(wieder.aktuell.id, 'mama_lob');
+  assert.deepEqual(wieder.verlauf.slice(-2), ['mama_002', 'mama_lob']);
+  const ab = starteDialog(beispiel, { ...buehne(), ab: 'mama_ende' }); assert.equal(ab.aktuell.id, 'mama_ende', 're-enterable at any node');
+  const fest = starteDialog({ id: 'f', version: 1, start: 'a', nodes: { a: { text: 'Wichtig.' } } }, buehne());
+  assert.equal(fest.unterbrechbar, false); assert.equal(fest.abbrechen(), false); assert.equal(fest.aktuell.id, 'a', 'important dialogue cannot be left');
+});
+
+test('waiting for the display: on does nothing until it continues; a saved wait is waited for again', () => {
+  const d = { id: 'w', version: 1, start: 'a', nodes: { a: { text: 'Kamera!', aktionen: [{ typ: 'kamera', cue: 'schwenk' }], wartet: true, weiter: 'b' }, b: { text: 'Weiter.' } } };
+  const r = starteDialog(d, buehne());
+  assert.equal(r.wartet, true); r.weiter(); assert.equal(r.aktuell.id, 'a');
+  const z = r.zustand(), s = starteDialog(d, { ...buehne(), zustand: z });
+  assert.equal(s.wartet, true); s.fortsetzen(); assert.equal(s.aktuell.id, 'b');
+  r.fortsetzen(); assert.equal(r.aktuell.id, 'b');
+});
+
+test('placeholders of a story: names, values, relationships; unknown and objects stay „…“, nothing is evaluated', () => {
+  const b = buehne(); b.welt.setze({ werte: { mut: 3 }, beziehungen: { mama: '+2' } });
+  assert.equal(fuelle('{player.name}: Mut {wert.mut}, Mama {beziehung.mama}, {figur.papa.name}', b.text), 'Testkind: Mut 3, Mama 2, Papa');
+  assert.equal(fuelle('{constructor} {wert.__proto__} {1+1}', b.text), '… … {1+1}');
+});

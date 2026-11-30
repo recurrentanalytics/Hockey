@@ -1,0 +1,27 @@
+{
+  "id": "beispiel.papas_theorie",
+  "version": 1,
+  "hinweis": "Ein kleines Beispiel für das Format (docs/rpg/SCHEMA.md), nicht Teil der Geschichte: Wahl, Beziehung, Zahlenwert, Platzhalter, Ausdruck ohne eigenes Bild, Kamera-Hinweis, Welt-Ereignis, Variante für zwei Spieler, Bedingung auf die Tageszeit, Unterbrechung.",
+  "start": "papa_001",
+  "unterbrechbar": true,
+  "nodes": {
+    "papa_001": { "sprecher": "papa", "ausdruck": "stolz", "text": { "de": "Also, technisch gesehen ist Schnee nur gefrorenes Wasser mit Ehrgeiz.", "en": "Technically speaking, snow is just frozen water with ambition." },
+                  "aktionen": [ { "typ": "kamera", "cue": "nah_papa" } ], "weiter": "mama_001" },
+    "mama_001": { "sprecher": "mama", "ausdruck": "neutral", "text": { "de": "Und was heißt das für uns?" }, "weiter": "papa_002" },
+    "papa_002": { "sprecher": "papa", "text": { "de": "Dass wir einen Schneemann bauen. Wissenschaftlich." },
+                  "wahl": [
+                    { "text": { "de": "Klar, ich helfe!" }, "ziel": "ja_001", "setze": { "beziehungen": { "papa": "+1" }, "werte": { "schneemaenner": "+1" } } },
+                    { "text": { "de": "Lieber Hockey." }, "ziel": "nein_001", "setze": { "flags": { "lieber_hockey": true } } },
+                    { "text": { "de": "Wir zwei helfen!" }, "wenn": { "spieler": 2 }, "ziel": "zwei_001", "setze": { "werte": { "schneemaenner": "+2" } } }
+                  ] },
+    "ja_001": { "sprecher": "spieler1", "ausdruck": "aufgeregt", "text": { "de": "{player.name} ist dabei!" }, "weiter": "mama_002" },
+    "zwei_001": { "sprecher": "spieler2", "text": { "de": "Ich mache den Kopf, {spieler1.name} den Bauch!" }, "weiter": "mama_002" },
+    "nein_001": { "sprecher": "spieler1", "text": { "de": "Lieber Hockey, Papa." }, "weiter": "papa_003" },
+    "papa_003": { "sprecher": "papa", "ausdruck": "beleidigt", "text": { "de": "Hockey ist auch Wissenschaft. Nur schneller." }, "weiter": "mama_002" },
+    "mama_002": { "weiter": [ { "wenn": { "tageszeit": ["nacht"] }, "ziel": "mama_nacht" }, { "wenn": { "beziehung": ["papa", ">", 0] }, "ziel": "mama_lob" }, { "ziel": "mama_ende" } ],
+                  "aktionen": [ { "typ": "welt", "ereignis": "chronik_notiz", "thema": "papas_theorie" } ] },
+    "mama_lob": { "sprecher": "mama", "ausdruck": "laechelnd", "text": { "de": "Schneemänner bis jetzt: {wert.schneemaenner}. Ich schreib's auf." } },
+    "mama_nacht": { "sprecher": "mama", "text": { "de": "Es ist dunkel. Wissenschaft morgen." } },
+    "mama_ende": { "sprecher": "mama", "text": { "de": "Na dann. Aber nicht zu lange draußen." } }
+  }
+}

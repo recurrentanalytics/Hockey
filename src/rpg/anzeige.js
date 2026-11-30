@@ -6,11 +6,16 @@
 const ruhig = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const el = (tag, attr = {}, ...kinder) => { const e = Object.assign(document.createElement(tag), attr); e.append(...kinder); return e; };
 
+/** The keys that move a conversation on, unless the player chose another (einstellen({ tasten })). */
+export const STANDARD_TASTEN = ['Space', 'Enter', 'NumpadEnter'];
+
 /**
- * The dialogue box. zeige({ name, bild (URL or null), text, wahl: [{ text, i }] }) shows a node, typing the text;
- * `beiWeiter()` and `beiWahl(i)` say what the player did. `tempo`: letters per second (0: at once).
+ * The dialogue box. zeige({ name, bild (URL or null), text, wahl: [{ text, i }], art }) shows a node, typing the text;
+ * `beiWeiter()` and `beiWahl(i)` say what the player did, `beiAbbruch()` that they want to leave (Escape; only used
+ * where the conversation allows it). `tempo`: letters per second (0: at once); `tasten`: the keys that move on.
+ * einstellen({ tempo, tasten }) changes both later (the player's settings).
  */
-export function dialogBox({ eltern = document.body, beiWeiter = () => {}, beiWahl = () => {}, tempo = 45 } = {}) {
+export function dialogBox({ eltern = document.body, beiWeiter = () => {}, beiWahl = () => {}, beiAbbruch = null, tempo = 45, tasten = STANDARD_TASTEN } = {}) {
   const bild = el('img', { className: 'rpg-pixel', alt: '' }), name = el('div', { className: 'name' }), text = el('div', { className: 'text', role: 'status' });
   const wahl = el('div', { className: 'wahl' }), weiter = el('div', { className: 'weiter', textContent: '▼' });
   const kasten = el('div', { className: 'kasten' }, el('div', { className: 'bild' }, bild), name, text, wahl, weiter);
@@ -22,7 +27,8 @@ export function dialogBox({ eltern = document.body, beiWeiter = () => {}, beiWah
   kasten.addEventListener('click', (e) => { if (!e.target.closest('.wahl')) druck(); });
   const taste = (e) => {
     if (!offen) return;
-    if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') {
+    if (e.code === 'Escape' && beiAbbruch) { e.preventDefault(); e.stopPropagation(); beiAbbruch(); return; }
+    if (tasten.includes(e.code)) {
       if (e.target.closest?.('#rpgDialog .wahl') && !uhr) return; // (a choice button: its own click)
       e.preventDefault(); e.stopPropagation(); druck();
     } else if (wahl.children.length && (e.code === 'ArrowDown' || e.code === 'ArrowUp')) {
@@ -33,13 +39,18 @@ export function dialogBox({ eltern = document.body, beiWeiter = () => {}, beiWah
   addEventListener('keydown', taste, true);
   return {
     get offen() { return offen; },
-    zeige({ name: n, bild: b, text: t, wahl: w = [] }) {
+    /** The player's settings: letters per second (0: at once) and the keys that move on. */
+    einstellen({ tempo: t, tasten: k } = {}) { if (Number.isFinite(t) && t >= 0) tempo = t; if (Array.isArray(k) && k.length) tasten = k; },
+    get tippt() { return !!uhr; },
+    zeige({ name: n, bild: b, text: t, wahl: w = [], art = null }) {
+      box.dataset.art = art ?? '';
       offen = true; box.hidden = false; requestAnimationFrame(() => box.classList.remove('zu'));
       name.textContent = n ?? ''; name.hidden = !n;
       box.classList.toggle('ohneBild', !b);
       if (b && b !== letztesBild) { bild.src = b; bild.classList.remove('neu'); void bild.offsetWidth; bild.classList.add('neu'); }
       bild.hidden = !b; letztesBild = b ?? '';
-      wahl.replaceChildren(...w.map((x) => el('button', { type: 'button', textContent: x.text, onclick: () => beiWahl(x.i) })));
+      // (an answer's click must not reach the box as well: the button is gone by then, and the box would move on)
+      wahl.replaceChildren(...w.map((x) => el('button', { type: 'button', textContent: x.text, onclick: (e) => { e.stopPropagation(); beiWahl(x.i); } })));
       wahl.hidden = true; voll = t ?? ''; zeichen = 0; clearInterval(uhr);
       if (!tempo || ruhig()) { fertigTippen(); return; }
       box.classList.add('tippt'); text.textContent = '';

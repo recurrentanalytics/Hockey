@@ -3,7 +3,7 @@
 // Ereignisbus für das, was sie bemerkt (Orte, Funde). Alles Erzählte steht in locations/<ort>/geschichte/.
 // Datenschutz: Namen, die man eingibt, stehen nur im Spielstand auf dem Gerät (storage.js).
 import { ereignisse, sprache } from '../rpg/kern.js';
-import { starteDialog, fehlerDialog } from '../rpg/dialog.js';
+import { starteDialog, fehlerDialog, geschichtenText } from '../rpg/dialog.js';
 import { weltzustand, auftraege } from '../rpg/welt.js';
 import { figurenRegister, mitspieler, platzhalter, fehlerFiguren, aussehenVon } from '../rpg/figuren.js';
 import { gefaerbtUrl } from '../rpg/faerben.js';
@@ -24,8 +24,11 @@ export async function starteGeschichte3({ manifest, assets, figurWechseln, ort }
   const register = figurenRegister(figDaten), bus = ereignisse();
   const figFehler = fehlerFiguren(figDaten, (id) => manifest.assets.some((a) => a.id === id));
   if (figFehler.length) console.error('Figuren fehlerhaft:', figFehler);
-  const fehler = fehlerDialog(zuhause, { sprecher: (s) => /^spieler\d$/.test(s) || register.hat(s) });
-  if (fehler.length) console.error('Gespräch fehlerhaft:', fehler);
+  const fehler = fehlerDialog(zuhause, { sprecher: (s) => /^spieler\d$/.test(s) || register.hat(s), ausdruck: (s, a) => !register.hat(s) || register.ausdruecke(s).includes(a) });
+  // (an expression without a picture is a note, not a fault: the neutral portrait stands in until it is drawn)
+  const hinweise = fehler.filter((f) => f.includes('hat kein Bild')), echte = fehler.filter((f) => !hinweise.includes(f));
+  if (echte.length) console.error('Gespräch fehlerhaft:', echte);
+  if (hinweise.length) console.info('Ausdrücke ohne eigenes Bild:', hinweise.length);
   const { stand, unlesbar } = ladeSpielstand(speicher);
   if (unlesbar) console.warn('Ein Spielstand ließ sich nicht lesen und liegt unter spielstand.alt.');
   const spieler = mitspieler(stand.spieler, register);
@@ -33,7 +36,12 @@ export async function starteGeschichte3({ manifest, assets, figurWechseln, ort }
   let q = null;
   const welt = weltzustand(stand.welt, { spieler, auftraege: { zustand: (id) => q?.zustand(id) ?? 'offen' } });
   q = auftraege(aufDaten.auftraege, { stand: stand.auftraege, bus, welt });
-  const sichern = () => { stand.spieler = spieler.liste; stand.welt = welt.daten; stand.auftraege = q.stand; speichereSpielstand(speicher, stand); };
+  let d = null, wahlOffen = null, waehlt = false, verlassen = null; // (the conversation, the choice it waits for, a left one)
+  const sichern = () => {
+    stand.spieler = spieler.liste; stand.welt = welt.daten; stand.auftraege = q.stand;
+    stand.dialoge.offen = d && !d.fertig ? (d.aktuell ? d.zustand() : verlassen) : null; // (an open or left conversation goes on from here next time)
+    speichereSpielstand(speicher, stand);
+  };
   const url = (id) => { const a = id && manifest.assets.find((x) => x.id === id); return a ? new URL(a.file, assets).href : null; };
   const asset = (id) => manifest.assets.find((x) => x.id === id) ?? null;
   // the names given on this device, per character (so the cards show them next time); only on the device
@@ -47,8 +55,11 @@ export async function starteGeschichte3({ manifest, assets, figurWechseln, ort }
   };
   if (spieler.figur(1)) await zeigeFigur(1); // (a saved game: the same child as before)
 
-  let d = null, wahlOffen = null, waehlt = false;
+  // the player's settings (spielstand.einstellungen): letters per second, the keys that move on
+  const e = stand.einstellungen ?? {};
   const box = dialogBox({
+    ...(Number.isFinite(e.texttempo) ? { tempo: e.texttempo } : {}), ...(Array.isArray(e.tasten) && e.tasten.length ? { tasten: e.tasten } : {}),
+    beiAbbruch: () => { if (d?.abbrechen()) { box.verstecke(); sichern(); } },
     beiWeiter: async () => {
       if (wahlOffen) { await waehleFigur(wahlOffen); return; }
       d.weiter(); zeige();
@@ -68,7 +79,7 @@ export async function starteGeschichte3({ manifest, assets, figurWechseln, ort }
     if (!a) { box.verstecke(); sichern(); return; }
     const s = await sprecherInfo(a.sprecher, a.ausdruck);
     if (d.aktuell?.id !== a.id) return; // (moved on meanwhile)
-    box.zeige({ name: s.name, bild: s.bild, text: a.text, wahl: a.wahl });
+    box.zeige({ name: s.name, bild: s.bild, text: a.text, wahl: a.wahl, art: a.art });
   }
   async function waehleFigur(platz) {
     waehlt = true; box.verstecke();
@@ -94,12 +105,19 @@ export async function starteGeschichte3({ manifest, assets, figurWechseln, ort }
   }
   bus.an('dialog_ereignis', (e) => { if (e.typ === 'figurwahl') wahlOffen = e.platz; });
   bus.an('dialog_ende', () => sichern());
+  bus.an('dialog_knoten', () => { if (d) sichern(); }); // (each line: leaving the page keeps the place)
+  bus.an('dialog_abbruch', (e) => { verlassen = e.zustand; });
   bus.an('auftrag_gestartet', (e) => { meldung({ titel: `MISSION: ${sprache(e.titel).toUpperCase()}`, zeile: sprache(e.ziel?.text) }); sichern(); });
   bus.an('ziel_erledigt', (e) => { if (e.naechstes) meldung({ titel: 'ZIEL', zeile: sprache(e.naechstes.text), sekunden: 3.5 }); sichern(); });
   bus.an('auftrag_erledigt', () => sichern());
 
-  // the prologue at home, unless it was played already
-  if (q.zustand('prolog.roter_ball') === 'offen') { d = starteDialog(zuhause, { welt, text: platzhalter(spieler, register), bus }); zeige(); }
+  // camera cues, animations and places are the world's to carry out; it has none of them yet (Phase 3: only handed on)
+  bus.an('dialog_aktion', (a) => { if (!['figurwahl', 'auftrag_start'].includes(a.typ)) console.debug('Gespräch: Aktion für die Welt', a); });
+
+  // the prologue at home, unless it was played already; a conversation left open goes on where it stopped
+  const text = geschichtenText({ namen: platzhalter(spieler, register), welt }), offen = stand.dialoge?.offen;
+  if (offen?.dialog === zuhause.id) { d = starteDialog(zuhause, { welt, text, bus, zustand: offen }); if (d.wartet) { const k = zuhause.nodes[offen.knoten]; wahlOffen = [k?.ereignis, ...(k?.aktionen ?? [])].find((x) => x?.typ === 'figurwahl')?.platz ?? null; } zeige(); }
+  else if (q.zustand('prolog.roter_ball') === 'offen') { d = starteDialog(zuhause, { welt, text, bus }); zeige(); }
   return {
     bus,
     get sperrt() { return box.offen || waehlt; },

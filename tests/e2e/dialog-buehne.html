@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testbühne: Gespräche</title>
+<link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/css/rahmen.css"><link rel="stylesheet" href="/css/rpg.css">
+<style>body { background: #d9dde2; }</style></head>
+<body>
+<!-- A stage for the browser tests of the dialogue (tests/e2e/dialog.spec.mjs): the real engine, display and data,
+     the example dialogue (locations/boni/geschichte/dialoge/beispiel.json), no world. ?tempo=0 ?spieler=2 ?taste=KeyE ?zeit=nacht -->
+<script type="module">
+import { ereignisse } from '/src/rpg/kern.js';
+import { starteDialog, fehlerDialog, geschichtenText } from '/src/rpg/dialog.js';
+import { weltzustand } from '/src/rpg/welt.js';
+import { figurenRegister, mitspieler, platzhalter } from '/src/rpg/figuren.js';
+import { dialogBox } from '/src/rpg/anzeige.js';
+const Q = new URLSearchParams(location.search), json = (p) => fetch(p).then((r) => r.json());
+const [figuren, manifest, beispiel] = await Promise.all([json('/locations/boni/geschichte/figuren.json'), json('/assets/manifest.json'), json('/locations/boni/geschichte/dialoge/beispiel.json')]);
+const register = figurenRegister(figuren), bus = ereignisse(), log = [];
+bus.an('*', (d, n) => log.push([n, d]));
+const spieler = mitspieler([], register);
+spieler.setze(1, { figur: 'kind_a', name: 'Testkind' });
+if (Q.get('spieler') === '2') spieler.setze(2, { figur: 'kind_b', name: 'Zweitkind' });
+const welt = weltzustand(undefined, { spieler, umwelt: { tageszeit: () => Q.get('zeit') ?? 'tag' } });
+const url = (id) => { const a = id && manifest.assets.find((x) => x.id === id); return a ? '/assets/' + a.file : null; };
+const fehler = fehlerDialog(beispiel, { sprecher: (s) => /^spieler\d$/.test(s) || register.hat(s), ausdruck: (s, a) => !register.hat(s) || register.ausdruecke(s).includes(a) });
+let d;
+const zeige = () => {
+  const a = d.aktuell; if (!a) { box.verstecke(); return; }
+  const id = a.art === 'spieler' ? spieler.figur(a.platz) : a.figur;
+  box.zeige({ name: a.art === 'spieler' ? spieler.name(a.platz) : register.get(a.figur)?.anzeige, bild: url(register.portraet(id, a.ausdruck)), text: a.text, wahl: a.wahl, art: a.art });
+};
+const box = dialogBox({ tempo: Number(Q.get('tempo') ?? 45), tasten: Q.get('taste') ? [Q.get('taste')] : undefined,
+  beiWeiter: () => { d.weiter(); zeige(); }, beiWahl: (i) => { d.waehle(i); zeige(); }, beiAbbruch: () => { if (d.abbrechen()) box.verstecke(); } });
+d = starteDialog(beispiel, { welt, text: geschichtenText({ namen: platzhalter(spieler, register), welt }), bus });
+zeige();
+globalThis.buehne = { log, welt, fehler, get dialog() { return d; }, box };
+</script></body></html>
