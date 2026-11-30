@@ -6,8 +6,8 @@
       "titel": { "de": "Ein seltsames Leuchten", "en": "A strange glow" },
       "art": "haupt",
       "ziele": [
-        { "id": "leave_home", "text": { "de": "Geh zum Boni.", "en": "Go to the Boni." }, "melden": true, "bei": { "typ": "ort_verlassen", "ort": "zuhause" } },
-        { "id": "follow_trail", "text": { "de": "Folge der roten Spur.", "en": "Follow the red trail." }, "bei": { "typ": "spur_gefolgt" }, "optional": true },
+        { "id": "leave_home", "text": { "de": "Geh zum Boni.", "en": "Go to the Boni." }, "melden": true, "weg": "boni", "bei": { "typ": "ort_verlassen", "ort": "zuhause" } },
+        { "id": "follow_trail", "text": { "de": "Folge der roten Spur.", "en": "Follow the red trail." }, "weg": "boni", "bei": { "typ": "spur_gefolgt" }, "optional": true },
         { "id": "reach_boni", "text": { "de": "Erreiche den Boni.", "en": "Reach the Boni." }, "bei": { "typ": "ort_erreicht", "ort": "boni" } },
         { "id": "find_glow", "text": { "de": "Finde, was da leuchtet.", "en": "Find what is glowing." }, "wenn": { "entdeckt": "roter_puck" }, "melden": true },
         { "id": "excavate", "text": { "de": "Grab es aus.", "en": "Dig it out." }, "bei": { "typ": "puck_ausgegraben" } },
