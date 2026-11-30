@@ -31,8 +31,8 @@ Stand: 30. November 2026, Stand 150 (`6bbb395`). Erstfassung vom 27. November (`
 | T15 | Reste und doppelte Kleinigkeiten | 🟢 | S | teilweise: `id="gl"` und `__pycache__` erledigt; `window.app` ohne `?debug`, alte Boni-Variante der Halle offen |
 | T16 | Speicherschemata | 🟢 | S | offen, gewachsen: `inline-hockey:*` (Spielstand, Familien, Namen, Nachmittag) und `boni.*` direkt (Anflug, Bild, Szene, Zoom), dazu der Token |
 | T17 | Signaturschlüssel nicht übergeben | – | S | ✅ (2026-11-28 direkt an den Besitzer) |
-| T18 | Schulkinder bekommen Hort oder Kita (R1) | 🔴 | S | offen |
-| T19 | Schattenkarte der weißen Stadt: WebGL-Rückkopplung (R2) | 🟠 | S | offen |
+| T18 | Schulkinder bekommen Hort oder Kita (R1) | 🔴 | S | ✅ behoben in `task/t18-t19` (Einrichtung nach `alltagsArt`, falsche im Spielstand neu gewählt; Test in `tests/hannover.test.mjs`) |
+| T19 | Schattenkarte der weißen Stadt: WebGL-Rückkopplung (R2) | 🟠 | S | ✅ behoben in `task/t18-t19` (ferne Stadt im Schattendurchgang aus; vorher 137 Meldungen im Überblick, Browser-Test in `tests/e2e/ueberblick.spec.mjs`) |
 | T20 | Sprites der Geschichte ohne `dispose` (R3) | 🟢 | S | offen |
 | T21 | Ganz Hannover: kein Entladen, 15 MB, ungemessen (R4) | 🟠 | M | offen; zuerst messen |
 | T22 | Offline-Speicher und App mit Teilen der alten Welt (R7) | 🟢 | S–M | offen; mit Umzug Schritt 9 |
