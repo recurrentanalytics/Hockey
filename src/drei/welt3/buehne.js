@@ -57,6 +57,10 @@ export function baueBuehne(wz, { figurWechseln }) {
     jedesBild(fn) { let t = performance.now(); wz.vorBild.push(() => { const n = performance.now(); fn(Math.min(0.1, (n - t) / 1000)); t = n; }); },
     lautstaerke: () => (Q.get('ton') === '0' ? 0 : settings.sound ?? 0.75),
     klang: (name, staerke) => wz.musik.ereignis(name, staerke), // (a story moment in the music: the puck's beat)
+    /** The grey city's picture (rendering, look `fluch`; elsewhere nothing): where the heart thawed, how far dusk has come, which windows glow. */
+    tauen: (kreis, mehr) => wz.stadt?.tauen?.(kreis, mehr),
+    daemmerung: (wert) => wz.stadt?.daemmerung?.(wert),
+    fensterLicht: (ort, an, mehr) => wz.stadt?.fensterLicht?.(ort, an, mehr),
     schneefall(ja) { const fx = $('weatherFx'); if (fx) fx.style.visibility = ja ? '' : 'hidden'; }, // (the world's falling snow, over the picture)
     zuhauseMenue(fn) { const b = $('zuhauseZeile'); if (b) { b.hidden = false; b.onclick = () => { wz.rahmen.menue.zeige(false); fn(); }; } },
     /** A menu row of the story (shown only in the story): its id in welt.html, what it does. */
