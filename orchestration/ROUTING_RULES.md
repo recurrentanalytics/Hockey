@@ -1,6 +1,6 @@
 # Routing-Regeln
 
-Gilt nur für **substanzielle** Aufgaben. Alles, was ein paar Werkzeugaufrufe erledigen, macht der Hauptagent selbst – ohne Issue, ohne Agent.
+Gilt nur für **substanzielle** Aufgaben. Alles, was ein paar Werkzeugaufrufe erledigen, macht der Entwicklungs-Thread selbst – ohne Issue, ohne Agent.
 
 ## Entscheidung in fünf Fragen
 
@@ -23,6 +23,6 @@ Nie automatisch das stärkste Modell. Hochstufen erst, wenn das günstigere Erge
 ## Parallelität
 
 - Normal höchstens **2** gleichzeitig laufende Arbeiter (über alle Pools zusammen), bei wirklich unabhängigen großen Aufgaben höchstens **4**.
-- Vorher: Abhängigkeiten klären, **Dateibesitz** festlegen (Feld „Darf ändern“ im Issue), eigenen Worktree anlegen, Integrator benennen (immer A).
+- Vorher: Abhängigkeiten klären, **Dateibesitz** festlegen (Feld „Darf ändern“ im Issue), eigenen Worktree anlegen, Integrator ist immer der Entwicklungs-Thread (A).
 - Zwei Arbeiter ändern nie dieselbe Datei. Gemeinsam genutzte Knoten (`src/welt/rahmen.js`, `welt.html`, `sw-files.js`, `css/`) gehören während einer Aufgabe genau einem Arbeiter.
 - Parallel ist nicht automatisch billiger: jeder Arbeiter liest den Kontext neu ein.

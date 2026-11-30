@@ -1,6 +1,6 @@
 # Arbeitsweise mit mehreren Agenten und Konten
 
-Kurzfassung: Der Hauptagent (Claude Max, Desktop-App, `~/Hockey-Max`) ist Architekt und Integrator. Andere Konten und die API liefern zusätzliche, getrennt abgerechnete Arbeitskraft. Geteilt werden nur Git, die Doku und **Linear** (Workspace `krawalker`, Team KRA, Projekt Tauwetter).
+Kurzfassung: Der Entwicklungs-Thread (Claude Max, Desktop-App, `~/Hockey-Max`) setzt um und ist der einzige Integrator; der Governance-Thread (ebenfalls Max) macht Architektur, Regeln und Befunde, aber keine Änderungen am Spiel-Repo (Rollen: `orchestration/RESOURCE_POOLS.md`). Andere Konten und die API liefern zusätzliche, getrennt abgerechnete Arbeitskraft. Geteilt werden nur Git, die Doku und **Linear** (Workspace `krawalker`, Team KRA, Projekt Tauwetter).
 
 - Pools und Zugänge: [orchestration/RESOURCE_POOLS.md](../orchestration/RESOURCE_POOLS.md)
 - Welche Aufgabe wohin: [orchestration/ROUTING_RULES.md](../orchestration/ROUTING_RULES.md)
@@ -8,13 +8,13 @@ Kurzfassung: Der Hauptagent (Claude Max, Desktop-App, `~/Hockey-Max`) ist Archit
 
 ## Ablauf einer Aufgabe
 
-Linear ist die einzige Aufgabenliste. Status: Triage (Idea Inbox) → Backlog / Research Needed → Ready → In Progress → Review → Done; daneben Blocked und Parked. Eine Idee wird erst **Ready**, wenn der Besitzer sie freigibt – Agenten legen höchstens Vorschläge in Triage an.
+Linear ist die einzige Aufgabenliste. Status: Triage (Idea Inbox) → Backlog / Research Needed → Ready → In Progress → Review → Done; daneben Blocked und Parked. Eine Idee wird erst **Ready**, wenn der Besitzer sie freigibt – Agenten legen höchstens Vorschläge in Triage an. Issues mit Befunden aus dem Governance-Thread kommen auf Ready und gehen an den Entwicklungs-Thread.
 
 1. **Issue (A):** Beschreibung nach der Vorlage unten, Labels Projekt, Art, Pool, Risiko; Priorität mit Linears eigener Priorität.
 2. **Start:** Status In Progress. Für B/C legt A den Worktree an (unten) und nennt dem Besitzer den Startbefehl.
 3. **Arbeit:** Der Arbeiter ändert nur „Darf ändern“, führt die Abnahme aus und schreibt die Übergabe als Kommentar ins Issue. Arbeiter aus B/C committen auf ihren Aufgaben-Branch, **pushen nie** auf `claude/inline-hockey-game-v0a0yo`.
 4. **Review:** Status Review. A (oder Subagent `pruefer`, bei großen Stücken ein anderes Konto) prüft den Diff.
-5. **Integration (nur A):** in `~/Hockey-Max` mergen, volle Prüfkette, Commit (Issue-ID im Text, z. B. `KRA-12`), Push nach den Projektregeln. Status Done, Worktree entfernen.
+5. **Integration (nur der Entwicklungs-Thread):** in `~/Hockey-Max` mergen, volle Prüfkette, Commit (Issue-ID im Text, z. B. `KRA-12`), Push nach den Projektregeln. Status Done, Worktree entfernen.
 
 Agenten legen Issues nur in **Triage** an; nach Ready schiebt nur der Besitzer.
 
