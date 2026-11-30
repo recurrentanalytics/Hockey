@@ -120,25 +120,3 @@ export const fotoOrdnung = (p, ich = null) => [
   ...imFotoListe(p).filter((m) => m.art === 'kind').sort((a, b) => (b.id === ich) - (a.id === ich)),
   ...imFotoListe(p).filter((m) => m.art === 'tier'),
 ];
-
-/**
- * Where the family stands on the ellipse (a rug seen from above): the one in front (`vorn`, an index) big at the bottom
- * middle, the others spread over a wide arc up and behind, the next one (index + 1) front right, the previous one front
- * left. Further back means higher, smaller and paler; nobody stands behind the front one (the band straight behind
- * the front one, 150 … 210 degrees, stays empty). For each index: { x (−1 … 1, right is plus), tiefe (0 front … 1 back), skala (1 for the front one,
- * 0.42 … 0.62 for the others), blass (1 … 0.75: opacity), vorn }.
- */
-export function kreisPlaetze(n, vorn = 0) {
-  const aus = new Array(Math.max(0, n)), m = n - 1;
-  if (n < 1) return aus;
-  const v = ((vorn % n) + n) % n;
-  aus[v] = { x: 0, tiefe: 0, skala: 1, blass: 1, vorn: true };
-  // right half (the next ones, 38 … 150 degrees), left half (the last ones, 210 … 322): the band straight behind the front one stays empty
-  const rechts = Math.ceil(m / 2), links = m - rechts;
-  for (let j = 0; j < m; j++) {
-    const i = j < rechts ? j : j - rechts, grad = j < rechts ? (rechts === 1 ? 38 : 38 + (112 * i) / (rechts - 1)) : (links === 1 ? 322 : 210 + (112 * i) / (links - 1));
-    const phi = (grad * Math.PI) / 180, tiefe = (1 - Math.cos(phi)) / 2;
-    aus[(v + 1 + j) % n] = { x: Math.sin(phi), tiefe, skala: 0.62 - 0.2 * tiefe, blass: 1 - 0.25 * tiefe, vorn: false };
-  }
-  return aus;
-}

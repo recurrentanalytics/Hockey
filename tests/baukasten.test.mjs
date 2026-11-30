@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalisiere, fehlerFamilie, TIERARTEN, profilAus } from '../src/rpg/familie.js';
-import { kreisPlaetze, kandidaten, kandidatKey, zaehle, dazuKandidat, wegKandidat, wechsleBild, setzeFarbe, setzeAnrede, setzeAlter, nocheins, voll, fotoOrdnung, probe } from '../src/rpg/baukasten-kern.js';
+import { reihe, bandPfad, punktBei } from '../src/rpg/herzband.js';
+import { kandidaten, kandidatKey, zaehle, dazuKandidat, wegKandidat, wechsleBild, setzeFarbe, setzeAnrede, setzeAlter, nocheins, voll, fotoOrdnung, probe } from '../src/rpg/baukasten-kern.js';
 import { ersetzePixel } from '../src/rpg/faerben.js';
 import { figurenRegister, aussehenVon, fehlerFiguren } from '../src/rpg/figuren.js';
 import { groesseFaktor, GROESSEN } from '../src/rpg/familie.js';
@@ -109,18 +110,26 @@ test('Datum steht deutsch im Foto', () => {
   assert.equal(datumText(new Date(2027, 2, 5)), '5. März 2027');
 });
 
-test('Kreis: die gewählte Person steht groß vorn in der Mitte, der Rest kleiner dahinter, der nächste rechts', () => {
-  for (const n of [1, 2, 3, 6, 14]) for (const v of [0, n - 1]) {
-    const a = kreisPlaetze(n, v);
-    assert.equal(a.length, n); assert.deepEqual([a[v].x, a[v].tiefe, a[v].skala, a[v].vorn], [0, 0, 1, true]);
-    a.forEach((x, i) => { if (i !== v) { assert.ok(x.skala <= 0.62 && x.skala >= 0.42 && x.blass >= 0.75 && x.blass <= 1 && !x.vorn); assert.ok(Math.abs(x.x) <= 1 && x.tiefe >= 0 && x.tiefe <= 1); } });
+test('Herzband: die Familie steht nebeneinander, die gewählte groß, die anderen kleiner, nichts überlappt und alles passt', () => {
+  for (const n of [1, 2, 4, 7, 14]) for (const v of [0, n - 1]) {
+    const r = reihe(Array(n).fill(60), { x0: 40, x1: 700, vorn: v, luecke: 8 });
+    assert.equal(r.length, n); assert.equal(r[v].s >= Math.max(...r.map((x) => x.s)) - 1e-9, true, 'die gewählte ist die größte');
+    r.forEach((x, i) => { if (i !== v) assert.ok(x.s < r[v].s, 'die anderen sind kleiner'); if (i) assert.ok(x.x - 30 * x.s >= r[i - 1].x + 30 * r[i - 1].s - 0.01, 'keine Überlappung'); });
+    assert.ok(r[0].x - 30 * r[0].s >= 40 - 0.01 && r[n - 1].x + 30 * r[n - 1].s <= 700 + 0.01, 'im Rahmen');
   }
-  const a = kreisPlaetze(4, 1);
-  assert.ok(a[2].x > 0, 'der nächste (Index + 1) steht rechts'); assert.ok(a[0].x < 0, 'der vorherige links');
-  assert.ok(kreisPlaetze(5, 0)[3].tiefe > kreisPlaetze(5, 0)[1].tiefe, 'die hinteren stehen höher');
-  const b = kreisPlaetze(5, 0); assert.ok(b[3].skala < b[1].skala && b[3].blass < b[1].blass, 'je weiter hinten, desto kleiner und blasser');
-  for (const n of [3, 6, 14]) { const q = kreisPlaetze(n, 0); for (let i = 1; i < n; i++) assert.ok(Math.abs(q[i].x) >= 0.49, 'keiner steht in der Mitte hinter der großen Figur'); }
-  assert.deepEqual(kreisPlaetze(0), []);
+  assert.deepEqual(reihe([]), []);
+});
+
+test('Herzband: der Pfad läuft durch jede Figur, in Reihenfolge, glatt; punktBei findet jede Stelle', () => {
+  const anker = [{ x: 100, y: 40, schicht: 0 }, { x: 200, y: 60, schicht: 1 }, { x: 300, y: 40, schicht: 0 }];
+  const pf = bandPfad({ x: 10, y: 80 }, anker);
+  assert.deepEqual([pf.p[0].x, pf.p[0].y], [10, 80]);
+  assert.equal(pf.ankerS.length, 3); assert.ok(pf.ankerS[0] < pf.ankerS[1] && pf.ankerS[1] < pf.ankerS[2] && Math.abs(pf.ankerS[2] - pf.laenge) < 1e-6);
+  anker.forEach((a, i) => { const q = punktBei(pf, pf.ankerS[i]); assert.ok(Math.hypot(q.x - a.x, q.y - a.y) < 1.5, `Anker ${i} liegt auf dem Pfad`); });
+  for (let i = 1; i < pf.s.length; i++) assert.ok(pf.s[i] > pf.s[i - 1], 'wächst');
+  assert.equal(punktBei(pf, -1), null); assert.equal(punktBei(pf, pf.laenge + 1), null);
+  assert.deepEqual(bandPfad({ x: 5, y: 5 }, []).laenge, 0);
+  assert.ok(pf.p.every((q) => q.schicht === 0 || q.schicht === 1));
 });
 
 // ---- Vielfalt, Stufe 1: Hautfarben, Größe

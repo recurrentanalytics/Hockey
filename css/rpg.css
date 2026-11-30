@@ -135,17 +135,19 @@
 #rpgFamilie .chip, #rpgFamilie .tab, #rpgFamilie .namenknopf, #rpgFamilie .aktion button { min-height: 44px; padding: 0 14px; color: #fff; background: #2a2b3dd9; border: 3px solid transparent; border-radius: 12px; font-size: 15px; }
 #rpgFamilie [aria-pressed="true"].chip, #rpgFamilie [aria-pressed="true"].tab, #rpgFamilie .aktion .an { border-color: var(--gelb); color: var(--gelb); }
 /* the framed picture: the family stands on the snow */
-#rpgFamilie .buehne { position: relative; flex: none; height: var(--kh, 300px); overflow: hidden; border: 8px solid #d9d4c6; border-radius: 6px; box-shadow: 0 6px 0 #0004; touch-action: pan-y;
-  background: linear-gradient(#7f8491 0 30%, #a5a9b3 30% 100%); }
-#rpgFamilie .scheibe { position: absolute; left: 5%; right: 5%; bottom: 3%; height: 62%; border-radius: 50%; border: 6px solid #b07a3c; background: radial-gradient(ellipse at 50% 55%, #f6dfae 0%, #ecc687 55%, #d9a45e 100%); box-shadow: 0 6px 0 #0003, inset 0 0 0 5px #f1d9a4, inset 0 0 0 9px #c98f4a; }
-#rpgFamilie .kreispfeil { position: absolute; bottom: 38%; z-index: 300; width: 44px; height: 44px; padding: 0; color: #fff; background: #14151fb0; border: 3px solid transparent; border-radius: 50%; font-size: 16px; cursor: pointer; }
+#rpgFamilie .buehne { position: relative; flex: none; align-self: center; width: 100%; max-width: 800px; box-sizing: border-box; height: var(--kh, 300px); overflow: hidden; border: 8px solid #d9d4c6; border-radius: 6px; box-shadow: 0 6px 0 #0004; touch-action: pan-y;
+  background: linear-gradient(#6f7480 0 55%, #8d919c 55% 100%); }
+#rpgFamilie .bandflaeche { position: absolute; left: 0; top: 0; pointer-events: none; }
+#rpgFamilie .bandflaeche.hinten { z-index: 2; } #rpgFamilie .bandflaeche.vorn { z-index: 6; }
+#rpgFamilie .kreispfeil { position: absolute; bottom: 38%; z-index: 8; width: 44px; height: 44px; padding: 0; color: #fff; background: #14151fb0; border: 3px solid transparent; border-radius: 50%; font-size: 16px; cursor: pointer; }
 #rpgFamilie .kreispfeil.links { left: 6px; } #rpgFamilie .kreispfeil.rechts { right: 6px; }
 #rpgFamilie .buehne[hidden] { display: none; }
 #rpgFamilie .steuer { display: flex; flex-direction: column; gap: 10px; }
-#rpgFamilie .figurknopf { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 44px; min-height: 44px; padding: 6px 4px 2px; color: #14151f; background: transparent; border: 3px solid transparent; border-radius: 12px; transform-origin: 50% 100%; transition: left .22s ease, bottom .22s ease, transform .22s ease, opacity .22s ease; }
+#rpgFamilie .figurknopf { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 44px; min-height: 44px; padding: 6px 4px 2px; color: #14151f; background: transparent; border: 3px solid transparent; border-radius: 12px; transform-origin: 50% 100%; }
 #rpgFamilie .figurknopf:not(.vorn) .lauf { animation-play-state: paused; }
 #rpgFamilie .figurknopf b { font-size: 13px; }
-#rpgFamilie .figurknopf.erwachsen:not(.vorn) .figur { filter: grayscale(1) brightness(1.08); } /* (the grown-ups of the grey city) */
+#rpgFamilie .figur { transition: filter .45s ease; }
+#rpgFamilie .figurknopf.erwachsen:not(.farbig) .figur { filter: grayscale(1) brightness(1.08); } /* (the grown-ups of the grey city) */
 #rpgFamilie .stern { pointer-events: none; position: absolute; top: -6px; left: 50%; transform: translateX(-50%); z-index: 2; font-style: normal; font-size: 22px; line-height: 1; color: var(--gelb); text-shadow: 0 1px 0 #14151f, 1px 0 0 #14151f, -1px 0 0 #14151f, 0 -1px 0 #14151f; }
 #rpgFamilie .lauf { background-repeat: no-repeat; animation: rpgLauf 0.9s steps(8) infinite; }
 #rpgFamilie .figur { background-repeat: no-repeat; }
@@ -207,8 +209,8 @@
 #rpgFamilie .taste.padFokus { outline-offset: 1px; }
 /* a pet until its pictures are chosen (familie.js, TIERARTEN): a little badge with its initial; never grey */
 #rpgFamilie .tierzeichen { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 4px; border-radius: 50%; background: #e8a33d; color: #14151f; font: 700 22px/1 var(--schrift); box-shadow: inset 0 -4px 0 #0002; }
-@media (max-width: 560px) { #rpgFamilie .taste { min-width: 28px; padding: 0 3px; } #rpgFamilie .kachel { min-width: 46px; } #rpgFamilie .pfeil.gross { min-width: 52px; } #rpgFamilie .haupt { min-width: 110px; } #rpgFamilie .zeile > span { min-width: 4em; } #rpgFamilie .szene, #rpgFamilie .steuer { gap: 6px; } #rpgFamilie .regler { gap: 4px; padding: 6px; } #rpgFamilie .zeile[aria-label="Aussehen"] > span { display: none; } #rpgFamilie .kachel { min-height: 84px; } #rpgFamilie .bank { padding: 6px; } }
-@media (prefers-reduced-motion: reduce) { #rpgFamilie .figurknopf { transition: none; } #rpgFamilie .lauf, #rpgFamilie::before, #rpgFamilie .blitz, #rpgFamilie .abzug, #rpgFamilie .abzug canvas { animation: none; } }
+@media (max-width: 560px) { #rpgFamilie .taste { min-width: 28px; padding: 0 3px; } #rpgFamilie .kachel { min-width: 46px; } #rpgFamilie .pfeil.gross { min-width: 52px; } #rpgFamilie .haupt { min-width: 110px; } #rpgFamilie .zeile > span { min-width: 4em; } #rpgFamilie .szene, #rpgFamilie .steuer { gap: 6px; } #rpgFamilie .kreispfeil { bottom: auto; top: 6px; } #rpgFamilie .regler { gap: 4px; padding: 6px; } #rpgFamilie .zeile[aria-label="Aussehen"] > span { display: none; } #rpgFamilie .kachel { min-height: 84px; } #rpgFamilie .bank { padding: 6px; } }
+@media (prefers-reduced-motion: reduce) { #rpgFamilie .figur { transition: none; } #rpgFamilie .lauf, #rpgFamilie::before, #rpgFamilie .blitz, #rpgFamilie .abzug, #rpgFamilie .abzug canvas { animation: none; } }
 /* the house picker: anywhere else in Hannover (hannover.js): street field with its own suggestion list, house numbers, pad keyboard */
 #rpgHaus .anderswo { width: 100%; margin-top: 4px; color: #c9cbe0; font-size: 14px; }
 #rpgHaus .anderswo summary { cursor: pointer; text-align: center; padding: 6px; border-radius: 8px; }
