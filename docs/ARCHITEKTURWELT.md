@@ -143,3 +143,34 @@ dann im Himmel aufgeht, und die Bäume des Waldes darauf, vor allem der Eilenrie
 0,3 MB). Die Straßen des fernen Grunds kommen aus ALKIS (Overpass war beim Bauen nicht erreichbar). In `stadt.json` unter `fern`; der
 Browser lädt sie erst, wenn der Anflug beginnt (`stadt3.js`, `fernLaden`), und zeigt sie nur während des Flugs über
 die Stadt. Die Wahrzeichen stehen in den offenen Daten mit ihrer Höhe (Rathaus 89 m, Marktkirche 94 m, Telemax 200 m).
+
+## Ganz Hannover als weiße Stadt (Stand 147)
+
+`tools/stadt/ganzestadt.py` baut jedes Gebäude innerhalb der Stadtgrenze der Landeshauptstadt (Verwaltungsgrenzen des
+LGLN, 204 km², 256 LoD2-Kacheln zu je 1 km), das nicht schon im nahen Umkreis oder im Korridor des Anflugs als LoD2
+steht, als **einfachen Block**: den Grundriss, vereinfacht auf höchstens 8 Ecken (Visvalingam, Ecken unter 3 m² fallen),
+hochgezogen bis zur mittleren Dachhöhe, auf dem flachen Grund stehend (so schwebt am Kronsberg nichts). Schuppen und
+Garagen unter 25 m² fallen weg. Die Ecken teilen sich Wand und Dach: Der Shader nimmt die Richtung der Fläche aus ihr
+selbst, darum reichen 2 × n Punkte je Haus.
+
+| Teil | Menge | Größe |
+|---|---|---|
+| Blöcke | 113 920 Häuser, 1,25 Mio. Dreiecke, 209 Kacheln (`ganz_<E>_<N>.bin.gz`) | 8,1 MB |
+| Grund der ganzen Stadt (`ganz_grund.png`, 8 m je Pixel, 24 × 19 km): Wasser, Wald, Gleise, große Straßen aus OSM | 3000 × 2375 Pixel | 0,3 MB |
+| Bäume der großen Wälder (`ganz_baeume.bin.gz`, alle 30 m, wo die feineren Böden keine eigenen haben) | 68 462 | 0,4 MB |
+
+**Nachladen nach Entfernung** (`src/welt/kachelwahl.js`, rein und getestet; `stadt3.js`, `ganzTakt`): Mit dem Anflug
+beginnt das Laden, die Kacheln um den Platz zuerst (bis 6 km), vier zugleich. Sobald die Stadt zu sehen ist, zählt der
+Ort des Auges: Gezeigt wird, was innerhalb der Reichweite liegt (1,8 × Sichtweite des Dunstes oder 3 × Höhe, 4 bis
+30 km), geladen das Nächste davon. Geladene Kacheln bleiben (alle zusammen etwa 1,25 Mio. Dreiecke).
+
+**Im Überblick** reicht die weiße Stadt jetzt bis 20 km Höhe (Stufe „Region“), darüber zeichnet die Erde (`erde3.js`).
+Der Dunst liegt mit der Höhe weiter weg (Sichtweite 2,2 × Abstand), die Schneeebene geht vor ihrem Rand ganz im Dunst
+auf. Von hoch oben werden die feinen Böden (Viertel 1 m, Korridor 2 m je Pixel) zu Schnee und verlieren ihre
+Verschattung, sonst lägen sie als graues Viereck in der Stadt. Die Ränder aller fernen Böden laufen ins Weiß der
+Schneeebene aus.
+
+Nicht dabei: 13 Kacheln am Stadtrand gibt es beim LGLN unter diesem Namen nicht (404), dort fehlen Häuser am äußersten
+Rand. Aus der Nähe sind die Blöcke Klötze ohne Dachform; das LoD2 gibt es nur im Umkreis und im Korridor. Gemessen nur
+ohne Grafikkarte (SwiftShader): JavaScript-Speicher 131 MB mit allen Kacheln; Bildraten auf echter Hardware und auf dem
+Telefon: **nicht gemessen**.

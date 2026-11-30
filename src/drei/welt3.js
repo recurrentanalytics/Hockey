@@ -371,8 +371,9 @@ async function main() {
   let kurs = KAMERA.richtung, abstand = 11, dreh = 0, stufe = ISO.start, isoVersatz = [0, 0]; // isoVersatz: dragged away from the figure (metres); driving brings it back
   const ueber = { kurs: 25, neigung: 38, abstand: 330, ziel: [0, 0, 0] }; // the overview, as in the CesiumJS world (VIEWS.schraeg)
   // the overview's reach (30.11.): from just over the roofs out to the whole planet; beyond `fern` metres it is drawn as the
-  // approach is (the earth, erde3.js), below that the far city shows round the quarter; tilt from straight down to the horizon
-  const UEBER = { min: 60, max: 2.2e7, fern: 2600, stadt: 700, neigung: [0, 85], weg: 25000 };
+  // approach is (the earth, erde3.js), below that the white city shows round the quarter, all of Hannover (ganzestadt.py);
+  // tilt from straight down to the horizon
+  const UEBER = { min: 60, max: 2.2e7, fern: 20000, stadt: 700, neigung: [0, 85], weg: 25000 };
   const ueberZoom = (f) => { ueber.abstand = Math.min(UEBER.max, Math.max(UEBER.min, ueber.abstand * f)); };
   const ueberKippen = (d) => { ueber.neigung = Math.min(UEBER.neigung[1], Math.max(UEBER.neigung[0], ueber.neigung + d)); };
   const ueberSchieben = ([x, y]) => { const l = Math.hypot(ueber.ziel[0] + x, ueber.ziel[1] + y), k = l > UEBER.weg ? UEBER.weg / l : 1; ueber.ziel = [(ueber.ziel[0] + x) * k, (ueber.ziel[1] + y) * k, 0]; }; // (it stays over Hannover)
@@ -989,7 +990,8 @@ async function main() {
       $('quellenEox').hidden = true; $('quellenSchnee').hidden = true; schleier.visible = false; kameraW.layers.mask = 1; document.body.classList.remove('unterwolken'); himmelSetze();
     }
     const fernStadt = drin && !ueberFern && ueber.abstand > UEBER.stadt; // (out over the city: the far city round the quarter)
-    if (stadt && stadt.fern !== fernStadt) { stadt.fern = fernStadt; weitSicht = fernStadt; stadt.sichtweite = fernStadt ? 5200 : null; if (fernStadt) stadt.fernLaden(); }
+    if (stadt && stadt.fern !== fernStadt) { stadt.fern = fernStadt; weitSicht = fernStadt; if (fernStadt) stadt.fernLaden(); else stadt.sichtweite = null; }
+    if (stadt && fernStadt) stadt.sichtweite = Math.max(5200, ueber.abstand * 2.2); // (higher up the haze lies farther: the whole city from above)
   }
   // the cloud deck: a veil over the whole picture (both layers), drawn last
   const schleier = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, opacity: 0 }));

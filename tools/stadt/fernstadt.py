@@ -18,6 +18,20 @@ AUSFRANSEN = 350.0  # metres beyond a corridor circle over which its buildings t
 WALD = 9.0  # metres between the far woods' trees (a jittered grid; baeume.py has 7.5 m near)
 
 
+def korridor_pruefer(weg, e0, n0):
+    """Whether a building (its centre, UTM) belongs to the corridor's LoD2 city: inside a circle, or in the ring around it
+    with a chance that falls off outwards (no hard round edge). Deterministic: ganzestadt.py leaves out the same ones."""
+    kreise = [(k['mitte'][0] + e0, k['mitte'][1] + n0, k['radius']) for k in weg['korridor']]
+
+    def im_korridor(x, y):
+        d = min(math.hypot(x - kx, y - ky) - r for kx, ky, r in kreise)
+        if d <= 0:
+            return True
+        k = max(0.0, min(1.0, d / AUSFRANSEN))
+        return random.Random(round(x) * 7919 + round(y)).random() > k * k * (3 - 2 * k)
+    return im_korridor
+
+
 def lade_js(pfad):
     text = open(pfad, encoding='utf-8').read()
     return json.loads(text.split('\nexport default', 1)[1].strip().rstrip(';'))
@@ -64,13 +78,7 @@ def main():
     stadt = json.load(open(os.path.join(a.ziel, 'stadt.json')))
     nah_r, basis, kachel = stadt['radius_m'], stadt['basis_hoehe'], stadt['kachel_m']
     kreise = [(k['mitte'][0] + e0, k['mitte'][1] + n0, k['radius']) for k in weg['korridor']]
-    def im_korridor(x, y):
-        # inside a circle, or in the ring around it with a chance that falls off outwards (no hard round edge)
-        d = min(math.hypot(x - kx, y - ky) - r for kx, ky, r in kreise)
-        if d <= 0:
-            return True
-        k = max(0.0, min(1.0, d / AUSFRANSEN))
-        return random.Random(round(x) * 7919 + round(y)).random() > k * k * (3 - 2 * k)
+    im_korridor = korridor_pruefer(weg, e0, n0)
     # ---- the buildings in the corridor, beyond the near city's circle
     km = lambda v: int(math.floor(v / 1000))
     kacheln = sorted({(e, n) for kx, ky, r in kreise for e in range(km(kx - r - AUSFRANSEN), km(kx + r + AUSFRANSEN) + 1) for n in range(km(ky - r - AUSFRANSEN), km(ky + r + AUSFRANSEN) + 1)})
