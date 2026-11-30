@@ -106,3 +106,20 @@ export const fotoOrdnung = (p, ich = null) => [
   ...imFotoListe(p).filter((m) => m.art === 'kind').sort((a, b) => (b.id === ich) - (a.id === ich)),
   ...imFotoListe(p).filter((m) => m.art === 'tier'),
 ];
+
+/**
+ * Where the family stands in the circle: the one in front (`vorn`, an index) big in the middle, the others on an arc
+ * behind, the next one (index + 1) front right, the previous one front left, the rest behind. For each index:
+ * { x (−1 … 1, right is plus), tiefe (0 front … 1 back), skala (1 for the front one, 0.46 … 0.6 for the others), vorn }.
+ */
+export function kreisPlaetze(n, vorn = 0) {
+  const aus = new Array(Math.max(0, n)), m = n - 1;
+  if (n < 1) return aus;
+  const v = ((vorn % n) + n) % n;
+  aus[v] = { x: 0, tiefe: 0, skala: 1, vorn: true };
+  for (let j = 0; j < m; j++) {
+    const phi = ((m === 1 ? 60 : 50 + (260 * j) / (m - 1)) * Math.PI) / 180, c = Math.cos(phi);
+    aus[(v + 1 + j) % n] = { x: Math.sin(phi), tiefe: (1 - c) / 2, skala: 0.46 + 0.14 * ((c + 1) / 2), vorn: false };
+  }
+  return aus;
+}

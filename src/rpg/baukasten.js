@@ -1,17 +1,15 @@
-// Der Familienbaukasten (docs/rpg/SCHEMA.md, Familien): Wer gehört zu eurer Familie? Kein Formular, ein Foto. Zwei
-// Entwürfe, umschaltbar mit ?baukasten=a|b (Standard a):
-//  a) „Wer kommt mit aufs Foto?“: eine Szene im Schnee vor der Haustür; unten die Bank mit allen Figuren (ein Tipp holt
-//     eine ins Bild oder nimmt sie wieder heraus), im Bild antippen = auswählen und gleich darunter Aussehen, Farbe, Alter
-//     oder Anrede ändern.
-//  b) Großes Karussell: eine Figur nach der anderen groß in der Mitte, blättern, „Dazu“ mit einem Druck; die Familie
-//     wächst als Reihe darunter.
-// Beide: Namen erst am Ende und freiwillig, „Los!“ jederzeit; Maus, Tastatur (Pfeile, Enter = Los), Finger und Gamepad
-// (hoch/runter: Zeile, links/rechts: ändern, A: tun, B: zurück, START: Los). Nach „Los“: Blitz und das Familienfoto
-// (familienfoto.js), das auf dem Gerät bleibt. Das Familienmodell (familie.js) ist unverändert.
+// Der Familienbaukasten (docs/rpg/SCHEMA.md, Familien): Wer gehört zu eurer Familie? Kein Formular, ein Foto im Schnee:
+// Die Familie steht im Kreis, die gewählte Person groß vorn in der Mitte, die anderen klein dahinter. Blättern mit
+// Pfeilen, Stick, Wischen oder Antippen einer kleinen Figur; der Kreis dreht sich weich. Darunter gelten die Einstellungen
+// der Person vorn (Aussehen, Alter oder Anrede, Farben, ★ spielt, noch eins, raus); unten die Bank mit allen Figuren
+// (ein Tipp holt eine ins Foto oder nimmt sie wieder heraus). Namen erst am Ende und freiwillig, „Los!“ jederzeit.
+// Maus, Tastatur (Pfeile, Enter = Los), Finger und Gamepad (hoch/runter: Zeile, links/rechts: ändern, A: tun, B: zurück,
+// START: Los). Nach „Los“: Blitz und das Familienfoto (familienfoto.js), das auf dem Gerät bleibt. Das Familienmodell
+// (familie.js) ist unverändert; die Logik ohne Seite steht in baukasten-kern.js.
 import { normalisiere, baukastenKanten, entferne, TIERARTEN } from './familie.js';
 import { RASTER, MAX_ZEICHEN, anfang, schritt } from './bildtastatur.js';
 import { machFoto } from './familienfoto.js';
-import { kandidaten, kandidatKey, imFotoListe, zaehle, probe, dazuKandidat, wegKandidat, wechsleBild, setzeFarbe, setzeAnrede, setzeAlter, nocheins, voll, fotoOrdnung } from './baukasten-kern.js';
+import { kreisPlaetze, kandidaten, kandidatKey, imFotoListe, zaehle, probe, dazuKandidat, wegKandidat, wechsleBild, setzeFarbe, setzeAnrede, setzeAlter, nocheins, voll, fotoOrdnung } from './baukasten-kern.js';
 
 const el = (tag, attr = {}, ...kinder) => { const e = Object.assign(document.createElement(tag), attr); e.append(...kinder.filter((k) => k != null && k !== '')); return e; };
 const GRUPPEN = { haar: 'Haare', jacke: 'Jacke', muetze: 'Mütze' };
@@ -24,20 +22,18 @@ const GRUPPEN = { haar: 'Haare', jacke: 'Jacke', muetze: 'Mütze' };
  */
 export function familienBaukasten({ eltern = document.body, profile, start = 0, bild, kinderBilder, farben = {}, erwachseneBilder, ich = null, vorschlaege = [], pad = null }) {
   return new Promise((fertig) => {
-    const ansicht = new URLSearchParams(globalThis.location?.search ?? '').get('baukasten') === 'b' ? 'b' : 'a';
     const kands = kandidaten({ kinderBilder, erwachseneBilder });
     let welches = Math.max(0, Math.min(profile.length - 1, start)), p = normalisiere(profile[welches].profil), geaendert = false;
     const ersteKind = () => p.mitglieder.find((m) => m.art === 'kind')?.id;
     let ichId = p.mitglieder.find((m) => m.id === ich && m.art === 'kind')?.id ?? ersteKind(), auswahl = ichId;
-    let namenOffen = false, farbGruppe = 'jacke', kand = 0, bankNr = 0, blitz = false;
-    const farbProbe = {}; // (B: the colours a new child comes with)
+    let namenOffen = false, farbGruppe = 'jacke', bankNr = 0, blitz = false, swipt = false;
     const aendere = (neu, waehle = auswahl) => {
       p = baukastenKanten(neu); geaendert = true;
       if (!p.mitglieder.some((m) => m.id === ichId && m.art === 'kind')) ichId = ersteKind();
-      auswahl = p.mitglieder.some((m) => m.id === waehle && p.haushalt.includes(m.id)) ? waehle : (fotoOrdnung(p, ichId)[0]?.id ?? ichId);
+      auswahl = p.mitglieder.some((m) => m.id === waehle && p.haushalt.includes(m.id)) ? waehle : (kreisListe()[0]?.id ?? ichId);
       zeichne();
     };
-    const huelle = el('div', { id: 'rpgFamilie', className: ansicht });
+    const huelle = el('div', { id: 'rpgFamilie' });
     const nameVon = (m) => (m.art === 'tier' ? m.name || TIERARTEN[m.tierart]?.titel || 'Tier' : m.art === 'erwachsen' ? m.anrede || m.name || 'Erwachsene' : m.name || kinderBilder.find((k) => k.id === (m.aussehen?.basis ?? m.figur))?.titel || 'Kind');
 
     // ---- the pictures: a little figure of a member (or a candidate) as big as its age makes it, still unless `lauf`
@@ -60,10 +56,9 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
       const e = bildVon(m); if (e.v !== undefined) setze(e.v); else e.p.then(setze);
       return f;
     };
-    const zielGroesse = (n, anteil) => Math.max(48, Math.min(innerHeight * anteil, (Math.min(innerWidth, 980) - 70) / (0.95 * Math.max(3, n))));
 
     // ---- rows for the gamepad and the keyboard's arrows: { name, el, seite(d), ok() }
-    let reihen = [], fokus = 'bearbeiten', padDa = false;
+    let reihen = [], fokus = 'buehne', padDa = false;
     const zeile = (name, e, seite, ok) => { reihen.push({ name, el: e, seite, ok }); return e; };
     const knopf = (text, tu, { klasse = '', titel = '', aus = false } = {}) => { const b = el('button', { type: 'button', className: klasse, textContent: text, disabled: aus }); if (titel) { b.title = titel; b.ariaLabel = titel; } b.addEventListener('click', tu); return b; };
     const klicken = (knoepfe) => { let i = 0; return { seite: (d) => { const l = knoepfe.filter((b) => !b.disabled); if (!l.length) return; i = (i + d + l.length) % l.length; l[i].focus({ preventScroll: true }); }, ok: () => { const l = knoepfe.filter((b) => !b.disabled); (document.activeElement && l.includes(document.activeElement) ? document.activeElement : l[0])?.click(); } }; };
@@ -104,7 +99,8 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
       const k = klicken(teile);
       return zeile('aktion', el('div', { className: 'zeile aktion', role: 'group', ariaLabel: 'Aktionen' }, ...teile), k.seite, k.ok);
     };
-    const auswahlDanach = (id) => { const l = fotoOrdnung(p, ichId), i = l.findIndex((m) => m.id === id); return (l[i + 1] ?? l[i - 1])?.id; };
+    const kreisListe = () => fotoOrdnung(p, null); // (a stable order: the circle turns, the places do not change)
+    const auswahlDanach = (id) => { const l = kreisListe(), i = l.findIndex((m) => m.id === id); return (l[i + 1] ?? l[i - 1])?.id; };
     const regler = (m, { mitAussehen = true, mitFarbe = true } = {}) => {
       const w = el('div', { className: 'regler' });
       if (mitAussehen && kands.filter((k) => k.art === m.art).length > 1) w.append(ausehenZeile(m));
@@ -128,41 +124,39 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
         () => umschalten(kands[bankNr]));
     };
     const umschalten = (k) => {
-      if (zaehle(p, k) === 0) { const r = dazuKandidat(p, k, { aussehen: ansicht === 'b' ? { ...farbProbe } : null }); if (r.id) aendere(r.profil, r.id); }
+      if (zaehle(p, k) === 0) { const r = dazuKandidat(p, k); if (r.id) aendere(r.profil, r.id); }
       else { const r = wegKandidat(p, k); if (r.id) aendere(r.profil, auswahlDanach(r.id)); }
     };
 
-    // ---- design a: the scene
-    const szene = () => {
-      const liste = fotoOrdnung(p, ichId), ziel = zielGroesse(liste.length, 0.4);
-      const figuren = liste.map((m) => {
-        const b = el('button', { type: 'button', className: `figurknopf ${m.art}`, title: nameVon(m), ariaLabel: nameVon(m) }, m.id === ichId ? el('i', { className: 'stern', textContent: '★' }) : null, figur(m, ziel, m.id === auswahl), m.name ? el('b', { textContent: m.name }) : null);
-        b.setAttribute('aria-pressed', String(m.id === auswahl)); b.addEventListener('click', () => { auswahl = m.id; fokus = 'bearbeiten'; zeichne(); });
-        return b;
+    // ---- the circle: the chosen one big in front, the others small on an arc behind (the places: kern, kreisPlaetze);
+    // the buttons stay in the page, so a change slides them (css transition), it does not rebuild them
+    const kreisEl = el('div', { className: 'buehne kreis', role: 'group', ariaLabel: 'Eure Familie: die gewählte Person steht vorn' });
+    const kreisKnoepfe = new Map();
+    const kreisSync = () => {
+      const liste = kreisListe(), vorn = Math.max(0, liste.findIndex((m) => m.id === auswahl)), plaetze = kreisPlaetze(liste.length, vorn);
+      const hoehe = Math.max(250, Math.min(innerHeight * 0.4, 400)), ziel = hoehe * 0.6;
+      kreisEl.style.setProperty('--kh', `${hoehe}px`);
+      const da = new Set(liste.map((m) => m.id));
+      for (const [id, k] of kreisKnoepfe) if (!da.has(id)) { k.b.remove(); kreisKnoepfe.delete(id); }
+      liste.forEach((m, i) => {
+        let k = kreisKnoepfe.get(m.id);
+        if (!k) {
+          const b = el('button', { type: 'button' }); b.addEventListener('click', () => { if (swipt) return; auswahl = m.id; fokus = 'buehne'; zeichne(); });
+          kreisEl.append(b); k = { b, sig: null }; kreisKnoepfe.set(m.id, k);
+        }
+        const sig = JSON.stringify([m.art, m.figur, m.aussehen, m.tierart, m.alter, m.groesse, ziel]);
+        if (k.sig !== sig) { k.sig = sig; k.b.replaceChildren(el('i', { className: 'stern', textContent: '★' }), figur(m, ziel, true)); }
+        const pl = plaetze[i];
+        k.b.className = `figurknopf ${m.art}${pl.vorn ? ' vorn' : ''}`; k.b.title = nameVon(m); k.b.ariaLabel = nameVon(m); k.b.setAttribute('aria-pressed', String(pl.vorn));
+        k.b.firstChild.hidden = m.id !== ichId;
+        Object.assign(k.b.style, { left: `${50 + pl.x * 37}%`, bottom: `${4 + pl.tiefe * 42}%`, zIndex: String(100 - Math.round(pl.tiefe * 50)), transform: `translateX(-50%) scale(${pl.skala})` });
       });
-      const wahl = (d) => { const i = liste.findIndex((m) => m.id === auswahl); auswahl = liste[(i + d + liste.length) % liste.length].id; zeichne(); };
-      const bu = zeile('buehne', el('div', { className: 'buehne', role: 'group', ariaLabel: 'Eure Familie' }, ...figuren), wahl, () => { const m = p.mitglieder.find((x) => x.id === auswahl); if (m?.art === 'kind') { ichId = m.id; zeichne(); } });
-      const m = p.mitglieder.find((x) => x.id === auswahl), r = m ? regler(m) : el('div');
-      return [bu, r, bank()];
     };
-
-    // ---- design b: the carousel
-    const karussell = () => {
-      kand = (kand + kands.length) % kands.length;
-      const k = kands[kand], n = zaehle(p, k), pm = probe(k, k.art === 'kind' ? farbProbe : {});
-      const [l, r] = pfeile(() => { kand--; zeichne(); }, () => { kand++; zeichne(); });
-      l.classList.add('gross'); r.classList.add('gross');
-      const dazu = knopf(n ? `Noch eins ${n > 1 ? `(×${n})` : '✓'}` : 'Dazu +', () => { const x = dazuKandidat(p, k, { aussehen: k.art === 'kind' ? { ...farbProbe } : null }); if (x.id) aendere(x.profil, x.id); }, { klasse: 'haupt dazu', aus: voll(p, k.art) });
-      const mitte = el('div', { className: 'mitte' }, el('div', { className: 'bild' }, figur(pm, zielGroesse(1, 0.27), true)), el('b', { className: 'titel', textContent: k.titel }), dazu);
-      const kar = zeile('karussell', el('div', { className: 'karussell', role: 'group', ariaLabel: 'Figuren zum Auswählen' }, l, mitte, r), (d) => { kand += d; zeichne(); }, () => dazu.click());
-      const teile = [kar];
-      if (k.art === 'kind') { const f = farbZeile(farbProbe, (g, name) => { farbProbe[g] = name; zeichne(); }); if (f) teile.push(el('div', { className: 'regler' }, f)); }
-      const liste = fotoOrdnung(p, ichId), ziel = zielGroesse(liste.length, 0.13);
-      const kn = liste.map((m) => { const b = el('button', { type: 'button', className: `figurknopf ${m.art}`, title: nameVon(m), ariaLabel: nameVon(m) }, m.id === ichId ? el('i', { className: 'stern', textContent: '★' }) : null, figur(m, ziel)); b.setAttribute('aria-pressed', String(m.id === auswahl)); b.addEventListener('click', () => { auswahl = m.id; zeichne(); }); return b; });
-      teile.push(zeile('familie', el('div', { className: 'buehne reihe', role: 'group', ariaLabel: 'Eure Familie' }, ...kn), (d) => { const i = liste.findIndex((m) => m.id === auswahl); auswahl = liste[(i + d + liste.length) % liste.length].id; zeichne(); }));
-      const m = p.mitglieder.find((x) => x.id === auswahl); if (m) teile.push(regler(m, { mitAussehen: false, mitFarbe: false }));
-      return teile;
-    };
+    const dreh = (d) => { const l = kreisListe(), i = Math.max(0, l.findIndex((m) => m.id === auswahl)); auswahl = l[(i + d + l.length) % l.length].id; zeichne(); };
+    let wischX = null;
+    kreisEl.addEventListener('pointerdown', (e) => { wischX = e.clientX; });
+    kreisEl.addEventListener('pointerup', (e) => { if (wischX != null && Math.abs(e.clientX - wischX) > 40) { swipt = true; setTimeout(() => { swipt = false; }, 80); dreh(e.clientX < wischX ? 1 : -1); } wischX = null; });
+    kreisEl.addEventListener('pointercancel', () => { wischX = null; });
 
     // ---- the names: at the end and only if wanted (a pad's A opens the picture keyboard)
     const namen = () => {
@@ -182,19 +176,26 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
 
     // ---- the whole board
     const los = knopf('Los! ▶', () => abschluss(), { klasse: 'haupt los' });
+    const profilSlot = el('div'), steuer = el('div', { className: 'steuer' });
+    const namenKnopf = knopf('✎ Namen', () => { namenOffen = true; fokus = 'name'; zeichne(); }, { klasse: 'namenknopf', titel: 'Namen geben (freiwillig)' });
+    huelle.append(el('div', { className: 'szene' }, el('div', { className: 'kopf' }, el('h2', { textContent: 'Wer kommt mit aufs Foto?' }), profilSlot), el('div', { className: 'inhalt' }, kreisEl, steuer),
+      el('div', { className: 'fuss' }, namenKnopf, el('small', { textContent: 'Bleibt nur auf diesem Gerät.' }), los)));
     function zeichne() {
       tastatur = null; reihen = [];
-      const kopf = el('div', { className: 'kopf' }, el('h2', { textContent: ansicht === 'b' ? 'Wer gehört zu euch?' : 'Wer kommt mit aufs Foto?' }));
+      profilSlot.replaceChildren();
       if (profile.length > 1) {
         const chips = profile.map((x, i) => { const b = knopf((i === 0 ? '★ ' : '') + x.titel, () => { welches = i; p = normalisiere(profile[i].profil); geaendert = false; ichId = ersteKind(); auswahl = ichId; zeichne(); }, { klasse: 'chip' }); b.setAttribute('aria-pressed', String(i === welches)); return b; });
-        kopf.append(zeile('profil', el('div', { className: 'profile', role: 'group', ariaLabel: 'Familien' }, ...chips), (d) => chips[(welches + d + profile.length) % profile.length].click()));
+        profilSlot.append(zeile('profil', el('div', { className: 'profile', role: 'group', ariaLabel: 'Familien' }, ...chips), (d) => chips[(welches + d + profile.length) % profile.length].click()));
       }
-      const inhalt = namenOffen ? namen() : ansicht === 'b' ? karussell() : szene();
-      const fuss = el('div', { className: 'fuss' });
-      if (!namenOffen) { const n = knopf('✎ Namen', () => { namenOffen = true; fokus = 'name'; zeichne(); }, { klasse: 'namenknopf', titel: 'Namen geben (freiwillig)' }); zeile('namen', n, null, () => n.click()); fuss.append(n); }
-      fuss.append(el('small', { textContent: 'Bleibt nur auf diesem Gerät.' }));
-      zeile('los', los, null, () => los.click()); fuss.append(los);
-      huelle.replaceChildren(el('div', { className: 'szene' }, kopf, el('div', { className: 'inhalt' }, ...inhalt), fuss));
+      kreisEl.hidden = namenOffen; namenKnopf.hidden = namenOffen;
+      if (namenOffen) steuer.replaceChildren(...namen());
+      else {
+        kreisSync(); zeile('buehne', kreisEl, dreh, () => { const m = p.mitglieder.find((x) => x.id === auswahl); if (m?.art === 'kind') { ichId = m.id; zeichne(); } });
+        const m = p.mitglieder.find((x) => x.id === auswahl);
+        steuer.replaceChildren(...[m ? regler(m) : null, bank()].filter(Boolean));
+        zeile('namen', namenKnopf, null, () => namenKnopf.click());
+      }
+      zeile('los', los, null, () => los.click());
       markiere();
     }
     const markiere = () => {

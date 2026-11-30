@@ -47,7 +47,7 @@ test('the prologue: the children, the house, the living room, storm, digging, si
   await page.locator('#rpgFamilie button[title="Dieses Kind spielen"]').click();
   await expect(page.locator('#rpgFamilie .zeile[aria-label="Alter"] span')).toHaveText('7 Jahre');
   for (let i = 0; i < 2; i++) await page.locator('#rpgFamilie button[title="älter"]').click();
-  await page.locator('#rpgFamilie .buehne .figurknopf.kind').nth(1).click(); // (the one playing stands first now: this is Kind A)
+  await page.locator('#rpgFamilie .buehne .figurknopf.kind').nth(0).click(); // (the circle keeps its places: Kind A again)
   await page.locator('#rpgFamilie button[title="jünger"]').click();
   await expect(page.locator('#rpgFamilie .zeile[aria-label="Alter"] span')).toHaveText('9 Jahre');
   // the names come last and are optional

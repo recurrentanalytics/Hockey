@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalisiere, fehlerFamilie, TIERARTEN, profilAus } from '../src/rpg/familie.js';
-import { kandidaten, kandidatKey, zaehle, dazuKandidat, wegKandidat, wechsleBild, setzeFarbe, setzeAnrede, setzeAlter, nocheins, voll, fotoOrdnung, probe } from '../src/rpg/baukasten-kern.js';
+import { kreisPlaetze, kandidaten, kandidatKey, zaehle, dazuKandidat, wegKandidat, wechsleBild, setzeFarbe, setzeAnrede, setzeAlter, nocheins, voll, fotoOrdnung, probe } from '../src/rpg/baukasten-kern.js';
 import { fotoAufstellung, datumText, FOTO } from '../src/rpg/familienfoto.js';
 import fs from 'node:fs';
 
@@ -103,4 +103,16 @@ test('Foto: alle Figuren passen in den Bildrand, nebeneinander ohne Überlappung
 test('Datum steht deutsch im Foto', () => {
   assert.equal(datumText(new Date(2026, 10, 30)), '30. November 2026');
   assert.equal(datumText(new Date(2027, 2, 5)), '5. März 2027');
+});
+
+test('Kreis: die gewählte Person steht groß vorn in der Mitte, der Rest kleiner dahinter, der nächste rechts', () => {
+  for (const n of [1, 2, 3, 6, 14]) for (const v of [0, n - 1]) {
+    const a = kreisPlaetze(n, v);
+    assert.equal(a.length, n); assert.deepEqual([a[v].x, a[v].tiefe, a[v].skala, a[v].vorn], [0, 0, 1, true]);
+    a.forEach((x, i) => { if (i !== v) { assert.ok(x.skala < 0.7 && x.skala > 0.4 && !x.vorn); assert.ok(Math.abs(x.x) <= 1 && x.tiefe >= 0 && x.tiefe <= 1); } });
+  }
+  const a = kreisPlaetze(4, 1);
+  assert.ok(a[2].x > 0, 'der nächste (Index + 1) steht rechts'); assert.ok(a[0].x < 0, 'der vorherige links');
+  assert.ok(kreisPlaetze(5, 0)[3].tiefe > kreisPlaetze(5, 0)[1].tiefe, 'die hinteren stehen höher');
+  assert.deepEqual(kreisPlaetze(0), []);
 });
