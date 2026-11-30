@@ -106,6 +106,11 @@ body.anflug #ueberspringen { display: inline-flex; }
 #landung { display: none; position: fixed; inset: 0; z-index: 3; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; padding-bottom: max(9vh, 56px); pointer-events: none; font: 700 clamp(14px, 2.2vw, 20px) var(--schrift); color: #fff; text-shadow: 0 2px 0 #000, 0 0 10px #000; text-align: center; }
 body.gelandet #landung { display: flex; }
 #landung img { width: min(44vw, 360px, 46vh); image-rendering: pixelated; margin-bottom: auto; margin-top: max(4vh, var(--ot)); }
+/* the game's title (30.11.: Tauwetter): ice at the top, thawing warm towards the red of the puck at the bottom; a pixel
+   font and a hard shadow, until a drawn logo is chosen */
+#landung .titel { margin: max(5vh, var(--ot)) 0 auto; font: 700 clamp(46px, 11vw, 112px)/1 var(--schrift); letter-spacing: 0.04em; text-transform: uppercase;
+  color: #eef6ff; background: linear-gradient(180deg, #f4faff 0%, #cfe8ff 48%, #ffd2a8 74%, #ff6b4a 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 5px 0 #14203a) drop-shadow(0 0 18px #9fd3ff66); text-shadow: none; }
 #landung span { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
 #landung button { pointer-events: auto; text-shadow: none; }
 #stadtmarke { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; display: flex; flex-direction: column; align-items: center; transform-origin: 0 0; margin: -38px 0 0 -40px; width: 80px;

@@ -36,6 +36,7 @@ Stand 29.11.2026. Was gilt, was du entscheiden musst, was offen bleibt.
 
 | **E13** ✅ | **Werte und Siege** (entschieden 30.11. wie vorgeschlagen) (STORY.md §4): „Stats-Aufbau“ und „gewonnene Spiele“ erwecken die Stadt. Früher galt: Fertigkeiten statt Zahlen, Sieg und Niederlage gleichwertig (GAME_DESIGN §3) | Werte ja, als sichtbare Fertigkeiten mit Zahl (Schuss, Tempo, Technik, Ausdauer); Siege zählen mehr, aber jedes Spiel zählt etwas, und Verlieren nimmt nichts weg. So bleibt „kein Frust“ erhalten |
 | **E14** ✅ | Der Anflugtext (STORY.md §1) | **30.11.:** die Legende „Wenn unerschrockene Kinder den Ball wieder ins Spiel bringen, wacht die Stadt auf“, „Kinderhand“; dazu die traurige, festgefahrene Welt der Erwachsenen. Der Boni ist nach dem ersten Akt der einzige pixelige Ort |
+| **E15** ✅ | **Der Titel** | **30.11.:** **Tauwetter – Das Hockeyherz von Hannover.** „Tauwetter“ erzählt die Geschichte (der Schnee schmilzt, die graue Stadt taut auf), der Untertitel den pochenden Puck. „BORSTENBOOM!“ bleibt Arbeitsname (Repository, Halle, bisheriges Logo), bis ein neues Logo gewählt ist. Geprüft: kein Videospiel dieses Namens bei Steam, Google Play, App Store; es gibt ein DSA-Abenteuer „Tauwetter“ (Ulisses, 2013) und einen Roman, Verwechslungsgefahr gering (keine Rechtsberatung) |
 
 ## Offene kreative Fragen
 
