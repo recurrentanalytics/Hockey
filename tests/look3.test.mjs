@@ -9,6 +9,8 @@ test('?look= wählt a bis d, alles andere bleibt beim Standard a', () => {
   assert.equal(lookAusAdresse(''), 'a');
   for (const k of Object.keys(LOOKS)) assert.equal(lookAusAdresse(`?x=1&look=${k}`), k);
   assert.equal(lookAusAdresse('?look=D'), 'd', 'Großschreibung gilt');
+  assert.equal(lookAusAdresse('?look=fluch'), 'fluch', 'der Fluch ist Aktenstaub');
+  assert.equal(lookAusAdresse('?look=constructor'), 'a', 'nur eigene Namen gelten');
   assert.equal(lookAusAdresse('?look=z'), 'a');
   assert.equal(lookAusAdresse('?look='), 'a');
 });

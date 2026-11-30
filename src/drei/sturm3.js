@@ -1,3 +1,5 @@
+// Beim Look `?look=fluch` (look3.js) ist es ein Staubsturm: graue Staubflocken, ein grauer Schleier, Fahnen von Staub in der
+// Windrichtung und dazwischen wirbelnde Blätter (glatte helle Rechtecke, keine Schrift, keine Zeichen).
 // Der Schneesturm der Geschichte (docs/rpg/SCHEMA.md, Szene): eine Schicht über dem Bild, grob gepixelt wie die
 // Figuren. Flocken im Wind, Böen als treibende Schneefahnen, Schnee, der über den Boden fegt, und ein weißer Schleier,
 // der die Sicht um das Kind enger macht, je stärker der Sturm ist. Darüber, was durch den Sturm leuchtet: das rote Licht
@@ -24,6 +26,8 @@ export function sturmJetzt(von, ziel, sekunden, seit) {
 
 // ------------------------------------------------------------------ the page (browser)
 
+import { lookAusAdresse } from './look3.js';
+
 const PIX = 3; // screen pixels per pixel of the layer: the flakes are pixels like the figures'
 
 /**
@@ -41,7 +45,9 @@ export function starteSturm3({ eltern = document.body, lautstaerke = () => 0.75 
   const groesse = () => { W = Math.ceil(innerWidth / PIX); H = Math.ceil(innerHeight / PIX); c.width = W; c.height = H; };
   addEventListener('resize', groesse); groesse();
   let staerke = 0, von = 0, ziel = 0, dauer = 0, seit = 0, zeit = 0;
-  const flocken = [], wolken = [], puffs = [], wuerfe = [];
+  const staub = lookAusAdresse() === 'fluch'; // dust instead of snow: grey, matt
+  const flocken = [], wolken = [], puffs = [], wuerfe = [], blaetter = [];
+  let rich = [1, 0.12]; // the storm's direction on the screen (unit-ish), see `richtung`
   let pulsZeit = -9, schneit = true; // (after the storm: not a flake)
 
   // (no sound here: the wind and the puck's beat are the music's, src/klang via musik3.js: one sound way)
@@ -63,6 +69,8 @@ export function starteSturm3({ eltern = document.body, lautstaerke = () => 0.75 
       if (!(sekunden > 0)) { staerke = ziel; }
     },
     get staerke() { return staerke; },
+    /** The direction the dust or snow blows, on the screen (x right, y down); default: from left to right, a little down. */
+    richtung(dx = 1, dy = 0.12) { const l = Math.hypot(dx, dy) || 1; rich = [dx / l, dy / l]; },
     /** Whether light snow falls when there is no storm. */
     schneit(ja) { schneit = !!ja; },
     /** The wind on the ground for the child (court metres per second, before the gust): across the street, gusting. */
@@ -84,7 +92,7 @@ export function starteSturm3({ eltern = document.body, lautstaerke = () => 0.75 
       if (s > 0.01) {
         const fx = figur ? figur.x / PIX : W / 2, fy = figur ? figur.y / PIX : H / 2, kurz = Math.min(W, H), r0 = sicht(s) * kurz;
         const verlauf = g.createRadialGradient(fx, fy, r0 * 0.35, fx, fy, r0 * 1.15 + 1);
-        const weiss = (a) => `rgba(236,240,246,${Math.min(0.97, a).toFixed(3)})`;
+        const weiss = (a) => (staub ? `rgba(148,153,163,${Math.min(0.94, a).toFixed(3)})` : `rgba(236,240,246,${Math.min(0.97, a).toFixed(3)})`);
         verlauf.addColorStop(0, weiss(0)); verlauf.addColorStop(1, weiss(0.92 * Math.min(1, s * 1.25)));
         g.fillStyle = verlauf; g.fillRect(0, 0, W, H);
         // gusts: wide plumes of blown snow passing through
@@ -92,8 +100,8 @@ export function starteSturm3({ eltern = document.body, lautstaerke = () => 0.75 
         while (wolken.length < anzahlW) wolken.push({ x: Math.random() * W - W, y: Math.random() * H, r: (0.15 + Math.random() * 0.25) * kurz, v: 0.6 + Math.random() * 0.6 });
         wolken.length = Math.min(wolken.length, anzahlW);
         for (const w of wolken) {
-          w.x += (60 + 160 * s * b) * w.v * dt / PIX * 3; w.y += 12 * dt * w.v;
-          if (w.x - w.r > W) { w.x = -w.r; w.y = Math.random() * H; }
+          w.x += (60 + 160 * s * b) * w.v * dt / PIX * 3 * rich[0]; w.y += (12 + (60 + 160 * s * b) * rich[1] * 0.3) * dt * w.v;
+          if (w.x - w.r > W || w.x + w.r < -W || w.y - w.r > H) { w.x = rich[0] >= 0 ? -w.r : W + w.r; w.y = Math.random() * H; }
           const v2 = g.createRadialGradient(w.x, w.y, 0, w.x, w.y, w.r);
           v2.addColorStop(0, weiss(0.35 * s * b)); v2.addColorStop(1, weiss(0));
           g.fillStyle = v2; g.fillRect(w.x - w.r, w.y - w.r, w.r * 2, w.r * 2);
@@ -113,16 +121,31 @@ export function starteSturm3({ eltern = document.body, lautstaerke = () => 0.75 
       const want = Math.round(((schneit ? 40 : 0) + 1100 * s * s) * (W * H) / (430 * 240));
       while (flocken.length < want) flocken.push({ x: Math.random() * W, y: Math.random() * H, v: 0.5 + Math.random(), z: Math.random() < 0.15 ? 2 : 1 });
       flocken.length = Math.min(flocken.length, want);
-      const vx = (8 + 230 * s * b) / PIX, vy = (22 + 60 * s) / PIX;
-      g.fillStyle = 'rgba(255,255,255,0.92)';
+      const vx = ((8 + 230 * s * b) / PIX) * rich[0], vy = (22 + 60 * s) / PIX + ((230 * s * b) / PIX) * rich[1] * 0.4;
+      g.fillStyle = staub ? 'rgba(120,124,133,0.9)' : 'rgba(255,255,255,0.92)';
       for (const f of flocken) {
         f.x += vx * f.v * dt * 3; f.y += vy * f.v * dt * 3 + Math.sin(zeit * 2 + f.v * 9) * 0.05;
-        if (f.x > W + 2) { f.x = -2; f.y = Math.random() * H; } if (f.y > H + 2) { f.y = -2; f.x = Math.random() * W; }
+        if (f.x > W + 2 || f.x < -3) { f.x = rich[0] >= 0 ? -2 : W + 2; f.y = Math.random() * H; } if (f.y > H + 2) { f.y = -2; f.x = Math.random() * W; }
         g.fillRect(Math.round(f.x), Math.round(f.y), f.z + (s > 0.6 && f.v > 1.1 ? 1 : 0), f.z);
+      }
+      // ---- the dust storm's sheets: plain pale rectangles tumbling in the wind, a few in dust, many in the storm (no print, no marks)
+      if (staub) {
+        const nb = Math.round((1 + 9 * s * s) * (W * H) / (430 * 240));
+        while (blaetter.length < nb) blaetter.push({ x: Math.random() * W, y: Math.random() * H, v: 0.6 + Math.random() * 0.8, w: Math.random() * 6.28, d: (Math.random() - 0.5) * 6, gr: 2 + Math.floor(Math.random() * 2) });
+        blaetter.length = Math.min(blaetter.length, nb);
+        for (const f of blaetter) {
+          f.x += (vx * 0.8 + 6 / PIX) * f.v * dt * 3; f.y += (vy * 0.5 + Math.sin(zeit * 1.3 + f.w * 3) * 14 / PIX) * f.v * dt * 3; f.w += f.d * dt * (1 + 3 * s);
+          if (f.x > W + 6 || f.x < -8) { f.x = rich[0] >= 0 ? -6 : W + 6; f.y = Math.random() * H; } if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; } if (f.y < -8) f.y = H + 6;
+          const l = f.gr + 1, br = Math.abs(Math.cos(f.w)) * 0.7 + 0.3; // (turning edge-on: thinner)
+          g.save(); g.translate(Math.round(f.x), Math.round(f.y)); g.rotate(Math.sin(f.w * 0.5) * 0.9);
+          g.fillStyle = 'rgba(226,225,218,0.95)'; g.fillRect(-l, -Math.round(l * br * 0.7), l * 2, Math.max(1, Math.round(l * br * 1.4)));
+          g.fillStyle = 'rgba(176,176,172,0.95)'; g.fillRect(l - 1, -Math.round(l * br * 0.7), 1, 1); // the folded corner
+          g.restore();
+        }
       }
       // ---- snow swept over the ground round the child's feet
       if (s > 0.3 && figur) {
-        g.fillStyle = `rgba(255,255,255,${(0.5 * s).toFixed(3)})`;
+        g.fillStyle = staub ? `rgba(130,134,143,${(0.5 * s).toFixed(3)})` : `rgba(255,255,255,${(0.5 * s).toFixed(3)})`;
         for (let i = 0; i < 18 * s; i++) { const t = (zeit * (1.2 + (i % 5) * 0.2) + i * 0.37) % 1; g.fillRect(Math.round(figur.x / PIX - 60 + t * 120 + (i * 13) % 20), Math.round(figur.y / PIX + 2 + (i * 7) % 12 - 6), 4 + (i % 3) * 2, 1); }
       }
       // ---- puffs and snowballs
