@@ -270,6 +270,10 @@ export class RinkScene {
       if (s.speed > 6 && Math.random() < 0.3) this.fx.spray(s);
       // Hockey stops kick up a spray ahead of the skates.
       if (s.brakeT > 0 && s.speed > 3 && Math.random() < 0.7) this.fx.spray(s, true);
+      // the hockey stop is heard (src/game/skaten.js): once as it begins, from the players' own skaters
+      const stoppt = !!s.lauf?.stoppt;
+      if (stoppt && !s.stopptVorher && s.human && s.speed > 3) sfx.play('stopp', Math.min(1, s.speed / 7));
+      s.stopptVorher = stoppt;
     }
     // La-Ola: after home goals, and now and then when the game is flowing.
     if (this.waveT > 0 && (this.waveT -= dt) <= 0) this.app.world.startWave(2);
@@ -546,6 +550,7 @@ export class RinkScene {
         [input.actionLabel('check', id), 'CHECK'],
       ];
       if (W >= 360) pairs.push([input.actionLabel('sprint', id), 'SPRINT'], [input.actionLabel('switch', id), 'WECHSEL']);
+      if (W >= 430) pairs.push([input.actionLabel('brake', id), 'STOPP']);
       // Fades out once you've played a while; comes back during stoppages.
       const a = Math.max(0, Math.min(1, 1 - ((this.playT ?? 0) - 25) / 2));
       const show = this.match.state !== 'play' ? 1 : a;

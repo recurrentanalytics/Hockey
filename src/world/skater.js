@@ -10,6 +10,7 @@ import { SURF } from '../game/surface.js';
 import { project } from './projection.js';
 import { skaterFigures, SK_W, SK_AX, SK_AY } from './sprites.js';
 import { zufall } from '../engine/rng.js';
+import { skate } from '../game/skaten.js';
 
 export const REACH = 0.72;      // body centre → blade, metres
 export const POKE_TIME = 0.24;
@@ -110,7 +111,7 @@ export class Skater {
     this.pokeT = 0; this.followT = 0; this.noPickup = 0;
   }
 
-  update(dt, { move = { x: 0, y: 0 }, sprint = false, limit = 1 } = {}) {
+  update(dt, { move = { x: 0, y: 0 }, sprint = false, bremse = false, limit = 1 } = {}) {
     // Knocked down: no skating until back on the wheels.
     this.downT = Math.max(0, (this.downT ?? 0) - dt);
     this.celebrateT = Math.max(0, (this.celebrateT ?? 0) - dt);
@@ -137,40 +138,24 @@ export class Skater {
     this.stamina = Math.max(0, Math.min(1, this.stamina + (this.sprinting ? -0.28 : 0.16) * dt));
 
     if (mlen > 0.05) {
-      const accel = SKATE.accel * SURF.accel * (this.sprinting ? 1.15 : 1);
-      this.vel.x += move.x * accel * dt;
-      this.vel.y += move.y * accel * dt;
-      // grip: sideways drift (relative to where the player steers) dies away quickly, so turns bite
-      const ux = move.x / mlen, uy = move.y / mlen;
-      const along = this.vel.x * ux + this.vel.y * uy;
       // slippery court (wet, snow, ice, wet leaves): a hard turn at speed can take the skates away
       const sp0 = this.speed;
       if (SURF.slip > 0 && this.downT <= 0 && sp0 > SKATE.maxSpeed * SURF.speed * 0.6) {
-        const turn = 1 - along / sp0;                         // 0 straight on … 2 full reversal
+        const turn = 1 - (this.vel.x * move.x + this.vel.y * move.y) / (mlen * sp0); // 0 straight on … 2 full reversal
         if (turn > 0.7 && zufall() < SURF.slip * (turn - 0.6) * 1.2 * (sp0 / SKATE.maxSpeed) ** 2 * dt) {
           this.downT = this.downMax = 0.9; this.charging = false; this.slipped = true;
         }
       }
-      const g = Math.exp(-SKATE.grip * SURF.grip * dt);
-      this.vel.x = along * ux + (this.vel.x - along * ux) * g;
-      this.vel.y = along * uy + (this.vel.y - along * uy) * g;
       const rate = (this.hasPuck ? CARRY_TURN_RATE : TURN_RATE) * dt;
       this.dir = turnToward(this.dir, Math.atan2(move.y, move.x), rate);
     }
     const c = Math.cos(this.dir);
     if (c > 0.2) this.facing = 1;
     else if (c < -0.2) this.facing = -1;
-
-    const drag = mlen > 0.05 ? SKATE.glideDrag * SURF.glide : SKATE.brakeDrag * SURF.brake;
-    const k = Math.exp(-drag * dt);
-    this.vel.x *= k;
-    this.vel.y *= k;
-    const sp = this.speed;
-    if (sp > max) {
-      const target = Math.max(max, sp - 12 * dt);
-      this.vel.x *= target / sp;
-      this.vel.y *= target / sp;
-    }
+    // the skating itself (src/game/skaten.js): edges, the hockey stop, crossovers, rolling out
+    this.lauf = skate(this, { move, bremse: bremse && this.downT <= 0, max }, dt, SKATE, SURF);
+    if (this.lauf.stoppt) this.brakeT = 0.15;
+    if (this.lauf.schub && this.speed > 2) this.crossT = 0.2;
     this.pos.x += this.vel.x * dt;
     this.pos.y += this.vel.y * dt;
 
@@ -192,22 +177,6 @@ export class Skater {
     // Stickhandling: the puck dances from side to side on the blade.
     if (this.hasPuck) this.dribble = (this.dribble ?? 0) + dt * (6 + this.speed * 0.6);
 
-    // Body language read from the motion: hockey stops and crossovers.
-    const v = this.speed;
-    if (v > 3.5 && this.downT <= 0) {
-      const ux = this.vel.x / v, uy = this.vel.y / v;
-      const against = mlen > 0.05 && (move.x * ux + move.y * uy) / mlen < -0.5;
-      if (mlen <= 0.05 || against) this.brakeT = 0.15;
-      const heading = Math.atan2(uy, ux);
-      if (this.heading != null && mlen > 0.05) {
-        let dh = heading - this.heading;
-        dh = Math.atan2(Math.sin(dh), Math.cos(dh));
-        if (Math.abs(dh) / dt > 1.4 && !against) this.crossT = 0.2;
-      }
-      this.heading = heading;
-    } else {
-      this.heading = null;
-    }
   }
 
   poke() {

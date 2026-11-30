@@ -2,21 +2,21 @@
  "halle": {
   "ort": "halle",
   "hoechst": 7.5,
-  "antritt_s": 0.5,
-  "ausrollen_m": 2.19,
-  "stopp_m": 1.55,
+  "antritt_s": 0.48,
+  "ausrollen_m": 5.94,
+  "stopp_m": 1.22,
   "wende": {
    "3": {
-    "radius_m": 0.19,
-    "tempoverlust": 0.67
+    "radius_m": 0.49,
+    "tempoverlust": 0.42
    },
    "5": {
-    "radius_m": 0.47,
-    "tempoverlust": 0.71
+    "radius_m": 1.96,
+    "tempoverlust": 0.01
    },
    "7": {
-    "radius_m": 0.89,
-    "tempoverlust": 0.72
+    "radius_m": 3.61,
+    "tempoverlust": 0.03
    }
   }
  },
@@ -24,16 +24,16 @@
   "ort": "boni",
   "hoechst": 5.7,
   "antritt_s": 0.45,
-  "ausrollen_m": 1.19,
-  "stopp_m": 1,
+  "ausrollen_m": 3.33,
+  "stopp_m": 0.77,
   "wende": {
    "3": {
-    "radius_m": 0.14,
-    "tempoverlust": 0.82
+    "radius_m": 0.78,
+    "tempoverlust": 0.14
    },
    "5": {
-    "radius_m": 0.25,
-    "tempoverlust": 0.86
+    "radius_m": 1.73,
+    "tempoverlust": 0.08
    }
   }
  }

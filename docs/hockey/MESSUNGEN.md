@@ -43,3 +43,50 @@ Wie man misst (Stufe A von [PLAN.md](PLAN.md)):
 **Folge:** In Stufe D (Schuss) und G (KI) wird der Torwart auf die Torgröße eingestellt. Für die Herausforderung „wer zuerst 3 Tore“ gilt das schon heute: Kinder treffen dort vermutlich nur dank der Zielhilfe.
 
 **Halle zum Vergleich** (`docs/BALANCE_ANALYSE.md`): 4,6 Tore je Spiel, 44 Torschüsse, 10,4 % Trefferquote, 89,6 % Paraden.
+
+## Nach Stufe B: Skaten mit Kanten (30.11.)
+
+Das Modell steckt in `src/game/skaten.js`; die Werte je Ort stehen in `src/config.js`.
+
+**Fahrgefühl:**
+
+| | Halle vorher | Halle jetzt | Boni vorher | Boni jetzt |
+|---|---|---|---|---|
+| Antritt bis 90 % | 0,50 s | 0,48 s | 0,45 s | 0,45 s |
+| Ausrollen (Stick los) | 2,19 m | 5,94 m | 1,19 m | 3,33 m |
+| Hockey-Stopp | – | **1,22 m** | – | **0,77 m** |
+| Kurve 3 m/s: Radius, Tempoverlust | 0,19 m, 67 % | 0,49 m, 42 % | 0,14 m, 82 % | 0,78 m, 14 % |
+| Kurve 5 m/s | 0,47 m, 71 % | 1,96 m, 1 % | 0,25 m, 86 % | 1,73 m, 8 % |
+| Kurve 7 m/s | 0,89 m, 72 % | 3,61 m, 3 % | – | – |
+
+**Lesart:**
+- Langsam dreht man eng, schnell fährt man weite Bögen ohne Tempoverlust.
+- Bremsen geht aktiv: Stick gegen die Fahrt oder die Bremstaste. Dazu kommen Stopp-Pose, Spritzer und ein neuer Ton.
+- Ohne Stick rollt man weit.
+- Die Zielwerte prüft `tests/hockey-gefuehl.test.mjs`.
+
+**Balance:**
+
+| Ort | Spiele | Tore je Spiel vorher | Tore je Spiel jetzt | Torschüsse | Trefferquote | Paraden |
+|---|---|---|---|---|---|---|
+| Halle | 36 | 4,6 | **5,92 ± 0,45** | 42 | 14,0 % | 86,0 % |
+| Boni | 12 | 2,25 | 2,75 ± 0,43 | – | – | 96,8 % |
+
+- Die Halle liegt damit beim Ziel von etwa 6.
+- Auf dem Boni-Platz bleibt der Torwart zu groß für das kleine Tor. Das wird in Stufe D behoben.
+
+**Wetter** (`tests/wetter.test.mjs`):
+- Bremsen und Wenden dauern auf nassem und glattem Platz länger.
+- Bei starkem Regen stürzt man beim Stopp etwa so oft wie bei leichter Glätte. Vorher kam Glätte vorne; die Prüfung verlangt jetzt Stürze bei beidem.
+
+**Eingabe:**
+- Der Stick hat eine runde Totzone statt einer quadratischen.
+- Neue Taste BREMSEN:
+
+  | Gerät | Taste |
+  |---|---|
+  | Tastatur 1 | U |
+  | Tastatur 2 | Num 6 oder # |
+  | Gamepad | LT / ZL (vorher zweiter Sprint) |
+
+  Sie ist umbelegbar und steht in der Hinweiszeile, wenn Platz ist.

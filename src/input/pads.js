@@ -59,13 +59,13 @@ export function actionsFor(L, style = 'xbox') {
     return {
       ...dirs,
       pass: [L.east], shoot: [L.south, L.zr], check: [L.west], switch: [L.north, L.l],
-      sprint: [L.r, L.zl], pause: [L.start], menu, style,
+      sprint: [L.r], brake: [L.zl], pause: [L.start], menu, style,
     };
   }
   return {
     ...dirs,
     shoot: [L.west, L.zr], pass: [L.south], check: [L.east], switch: [L.l],
-    sprint: [L.r, L.zl], pause: [L.start], menu,
+    sprint: [L.r], brake: [L.zl], pause: [L.start], menu,
   };
 }
 

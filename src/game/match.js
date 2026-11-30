@@ -191,7 +191,7 @@ export class Match {
     for (const h of this.humans) {
       const c = input.controller(h.controller);
       const s = h.skater;
-      s.update(dt, live && c ? { move: c.move, sprint: c.down.sprint } : this.state === 'goal' ? this.ai.celebrate(s) : {});
+      s.update(dt, live && c ? { move: c.move, sprint: c.down.sprint, bremse: c.down.brake } : this.state === 'goal' ? this.ai.celebrate(s) : {});
       if (live && c && !drawing) this.actions(h, c, dt);
     }
     // Fatigue recovers during stoppages, and faster on the bench.

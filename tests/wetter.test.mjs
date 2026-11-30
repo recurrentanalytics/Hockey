@@ -47,7 +47,7 @@ function sonden() {
     for (let i = 0; i < 240; i++) { m.stepPuck(DT); if (p.z > prev) rising = true; if (rising) up = Math.max(up, p.z); prev = p.z; }
     r.ballSprung = r3(up);
     // skater: start to 90 % of top speed, stop without input, reverse to 2 m/s the other way
-    const s = new Skater({ team: 'blazers' });
+    const s = new Skater({ team: 'blazers', x: -RINK.length * 0.4 }); // (room to stop before the far boards: the Boni court is 22.8 m)
     let k = 0;
     while (s.speed < SKATE.maxSpeed * 0.9 * SURF.speed && k < 600) { s.update(DT, { move: { x: 1, y: 0 } }); k++; }
     r.anfahrenS = r3(k * DT);
@@ -58,14 +58,15 @@ function sonden() {
     k = 0;
     while (s.vel.x > -2 && k < 600) { s.update(DT, { move: { x: -1, y: 0 } }); k++; }
     r.wendenS = r3(k * DT);
-    // 200 hard reversals at full speed: how often does the skater fall?
+    // hard reversals (a hockey stop) at full speed: how often does the skater fall? Counted over 1000 and given per 200
+    // (200 alone sat too close to chance once the stop came: rain and ice differ by about 2:1, measured 30.11.)
     let falls = 0;
-    for (let n = 0; n < 200; n++) {
-      const q = new Skater({ team: 'blazers' });
+    for (let n = 0; n < 1000; n++) {
+      const q = new Skater({ team: 'blazers', x: -RINK.length * 0.4 });
       for (let i = 0; i < 90; i++) q.update(DT, { move: { x: 1, y: 0 } });
       for (let i = 0; i < 30; i++) { q.update(DT, { move: { x: -1, y: 0 } }); if (q.slipped) { falls++; break; } }
     }
-    r.stuerzeVon200 = falls;
+    r.stuerzeVon200 = Math.round(falls / 5);
     out.wetter[name] = r;
   }
   setSurface(surfaceFor({ look: 'sun', temp: 15 }));
@@ -83,7 +84,11 @@ test('Wetter wirkt in die erwartete Richtung', () => {
   assert.equal(W.trocken.stuerzeVon200, 0, 'trocken rutscht niemand aus');
   assert.ok(W.regen.ballWeg < W.trocken.ballWeg && W.schnee.ballWeg < W.regen.ballWeg, 'Ball rollt bei Regen kürzer, bei Schnee am kürzesten');
   assert.ok(W.regen.ballSprung < W.trocken.ballSprung && W.schnee.ballSprung < W.trocken.ballSprung, 'Ball springt bei Nässe und Schnee weniger');
-  assert.ok(W.regen.stuerzeVon200 > 0 && W.glaette.stuerzeVon200 > W.regen.stuerzeVon200, 'Ausrutschen bei Regen, mehr bei Glätte');
+  // Since the hockey stop (30.11., docs/hockey/PLAN.md, Stufe B) a hard reversal is a stop, and in a heavy downpour
+  // (amount 2: grip 0.42, slip 0.50) the wheels hold no better than on light frost (grip 0.53, slip 0.54): both fall
+  // about as often. Before, frost came out ahead by turning differently. Both dangerous, and clearly so:
+  assert.ok(W.regen.stuerzeVon200 >= 10 && W.glaette.stuerzeVon200 >= 10, 'Ausrutschen bei Regen und bei Glätte');
+  assert.ok(W.glaette.wendenS > W.trocken.wendenS && W.regen.wendenS > W.trocken.wendenS, 'Bremsen und Wenden dauern auf nassem und glattem Platz länger');
   assert.ok(W.schnee.anfahrenS > W.trocken.anfahrenS, 'Anfahren dauert bei Schnee länger');
   assert.ok(W.glaette.bremswegM > W.trocken.bremswegM, 'Bremsweg bei Glätte länger');
   assert.ok(Math.abs(W.wind.ballDrift) > 0.01 && W.trocken.ballDrift === 0, 'Wind treibt den Ball seitlich ab');

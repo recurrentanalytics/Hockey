@@ -110,7 +110,7 @@ export class PadSetupScene {
     this.profile = {
       up: list(P.up, stick.up), down: list(P.down, stick.down), left: list(P.left, stick.left), right: list(P.right, stick.right),
       shoot: clean(base.shoot), pass: clean(base.pass), check: clean(base.check), switch: clean(base.switch),
-      sprint: clean(base.sprint), pause: clean(base.pause),
+      sprint: clean(base.sprint), brake: clean(base.brake ?? []), pause: clean(base.pause),
       menu: { south: P.south, east: P.east, start: P.start },
       style: this.style,
       names,

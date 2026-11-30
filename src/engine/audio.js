@@ -102,6 +102,10 @@ export class Audio {
         this.noise(t, 0.05, { freq: 2200, q: 3, gain: 0.35 * v });
         this.tone(t, 0.04, { type: 'triangle', freq: 520, gain: 0.12 * v });
         break;
+      case 'stopp':   // a hockey stop: the wheels scrape sideways, a short hiss that falls
+        this.noise(t, 0.22, { type: 'bandpass', freq: 3200, q: 0.9, gain: 0.22 * v, attack: 0.01 });
+        this.noise(t, 0.12, { type: 'lowpass', freq: 700, gain: 0.12 * v });
+        break;
       case 'shot':    // slap: sharp crack plus a whoosh
         this.noise(t, 0.09, { type: 'highpass', freq: 1500, gain: 0.7 * v });
         this.tone(t, 0.06, { type: 'triangle', freq: 300, gain: 0.3 * v, slide: 120 });
