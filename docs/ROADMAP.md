@@ -1,41 +1,69 @@
 # BORSTENBOOM! – Roadmap
 
-Stand: 27. November 2026, Commit `3938495`. Grundlage: [PROJECT_AUDIT.md](PROJECT_AUDIT.md), [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md) (Nummern T1 bis T17), [GAME_DESIGN.md](GAME_DESIGN.md).
+Stand: 30. November 2026, Stand 150 (`6bbb395`). Erstfassung vom 27. November (`3938495`). Grundlage: [PROJECT_AUDIT.md](PROJECT_AUDIT.md), [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md) (Nummern T1 bis T24), [GAME_DESIGN.md](GAME_DESIGN.md).
 
 **Grundsatz:** Klein anfangen, groß werden können. Der Boni wird zuerst außergewöhnlich gut. Allgemeine Strukturen entstehen erst, wenn der nächste Schritt sie wirklich braucht. Das Spiel kennt keine Karriereleiter mit Endziel (GAME_DESIGN 3).
 
 ---
 
-## 1. Stand nach Kategorien
+## 1. Stand nach Kategorien (30.11., Stand 150)
+
+### Laufende Pläne
+
+Diese Pläne steuern die Arbeit heute; die Phasen in Abschnitt 2 sind der Rahmen dahinter.
+
+| Plan | Worum es geht | Stand |
+|---|---|---|
+| [UMZUG-THREE.md](UMZUG-THREE.md) | die Welt von CesiumJS auf Three.js | Schritte 1–8 ✅ (Stand 89–123); 9 Aufräumen offen |
+| [LEISTUNG.md](LEISTUNG.md) | feste 60 Bilder/s auf dem Handy | 1 Vorbacken ✅, 2 Planer begonnen, 3 Leistungsprüfung in der CI ✅; 4 Spiel in der 3D-Szene und 5 Zeichnen im Worker offen |
+| [bibel/FAHRPLAN.md](bibel/FAHRPLAN.md) | Geschichte und Bild ins Spiel bringen („Tauwetter“) | 1 weiße Stadt ✅, 4 Gemeinschaftsstand begonnen, 7 Prolog ✅ (Stand 133), Familie (Stand 147–148) und Kapitel 1 (Stand 150) gebaut; die übrigen Schritte siehe dort |
+| [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md) | Schulden T1–T24 | am 30.11. nachgeprüft; neu T18–T24 aus [review/STAND-124-150.md](review/STAND-124-150.md) |
+
+Aufgaben selbst stehen in Linear (Team KRA, Projekt Tauwetter); wer was macht: [AGENT_WORKFLOW.md](AGENT_WORKFLOW.md).
 
 ### Bereits implementiert
-- Inlinehockey mit KI (auch Stufe „Kinder“), Torhütern, drei Regelwerken, Strafen, Bully, Dritteln, Verlängerung, Penaltyschießen, Statistik, Wiederholung, Turnier, Training, 2 Spielern.
-- Eingabe über Tastatur, Touch und Gamepads (8BitDo Micro und SN30 Pro), frei belegbar.
-- Pixel-Figuren mit Skelett-Animation (37 Posen), Pixelart von SpriteCook (Logo, Bonny, Torjubel), Schrift Pixelify Sans.
-- Hockeyfiguren als bestellte Zeichnung (Feldspieler 24 Bilder, Torhüter 8), eine für alle Teams, Farben tauscht das Spiel; Torhüter mit Kelle (`docs/art/prompts/hockey.md`).
-- Synthetischer Ton, Hymne, Kommentar und Erzählung mit der Stimme „Thorsten“.
-- Intro vom Planeten auf den Boni, überspringbar, gesprochen.
-- Echter Boni in 3D: Google-Kulisse, eigenes Platzmodell, Durchsicht durch die Bäume, Torkamera.
-- Wetter live, historisch ab 1940 oder von Hand; Sonnenstand; Regen und Schnee; Jahreszeiten mit Laub und Herbstfarben; Laternen nachts.
-- Baumschatten und Lichtflecken aus der amtlichen Kronenkarte, Figurenschatten nach Sonnenstand.
-- Untergrund nach Wetter für Feldspieler und Ball (`src/game/surface.js`), Anzeige des Platzzustands.
-- PWA mit automatischer Aktualisierung, Offline-Halle und Offline-Testplatz, Android-App.
+- **Hockey:** Inlinehockey mit KI (auch Stufe „Kinder“), Torhütern, drei Regelwerken, Strafen, Bully, Dritteln, Verlängerung, Penaltyschießen, Statistik, Wiederholung, Turnier, Training, 2 Spielern; Hockeyfiguren als bestellte Zeichnung, Farben je Team.
+- **Eingabe:** Tastatur, Touch (Steuerkreuz mit Glättung) und Gamepads (8BitDo Micro und SN30 Pro), frei belegbar.
+- **Die Welt in Three.js** (`welt.html`, seit Stand 123):
+  - die Teile:
+    - der echte Boni mit gezeichneten Häusern aus LoD2-Daten
+    - Pixelboden, Bäume durchs Jahr
+    - Licht, Wetter und Schatten
+    - Passanten, Verkehr, Schmuck, Szenen
+  - die Ansichten Fahren, Iso und Überblick als Kameras einer Szene
+  - Google-3D-Kacheln rund ums Viertel (mit Token)
+  - auf dem Handy 60 Bilder/s gegen 5,5 mit der alten CesiumJS-Welt (`DREI_PROBE.md`)
+- **Anflug:** aus dem All (Video) und über Hannover zum Boni, mit geschriebener Geschichte in Kinobalken; Überblick bis zur ganzen Erde.
+- **Die weiße Stadt:** ganz Hannover als verschneites weißes Modell (Stand 125–149). Vom Boni aus sickert Leben ins Weiß (`locations/boni/erwachen.json`).
+- **Der Boni-Nachmittag:** Begegnungen, Herausforderung bis 3 Tore, Revanche, Erlebnisse und Trikots (Stand 82, in Three.js seit Stand 105).
+- **Erzähl-Rollenspiel:**
+  - Gesprächs-Engine, Aufträge, Weltzustand, Regie
+  - versionierter Spielstand (Version 5)
+  - Prolog spielbar
+  - Familienbaukasten (Kinder, Erwachsene, Haustiere)
+  - Kapitel 1 „Der Alltag“ mit Schulweg, Wohnort überall in Hannover (nur auf dem Gerät)
+- **Ton:** Synthetischer Ton, Hymne, Kommentar mit der Stimme „Thorsten“; Leitmotiv „Hockeyherz“ und Musik im Spiel (`docs/audio/`).
+- **Messen und Prüfen:** `?fps` mit Abschnitten und Bericht, Messfahrt; 383 Unit-Tests, Browser-Tests, Leistungsprüfung in der CI.
+- **Auslieferung:** PWA mit automatischer Aktualisierung, Offline-Halle und Offline-Testplatz, Android-App (Auslieferung und Signatur: `docs/AUSLIEFERUNG.md`).
 
 ### Teilweise implementiert
-- **Untergrund:** wirkt nicht auf Torhüter und KI; Zustand ohne Gedächtnis (T8, ENVIRONMENT_SYSTEM).
-- **Android-App:** Live-Version vollständig, mitgelieferte Ersatzkopie unvollständig (T1); Signaturschlüssel nicht übergeben (T17).
-- **Laternen:** zwei geschätzte Lichtkegel, keine vermessenen Standorte.
-- **Jahreszeiten an der Google-Kulisse:** umgefärbte Sommerbäume, keine echten Äste.
-- **Tests:** nur die Halle hat einen automatischen Durchlauf (T2).
+- **Umzug auf Three.js:** Schritt 9 offen. Die alte Welt liegt noch als `welt-cesium.html` vor, im Offline-Speicher und in der App (T22).
+- **Weiße Stadt:** auf dem Handy ungemessen; Kacheln werden nie entladen (T21). Die Schattenkarte bildet eine WebGL-Rückkopplung mit der fernen Stadt (T19).
+- **Kapitel 1:** Schulkinder bekommen oft einen Hort oder eine Kita statt einer Schule (T18).
+- **Untergrund:** Torhüter ✅; KI ungeklärt (T8).
+- **Google-Kacheln:** Google-Logo ungeklärt (T24).
+- **Tests:** Standbilder an festen Kameras fehlen (0.4).
 
 ### Aktuell in Entwicklung
-- Feinabstimmung von Wetterphysik und Steuerung. Wartet auf Praxistests mit den 8BitDo Micros.
+- Die Geschichte „Tauwetter“ nach [bibel/FAHRPLAN.md](bibel/FAHRPLAN.md): Kapitel 1, Gemeinschaftsstand, Chronik.
 
 ### Nächster sinnvoller Schritt
-**Phase 0 – Fundament sichern** (vor allem anderen, siehe unten): T1, T3, T4, T2, T17; direkt danach oder parallel T5 (Ortsbeschreibung).
+- T18 und T19: klein, klar, mit Test absicherbar.
+- Die weiße Stadt auf dem Handy messen (T21), bevor sie weiter wächst.
+- Umzug Schritt 9 (T22).
 
 ### Mittelfristige Erweiterungen
-Phase 1 (Boni perfektionieren), Phase 2 (lebendige Spielwelt), Phase 3 (Erweiterbarkeit).
+Phase 1 (Boni perfektionieren), Phase 2 (lebendige Spielwelt; große Teile sind durch Nachmittag und Geschichte gebaut), Phase 3 (Erweiterbarkeit).
 
 ### Langfristige Vision
 Phase 4 (neue Orte, Reise), Phase 5 (neue Sportarten und gleichwertige Lebenswege, ohne vorgegebenes Endziel).
@@ -52,8 +80,8 @@ Phase 4 (neue Orte, Reise), Phase 5 (neue Sportarten und gleichwertige Lebensweg
 |---|---|---|
 | 0.1 | ✅ Android-Assets korrigieren (Ersatzkopie vollständig, Prüfung im Build-Skript, App 0.8); Flugmodus-Test auf dem Gerät steht noch aus | T1 |
 | 0.2 | ✅ Boni-Daten reproduzierbar: `tools/ort/abrufen.py`, Quellen und Prüfergebnis in `docs/BONI_ORT.md` | T3 |
-| 0.3 | 🟡 Tablet- und Handytest: seit Stand 80 mit Abschnitten je Ansicht, Bericht zum Kopieren und der Messfahrt `welt.html?fps&messfahrt` (Protokoll G); Gerätewerte stehen weiter aus. Anzeige `?fps` und App-Kurzbefehl „Leistungstest“ (App 0.9) fertig, Anleitung in `docs/PERFORMANCE_TEST.md`; Messung auf den Geräten steht aus | T4 |
-| 0.4 | Boni-Test automatisieren: Testplatz und 3D-Standbilder ins Repo | T2 |
+| 0.3 | ✅ Handy gemessen (Mali-G610, `DREI_PROBE.md`, Stand 87–104); Tablet und weiße Stadt offen. Vorher: Tablet- und Handytest: seit Stand 80 mit Abschnitten je Ansicht, Bericht zum Kopieren und der Messfahrt `welt.html?fps&messfahrt` (Protokoll G); Gerätewerte stehen weiter aus. Anzeige `?fps` und App-Kurzbefehl „Leistungstest“ (App 0.9) fertig, Anleitung in `docs/PERFORMANCE_TEST.md`; Messung auf den Geräten steht aus | T4 |
+| 0.4 | Boni-Test automatisieren: Testplatz und 3D-Standbilder ins Repo. Browser-Tests für Testplatz, Welt, Geschichte, Überblick und Leistung gibt es (`tests/e2e/`); Standbilder an festen Kameras fehlen | T2 |
 | 0.5 | ✅ Signaturschlüssel übergeben (2026-11-28, direkt an den Besitzer, nicht über das Repository) | T17 |
 | 0.6 | ✅ **Ortsbeschreibung für den Boni:** `locations/boni/ort.js` mit Ecken, Blick, Zaun, Spielfläche, Tor und Verweisen auf Geodaten, Dächer, Bausätze, Platzmodell und Quellen. `src/config.js` (Spielfeld, Tor) und die Weltansicht (Blick, Zaun) lesen daraus; Python liest sie mit `tools/ort/ort.py`; `tests/ort.test.mjs` gleicht mit `tools/ort/boni.json` ab. Noch nicht umgestellt: Platzmodell- und Schattenwerkzeuge (`tools/intro/`), siehe T5 | T5, WORLD_ARCHITECTURE 2 |
 
@@ -83,7 +111,7 @@ T5 (Ortsbeschreibung) ist nach Phase 0 vorgezogen: Es ändert nichts am Verhalte
 
 | Inhalt | Bezug |
 |---|---|
-| Spielstand und Speicher vereinheitlichen (Voraussetzung für alles Weitere) | T16 |
+| Spielstand und Speicher vereinheitlichen (Voraussetzung für alles Weitere). Teilweise: Spielstand der Geschichte versioniert (`src/rpg/spielstand.js`); Nachmittag, Familien und Namen getrennt | T16 |
 | Zwei Kinderfiguren (neutral im Code, Namen nur auf dem Gerät), Auswahl beim Start | GAME_DESIGN 5 |
 | Lernaufgaben auf dem Boni (bremsen, übersetzen, rückwärts, Pass, Schuss), Fertigkeiten | GAME_DESIGN 5 |
 | Prolog in der vorhandenen Intro-Zeitleiste (Zeitleiste als Liste von Bausteinen) | GAME_DESIGN 6, T6 (Teil Zeitleiste) |
@@ -91,6 +119,13 @@ T5 (Ortsbeschreibung) ist nach Phase 0 vorgezogen: Es ändert nichts am Verhalte
 | Eigene Stimme für Mama klären (Piper-Stimmen prüfen oder eigene Aufnahme) | GAME_DESIGN 7 |
 | **Die echten Kinder des Vereins** als Pixelfiguren: Vorname oder Spitzname, Rückennummer, Haarfarbe, Trikot; Thorsten nennt sie beim Namen; Vereinsjubelrufe. Datenschutz: nur Vor- oder Spitznamen, keine Fotos, Einverständnis der Eltern | bisherige Roadmap Punkt 1 |
 | Charaktereditor (Name nur lokal, Haare, Helm, Trikot, Nummer) | GAME_DESIGN 5 |
+
+**Stand 30.11.:** Gebaut sind:
+- zwei Kinderfiguren mit Auswahl, Familienbaukasten und Editor (Farben)
+- der Prolog (`src/rpg/`)
+- das Album des Nachmittags
+
+Offen sind Lernaufgaben, Mamas Kommentare und Stimme, die echten Kinder des Vereins sowie Frisur und Zubehör im Editor (brauchen eigene Bilder).
 
 #### Belebtes Viertel (mit dem Besitzer abgestimmt am 2026-11-28)
 
@@ -135,7 +170,7 @@ Nach dem belebten Viertel: nicht mehr Inhalt, sondern wie man ihn sieht. Beschri
 | Inhalt | Bezug |
 |---|---|
 | Ort per `?ort=<id>` laden, `BONI_3D` → `ORT` mit fester Schnittstelle | T7, WORLD_ARCHITECTURE 4 |
-| `photoreal.js` und `environment.js` aufteilen | T6, WORLD_ARCHITECTURE 5 |
+| `environment.js` aufteilen (`photoreal.js` ist mit dem alten Intro entfallen); dazu `welt3.js` stückweise zerlegen | T6, T23, WORLD_ARCHITECTURE 5 |
 | Untergrund in Material, Zustand und Profile trennen (ohne Verhaltensänderung) | ENVIRONMENT_SYSTEM 2 |
 | Zustand mit Gedächtnis (Abtrocknen, Gefrieren, Vorgeschichte von Open-Meteo) | ENVIRONMENT_SYSTEM 2 B |
 | Werkzeuge lesen `ort.json` | T3, T5 |
