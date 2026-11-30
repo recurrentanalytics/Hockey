@@ -168,6 +168,7 @@ export class Skater {
     this.noPickup = Math.max(0, this.noPickup - dt);
     this.protectT = Math.max(0, (this.protectT ?? 0) - dt);
     this.hitCd = Math.max(0, (this.hitCd ?? 0) - dt);
+    this.dekeT = Math.max(0, (this.dekeT ?? 0) - dt); this.dekeCd = Math.max(0, (this.dekeCd ?? 0) - dt);
 
     const effort = (this.speed / SKATE.maxSpeed) ** 2;
     this.fatigue = Math.min(1, Math.max(0, this.fatigue + ((0.004 * effort + (this.sprinting ? 0.006 : 0)) * SURF.tire - (this.speed < 2 ? 0.01 : 0)) * dt));
@@ -210,6 +211,8 @@ export class Skater {
       const d = this.dribble ?? 0;
       side = Math.sin(d) * 0.17;
       r += Math.cos(d * 2) * 0.05;
+      // a deke (the check button while carrying, Stufe D): the puck pulled wide to one side and back
+      if (this.dekeT > 0) side += (this.dekeSeite ?? 1) * 0.42 * Math.sin(Math.PI * (1 - this.dekeT / 0.35));
     }
     return { x: this.pos.x + c * r - sn * side, y: this.pos.y + sn * r + c * side };
   }

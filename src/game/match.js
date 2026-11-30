@@ -1,7 +1,7 @@
 // On-ice game state: skaters, goalies, the puck, possession, shots, passes and goals.
 // Skaters nobody controls are played by the team AI (game/ai.js) on sides where it
 // is switched on; elsewhere (practice) they stand still and take passes.
-import { RINK, GOAL, SHOT, TEAMS } from '../config.js';
+import { RINK, GOAL, SHOT, TEAMS, SKATE } from '../config.js';
 import { HAIR } from '../world/sprites.js';
 import { AI } from './ai.js';
 import { Referee } from './referee.js';
@@ -12,6 +12,11 @@ import { Puck } from './puck.js';
 import { hitSegment, hitCircle, hitBoards } from './physics.js';
 import { SURF } from './surface.js';
 import { zufall } from '../engine/rng.js';
+
+/** Stufe D (docs/hockey/PLAN.md): how often a player's puck comes off the blade per second of a hard turn near top speed,
+ * and how wide the aim assist reaches (rad off the net), by level. */
+export const PUCKVERLUST = { kids: 0.03, easy: 0.25, normal: 0.6, hard: 1.0 };
+export const ZIELHILFE = { kids: 0.7, easy: 0.55, normal: 0.42, hard: 0.28 };
 
 const PASS = { min: 9, max: 19 };
 const PICKUP_RANGE = 0.5;
@@ -199,6 +204,13 @@ export class Match {
     for (const s of this.roster) if (s.benched) s.fatigue = Math.max(0, (s.fatigue ?? 0) - 0.02 * dt);
     this.ai.think(dt);
     for (const s of this.skaters) if (!s.human) s.update(dt, this.ai.controls.get(s) ?? {});
+    // a carrier turning hard at speed can lose the puck off the blade (docs/hockey/PLAN.md, Stufe D): puck control
+    // is a skill, kinder hardly ever, hard often (PUCKVERLUST: per second of a hard turn near top speed)
+    for (const h of this.humans) {
+      const s = h.skater;
+      if (!s?.hasPuck || s.protectT > 0 || (s.lauf?.quer ?? 0) < 0.35 || s.speed < SKATE.maxSpeed * 0.65) continue;
+      if (zufall() < (PUCKVERLUST[this.difficulty] ?? PUCKVERLUST.normal) * (s.lauf.quer / 0.5) * dt) { s.slipped = false; this.verliert(s); }
+    }
     // slipped on a wet, snowy or icy court: the ball squirts away
     for (const s of this.skaters) {
       if (!s.slipped) continue;
@@ -404,10 +416,19 @@ export class Match {
         s.charging = true;
         s.charge = Math.min(1, s.charge + dt / SHOT.chargeTime);
       }
-      if (c.released.shoot && s.charging) this.shoot(s, s.charge);
-      else if (c.pressed.pass && !s.charging) this.pass(s);
+      // a tap is a quick wrist shot, holding winds up a slap shot (Stufe D)
+      if (c.released.shoot && s.charging) this.shoot(s, s.charge, { handgelenk: s.charge < SHOT.tippBis / SHOT.chargeTime });
+      else if (s.charging) s.passT = 0;
+      else {
+        // pass on release: a tap along the floor, held a moment a lob over the sticks
+        if (c.down.pass) s.passT = (s.passT ?? 0) + dt;
+        if (c.released.pass && s.passT > 0) { this.pass(s, { lupfer: s.passT >= SHOT.lupfAb }); s.passT = 0; }
+        // the check button while carrying: a deke, the puck pulled aside past a poke
+        if (c.pressed.check && (s.dekeCd ?? 0) <= 0) { s.dekeT = 0.35; s.dekeSeite = (s.dekeSeite ?? 1) * -1; s.protectT = Math.max(s.protectT ?? 0, 0.4); s.dekeCd = 1.2; this.events.push({ type: 'deke', by: s }); }
+      }
       return;
     }
+    s.passT = 0;
     s.charging = false;
     s.charge = 0;
     if (c.pressed.shoot && this.oneTimer(s)) return;
@@ -416,6 +437,14 @@ export class Match {
   }
 
   // ------------------------------------------------------------------ puck play
+
+  /** The puck comes off a carrier's blade (a hard turn): it keeps going the way the skater went, a little aside. */
+  verliert(s) {
+    const p = this.puck;
+    p.carrier = null; s.hasPuck = false; s.noPickup = 0.45; p.lastTouch = s;
+    p.vel.x = s.vel.x * 0.9 + (zufall() - 0.5) * 2.5; p.vel.y = s.vel.y * 0.9 + (zufall() - 0.5) * 2.5;
+    this.events.push({ type: 'verloren', by: s });
+  }
 
   release(s) {
     const p = this.puck;
@@ -427,32 +456,36 @@ export class Match {
     p.lastTouch = s;
   }
 
-  shoot(s, charge) {
+  shoot(s, charge, { handgelenk = false } = {}) {
     const p = this.puck;
     const side = this.sides[s.sideKey];
     const goalX = side.attack * RINK.goalLineX;
     let ang = s.dir;
-    // Aim assist: when roughly facing the net, pick the spot between the posts the stick points at.
+    // Aim assist: when roughly facing the net, pick the spot between the posts the stick points at. For players it
+    // is as strong as their level (kinder most); the AI aims itself
+    const hilfe = s.human ? (ZIELHILFE[this.difficulty] ?? ZIELHILFE.normal) : ZIELHILFE.easy;
     const dx = goalX - s.pos.x;
-    if (Math.abs(dx) > 1 && Math.sign(dx) === side.attack && angleDiff(ang, Math.atan2(-s.pos.y, dx)) < 0.55) {
+    if (Math.abs(dx) > 1 && Math.sign(dx) === side.attack && angleDiff(ang, Math.atan2(-s.pos.y, dx)) < hilfe) {
       const yCross = s.pos.y + Math.tan(ang) * dx;
       const yAim = Math.max(-HW + 0.12, Math.min(HW - 0.12, Number.isFinite(yCross) ? yCross : 0));
       ang = Math.atan2(yAim - s.pos.y, dx);
     }
-    ang += (zufall() - 0.5) * (0.04 + 0.1 * charge);
-    const speed = lerp(SHOT.minSpeed, SHOT.maxSpeed, charge);
+    // the wrist shot: quick and accurate, middling speed, low; the slap shot: as hard as it was wound up, less accurate
+    const wucht = handgelenk ? SHOT.handgelenk : charge;
+    ang += (zufall() - 0.5) * (handgelenk ? 0.03 : 0.04 + 0.1 * charge);
+    const speed = lerp(SHOT.minSpeed, SHOT.maxSpeed, wucht);
     const b = s.bladePoint();
     p.pos.x = b.x; p.pos.y = b.y;
     this.release(s);
     p.vel.x = Math.cos(ang) * speed + s.vel.x * 0.3;
     p.vel.y = Math.sin(ang) * speed + s.vel.y * 0.3;
     p.z = 0.05;
-    p.vz = lerp(SHOT.minLift, SHOT.maxLift, charge) * (0.7 + zufall() * 0.5);
-    p.shot = { by: s, side: s.sideKey, charge, dist: Math.hypot(goalX - s.pos.x, s.pos.y) };
+    p.vz = lerp(SHOT.minLift, SHOT.maxLift, handgelenk ? 0.25 : charge) * (0.7 + zufall() * 0.5);
+    p.shot = { by: s, side: s.sideKey, charge, dist: Math.hypot(goalX - s.pos.x, s.pos.y), art: handgelenk ? 'handgelenk' : 'schlag' };
     p.passTo = null;
     s.followT = 0.22;
     s.releaseT = 0.38; s.releaseKind = 'shot'; s.releaseCharge = charge;
-    this.events.push({ type: 'shot', by: s });
+    this.events.push({ type: 'shot', by: s, art: p.shot.art });
   }
 
   /** Shoot a loose puck straight off the pass without stopping it. */
@@ -467,7 +500,7 @@ export class Match {
     return true;
   }
 
-  pass(s) {
+  pass(s, { lupfer = false } = {}) {
     const p = this.puck;
     let best = null, bestScore = -Infinity;
     for (const m of this.skaters) {
@@ -494,10 +527,15 @@ export class Match {
     p.vel.y = Math.sin(ang) * speed + s.vel.y * 0.2;
     p.z = 0;
     p.vz = 0;
+    if (lupfer) { // a lob over the sticks: up just so much that it comes down at the receiver (flat and quick near, high far)
+      p.vel.x *= 0.85; p.vel.y *= 0.85; p.z = 0.05;
+      const weit = best ? Math.hypot(best.pos.x - s.pos.x, best.pos.y - s.pos.y) : 8, flug = weit / Math.max(1, Math.hypot(p.vel.x, p.vel.y));
+      p.vz = Math.max(SHOT.lupfHoch * 0.6, Math.min(5.5, (9.8 * flug * 0.9) / 2));
+    }
     s.followT = 0.12;
     s.releaseT = 0.2; s.releaseKind = 'pass';
     p.passTo = best;
-    this.events.push({ type: 'pass', by: s, to: best });
+    this.events.push({ type: 'pass', by: s, to: best, lupfer });
   }
 
   pokes() {

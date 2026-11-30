@@ -75,7 +75,9 @@ export const SKATE = BONI_3D ? BONI_SKATE : ARENA_SKATE;
 /** The real court's skating values, whatever page loaded (the figure in the world skates with them: src/welt/spieler.js). */
 export const SKATE_BONI = BONI_SKATE;
 
-const ARENA_SHOT = { minSpeed: 13, maxSpeed: 32, chargeTime: 0.9, minLift: 1.5, maxLift: 3.8 };
+// tippBis: a shot let go within this many seconds is a quick wrist shot at `handgelenk` of the full power (Stufe D);
+// lupfAb: the pass held this long is a lob, rising at lupfHoch m/s
+const ARENA_SHOT = { minSpeed: 13, maxSpeed: 32, chargeTime: 0.9, minLift: 1.5, maxLift: 3.8, tippBis: 0.18, handgelenk: 0.5, lupfAb: 0.25, lupfHoch: 3.2 };
 // shots are a little slower on the small real court
 export const SHOT = BONI_3D ? { ...ARENA_SHOT, minSpeed: ARENA_SHOT.minSpeed * 0.82, maxSpeed: ARENA_SHOT.maxSpeed * 0.8 } : ARENA_SHOT;
 

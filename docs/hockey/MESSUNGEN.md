@@ -90,3 +90,32 @@ Das Modell steckt in `src/game/skaten.js`; die Werte je Ort stehen in `src/confi
   | Gamepad | LT / ZL (vorher zweiter Sprint) |
 
   Sie ist umbelegbar und steht in der Hinweiszeile, wenn Platz ist.
+
+## Nach Stufe D: Puck und Schuss (30.11.)
+
+**Neu für Spielerinnen und Spieler:**
+
+| Bedienung | Wirkung |
+|---|---|
+| Schuss tippen (unter 0,18 s) | schneller, flacher, genauer Handgelenkschuss mit halber Wucht; der Torwart liest ihn später |
+| Schuss halten | Schlagschuss mit Ausholen, Wucht wie bisher |
+| Pass tippen | Pass am Boden |
+| Pass halten (ab 0,25 s) | Lupfer über die Schläger |
+| Check-Taste mit Puck | Täuschung: der Puck geht zur Seite, 0,4 s sicher vor dem Stockcheck |
+
+- **Puckverlust in harten Wenden nahe Höchsttempo,** je Sekunde: Kinder 0,03, leicht 0,25, normal 0,6, schwer 1,0.
+- **Zielhilfe nach Stufe:** Kinder 0,7 rad, leicht 0,55, normal 0,42, schwer 0,28. Die KI zielt selbst (0,55).
+- **Torwart im Maß des Tores:** Der Blockradius schrumpft mit der Torbreite (Boni 1,37 m gegen 1,83 m in der Halle).
+
+Tests: `tests/hockey-puck.test.mjs`.
+
+**Balance:**
+
+| Ort | Tore je Spiel | Paraden | Bemerkung |
+|---|---|---|---|
+| Halle | 5,92 | – | unverändert; die neuen Möglichkeiten gelten nur für Menschen |
+| Boni (12 Spiele) | 3,17 | 96,3 % | vorher 2,75 |
+
+**Boni-Platz:** Der kleinere Torwart allein bringt wenig. Die KI schießt dort sehr viele kurze Schüsse aus 0–6 m (über 700 in 12 Spielen), fast alle gehalten. Das liegt an der Schusswahl der KI, nicht am Torwart: Arbeit für Stufe G. Ein Versuch, auch den Abstand des Torwarts vom Tor zu verkleinern, brachte nichts (2,58) und ist nicht drin.
+
+**Im Browser geprüft (Software-Grafik, Halle):** Tippen auf J gab einen Handgelenkschuss mit 22 m/s. Der Schlagschuss per Taste halten kam in der Browserprobe nicht zustande, vermutlich durch das langsame Bild in der Software-Grafik (Bully dazwischen). Kopflos ist er geprüft (`tests/hockey-puck.test.mjs`). Am echten Gerät bitte gegenprüfen.
