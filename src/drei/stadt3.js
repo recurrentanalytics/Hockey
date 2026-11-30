@@ -29,8 +29,8 @@ uniform vec3 u_auge;       // the camera, local metres
 uniform vec3 u_dunst[3];
 uniform float u_weite;     // where the haze is full (m)
 // the curse (look fluch): dust is grey, the haze a cool grey-blue that begins early (sharp near, tender far: aerial perspective)
-vec3 dunstFarbe() { return u_look == 4 ? vec3(0.665, 0.635, 0.585) : u_dunst[u_stil]; } // (file dust: grey-beige like old paper, no blue)
-vec3 weissGrund() { return u_look == 4 ? vec3(0.6, 0.58, 0.535) : vec3(0.95, 0.955, 0.965); }
+vec3 dunstFarbe() { return u_look == 4 ? vec3(0.65, 0.69, 0.75) : u_dunst[u_stil]; } // (the curse: bitter cold, ice-grey; paper is the only warm thing)
+vec3 weissGrund() { return u_look == 4 ? vec3(0.56, 0.59, 0.65) : vec3(0.95, 0.955, 0.965); }
 float dm() { return u_look == 4 ? mix(1.0, 0.3, u_daemm) : 1.0; } // (the dusk's share of light left)
 vec3 dunst(vec3 farbe, float d) {
   vec3 h = dunstFarbe() * mix(1.0, 0.22, u_nacht) * (u_look == 4 ? mix(1.0, 0.4, u_daemm) : 1.0);
@@ -89,9 +89,18 @@ float raster(float x, float breite) { float f = abs(fract(x) - 0.5); float w = f
 const HAUS_VS = /* glsl */ `
 in vec4 info;
 uniform mat4 u_inLokal, u_sonnenMat;
+uniform int u_look;
+uniform vec4 u_tau;
+float tauV(vec2 xy) { return (u_tau.w > 0.0 && u_tau.z > 0.0) ? u_tau.w * (1.0 - smoothstep(u_tau.z * 0.6, u_tau.z, length(xy - u_tau.xy))) : 0.0; }
 out vec3 vL; out vec4 vInfo; out vec4 vS; out float vTiefe;
 void main() {
-  vec4 w = modelMatrix * vec4(position, 1.0);
+  vec3 p = position;
+  if (u_look == 4) { // the curse's uniform eaves: every house brought to one height (storeys scaled to 15.5 m, roofs flat): the city as one straight line
+    float sz = length(modelMatrix[2].xyz), tk = tauV((u_inLokal * modelMatrix * vec4(position, 1.0)).xy);
+    float zm = min(p.z * sz * (15.5 / (max(info.w, 1.0) * 3.1)), 15.5);
+    p.z = mix(zm / sz, p.z, tk);
+  }
+  vec4 w = modelMatrix * vec4(p, 1.0);
   vL = (u_inLokal * w).xyz; vInfo = info; vS = u_sonnenMat * w; vTiefe = -(viewMatrix * w).z;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
@@ -120,16 +129,30 @@ void main() {
     bool ver = u_look == 1 || u_look >= 3;
     float tauK = u_look >= 3 ? tauen(vL.xy) : 0.0;
     tauOut = tauK;
+    float ko = fl ? 1.0 - tauK : 0.0; // how much of the bitter cold lies here (outside the circle)
     float texMenge = u_look == 2 ? 1.0 : tauK, farbig = tauK;
-    float ton = fl ? 0.95 + 0.1 * fract(zufall * 5.31) : ver ? 0.8 + 0.4 * fract(zufall * 5.31) : 0.96 + 0.08 * zufall; // (the curse: all alike)
+    float ton = fl ? mix(1.0, 0.95 + 0.1 * fract(zufall * 5.31), tauK) : ver ? 0.8 + 0.4 * fract(zufall * 5.31) : 0.96 + 0.08 * zufall; // (the curse: all alike)
     vec3 stich = ver ? mix(vec3(1.025, 0.99, 0.95), vec3(0.955, 0.99, 1.045), fract(zufall * 3.7)) : vec3(1.0);
-    vec3 wand = (fl ? vec3(0.41, 0.395, 0.37) : vec3(0.6, 0.607, 0.62)) * ton * stich, schnee = fl ? mix(vec3(0.68, 0.645, 0.585), vec3(1.0, 1.0, 1.02), tauK) : vec3(0.975, 0.98, 0.99); // (dust: matt grey-beige, even, clearly darker than snow; in the circle brilliant white)
+    vec3 wand = (fl ? vec3(0.4, 0.43, 0.48) : vec3(0.6, 0.607, 0.62)) * ton * stich, schnee = fl ? mix(vec3(0.66, 0.71, 0.78), vec3(1.0, 1.0, 1.02), tauK) : vec3(0.975, 0.98, 0.99); // (the curse: hoar-frosted ice-grey, no snow; in the circle brilliant white)
     if (klasse > 1.5) wand *= vec3(0.97, 0.97, 0.98); // landmarks: a little darker stone
     if (ver) kontakt *= mix(fl ? 0.65 : 0.78, 1.0, smoothstep(0.0, 5.0, h)); // a little darker at the foot
     float liegt = smoothstep(0.25, 0.55, n.z); // where snow can lie: roofs, ledges, flat tops
     float schraeg = dach > 0.5 ? 1.0 - smoothstep(0.88, 0.97, n.z) : 0.0; // a pitched roof (not a flat top)
     vec2 t = normalize(vec2(-n.y, n.x) + 1e-5);
     float u = dot(vL.xy, t), stock = 3.1, achse = fl ? 3.0 : 2.6 + floor(zufall * 3.0) * 0.45; // (the curse: the same grid of windows everywhere)
+    // the curse's wallpaper: the uniform façade is pasted over the real one in strips; in a few places a corner peels, curls, and the real façade
+    // (the kit's picture, in colour) shows under it. Rare in the city, more near the Boni, wide areas at the circle's edge.
+    float peel = 0.0, rand = 0.0, curl = 0.0;
+    if (fl && ko > 0.0 && dach < 0.5) {
+      float nah = 1.0 - smoothstep(max(u_tau.z, 40.0), max(u_tau.z, 40.0) + 150.0, length(vL.xy - (u_tau.z > 0.0 ? u_tau.xy : vec2(0.0))));
+      vec2 cz = vec2(u / 7.0 + zufall * 13.0, h / 8.0), ci = floor(cz), cf = fract(cz);
+      float hs = hash(ci + 3.7), schwelle = 0.965 - 0.3 * nah - 0.45 * (1.0 - ko);
+      if (hs > schwelle) {
+        float d = cf.x * 0.9 + cf.y * 0.6 - mix(1.25, 0.55, fract(hs * 7.0)); // the torn corner at the cell's upper right
+        peel = step(0.0, d); rand = step(-0.13, d) * (1.0 - peel); curl = step(-0.23, d) * (1.0 - step(-0.13, d));
+      }
+    }
+    texMenge = max(texMenge, peel); farbig = max(farbig, peel);
     float tx = 0.0; // how much of the kit's picture shows here (it fades where its pixels fall below a screen pixel)
     if (dach > 0.5 && schraeg > 0.0 && (u_look == 2 || tauK > 0.0)) {
       // the roof tiles: ziegel.png along the slope; snow stays in patches
@@ -144,7 +167,7 @@ void main() {
       liegt = mix(1.0, fleck, texMenge * tx);
       wand = mix(wand, bild, tx * texMenge);
     }
-    if (dach < 0.5 && (u_look == 2 || tauK > 0.0)) {
+    if (dach < 0.5 && (u_look == 2 || tauK > 0.0 || peel > 0.0)) {
       // the façade kit: one of four, 160 px = 12.8 m wide, four storeys; the ground floor below, the top floor under the
       // cornice, the others in turn (so a tall house gets more of them, a low one fewer)
       float geschoss = max(vInfo.w, 1.0), k = floor(h / 3.2);
@@ -178,7 +201,7 @@ void main() {
         float zf = hash(vec2(floor(u / achse), floor(h / stock)) + zufall * 71.0);
         vec3 glas = mix(vec3(0.27, 0.3, 0.36), vec3(0.42, 0.45, 0.5), step(0.62, zf));
         if (fl) glas = mix(glas, vec3(1.0, 0.78, 0.42), step(0.72, zf) * tauK); // (warm lights behind the glass in the circle)
-        if (fl) glas = mix(vec3(0.19, 0.185, 0.18), glas, tauK); // (grey: every window the same colour)
+        if (fl) { vec3 gb = g > 0.55 ? mix(vec3(0.3, 0.32, 0.37), vec3(0.58, 0.61, 0.67), step(0.5, fract(g * 18.0))) : vec3(0.12, 0.13, 0.16); glas = mix(glas, gb, ko); } // (every window the same, its blind half closed)
         if (fl && u_daemm > 0.0 && fenster > 0.0) { // dusk: only chosen windows glow warm (the story lights its family's, fensterLicht)
           float im = 0.0;
           for (int i = 0; i < 8; i++) { if (i >= u_flN) break; im = max(im, 1.0 - smoothstep(u_fl[i].z * 0.7, u_fl[i].z, distance(vL.xy, u_fl[i].xy))); }
@@ -200,6 +223,17 @@ void main() {
       vec2 r = normalize(n.xy + 1e-5); // pitched roofs: the courses (a little stronger on look b and d)
       c *= 1.0 - (ver ? 0.09 : 0.05) * fein * (1.0 - tx * texMenge) * (1.0 - smoothstep(0.0, 0.08, abs(fract(dot(vL.xy, r) / 0.35 + vL.z / 0.35) - 0.5) - 0.42));
     }
+    if (fl && ko > 0.0 && dach < 0.5) {
+      float fuge = min(1.0, step(fract(u / 1.5), 0.035) + step(fract(h / 1.55), 0.045)); // the same plates on every wall
+      c *= (1.0 - 0.3 * fuge * ko * fein) * (1.0 + 0.05 * (hash(vec2(floor(u / 0.9), 1.0)) - 0.5) * ko); // (strips of paper, fine seams)
+      c = mix(c, mix(vec3(0.34, 0.2, 0.085), vec3(0.6, 0.4, 0.17), hash(floor(vec2(u, h) / 0.18))), rand * ko * 0.95); // the sticky brown edge
+      c = mix(c, vec3(0.88, 0.8, 0.6), curl * ko * 0.9); // the curled lip
+      float tuer = step(h, 2.7) * step(abs(fract(u / 12.0) - 0.5), 0.07) * step(0.5, fein) * (1.0 - peel); // the same door at the same distance
+      c = mix(c, vec3(0.16, 0.17, 0.2), tuer * ko);
+      float dh = 15.5 - h; // icicles under the eave
+      if (dh > 0.0 && dh < 1.4) { float cell = floor(u / 0.45), len = 0.3 + hash(vec2(cell, 3.0)); if (dh < len && abs(fract(u / 0.45) - 0.5) < 0.17 * (1.0 - dh / len)) c = mix(c, mix(vec3(0.72, 0.5, 0.2), vec3(0.9, 0.72, 0.4), dh / len), 0.95 * ko); } // frozen glue: yellow-brown, a little see-through at the tip
+    }
+    if (fl && ko > 0.0) c += step(0.94, hash(floor(vL.xy / 0.07) + floor(vL.z / 0.07) * 5.0)) * (n.z > 0.5 ? 0.24 : 0.12) * ko * (1.0 - smoothstep(0.03, 0.1, fwidth(vL.x))); // hoar frost: fine bright crystals
   } else if (u_stil == 1) {
     vec2 t = normalize(vec2(-n.y, n.x) + 1e-5);
     float u = dot(vL.xy, t), v = h, art = floor(zufall * 4.0);
@@ -242,13 +276,13 @@ void main() {
   if (u_stil == 0 && u_look == 4) {
     // the model's clean edges: a fine light line where two faces meet (the normal jumps between neighbouring pixels), like a card model; it fades far away
     float kante = clamp(length(fwidth(n)) * 5.0, 0.0, 1.0) * (1.0 - smoothstep(60.0, 320.0, vTiefe));
-    c = mix(c, mix(vec3(0.86, 0.83, 0.77), vec3(1.0, 1.0, 1.03), tauOut), kante * 0.9);
+    c = mix(c, mix(vec3(0.84, 0.9, 0.97), vec3(1.0, 1.0, 1.03), tauOut), kante * 0.9);
     // fresh snow glitters (in the circle only): single pixels flare up and go out
     vec2 gz = floor(vL.xy / 0.12) + floor(vL.z / 0.12) * 3.1;
     float funk = step(0.993, hash(gz + floor(u_zeit * 2.0 + hash(gz) * 7.0))) * smoothstep(0.45, 0.85, n.z) * tauOut;
     c += funk * 0.5;
   }
-  vec3 licht = u_stil == 0 ? (u_look == 4 ? mix(vec3(0.8, 0.77, 0.7), vec3(0.62, 0.76, 1.0), tauOut) * (himmel * 0.9 + 0.1) * kontakt + vec3(1.0, 0.97, 0.9) * sonne * (0.8 + 0.25 * tauOut) // (the curse: deep cool blue-grey shade, a clear sun)
+  vec3 licht = u_stil == 0 ? (u_look == 4 ? mix(vec3(0.74, 0.82, 0.95), vec3(0.62, 0.76, 1.0), tauOut) * (himmel * 0.9 + 0.1) * kontakt + mix(vec3(1.1, 0.86, 0.56), vec3(1.0, 0.97, 0.9), tauOut) * sonne * (0.85 + 0.2 * tauOut) // (the curse: lights yellowed like old paper, shadows cold grey-blue; no sepia in the circle) // (the curse: deep cool blue-grey shade, a clear sun)
                                     : vec3(0.9, 0.93, 1.0) * (himmel + 0.1) * kontakt + vec3(1.0, 0.97, 0.92) * sonne * 0.6) // (the shade a light cool grey, not dark)
                           : vec3(himmel * kontakt + sonne * 0.62);
   float d = length(u_auge - vL);
@@ -269,12 +303,29 @@ export function kronenMass(x, y, r, h) {
 // the trees: white spheres as in an architectural model (instanced; near ones rounder than far ones)
 const BAUM_VS = /* glsl */ `
 uniform mat4 u_inLokal, u_sonnenMat;
+uniform int u_look;
+uniform vec4 u_tau;
+float tauV(vec2 xy) { return (u_tau.w > 0.0 && u_tau.z > 0.0) ? u_tau.w * (1.0 - smoothstep(u_tau.z * 0.6, u_tau.z, length(xy - u_tau.xy))) : 0.0; }
 out vec3 vL; out vec3 vN; out vec4 vS; out float vUnten; out vec2 vStamm; out float vTiefe;
 void main() {
-  vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vTiefe = -(viewMatrix * w).z;
+  vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
   vStamm = (u_inLokal * modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xy;
-  vL = (u_inLokal * w).xyz; vS = u_sonnenMat * w; vUnten = position.z;
   vN = normalize((u_inLokal * modelMatrix * instanceMatrix * vec4(normal, 0.0)).xyz);
+  if (u_look == 4) { // the curse: every tree the same trimmed cube on the same trunk, on a lattice of 10 m
+    float kalt = 1.0 - tauV(vStamm);
+    vec2 sn = floor(vStamm / 10.0 + 0.5) * 10.0;
+#ifdef STAMM
+    vec2 sq = position.xy / max(max(abs(position.x), abs(position.y)), 1e-3); // (a square trunk)
+    vec3 cube = vec3(sn + sq * 0.3, position.z * 3.4), nc = abs(position.x) >= abs(position.y) ? vec3(sign(position.x), 0.0, 0.0) : vec3(0.0, sign(position.y), 0.0);
+#else
+    vec3 ap = abs(position); float mx = max(ap.x, max(ap.y, ap.z)); vec3 cp = position / mx;
+    vec3 cube = vec3(sn + cp.xy * 1.9, 5.3 + cp.z * 1.9), nc = vec3(ap.x >= mx - 1e-4 ? sign(position.x) : 0.0, ap.y >= mx - 1e-4 && ap.x < mx - 1e-4 ? sign(position.y) : 0.0, ap.z >= mx - 1e-4 && ap.x < mx - 1e-4 && ap.y < mx - 1e-4 ? sign(position.z) : 0.0);
+#endif
+    w = mix(w, modelMatrix * vec4(cube, 1.0), kalt);
+    vN = normalize(mix(vN, nc, kalt));
+  }
+  vTiefe = -(viewMatrix * w).z;
+  vL = (u_inLokal * w).xyz; vS = u_sonnenMat * w; vUnten = position.z;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const BAUM_FS = /* glsl */ `
@@ -292,11 +343,11 @@ void main() {
     c = mix(vec3(0.22, 0.45, 0.2), vec3(0.5, 0.75, 0.32), stufen) * 1.15;
   }
   float tauB = u_look >= 3 ? tauen(vStamm) : 0.0; // (look d: the thawed trees take colour: a dull green crown, a brown trunk)
-  if (u_look == 4) c = mix(vec3(0.34, 0.33, 0.3), vec3(0.62, 0.595, 0.54), smoothstep(-0.15, 0.45, n.z)); // (dust on the crowns: grey-beige)
+  if (u_look == 4) c = mix(vec3(0.33, 0.36, 0.41), vec3(0.72, 0.77, 0.84), smoothstep(0.7, 0.95, n.z)); // (the curse: a trimmed cube, frost on top)
   if (u_look == 4 && tauB > 0.0) c = mix(c, mix(vec3(0.8, 0.88, 1.0), vec3(1.02), smoothstep(0.1, 0.7, n.z)), tauB); // (a winter tree: snow on the crown)
   else if (tauB > 0.0) { float st = floor((0.5 + 0.5 * dot(n, u_licht)) * 4.0) / 4.0; c = mix(c, mix(vec3(0.2, 0.36, 0.17), vec3(0.46, 0.62, 0.3), st), tauB); }
 #ifdef STAMM
-  c = leben(vStamm, 4.0) > 0.5 ? vec3(0.36, 0.27, 0.2) : mix(u_look == 4 ? vec3(0.3, 0.29, 0.27) : vec3(0.4, 0.4, 0.41), vec3(0.34, 0.26, 0.19), tauB); // (a trunk: dark, so the small crown reads as a tree)
+  c = leben(vStamm, 4.0) > 0.5 ? vec3(0.36, 0.27, 0.2) : mix(u_look == 4 ? vec3(0.27, 0.3, 0.34) : vec3(0.4, 0.4, 0.41), vec3(0.34, 0.26, 0.19), tauB); // (a trunk: dark, so the small crown reads as a tree)
 #endif
   float unten = mix(0.78, 1.0, smoothstep(-1.0, 0.2, vUnten)) * mix(0.75, 1.0, offen(vL.xy)); // the crown's underside in its own shade
   vec3 licht = vec3(0.9, 0.93, 1.0) * himmel * unten + vec3(1.0, 0.97, 0.92) * sonne * 0.62;
@@ -369,11 +420,17 @@ void main() {
       if (gruen) c *= 0.96 + 0.06 * zelle;
     }
     if (u_look == 4 && !wasser) { // the curse: dust, matt, not a sparkle, even; the streets a shade darker
-      c = vec3(0.57, 0.55, 0.5);
-      if (strasse) c = vec3(0.42, 0.405, 0.38);
-      if (art > 1.5 && art < 2.5) c = vec3(0.5, 0.48, 0.44);
-      if (art > 7.5) c = vec3(0.36, 0.35, 0.33);
-      c *= 0.985 + 0.03 * hash(floor(vL.xy / 0.5));
+      c = vec3(0.55, 0.58, 0.63);
+      if (strasse) c = vec3(0.37, 0.4, 0.45);
+      if (art > 1.5 && art < 2.5) c = vec3(0.5, 0.53, 0.58);
+      if (art > 7.5) c = vec3(0.3, 0.32, 0.36);
+      float fi = 1.0 - smoothstep(0.03, 0.12, fwidth(vL.x)); // (fine things only where the eye can still see them)
+      float sp = art > 1.5 && art < 2.5 ? 0.6 : strasse ? 3.0 : 2.0; // a strict grid of plates with lines
+      c *= 1.0 - 0.24 * min(1.0, step(fract(vL.x / sp), 0.06 / sp) + step(fract(vL.y / sp), 0.06 / sp)) * fi;
+      float pf = smoothstep(0.7, 0.76, vn(vL.xy / 5.0 + 3.0)) * ((strasse || (art > 1.5 && art < 2.5)) ? 1.0 : 0.0); // frozen puddles: dark, glossy
+      float fres = pow(1.0 - clamp(normalize(u_auge - vL).z, 0.0, 1.0), 3.0);
+      c = mix(c, mix(vec3(0.18, 0.13, 0.08), vec3(0.72, 0.6, 0.42), fres), pf * 0.92); // (frozen glue)
+      c += step(0.95, hash(floor(vL.xy / 0.09))) * 0.14 * (1.0 - pf) * fi; // hoar frost
     }
     tauG = u_look >= 3 && !wasser ? tauen(vL.xy) : 0.0;
     if (tauG > 0.0 && u_look == 4) { // the dust is blown off: fresh white snow that glitters, a little colour under it; the court stays a pale ice-blue
@@ -429,7 +486,8 @@ void main() {
   sch *= mix(0.6, 1.0, pow(offen(vL.xy), 1.2)); // the open sky over the street, less in the canyons
   sch = mix(sch, 1.0, hoch); // (from high up no shade between the houses: it would lie as a dark square in the snow)
   float d = length(u_auge - vL);
-  vec3 aus = dunst(c * sch * mix(1.0, 0.3, u_nacht) * dm(), d);
+  vec3 sepia = u_look == 4 ? mix(mix(vec3(0.84, 0.92, 1.06), vec3(1.16, 0.97, 0.74), smoothstep(0.65, 1.0, sch)), vec3(1.0), tauG) : vec3(1.0); // (lights yellowed, shadows cold)
+  vec3 aus = dunst(c * sch * sepia * mix(1.0, 0.3, u_nacht) * dm(), d);
   float deckt = 1.0;
   if (u_rand.z > 0.0) { // (the far ground: no edge against the sky, it goes into the haze and then into the sky itself)
     float r = min(min(vUv.x, 1.0 - vUv.x) * u_rand.x, min(vUv.y, 1.0 - vUv.y) * u_rand.y);
@@ -449,8 +507,8 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
   const liste = await (await fetch(new URL('stadt.json', ordner))).json();
   const inLokal = new THREE.Matrix4(), auge = new THREE.Vector3();
   const look = lookGegeben && Object.hasOwn(LOOKS, lookGegeben) ? lookGegeben : lookAusAdresse(); // (a, b, c, d: look3.js)
-  // the curse: the world's falling flakes (#weatherFx) are dust, grey and dull, not snow
-  if (look === 'fluch') { const fx = globalThis.document?.getElementById('weatherFx'); if (fx) fx.style.filter = 'grayscale(1) brightness(0.55) contrast(0.9)'; }
+  // the curse: no flakes of snow (#weatherFx hidden): its weather is paper, drawn by sturm3.js
+  if (look === 'fluch') { const fx = globalThis.document?.getElementById('weatherFx'); if (fx) fx.style.display = 'none'; }
   const grauTex = new THREE.DataTexture(new Uint8Array([150, 150, 154, 255]), 1, 1); grauTex.needsUpdate = true;
   const u = {
     u_stil: { value: STILE[stil] ?? 0 }, u_licht: licht.u_licht, u_nacht: licht.u_nacht, u_auge: { value: auge },
@@ -745,7 +803,7 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     gruppe, geladen,
     /** Akt 0: the quarter white too (its own model shown, the ground over it, no life), and back. Recomputes the shading. */
     viertelWeiss(ja) {
-      viertelGruppe.visible = ja; if (ja && (look === 'd' || look === 'fluch') && !tauFest) this.tauen(look === 'fluch' ? { ...TAU_BLATT, radius: 50 } : TAU_BLATT); grund.material.uniforms.u_viertel.value.set(...(ja ? [0, 0, 0, 0] : viertel));
+      viertelGruppe.visible = ja; if (ja && (look === 'd' || (look === 'fluch' && new URLSearchParams(globalThis.location?.search ?? '').has('kreis'))) && !tauFest) this.tauen(look === 'fluch' ? { ...TAU_BLATT, radius: 50 } : TAU_BLATT); grund.material.uniforms.u_viertel.value.set(...(ja ? [0, 0, 0, 0] : viertel));
       u.u_saum.value = ja ? 0 : saum; aoFertig = false; u.u_schattenAn.value = 0;
       for (const m of gruppe.children) if (m.isPoints) m.visible = !ja;
     },

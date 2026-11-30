@@ -1,15 +1,18 @@
-// Der Familienbaukasten (docs/rpg/SCHEMA.md, Familien): Wer gehört zu eurer Familie? Kein Formular, ein Foto im Schnee:
-// Die Familie steht im Kreis, die gewählte Person groß vorn in der Mitte, die anderen klein dahinter. Blättern mit
-// Pfeilen, Stick, Wischen oder Antippen einer kleinen Figur; der Kreis dreht sich weich. Darunter gelten die Einstellungen
-// der Person vorn (Aussehen, Alter oder Anrede, Farben, ★ spielt, noch eins, raus); unten die Bank mit allen Figuren
-// (ein Tipp holt eine ins Foto oder nimmt sie wieder heraus). Namen erst am Ende und freiwillig, „Los!“ jederzeit.
-// Maus, Tastatur (Pfeile, Enter = Los), Finger und Gamepad (hoch/runter: Zeile, links/rechts: ändern, A: tun, B: zurück,
-// START: Los). Nach „Los“: Blitz und das Familienfoto (familienfoto.js), das auf dem Gerät bleibt. Das Familienmodell
-// (familie.js) ist unverändert; die Logik ohne Seite steht in baukasten-kern.js.
+// Der Familienbaukasten (docs/rpg/SCHEMA.md, Familien): Wer gehört zu eurer Familie? Kein Formular, ein Band: Links (am
+// Handy oben) beginnt das Herzband (derselbe rote Faden mit denselben Pixel-Herzen wie auf der
+// Straße, herzband.js) an jeder Figur der Familie vorbei. Die Familie steht nebeneinander, die gewählte Person tritt vor
+// (groß), die anderen sind kleiner. Der Puck ist der Zeiger: er fliegt am Band entlang zur gewählten Person und kreist um sie; wo er ankommt, färbt sie sich (Erwachsene sonst grau). Blättern mit Pfeilen, Stick, Wischen oder Antippen einer Figur; „dazu“ knüpft
+// das Band weiter, „raus“ schließt den Faden. Darunter gelten die Einstellungen der Person vorn (Aussehen, Haut, Größe,
+// Alter oder Anrede, Farben, ★ spielt, noch eins, raus); unten die Bank mit allen Figuren (ein Tipp holt eine ins Foto
+// oder nimmt sie wieder heraus). Namen erst am Ende und freiwillig, „Los!“ jederzeit. Maus, Tastatur (Pfeile, Enter =
+// Los), Finger und Gamepad (hoch/runter: Zeile, links/rechts: ändern, A: tun, B: zurück, START: Los). Nach „Los“: Blitz
+// und das Familienfoto (familienfoto.js), das auf dem Gerät bleibt. Das Familienmodell (familie.js) ist unverändert; die
+// Logik ohne Seite steht in baukasten-kern.js. Der Bildlauf läuft nur, solange der Baukasten offen ist.
 import { normalisiere, baukastenKanten, entferne, TIERARTEN, GROESSEN, groesseFaktor } from './familie.js';
 import { RASTER, MAX_ZEICHEN, anfang, schritt } from './bildtastatur.js';
 import { machFoto } from './familienfoto.js';
-import { kreisPlaetze, kandidaten, kandidatKey, imFotoListe, zaehle, probe, dazuKandidat, wegKandidat, wechsleBild, setzeFarbe, setzeAnrede, setzeAlter, setzeGroesse, HAUT_STANDARD, nocheins, voll, fotoOrdnung } from './baukasten-kern.js';
+import { reihe, bandPfad, punktBei, zeichneBand, herzBild } from './herzband.js';
+import { kandidaten, kandidatKey, imFotoListe, zaehle, probe, dazuKandidat, wegKandidat, wechsleBild, setzeFarbe, setzeAnrede, setzeAlter, setzeGroesse, HAUT_STANDARD, nocheins, voll, fotoOrdnung } from './baukasten-kern.js';
 
 const el = (tag, attr = {}, ...kinder) => { const e = Object.assign(document.createElement(tag), attr); e.append(...kinder.filter((k) => k != null && k !== '')); return e; };
 const GRUPPEN = { haut: 'Haut', haar: 'Haare', jacke: 'Jacke', muetze: 'Mütze' };
@@ -135,30 +138,78 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
       else { const r = wegKandidat(p, k); if (r.id) aendere(r.profil, auswahlDanach(r.id)); }
     };
 
-    // ---- the circle: the chosen one big in front, the others small on an arc behind (the places: kern, kreisPlaetze);
-    // the buttons stay in the page, so a change slides them (css transition), it does not rebuild them
-    const kreisEl = el('div', { className: 'buehne kreis', role: 'group', ariaLabel: 'Eure Familie: die gewählte Person steht vorn' });
-    const kreisKnoepfe = new Map();
+    // ---- the heart band: the family side by side, the chosen one steps forward (big, in colour), the others smaller; the
+    // band of the street (herzband.js) runs from the puck past everyone. The buttons stay in the page and glide (a frame
+    // loop while the builder is open), a change pulls them: no rebuilding
+    const kreisEl = el('div', { className: 'buehne band', role: 'group', ariaLabel: 'Eure Familie: die gewählte Person steht vorn, das Herzband verbindet alle' });
+    const flaechen = [0, 1].map((i) => el('canvas', { className: `bandflaeche ${i ? 'vorn' : 'hinten'}`, ariaHidden: 'true' }));
+    kreisEl.append(...flaechen);
+    for (const [d, text, titel] of [[-1, '◀', 'Eine Person zurück'], [1, '▶', 'Eine Person weiter']]) kreisEl.append(knopf(text, () => dreh(d), { klasse: `kreispfeil ${d < 0 ? 'links' : 'rechts'}`, titel }));
+    const kreisKnoepfe = new Map(), reduziert = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, herzBilder = {};
+    let bandZeit = 0, bis = 0, pS = 0, theta = 0.6, spur = [], blitze = [], raf = 0, letzte = 0, ersteMal = true, flaeche = { w: 0, h: 0 };
     const kreisSync = () => {
-      const liste = kreisListe(), vorn = Math.max(0, liste.findIndex((m) => m.id === auswahl)), plaetze = kreisPlaetze(liste.length, vorn);
-      const hoehe = Math.max(250, Math.min(innerHeight * 0.4, 400)), ziel = hoehe * 0.6;
+      const liste = kreisListe(), hoehe = Math.max(230, Math.min(innerHeight * (innerWidth < 600 ? 0.33 : 0.38), 400)), ziel = hoehe * 0.68;
       kreisEl.style.setProperty('--kh', `${hoehe}px`);
       const da = new Set(liste.map((m) => m.id));
       for (const [id, k] of kreisKnoepfe) if (!da.has(id)) { k.b.remove(); kreisKnoepfe.delete(id); }
-      liste.forEach((m, i) => {
+      for (const m of liste) {
         let k = kreisKnoepfe.get(m.id);
         if (!k) {
           const b = el('button', { type: 'button' }); b.addEventListener('click', () => { if (swipt) return; auswahl = m.id; fokus = 'buehne'; zeichne(); });
-          kreisEl.append(b); k = { b, sig: null }; kreisKnoepfe.set(m.id, k);
+          kreisEl.append(b); k = { b, sig: null, x: null, sk: 1, y: 0, alpha: reduziert ? 1 : 0, blitz: !ersteMal, farbig: false }; kreisKnoepfe.set(m.id, k);
         }
         const sig = JSON.stringify([m.art, m.figur, m.aussehen, m.tierart, m.alter, m.groesse, ziel]);
         if (k.sig !== sig) { k.sig = sig; k.b.replaceChildren(el('i', { className: 'stern', textContent: '★' }), figur(m, ziel, true)); }
-        const pl = plaetze[i];
-        k.b.className = `figurknopf ${m.art}${pl.vorn ? ' vorn' : ''}`; k.b.title = nameVon(m); k.b.ariaLabel = nameVon(m); k.b.setAttribute('aria-pressed', String(pl.vorn));
+        k.b.className = `figurknopf ${m.art}${m.id === auswahl ? ' vorn' : ''}${k.farbig ? ' farbig' : ''}`; k.b.title = nameVon(m); k.b.ariaLabel = nameVon(m); k.b.setAttribute('aria-pressed', String(m.id === auswahl));
         k.b.firstChild.hidden = m.id !== ichId;
-        Object.assign(k.b.style, { left: `${50 + pl.x * 37}%`, bottom: `${4 + pl.tiefe * 42}%`, zIndex: String(100 - Math.round(pl.tiefe * 50)), transform: `translateX(-50%) scale(${pl.skala})` });
-      });
+        if (reduziert) bildVon(m).p.then(() => setTimeout(() => bandTakt(0), 0)); // (no frame loop: lay it out again when the picture has its size)
+      }
+      ersteMal = false;
+      if (reduziert) bandTakt(0);
     };
+    /** One frame: the places (they glide to their targets), the band's path, the drawing. */
+    function bandTakt(dt) {
+      if (kreisEl.hidden) return;
+      const W = kreisEl.clientWidth, H = kreisEl.clientHeight; if (!W || !H) return;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      if (flaeche.w !== W || flaeche.h !== H) { flaeche = { w: W, h: H }; for (const f of flaechen) { f.width = Math.round(W * dpr); f.height = Math.round(H * dpr); f.style.width = `${W}px`; f.style.height = `${H}px`; f.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); } }
+      const liste = kreisListe(), vorn = Math.max(0, liste.findIndex((m) => m.id === auswahl)), hoch = W < 560;
+      const start = hoch ? { x: W * 0.5, y: H * 0.1 } : { x: W * 0.05, y: H * 0.62 };
+      const lay = reihe(liste.map((m) => kreisKnoepfe.get(m.id)?.b.offsetWidth || 50), { x0: hoch ? 8 : W * 0.05 + 50, x1: W - (hoch ? 8 : 56), luecke: hoch ? 4 : Math.max(12, W * 0.025), vorn, sAndere: 0.66 });
+      const a = reduziert ? 1 : 1 - Math.exp(-dt * 16), boden = H * 0.92, anker = [];
+      liste.forEach((m, i) => {
+        const k = kreisKnoepfe.get(m.id), t = lay[i], b = k.b, zielY = boden + (i === vorn ? 0.02 : -0.03) * H + 0.025 * H * Math.sin(i * 1.5);
+        if (k.x == null) { k.x = t.x; k.sk = t.s; k.y = zielY; }
+        k.x += (t.x - k.x) * a; k.sk += (t.s - k.sk) * a; k.y += (zielY - k.y) * a;
+        Object.assign(b.style, { left: `${k.x}px`, bottom: `${H - k.y}px`, zIndex: i === vorn ? '5' : '3', transform: `translateX(-50%) scale(${k.sk})`, opacity: String(k.alpha) });
+        anker.push({ x: k.x, y: k.y - 0.5 * (b.offsetHeight || 80) * k.sk, schicht: i === vorn || i % 2 ? 1 : 0 }); // (the chosen one always in front of the band: it stays in sight)
+      });
+      const pfad = bandPfad(start, anker, { sag: H * 0.05 });
+      bis = reduziert ? pfad.laenge : Math.min(pfad.laenge, bis + dt * 1200);
+      // the puck: flies along the band to the chosen one (never beyond what is tied) and circles it at hip height
+      const ziel = Math.min(pfad.ankerS[vorn] ?? 0, bis);
+      pS = reduziert ? ziel : Math.min(pfad.laenge, pS + (ziel - pS) * (1 - Math.exp(-dt * 5)));
+      const bp = punktBei(pfad, pS) ?? start, nah = reduziert ? (ziel >= (pfad.ankerS[vorn] ?? 0) ? 1 : 0) : Math.max(0, Math.min(1, 1 - Math.abs((pfad.ankerS[vorn] ?? 0) - pS) / 90)), w = nah * nah * (3 - 2 * nah);
+      if (!reduziert) theta += dt * 2.6;
+      const kv = kreisKnoepfe.get(liste[vorn]?.id), rx = 0.5 * (kv?.b.offsetWidth || 50) * (kv?.sk ?? 1) + 20, av = anker[vorn] ?? start;
+      const kreis = { x: av.x + rx * Math.cos(theta), y: av.y + rx * 0.34 * Math.sin(theta) }, sinT = Math.sin(theta);
+      const puck = { x: bp.x + (kreis.x - bp.x) * w, y: bp.y + (kreis.y - bp.y) * w, schicht: w > 0.5 && sinT < 0 ? 0 : 1 };
+      if (!reduziert) { spur.push({ x: puck.x, y: puck.y, alter: 0, schicht: puck.schicht }); for (const q of spur) q.alter += dt; spur = spur.filter((q) => q.alter < 0.55); }
+      puck.spur = spur;
+      liste.forEach((m, i) => {
+        const k = kreisKnoepfe.get(m.id), da = bis >= pfad.ankerS[i] - 12, farbig = i === vorn && w > 0.7;
+        if (da && k.alpha < 0.05 && k.blitz && !reduziert) { blitze.push({ x: anker[i].x, y: anker[i].y, alter: 0 }); k.blitz = false; }
+        k.alpha += ((da ? 1 : 0) - k.alpha) * Math.min(1, a * 0.7);
+        if (farbig !== k.farbig) { k.farbig = farbig; k.b.classList.toggle('farbig', farbig); if (farbig && !reduziert) blitze.push({ x: anker[i].x, y: anker[i].y, alter: 0 }); } // (where the puck arrives the figure takes its colour: a spark)
+      });
+      for (const f of blitze) f.alter += dt; blitze = blitze.filter((f) => f.alter < 0.45);
+      const px = 2;
+      zeichneBand(flaechen.map((f) => f.getContext('2d')), pfad, { bis, t: bandZeit, puck, blitze, herz: (herzBilder[px] ??= herzBild(px)), u: hoch ? 0.9 : 1.2, still: reduziert });
+    }
+    const bandLauf = (t) => { const dt = Math.min(0.05, (t - letzte) / 1000 || 0); letzte = t; bandZeit += dt; bandTakt(dt); raf = requestAnimationFrame(bandLauf); };
+    const bandStart = () => { if (!reduziert && !raf) raf = requestAnimationFrame(bandLauf); addEventListener('resize', bandNeu); };
+    const bandStopp = () => { cancelAnimationFrame(raf); raf = 0; removeEventListener('resize', bandNeu); };
+    const bandNeu = () => { kreisSync(); };
     const dreh = (d) => { const l = kreisListe(), i = Math.max(0, l.findIndex((m) => m.id === auswahl)); auswahl = l[(i + d + l.length) % l.length].id; zeichne(); };
     let wischX = null;
     kreisEl.addEventListener('pointerdown', (e) => { wischX = e.clientX; });
@@ -285,9 +336,9 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
         huelle.append(blende, karte); huelle.classList.add('knipst');
         await new Promise((ok) => { const t = setTimeout(ok, 2200); ueberspringe = () => { clearTimeout(t); ok(); }; karte.addEventListener('click', () => ueberspringe()); });
       }
-      removeEventListener('keydown', taste, true); pad?.(null); huelle.remove();
+      removeEventListener('keydown', taste, true); bandStopp(); pad?.(null); huelle.remove();
       fertig({ profil: baukastenKanten(p), ich: ichId, profilId: profile[welches].id, geaendert });
     }
-    eltern.append(huelle); zeichne(); los.focus({ preventScroll: true });
+    eltern.append(huelle); zeichne(); bandStart(); los.focus({ preventScroll: true });
   });
 }

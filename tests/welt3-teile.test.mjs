@@ -92,7 +92,7 @@ test('buehne (V2): the stage has exactly the fields of the contract', () => {
   const b = baueBuehne(wz, { figurWechseln: async () => {} });
   const V2 = ['THREE', 'z', 'zusatz', 'gruppe', 'puck', 'pixelBoden', 'fenster', 'bereit', 'ohneFlug', 'achsenWinkel', 'zuLokal', 'zuPlatz',
     'setzeFigur', 'frei', 'figurWechseln', 'figurZeigen', 'figurHoehe', 'figurWechselnMass', 'isoBlick', 'zumBild', 'kamera', 'rechts', 'abstand',
-    'aktionKnopf', 'jedesBild', 'lautstaerke', 'klang', 'schneefall', 'zuhauseMenue', 'menueZeile', 'kamerafahrt', 'kamerafahrtLoslassen', 'gleite'];
+    'aktionKnopf', 'jedesBild', 'lautstaerke', 'klang', 'tauen', 'daemmerung', 'fensterLicht', 'schneefall', 'zuhauseMenue', 'menueZeile', 'kamerafahrt', 'kamerafahrtLoslassen', 'gleite'];
   assert.deepEqual(Object.keys(b).sort(), [...V2].sort());
   assert.equal(b.z, wz.z, 'the figure is the world\'s own, not a copy');
   b.setzeFigur([7, 8]); assert.deepEqual(wz.z.ab, [7, 8]); assert.equal(wz.z.ziel, null);

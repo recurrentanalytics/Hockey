@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { LOOKS, lookAusAdresse, tauKreis, tauAn, TAU_BLATT, streu } from '../src/drei/look3.js';
 import { sonnenRichtung, schwadeWeiter, schwadeSicht } from '../src/drei/staublicht3.js';
 import { fensterLichter, MAX_FENSTERLICHT } from '../src/drei/look3.js';
-import { reihenPlaetze, bau, schneeAuto, schneeRad, dinge, AUTOFORMEN, TEIL, grundLeser, strassenPlaetze, fussSpuren, raeumSeite } from '../src/drei/strassenzeug3.js';
+import { reihenPlaetze, papierBlaetter, eisAuto, bau, schneeAuto, schneeRad, dinge, AUTOFORMEN, TEIL, grundLeser, strassenPlaetze, fussSpuren, raeumSeite } from '../src/drei/strassenzeug3.js';
 
 test('?look= wählt a bis d, alles andere bleibt beim Standard a', () => {
   assert.equal(lookAusAdresse(''), 'a');
@@ -134,12 +134,13 @@ test('Fußspuren bleiben auf dem Gehweg; Räumwall liegt auf der Seite ohne Fahr
 
 test('Reihen im Fluch: Laternen und Tonnen immer im gleichen Abstand, abwechselnd, nur am Bordstein, nie am Platz', () => {
   const { art } = grundBild();
-  const r = reihenPlaetze(art, { west: -298, sued: -9, ost: 298, nord: 20, mitte: [0, 1.5], frei: 22, abstand: 18 });
+  const alle = reihenPlaetze(art, { west: -298, sued: -9, ost: 298, nord: 20, mitte: [0, 1.5], frei: 22, abstand: 18 }), r = alle.filter((p) => p.art !== 'kiste');
+  assert.ok(alle.some((p) => p.art === 'kiste'), 'Aktenkisten an den Wänden'); assert.deepEqual(new Set(r.map((p) => p.art)), new Set(['lampe', 'schild', 'tonne']), 'Laterne, leeres Schild, Tonne im Wechsel');
   assert.ok(r.length > 20, `Reihe da (${r.length})`);
   const xs = r.map((p) => p.x).sort((a, b) => a - b);
   for (let i = 1; i < xs.length; i++) assert.ok((xs[i] - xs[i - 1]) % 18 === 0 && xs[i] - xs[i - 1] >= 18, `Abstand ein Vielfaches von 18 (${xs[i] - xs[i - 1]}; größer nur dort, wo der Platz Raum nimmt)`);
   r.sort((a, b) => a.x - b.x).forEach((p, i) => { if (i && p.x - r[i - 1].x === 18) assert.notEqual(p.art, r[i - 1].art, 'abwechselnd'); assert.equal(art(p.x, p.y), 2); assert.ok(Math.hypot(p.x, p.y - 1.5) >= 22); });
-  assert.deepEqual(r, reihenPlaetze(art, { west: -298, sued: -9, ost: 298, nord: 20, mitte: [0, 1.5], frei: 22, abstand: 18 }).sort((a, b) => a.x - b.x), 'immer dasselbe');
+  assert.deepEqual(alle, reihenPlaetze(art, { west: -298, sued: -9, ost: 298, nord: 20, mitte: [0, 1.5], frei: 22, abstand: 18 }), 'immer dasselbe');
 });
 
 test('Fensterlicht: ein Ort ist ein Eintrag, aus nimmt ihn weg, höchstens acht, Unsinn wird übergangen', () => {
@@ -157,4 +158,17 @@ test('Staublicht: die Sonne steht tief neben der Blickrichtung, Schwaden laufen 
   const p = schwadeWeiter([99, 0], [1, 0], 2, [0, 0], 100); assert.ok(p[0] < -97 && p[0] >= -99, 'läuft hinten wieder herein');
   const q = schwadeWeiter([-99, 5], [-1, 0], 3, [0, 0], 100); assert.ok(q[0] > 96);
   assert.ok(schwadeSicht([0, 0], [0, 0], 100, 40) > 0.99); assert.equal(schwadeSicht([100, 0], [0, 0], 100, 40), 0); assert.equal(schwadeSicht([0, 0], [0, 0], 100, 2), 0, 'direkt vor der Kamera: nichts');
+});
+
+test('Papier am Boden: Verwehungen an Wänden und Bordsteinen, nur auf Gehweg und Fahrbahn, nie am Platz; Auto im Fluch ist ein heiles Netz', () => {
+  const { art } = grundBild();
+  const b = papierBlaetter(art, { west: -298, sued: -9, ost: 298, nord: 20, mitte: [0, 1.5], frei: 20 });
+  assert.ok(b.length > 30 && b.length <= 1400, `Blätter da (${b.length})`);
+  for (const s of b) { assert.ok([1, 2].includes(art(s.x, s.y)) || Math.abs(s.x) < 400, 'auf dem Boden'); assert.ok(s.z >= 0 && s.z < 0.3); }
+  const nahPlatz = papierBlaetter(art, { west: -298, sued: -9, ost: 298, nord: 20, mitte: [0, 1.5], frei: 20 }).filter((s) => Math.hypot(s.x, s.y - 1.5) < 18);
+  assert.ok(nahPlatz.length <= 12, 'nahe dem Platz liegt (fast) nichts: nur die Streu der Haufen an seinem Rand');
+  assert.deepEqual(b, papierBlaetter(art, { west: -298, sued: -9, ost: 298, nord: 20, mitte: [0, 1.5], frei: 20 }), 'immer dasselbe');
+  const f = eisAuto();
+  assert.ok(f.dreiecke > 20 && [...f.positionen].every(Number.isFinite) && f.indizes.every((i) => i < f.ecken), 'das Eis-Auto ist heil');
+  assert.ok(![...f.teile].includes(TEIL.schnee), 'keine Schneehaube mehr');
 });
