@@ -1,224 +1,275 @@
-// Der Familienbaukasten (docs/rpg/SCHEMA.md, Familien): Wer gehört zu eurer Familie? Ein Familienfoto statt eines
-// Formulars: oben die Profile (die neutrale Standardfamilie und eigene auf dem Gerät), darunter alle Mitglieder als
-// kleine Figuren, ein Tipp auf eine öffnet sie zum Bearbeiten (Bild und Farben, Name, Alter, zwei Wesenskärtchen, wie man
-// über sie spricht, was sie füreinander sind), „+ Kind“ und „+ Erwachsene“ holen neue dazu. „So, los!“ startet mit einem
-// Druck. Tastatur, Maus, Finger und Gamepad (Zeilen hoch und runter, links und rechts ändern, A weiter, B zurück).
-import { normalisiere, baukastenKanten, kindDazu, erwachseneDazu, tierDazu, entferne, KAERTCHEN, BEZUG, GESCHWISTERART, ANREDEN, TIERARTEN, wesenAus, GRENZEN } from './familie.js';
-import { ALTER, altersZahl } from './figuren.js';
+// Der Familienbaukasten (docs/rpg/SCHEMA.md, Familien): Wer gehört zu eurer Familie? Kein Formular, ein Foto. Zwei
+// Entwürfe, umschaltbar mit ?baukasten=a|b (Standard a):
+//  a) „Wer kommt mit aufs Foto?“: eine Szene im Schnee vor der Haustür; unten die Bank mit allen Figuren (ein Tipp holt
+//     eine ins Bild oder nimmt sie wieder heraus), im Bild antippen = auswählen und gleich darunter Aussehen, Farbe, Alter
+//     oder Anrede ändern.
+//  b) Großes Karussell: eine Figur nach der anderen groß in der Mitte, blättern, „Dazu“ mit einem Druck; die Familie
+//     wächst als Reihe darunter.
+// Beide: Namen erst am Ende und freiwillig, „Los!“ jederzeit; Maus, Tastatur (Pfeile, Enter = Los), Finger und Gamepad
+// (hoch/runter: Zeile, links/rechts: ändern, A: tun, B: zurück, START: Los). Nach „Los“: Blitz und das Familienfoto
+// (familienfoto.js), das auf dem Gerät bleibt. Das Familienmodell (familie.js) ist unverändert.
+import { normalisiere, baukastenKanten, entferne, TIERARTEN } from './familie.js';
 import { RASTER, MAX_ZEICHEN, anfang, schritt } from './bildtastatur.js';
+import { machFoto } from './familienfoto.js';
+import { kandidaten, kandidatKey, imFotoListe, zaehle, probe, dazuKandidat, wegKandidat, wechsleBild, setzeFarbe, setzeAnrede, setzeAlter, nocheins, voll, fotoOrdnung } from './baukasten-kern.js';
 
 const el = (tag, attr = {}, ...kinder) => { const e = Object.assign(document.createElement(tag), attr); e.append(...kinder.filter((k) => k != null && k !== '')); return e; };
-const blaettern = (liste, jetzt, d) => { if (!liste.length) return jetzt; const i = liste.indexOf(jetzt); return liste[i < 0 ? (d > 0 ? 0 : liste.length - 1) : (i + d + liste.length) % liste.length]; };
+const GRUPPEN = { haar: 'Haare', jacke: 'Jacke', muetze: 'Mütze' };
 
 /**
  * The builder. `profile`: [{ id, titel, profil, geraet }] (the first is the standard); `start`: which one opens;
- * `bild(mitglied)` → Promise<{ bild, bilder, breite, hoehe, mass }> for the little figure; `kinderBilder`: [{ id, titel }]
- * (the children's base pictures), `farben`: { haar: [{ name, farbe }], jacke: […], muetze: […] } (an own child's colours),
- * `erwachseneBilder`: [{ id, titel }]; `ich`: the member playing; `vorschlaege`: names a gamepad steps through;
- * `pad(handler)`. Resolves with { profil, ich, profilId, geaendert }.
+ * `bild(mitglied)` → Promise<{ bild, bilder, breite, hoehe, mass }>; `kinderBilder`: [{ id, titel }], `erwachseneBilder`:
+ * [{ id, titel }], `farben`: { haar: [{ name, farbe }], jacke: […], muetze: […] }; `ich`: the member playing;
+ * `vorschlaege`: names a gamepad steps through; `pad(handler)`. Resolves with { profil, ich, profilId, geaendert }.
  */
 export function familienBaukasten({ eltern = document.body, profile, start = 0, bild, kinderBilder, farben = {}, erwachseneBilder, ich = null, vorschlaege = [], pad = null }) {
   return new Promise((fertig) => {
+    const ansicht = new URLSearchParams(globalThis.location?.search ?? '').get('baukasten') === 'b' ? 'b' : 'a';
+    const kands = kandidaten({ kinderBilder, erwachseneBilder });
     let welches = Math.max(0, Math.min(profile.length - 1, start)), p = normalisiere(profile[welches].profil), geaendert = false;
-    let ichId = p.mitglieder.find((m) => m.id === ich && m.art === 'kind')?.id ?? p.mitglieder.find((m) => m.art === 'kind')?.id;
-    let auswahl = ichId;
-    const aendere = (neu) => { p = baukastenKanten(neu); geaendert = true; if (!p.mitglieder.some((m) => m.id === ichId)) ichId = p.mitglieder.find((m) => m.art === 'kind')?.id; if (!p.mitglieder.some((m) => m.id === auswahl)) auswahl = ichId; zeichne(); };
-    const setzeM = (id, felder) => aendere({ ...p, mitglieder: p.mitglieder.map((m) => (m.id === id ? { ...m, ...felder } : m)) });
-    // ---- the parts of the board
-    const chips = el('div', { className: 'profile', role: 'radiogroup', ariaLabel: 'Familien' });
-    const foto = el('div', { className: 'foto', role: 'listbox', ariaLabel: 'Eure Familie' });
-    const panel = el('div', { className: 'bearbeiten' });
-    const los = el('button', { type: 'button', className: 'haupt', textContent: 'So, los! ▶' });
-    const tafel = el('div', { className: 'tafel', role: 'dialog', ariaLabel: 'Wer gehört zu eurer Familie?' },
-      el('h2', { textContent: 'Wer gehört zu eurer Familie?' }), chips, foto, panel,
-      el('div', { className: 'unten' }, el('small', { textContent: 'Namen, Alter und Familie bleiben nur auf diesem Gerät.' }), los));
-    const huelle = el('div', { id: 'rpgFamilie' }, tafel);
-    // ---- a little walking figure of a member, as big as its age makes it
-    const figur = (m) => {
-      const f = el('div', { className: 'rpg-pixel' });
-      if (m.art === 'tier' && !TIERARTEN[m.tierart]?.bild) return el('div', { className: 'tierzeichen', textContent: (TIERARTEN[m.tierart]?.titel ?? 'Tier').slice(0, 1) }); // (no picture chosen for this kind yet)
-      bild(m).then((b) => {
+    const ersteKind = () => p.mitglieder.find((m) => m.art === 'kind')?.id;
+    let ichId = p.mitglieder.find((m) => m.id === ich && m.art === 'kind')?.id ?? ersteKind(), auswahl = ichId;
+    let namenOffen = false, farbGruppe = 'jacke', kand = 0, bankNr = 0, blitz = false;
+    const farbProbe = {}; // (B: the colours a new child comes with)
+    const aendere = (neu, waehle = auswahl) => {
+      p = baukastenKanten(neu); geaendert = true;
+      if (!p.mitglieder.some((m) => m.id === ichId && m.art === 'kind')) ichId = ersteKind();
+      auswahl = p.mitglieder.some((m) => m.id === waehle && p.haushalt.includes(m.id)) ? waehle : (fotoOrdnung(p, ichId)[0]?.id ?? ichId);
+      zeichne();
+    };
+    const huelle = el('div', { id: 'rpgFamilie', className: ansicht });
+    const nameVon = (m) => (m.art === 'tier' ? m.name || TIERARTEN[m.tierart]?.titel || 'Tier' : m.art === 'erwachsen' ? m.anrede || m.name || 'Erwachsene' : m.name || kinderBilder.find((k) => k.id === (m.aussehen?.basis ?? m.figur))?.titel || 'Kind');
+
+    // ---- the pictures: a little figure of a member (or a candidate) as big as its age makes it, still unless `lauf`
+    const bilder = new Map();
+    const bildVon = (m) => {
+      const k = JSON.stringify([m.art, m.figur, m.aussehen, m.tierart, m.art === 'kind' ? m.alter : 0]); let e = bilder.get(k);
+      if (!e) { e = { v: undefined }; e.p = Promise.resolve(bild(m)).catch(() => null).then((v) => { e.v = v; return v; }); bilder.set(k, e); }
+      return e;
+    };
+    const figur = (m, ziel, lauf = false) => {
+      const f = el('div', { className: 'rpg-pixel figur' });
+      if (m.art === 'tier' && !TIERARTEN[m.tierart]?.bild) return el('div', { className: 'tierzeichen', textContent: (TIERARTEN[m.tierart]?.titel ?? 'Tier').slice(0, 1) });
+      const setze = (b) => {
         if (!b?.bild) return;
-        const sk = Math.max(1, Math.floor(84 / b.hoehe)) * (b.mass ?? 1);
-        Object.assign(f.style, { width: `${b.breite * sk}px`, height: `${b.hoehe * sk}px`, backgroundImage: `url("${b.bild}")`, backgroundSize: `${b.breite * b.bilder * sk}px ${b.hoehe * sk}px` });
-        f.style.setProperty('--ende', `-${b.breite * b.bilder * sk}px`); f.style.animationTimingFunction = `steps(${b.bilder})`;
-        if (b.bilder > 1) f.classList.add('lauf');
-      }).catch(() => {});
+        const roh = ziel / b.hoehe, sk = (roh < 2 ? Math.max(0.5, roh) : Math.floor(roh)) * (b.mass ?? 1), w = b.breite * sk, h = b.hoehe * sk;
+        Object.assign(f.style, { width: `${w}px`, height: `${h}px`, backgroundImage: `url("${b.bild}")`, backgroundSize: `${w * b.bilder}px ${h}px` });
+        f.style.setProperty('--ende', `-${w * b.bilder}px`); f.style.animationTimingFunction = `steps(${b.bilder})`;
+        if (lauf && b.bilder > 1) f.classList.add('lauf');
+      };
+      const e = bildVon(m); if (e.v !== undefined) setze(e.v); else e.p.then(setze);
       return f;
     };
-    /** What a grown-up is to the children: as chosen here, else as its edges in the data say. */
-    const bezugVon = (m) => m.bezug ?? p.beziehungen.find((b) => b.von === m.id && b.art in BEZUG)?.art ?? null;
-    const nameVon = (m) => (m.art === 'tier' ? m.name || TIERARTEN[m.tierart]?.titel || 'Tier' : m.art === 'erwachsen' ? m.anrede || m.name || 'Erwachsene' : m.name || kinderBilder.find((k) => k.id === (m.aussehen?.basis ?? m.figur))?.titel || 'Kind');
-    // ---- rows of the panel: { el, seite(d), ok() } for the gamepad
-    let reihen = [];
-    const wahlReihe = (titel, optionen, jetzt, waehle, { farbe = false } = {}) => {
-      const r = el('div', { className: 'reihe', role: 'radiogroup', ariaLabel: titel }, el('span', { textContent: titel }),
-        ...optionen.map((o) => {
-          const b = el('button', { type: 'button', role: 'radio', className: farbe ? 'farbe' : 'wort', title: o.titel ?? o.name, ariaLabel: o.titel ?? o.name, textContent: farbe ? '' : o.titel });
-          if (farbe) b.style.background = o.farbe;
-          b.setAttribute('aria-checked', String(jetzt === o.id));
-          b.addEventListener('click', () => waehle(o.id));
-          return b;
-        }));
-      reihen.push({ el: r, seite: (d) => { const i = optionen.findIndex((o) => o.id === jetzt); waehle(optionen[(i + d + optionen.length) % optionen.length].id); } });
-      return r;
+    const zielGroesse = (n, anteil) => Math.max(48, Math.min(innerHeight * anteil, (Math.min(innerWidth, 980) - 70) / (0.95 * Math.max(3, n))));
+
+    // ---- rows for the gamepad and the keyboard's arrows: { name, el, seite(d), ok() }
+    let reihen = [], fokus = 'bearbeiten', padDa = false;
+    const zeile = (name, e, seite, ok) => { reihen.push({ name, el: e, seite, ok }); return e; };
+    const knopf = (text, tu, { klasse = '', titel = '', aus = false } = {}) => { const b = el('button', { type: 'button', className: klasse, textContent: text, disabled: aus }); if (titel) { b.title = titel; b.ariaLabel = titel; } b.addEventListener('click', tu); return b; };
+    const klicken = (knoepfe) => { let i = 0; return { seite: (d) => { const l = knoepfe.filter((b) => !b.disabled); if (!l.length) return; i = (i + d + l.length) % l.length; l[i].focus({ preventScroll: true }); }, ok: () => { const l = knoepfe.filter((b) => !b.disabled); (document.activeElement && l.includes(document.activeElement) ? document.activeElement : l[0])?.click(); } }; };
+    const pfeile = (links, rechts) => [knopf('◀', links, { klasse: 'pfeil', titel: 'zurück' }), knopf('▶', rechts, { klasse: 'pfeil', titel: 'weiter' })];
+
+    // ---- the controls of the selected member (shared by both designs)
+    const ausehenZeile = (m) => {
+      const [l, r] = pfeile(() => aendere(wechsleBild(p, m.id, -1, kands), m.id), () => aendere(wechsleBild(p, m.id, 1, kands), m.id));
+      return zeile('aussehen', el('div', { className: 'zeile', role: 'group', ariaLabel: 'Aussehen' }, l, el('span', { textContent: 'Aussehen' }), r), (d) => aendere(wechsleBild(p, m.id, d, kands), m.id));
     };
-    const textReihe = (titel, wert, setze, { liste = vorschlaege, platzhalter = '' } = {}) => {
-      const feld = el('input', { type: 'text', maxLength: 24, autocomplete: 'off', value: wert ?? '', placeholder: platzhalter });
-      feld.addEventListener('change', () => setze(feld.value.trim()));
-      feld.addEventListener('keydown', (e) => { if (e.code === 'Enter') { e.preventDefault(); feld.blur(); } });
-      const r = el('label', { className: 'reihe' }, el('span', { textContent: titel }), feld);
-      // gamepad A opens the on-screen keyboard in this row; keyboard, mouse and touch type into the field as before
-      reihen.push({ el: r, seite: (d) => setze(blaettern(liste, feld.value, d)), ok: () => oeffneTastatur(r, feld, setze) });
-      return r;
-    };
-    const alterReihe = (m) => {
-      const minus = el('button', { type: 'button', textContent: '−', ariaLabel: 'jünger', disabled: m.alter <= ALTER.min }), plus = el('button', { type: 'button', textContent: '+', ariaLabel: 'älter', disabled: m.alter >= ALTER.max });
-      const setze = (n) => setzeM(m.id, { alter: altersZahl(n) ?? m.alter });
-      minus.addEventListener('click', () => setze(m.alter - 1)); plus.addEventListener('click', () => setze(m.alter + 1));
-      const r = el('div', { className: 'reihe alter' }, el('span', { textContent: 'Alter' }), minus, el('b', { textContent: `${m.alter} Jahre` }), plus);
-      reihen.push({ el: r, seite: (d) => setze(m.alter + d) });
-      return r;
-    };
-    const kaertchenReihe = (m) => {
-      const an = new Set(m.kaertchen ?? []);
-      const knoepfe = KAERTCHEN.map((k) => {
-        const b = el('button', { type: 'button', className: 'kaertchen', textContent: k.text, ariaPressed: String(an.has(k.id)) });
-        b.addEventListener('click', () => { const neu = an.has(k.id) ? [...an].filter((x) => x !== k.id) : [...an, k.id].slice(-2); setzeM(m.id, { kaertchen: neu, wesen: wesenAus(neu) }); });
-        return b;
-      });
-      let fokus = 0;
-      const r = el('div', { className: 'reihe wesen' }, el('span', { textContent: 'So ist es' }), el('div', { className: 'kaertchen-liste' }, ...knoepfe));
-      reihen.push({ el: r, seite: (d) => { fokus = (fokus + d + knoepfe.length) % knoepfe.length; knoepfe[fokus].focus({ preventScroll: true }); }, ok: () => knoepfe[fokus].click() });
-      return r;
-    };
-    const knopf = (text, tu, { klasse = 'wort' } = {}) => { const b = el('button', { type: 'button', className: klasse, textContent: text }); b.addEventListener('click', tu); reihen.push({ el: b, ok: () => b.click() }); return b; };
-    // ---- the panel of the chosen member
-    function zeichnePanel() {
-      reihen = reihen.slice(0, 2); // (the profiles and the photo stay first)
-      const m = p.mitglieder.find((x) => x.id === auswahl); if (!m) { panel.replaceChildren(); return; }
-      const teile = [el('h3', { textContent: nameVon(m) })];
+    const werZeile = (m) => {
       if (m.art === 'kind') {
-        const basis = m.aussehen?.basis ?? m.figur;
-        teile.push(wahlReihe('Bild', kinderBilder, basis, (id) => setzeM(m.id, Object.keys(m.aussehen ?? {}).some((k) => k !== 'basis') ? { figur: 'eigenes', aussehen: { ...m.aussehen, basis: id } } : { figur: id, aussehen: {} })));
-        for (const [gruppe, liste] of Object.entries(farben)) {
-          teile.push(wahlReihe({ haar: 'Haare', jacke: 'Jacke', muetze: 'Mütze' }[gruppe] ?? gruppe, liste.map((f) => ({ id: f.name, titel: f.name, farbe: f.farbe })), m.aussehen?.[gruppe],
-            (name) => setzeM(m.id, { figur: 'eigenes', aussehen: { basis, ...(m.aussehen ?? {}), [gruppe]: name } }), { farbe: true }));
-        }
-        teile.push(textReihe('Name', m.name, (name) => setzeM(m.id, { name }), { platzhalter: nameVon(m) }));
-        teile.push(alterReihe(m), kaertchenReihe(m));
-        teile.push(wahlReihe('Man sagt', [{ id: 'er', titel: 'er' }, { id: 'sie', titel: 'sie' }, { id: 'name', titel: 'den Namen' }], m.pronomen, (pr) => setzeM(m.id, { pronomen: pr })));
-        if (p.mitglieder.filter((x) => x.art === 'kind').length > 1) teile.push(wahlReihe('Für die anderen', Object.entries(GESCHWISTERART).map(([id, titel]) => ({ id, titel })), m.geschwisterArt ?? 'geschwister', (g) => setzeM(m.id, { geschwisterArt: g })));
-        teile.push(el('div', { className: 'reihe knoepfe' },
-          knopf(m.id === ichId ? '★ Dieses Kind spielst du' : '☆ Dieses Kind spielen', () => { ichId = m.id; zeichne(); }, { klasse: `wort ${m.id === ichId ? 'an' : ''}` }),
-          p.mitglieder.filter((x) => x.art === 'kind').length > 1 ? knopf('Entfernen', () => aendere(entferne(p, m.id))) : null));
-      } else if (m.art === 'tier') {
-        teile.push(wahlReihe('Tier', Object.entries(TIERARTEN).map(([id, t]) => ({ id, titel: t.titel })), m.tierart, (tierart) => setzeM(m.id, { tierart })));
-        teile.push(textReihe('Name', m.name, (name) => setzeM(m.id, { name }), { liste: ['Bello', 'Luna', 'Momo', 'Krümel', 'Pünktchen', 'Flocke'], platzhalter: TIERARTEN[m.tierart]?.titel }));
-        teile.push(el('small', { className: 'hinweis', textContent: TIERARTEN[m.tierart]?.draussen ? 'Kommt mit nach draußen und hat eine feine Nase.' : 'Bleibt zu Hause und wartet auf euch.' }));
-        teile.push(el('div', { className: 'reihe knoepfe' }, knopf('Entfernen', () => aendere(entferne(p, m.id)))));
-      } else {
-        teile.push(wahlReihe('Bild', erwachseneBilder, m.figur, (id) => setzeM(m.id, { figur: id })));
-        teile.push(textReihe('Anrede', m.anrede, (anrede) => setzeM(m.id, { anrede }), { liste: ANREDEN, platzhalter: 'Mama, Papa, Oma, ein Name …' }));
-        teile.push(el('div', { className: 'reihe schnell' }, el('span'), ...ANREDEN.map((a) => { const b = el('button', { type: 'button', className: 'wort klein', textContent: a }); b.addEventListener('click', () => setzeM(m.id, { anrede: a })); return b; })));
-        teile.push(wahlReihe('Für die Kinder', Object.entries(BEZUG).map(([id, titel]) => ({ id, titel })), bezugVon(m) ?? 'elternteil', (bezug) => setzeM(m.id, { bezug })));
-        if ((bezugVon(m) ?? 'elternteil') === 'elternteil') teile.push(wahlReihe('Adoptiert', [{ id: false, titel: 'nein' }, { id: true, titel: 'ja' }], !!m.adoptiv, (a) => setzeM(m.id, { adoptiv: a, bezug: m.bezug ?? 'elternteil' })));
-        teile.push(wahlReihe('Man sagt', [{ id: 'er', titel: 'er' }, { id: 'sie', titel: 'sie' }, { id: 'name', titel: 'den Namen' }], m.pronomen, (pr) => setzeM(m.id, { pronomen: pr })));
-        teile.push(wahlReihe('Wohnt', [{ id: true, titel: 'bei uns' }, { id: false, titel: 'woanders' }], p.haushalt.includes(m.id), (ja) => aendere({ ...p, haushalt: ja ? [...new Set([...p.haushalt, m.id])] : p.haushalt.filter((x) => x !== m.id) })));
-        teile.push(el('div', { className: 'reihe knoepfe' },
-          knopf(p.chronist === m.id ? '✎ Führt die Chronik' : '✎ Chronik führen', () => aendere({ ...p, chronist: m.id }), { klasse: `wort ${p.chronist === m.id ? 'an' : ''}` }),
-          p.mitglieder.filter((x) => x.art === 'erwachsen' && p.haushalt.includes(x.id)).length > 1 ? knopf('Entfernen', () => aendere(entferne(p, m.id))) : null));
+        const [mi, pl] = [knopf('−', () => aendere(setzeAlter(p, m.id, -1), m.id), { klasse: 'pfeil', titel: 'jünger' }), knopf('+', () => aendere(setzeAlter(p, m.id, 1), m.id), { klasse: 'pfeil', titel: 'älter' })];
+        return zeile('wer', el('div', { className: 'zeile', role: 'group', ariaLabel: 'Alter' }, mi, el('span', { textContent: `${m.alter} Jahre` }), pl), (d) => aendere(setzeAlter(p, m.id, d), m.id));
       }
-      panel.replaceChildren(...teile);
-    }
-    // ---- the whole board
-    function zeichne() {
-      reihen = [];
-      chips.replaceChildren(...profile.map((x, i) => {
-        const b = el('button', { type: 'button', role: 'radio', className: 'wort', textContent: (i === 0 ? '★ ' : '') + x.titel });
-        b.setAttribute('aria-checked', String(i === welches));
-        b.addEventListener('click', () => { welches = i; p = normalisiere(profile[i].profil); geaendert = false; ichId = p.mitglieder.find((m) => m.art === 'kind')?.id; auswahl = ichId; zeichne(); });
-        return b;
-      }));
-      chips.hidden = profile.length < 2;
-      reihen.push({ el: chips, seite: (d) => chips.querySelectorAll('button')[(welches + d + profile.length) % profile.length]?.click() });
-      const ordnung = [...p.mitglieder.filter((m) => m.art === 'kind'), ...p.mitglieder.filter((m) => m.art === 'erwachsen'), ...p.mitglieder.filter((m) => m.art === 'tier')];
-      const kacheln = ordnung.map((m) => {
-        const b = el('button', { type: 'button', role: 'option', className: `mitglied ${m.art} ${p.haushalt.includes(m.id) ? '' : 'weg'}` },
-          figur(m), el('b', { textContent: nameVon(m) }),
-          el('small', { textContent: m.art === 'tier' ? TIERARTEN[m.tierart]?.titel : m.art === 'kind' ? `${m.alter} Jahre${m.id === ichId ? ' · ★' : ''}` : BEZUG[bezugVon(m)] ?? (p.haushalt.includes(m.id) ? 'zu Hause' : 'woanders') }));
-        b.setAttribute('aria-selected', String(m.id === auswahl));
-        b.addEventListener('click', () => { auswahl = m.id; zeichne(); });
+      if (m.art === 'erwachsen') {
+        const [l, r] = pfeile(() => aendere(setzeAnrede(p, m.id, -1), m.id), () => aendere(setzeAnrede(p, m.id, 1), m.id));
+        return zeile('wer', el('div', { className: 'zeile', role: 'group', ariaLabel: 'Anrede' }, l, el('span', { className: 'anrede', textContent: m.anrede || 'Wer ist das?' }), r), (d) => aendere(setzeAnrede(p, m.id, d), m.id));
+      }
+      return null;
+    };
+    /** colours: `jetzt` the chosen names, `setze(gruppe, name)`; a tab per group, the swatches of the open one. */
+    const farbZeile = (jetzt, setze) => {
+      const gruppen = Object.keys(farben).filter((g) => farben[g]?.length); if (!gruppen.length) return null;
+      if (!gruppen.includes(farbGruppe)) farbGruppe = gruppen[0];
+      const tabs = gruppen.map((g) => { const b = knopf(GRUPPEN[g] ?? g, () => { farbGruppe = g; zeichne(); }, { klasse: 'tab' }); b.setAttribute('aria-pressed', String(g === farbGruppe)); return b; });
+      const liste = farben[farbGruppe], punkte = liste.map((f) => { const b = knopf('', () => setze(farbGruppe, f.name), { klasse: 'farbe', titel: f.name }); b.style.background = f.farbe; b.setAttribute('aria-pressed', String(jetzt?.[farbGruppe] === f.name)); return b; });
+      const weiter = (d) => { const i = liste.findIndex((f) => f.name === jetzt?.[farbGruppe]); setze(farbGruppe, liste[(i < 0 ? (d > 0 ? 0 : liste.length - 1) : i + d + liste.length) % liste.length].name); };
+      return zeile('farbe', el('div', { className: 'zeile farben', role: 'group', ariaLabel: 'Farben' }, ...tabs, ...punkte), weiter, () => { farbGruppe = gruppen[(gruppen.indexOf(farbGruppe) + 1) % gruppen.length]; zeichne(); });
+    };
+    const kinderZahl = () => p.mitglieder.filter((m) => m.art === 'kind').length, erwZahl = () => p.mitglieder.filter((m) => m.art === 'erwachsen' && p.haushalt.includes(m.id)).length;
+    const aktionZeile = (m) => {
+      const kannWeg = m.art === 'kind' ? kinderZahl() > 1 : m.art === 'erwachsen' ? erwZahl() > 1 : true;
+      const teile = [];
+      if (m.art === 'kind') { const b = knopf(m.id === ichId ? '★ spielt' : '☆ spielen', () => { ichId = m.id; zeichne(); }, { klasse: m.id === ichId ? 'an' : '', titel: m.id === ichId ? 'Dieses Kind spielst du' : 'Dieses Kind spielen' }); teile.push(b); }
+      teile.push(knopf('+ noch eins', () => { const r = nocheins(p, m.id); if (r.id) aendere(r.profil, r.id); }, { aus: voll(p, m.art), titel: 'Noch eins davon' }));
+      teile.push(knopf('✕ raus', () => aendere(entferne(p, m.id), auswahlDanach(m.id)), { klasse: 'raus', aus: !kannWeg, titel: 'Aus dem Foto nehmen' }));
+      const k = klicken(teile);
+      return zeile('aktion', el('div', { className: 'zeile aktion', role: 'group', ariaLabel: 'Aktionen' }, ...teile), k.seite, k.ok);
+    };
+    const auswahlDanach = (id) => { const l = fotoOrdnung(p, ichId), i = l.findIndex((m) => m.id === id); return (l[i + 1] ?? l[i - 1])?.id; };
+    const regler = (m, { mitAussehen = true, mitFarbe = true } = {}) => {
+      const w = el('div', { className: 'regler' });
+      if (mitAussehen && kands.filter((k) => k.art === m.art).length > 1) w.append(ausehenZeile(m));
+      const wer = werZeile(m); if (wer) w.append(wer);
+      if (mitFarbe && m.art === 'kind') { const f = farbZeile(m.aussehen, (g, name) => aendere(setzeFarbe(p, m.id, g, name), m.id)); if (f) w.append(f); }
+      w.append(aktionZeile(m));
+      return w;
+    };
+
+    // ---- the bank (a): everyone one can put in the photo; a tap in, a tap out
+    const bank = () => {
+      const kacheln = kands.map((k, i) => {
+        const n = zaehle(p, k), b = el('button', { type: 'button', className: `kachel ${n ? 'dabei' : ''}`, title: k.titel, ariaLabel: `${k.titel}: ${n ? 'dabei, tippen nimmt heraus' : 'tippen holt ins Foto'}` }, figur(probe(k), 92), n ? el('i', { textContent: n > 1 ? `×${n}` : '✓' }) : el('i', { className: 'plus', textContent: '+' }));
+        b.setAttribute('aria-pressed', String(n > 0)); b.disabled = !n && voll(p, k.art);
+        b.addEventListener('click', () => umschalten(k));
+        if (i === bankNr && padDa && fokus === 'bank') b.classList.add('padFokus');
         return b;
       });
-      const kinder = p.mitglieder.filter((m) => m.art === 'kind').length, erwachsene = p.mitglieder.filter((m) => m.art === 'erwachsen' && p.haushalt.includes(m.id)).length;
-      const dazuKind = el('button', { type: 'button', className: 'mitglied dazu', textContent: '+ Kind', disabled: kinder >= GRENZEN.kinder[1] });
-      const dazuErw = el('button', { type: 'button', className: 'mitglied dazu', textContent: '+ Erwachsene', disabled: erwachsene >= GRENZEN.erwachsene[1] });
-      dazuKind.addEventListener('click', () => { const vorher = new Set(p.mitglieder.map((m) => m.id)); aendere(kindDazu(p, { figur: kinderBilder[kinder % kinderBilder.length]?.id ?? 'kind_a', alter: 6 })); auswahl = p.mitglieder.find((m) => !vorher.has(m.id))?.id ?? auswahl; zeichne(); });
-      dazuErw.addEventListener('click', () => { const vorher = new Set(p.mitglieder.map((m) => m.id)); aendere(erwachseneDazu(p, { figur: erwachseneBilder[erwachsene % erwachseneBilder.length]?.id ?? 'mama' })); auswahl = p.mitglieder.find((m) => !vorher.has(m.id))?.id ?? auswahl; zeichne(); });
-      const dazuTier = el('button', { type: 'button', className: 'mitglied dazu', textContent: '+ Tier', disabled: p.mitglieder.filter((m) => m.art === 'tier').length >= GRENZEN.tiere[1] });
-      dazuTier.addEventListener('click', () => { const vorher = new Set(p.mitglieder.map((m) => m.id)); aendere(tierDazu(p, { tierart: 'hund' })); auswahl = p.mitglieder.find((m) => !vorher.has(m.id))?.id ?? auswahl; zeichne(); });
-      foto.replaceChildren(...kacheln, dazuKind, dazuErw, dazuTier);
-      const fotoKnoepfe = [...kacheln, dazuKind, dazuErw, dazuTier];
-      reihen.push({ el: foto, seite: (d) => { const i = Math.max(0, ordnung.findIndex((m) => m.id === auswahl)); const n = Math.min(ordnung.length - 1, Math.max(0, i + d)); if (i + d >= ordnung.length) { (d > 0 ? dazuKind : null)?.focus(); return; } auswahl = ordnung[n].id; zeichne(); }, ok: () => { const f = document.activeElement; if (fotoKnoepfe.includes(f)) f.click(); } });
-      zeichnePanel();
-      reihen.push({ el: los, ok: () => los.click() });
+      return zeile('bank', el('div', { className: 'bank', role: 'group', ariaLabel: 'Wer kommt mit aufs Foto?' }, ...kacheln),
+        (d) => { bankNr = (bankNr + d + kands.length) % kands.length; kacheln.forEach((b, i) => b.classList.toggle('padFokus', i === bankNr)); },
+        () => umschalten(kands[bankNr]));
+    };
+    const umschalten = (k) => {
+      if (zaehle(p, k) === 0) { const r = dazuKandidat(p, k, { aussehen: ansicht === 'b' ? { ...farbProbe } : null }); if (r.id) aendere(r.profil, r.id); }
+      else { const r = wegKandidat(p, k); if (r.id) aendere(r.profil, auswahlDanach(r.id)); }
+    };
+
+    // ---- design a: the scene
+    const szene = () => {
+      const liste = fotoOrdnung(p, ichId), ziel = zielGroesse(liste.length, 0.4);
+      const figuren = liste.map((m) => {
+        const b = el('button', { type: 'button', className: `figurknopf ${m.art}`, title: nameVon(m), ariaLabel: nameVon(m) }, m.id === ichId ? el('i', { className: 'stern', textContent: '★' }) : null, figur(m, ziel, m.id === auswahl), m.name ? el('b', { textContent: m.name }) : null);
+        b.setAttribute('aria-pressed', String(m.id === auswahl)); b.addEventListener('click', () => { auswahl = m.id; fokus = 'bearbeiten'; zeichne(); });
+        return b;
+      });
+      const wahl = (d) => { const i = liste.findIndex((m) => m.id === auswahl); auswahl = liste[(i + d + liste.length) % liste.length].id; zeichne(); };
+      const bu = zeile('buehne', el('div', { className: 'buehne', role: 'group', ariaLabel: 'Eure Familie' }, ...figuren), wahl, () => { const m = p.mitglieder.find((x) => x.id === auswahl); if (m?.art === 'kind') { ichId = m.id; zeichne(); } });
+      const m = p.mitglieder.find((x) => x.id === auswahl), r = m ? regler(m) : el('div');
+      return [bu, r, bank()];
+    };
+
+    // ---- design b: the carousel
+    const karussell = () => {
+      kand = (kand + kands.length) % kands.length;
+      const k = kands[kand], n = zaehle(p, k), pm = probe(k, k.art === 'kind' ? farbProbe : {});
+      const [l, r] = pfeile(() => { kand--; zeichne(); }, () => { kand++; zeichne(); });
+      l.classList.add('gross'); r.classList.add('gross');
+      const dazu = knopf(n ? `Noch eins ${n > 1 ? `(×${n})` : '✓'}` : 'Dazu +', () => { const x = dazuKandidat(p, k, { aussehen: k.art === 'kind' ? { ...farbProbe } : null }); if (x.id) aendere(x.profil, x.id); }, { klasse: 'haupt dazu', aus: voll(p, k.art) });
+      const mitte = el('div', { className: 'mitte' }, el('div', { className: 'bild' }, figur(pm, zielGroesse(1, 0.27), true)), el('b', { className: 'titel', textContent: k.titel }), dazu);
+      const kar = zeile('karussell', el('div', { className: 'karussell', role: 'group', ariaLabel: 'Figuren zum Auswählen' }, l, mitte, r), (d) => { kand += d; zeichne(); }, () => dazu.click());
+      const teile = [kar];
+      if (k.art === 'kind') { const f = farbZeile(farbProbe, (g, name) => { farbProbe[g] = name; zeichne(); }); if (f) teile.push(el('div', { className: 'regler' }, f)); }
+      const liste = fotoOrdnung(p, ichId), ziel = zielGroesse(liste.length, 0.13);
+      const kn = liste.map((m) => { const b = el('button', { type: 'button', className: `figurknopf ${m.art}`, title: nameVon(m), ariaLabel: nameVon(m) }, m.id === ichId ? el('i', { className: 'stern', textContent: '★' }) : null, figur(m, ziel)); b.setAttribute('aria-pressed', String(m.id === auswahl)); b.addEventListener('click', () => { auswahl = m.id; zeichne(); }); return b; });
+      teile.push(zeile('familie', el('div', { className: 'buehne reihe', role: 'group', ariaLabel: 'Eure Familie' }, ...kn), (d) => { const i = liste.findIndex((m) => m.id === auswahl); auswahl = liste[(i + d + liste.length) % liste.length].id; zeichne(); }));
+      const m = p.mitglieder.find((x) => x.id === auswahl); if (m) teile.push(regler(m, { mitAussehen: false, mitFarbe: false }));
+      return teile;
+    };
+
+    // ---- the names: at the end and only if wanted (a pad's A opens the picture keyboard)
+    const namen = () => {
+      const liste = fotoOrdnung(p, ichId).filter((m) => m.art !== 'erwachsen');
+      const felder = liste.map((m) => {
+        const feld = el('input', { type: 'text', maxLength: 24, autocomplete: 'off', value: m.name ?? '', placeholder: m.art === 'tier' ? (TIERARTEN[m.tierart]?.titel ?? 'Tier') : 'Name (freiwillig)', ariaLabel: `Name: ${nameVon(m)}` });
+        const setze = (t) => { p = normalisiere({ ...p, mitglieder: p.mitglieder.map((x) => (x.id === m.id ? { ...x, name: t } : x)) }); geaendert = true; };
+        feld.addEventListener('change', () => setze(feld.value.trim()));
+        feld.addEventListener('keydown', (e) => { if (e.code === 'Enter') { e.preventDefault(); feld.blur(); } });
+        const z = el('label', { className: 'namenzeile' }, figur(m, 64), feld);
+        return zeile(`name:${m.id}`, z, (d) => { const i = vorschlaege.indexOf(feld.value); if (vorschlaege.length) { feld.value = vorschlaege[(i + d + vorschlaege.length) % vorschlaege.length]; setze(feld.value); } }, () => oeffneTastatur(z, feld, (t) => { feld.value = t; setze(t); }));
+      });
+      const ok = knopf('Weiter ▶', () => { namenOffen = false; fokus = 'los'; zeichne(); }, { klasse: 'haupt' });
+      zeile('namenok', ok, null, () => ok.click());
+      return [el('p', { className: 'frage', textContent: 'Wie heißt ihr? Das ist freiwillig.' }), el('div', { className: 'namen' }, ...felder), ok];
+    };
+
+    // ---- the whole board
+    const los = knopf('Los! ▶', () => abschluss(), { klasse: 'haupt los' });
+    function zeichne() {
+      tastatur = null; reihen = [];
+      const kopf = el('div', { className: 'kopf' }, el('h2', { textContent: ansicht === 'b' ? 'Wer gehört zu euch?' : 'Wer kommt mit aufs Foto?' }));
+      if (profile.length > 1) {
+        const chips = profile.map((x, i) => { const b = knopf((i === 0 ? '★ ' : '') + x.titel, () => { welches = i; p = normalisiere(profile[i].profil); geaendert = false; ichId = ersteKind(); auswahl = ichId; zeichne(); }, { klasse: 'chip' }); b.setAttribute('aria-pressed', String(i === welches)); return b; });
+        kopf.append(zeile('profil', el('div', { className: 'profile', role: 'group', ariaLabel: 'Familien' }, ...chips), (d) => chips[(welches + d + profile.length) % profile.length].click()));
+      }
+      const inhalt = namenOffen ? namen() : ansicht === 'b' ? karussell() : szene();
+      const fuss = el('div', { className: 'fuss' });
+      if (!namenOffen) { const n = knopf('✎ Namen', () => { namenOffen = true; fokus = 'name'; zeichne(); }, { klasse: 'namenknopf', titel: 'Namen geben (freiwillig)' }); zeile('namen', n, null, () => n.click()); fuss.append(n); }
+      fuss.append(el('small', { textContent: 'Bleibt nur auf diesem Gerät.' }));
+      zeile('los', los, null, () => los.click()); fuss.append(los);
+      huelle.replaceChildren(el('div', { className: 'szene' }, kopf, el('div', { className: 'inhalt' }, ...inhalt), fuss));
       markiere();
     }
-    // ---- the gamepad: one row at a time, marked
-    let reihe = 1;
-    const markiere = () => { tafel.querySelectorAll('.padFokus').forEach((x) => x.classList.remove('padFokus')); const r = reihen[Math.max(0, Math.min(reihen.length - 1, reihe))]; if (padDa) { r?.el.classList.add('padFokus'); r?.el.scrollIntoView?.({ block: 'nearest' }); } };
-    let padDa = false;
-    // ---- the on-screen keyboard (logic in bildtastatur.js): one at most, inside the row of the name field
+    const markiere = () => {
+      huelle.querySelectorAll('.padFokus').forEach((x) => x.classList.remove('padFokus'));
+      if (!padDa) return;
+      const r = reihen.find((x) => x.name === fokus || (fokus === 'name' && x.name.startsWith('name:'))) ?? reihen[Math.min(reihen.length - 1, Math.max(0, fokusNr))];
+      if (!r) return; fokus = r.name; fokusNr = reihen.indexOf(r);
+      r.el.classList.add('padFokus'); r.el.scrollIntoView?.({ block: 'nearest' });
+      if (fokus === 'bank') r.el.querySelectorAll('.kachel')[bankNr]?.classList.add('padFokus');
+    };
+    let fokusNr = 0;
+
+    // ---- the on-screen keyboard (bildtastatur.js): one at most, inside the row of the name field
     let tastatur = null;
     const schliesseTastatur = () => { tastatur?.wurzel.remove(); tastatur = null; };
-    function oeffneTastatur(zeile, feld, setze) {
+    function oeffneTastatur(zl, feld, setze) {
       if (tastatur) return;
-      const max = feld.maxLength > 0 ? feld.maxLength : MAX_ZEICHEN;
-      const wurzel = el('div', { className: 'bildtastatur', role: 'group', ariaLabel: 'Tastatur' });
+      const max = feld.maxLength > 0 ? feld.maxLength : MAX_ZEICHEN, wurzel = el('div', { className: 'bildtastatur', role: 'group', ariaLabel: 'Tastatur' });
       const knoepfe = RASTER.map((z, i) => el('div', { className: 'tastenzeile' }, ...z.map((t, j) => {
         const b = el('button', { type: 'button', tabIndex: -1, className: `taste ${t.art}`, textContent: t.text });
         b.addEventListener('click', (e) => { e.preventDefault(); if (tastatur) wende(schritt({ ...tastatur.z, zeile: i, spalte: j }, { ok: true }, max)); });
         return b;
       })));
       wurzel.append(...knoepfe, el('small', { textContent: 'A tippt · B löscht · START fertig' }));
-      zeile.append(wurzel);
-      tastatur = { wurzel, z: anfang(feld.value), knoepfe, feld, setze, max };
-      zeigeTaste();
+      zl.append(wurzel); tastatur = { wurzel, z: anfang(feld.value), knoepfe, feld, setze, max }; zeigeTaste();
     }
     const zeigeTaste = () => {
-      const t = tastatur; if (!t) return;
-      t.feld.value = t.z.text;
+      const t = tastatur; if (!t) return; t.feld.value = t.z.text;
       t.knoepfe.forEach((zl, i) => [...zl.children].forEach((b, j) => b.classList.toggle('padFokus', i === t.z.zeile && j === t.z.spalte)));
-      t.knoepfe[t.z.zeile]?.children[t.z.spalte]?.scrollIntoView({ block: 'nearest' }); // (the marked key in sight, above the panel's foot: css scroll-margin)
+      t.knoepfe[t.z.zeile]?.children[t.z.spalte]?.scrollIntoView({ block: 'nearest' });
     };
-    const wende = (n) => {
-      const t = tastatur; t.z = n; zeigeTaste();
-      if (n.aktion) { const text = n.text.trim(); schliesseTastatur(); t.setze(text); }
-    };
+    const wende = (n) => { const t = tastatur; t.z = n; zeigeTaste(); if (n.aktion) { const text = n.text.trim(); schliesseTastatur(); t.setze(text); } };
+
+    // ---- the pad (and the arrows): one row at a time, marked; left and right change, A does, B steps back, START is „Los“
     const padHandler = (f) => {
       padDa = true;
+      if (blitz) { ueberspringe?.(); return true; }
       if (tastatur) { const n = schritt(tastatur.z, f, tastatur.max); if (n) wende(n); return true; }
-      reihe = Math.max(0, Math.min(reihen.length - 1, reihe));
-      const ab = chips.hidden ? 1 : 0;
-      if (f.hoch || f.zurueck) reihe = Math.max(ab, reihe - 1);
-      else if (f.runter) reihe = Math.min(reihen.length - 1, reihe + 1);
-      else if (f.links || f.rechts) reihen[reihe]?.seite?.(f.rechts ? 1 : -1);
-      else if (f.ok) { if (reihen[reihe]?.ok) reihen[reihe].ok(); else reihe = Math.min(reihen.length - 1, reihe + 1); }
+      if (f.start) { if (!namenOffen) los.click(); else { namenOffen = false; fokus = 'los'; zeichne(); } return true; }
+      let i = Math.max(0, reihen.findIndex((x) => x.name === fokus || (fokus === 'name' && x.name.startsWith('name:'))));
+      if (i < 0 || !reihen.length) return false;
+      if (f.hoch || f.zurueck) i = Math.max(0, i - 1);
+      else if (f.runter) i = Math.min(reihen.length - 1, i + 1);
+      else if (f.links || f.rechts) reihen[i].seite?.(f.rechts ? 1 : -1);
+      else if (f.ok) { if (reihen[i].ok) reihen[i].ok(); else i = Math.min(reihen.length - 1, i + 1); }
       else return false;
+      if (reihen[i]) { fokus = reihen[i].name; fokusNr = i; }
       markiere(); return true;
     };
     pad?.(padHandler);
     const taste = (e) => {
       if (/^(INPUT|TEXTAREA)$/.test(e.target?.tagName ?? '')) return;
-      if (e.target.closest?.('.foto') && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) { const k = [...foto.querySelectorAll('.mitglied')], i = k.indexOf(e.target); k[(i + (e.code === 'ArrowRight' ? 1 : -1) + k.length) % k.length]?.focus(); e.preventDefault(); e.stopPropagation(); return; }
-      if ((e.code === 'Enter' || e.code === 'NumpadEnter') && e.target === document.body) { e.preventDefault(); los.click(); e.stopPropagation(); }
+      if (blitz) { if (/^(Enter|Space|Escape)$/.test(e.code)) { e.preventDefault(); e.stopPropagation(); ueberspringe?.(); } return; }
+      const pfeil = { ArrowLeft: 'links', ArrowRight: 'rechts', ArrowUp: 'hoch', ArrowDown: 'runter' }[e.code];
+      if (pfeil && !tastatur && !e.target.closest?.('.bildtastatur')) { e.preventDefault(); e.stopPropagation(); padHandler({ [pfeil]: true }); return; }
+      if (e.code === 'Space' && padDa && e.target === document.body) { e.preventDefault(); padHandler({ ok: true }); return; }
+      if ((e.code === 'Enter' || e.code === 'NumpadEnter') && e.target === document.body) { e.preventDefault(); e.stopPropagation(); los.click(); }
     };
     addEventListener('keydown', taste, true);
-    los.addEventListener('click', () => {
+
+    // ---- „Los!“: the flash, the photo for a moment, then on
+    let ueberspringe = null;
+    async function abschluss() {
+      if (blitz) return; blitz = true; los.disabled = true;
+      const mitglieder = [];
+      for (const m of fotoOrdnung(p, ichId)) { const b = await bildVon(m).p; if (b?.bild) mitglieder.push({ art: m.art, bild: b.bild, bilder: b.bilder, breite: b.breite, hoehe: b.hoehe, mass: b.mass }); }
+      const foto = await machFoto(mitglieder).catch(() => null);
+      if (foto) {
+        const karte = el('div', { className: 'abzug' }, foto), blende = el('div', { className: 'blitz' });
+        huelle.append(blende, karte); huelle.classList.add('knipst');
+        await new Promise((ok) => { const t = setTimeout(ok, 2200); ueberspringe = () => { clearTimeout(t); ok(); }; karte.addEventListener('click', () => ueberspringe()); });
+      }
       removeEventListener('keydown', taste, true); pad?.(null); huelle.remove();
       fertig({ profil: baukastenKanten(p), ich: ichId, profilId: profile[welches].id, geaendert });
-    });
+    }
     eltern.append(huelle); zeichne(); los.focus({ preventScroll: true });
   });
 }

@@ -3,7 +3,9 @@
 // vergrößert) im Ton der Welt, blass und grau; die Großen grau wie alle Erwachsenen der Stadt (ENTSCHEIDUNGEN E1), die
 // Kinder in ihren Farben, groß oder klein nach ihrem Alter. Durchs Fenster fällt Schnee. Am Ende geht das Kind zur Tür
 // hinaus, und die Welt draußen kommt. Keine neuen Bilder: Die Figuren sind die der Welt (figuren.json). Oben rein
-// rechnend (tests/wohnzimmer3.test.mjs), unten die Seite.
+// rechnend (tests/wohnzimmer3.test.mjs), unten die Seite. An der Wand hängt das Familienfoto (rpg/familienfoto.js), sobald
+// die Familie eins gemacht hat; vorher ein leerer Rahmen.
+import { fotoBild } from '../rpg/familienfoto.js';
 
 /** The room: its pixels, where the floor is, the door, how many pixels a metre is (the figures' own pixel size). */
 export const ZIMMER = { breite: 192, hoehe: 108, boden: 84, pxJeMeter: 24, tuer: [160, 182], wand: [10, 70] }; // (the floor high enough to stand above the dialogue box)
@@ -48,7 +50,7 @@ export function starteWohnzimmer({ eltern = document.body } = {}) {
   c.setAttribute('aria-label', 'Das Wohnzimmer der Familie'); c.setAttribute('role', 'img');
   eltern.append(c);
   const g = c.getContext('2d');
-  let figuren = [], offen = false, uhr = null, zeit = 0, letzte = 0, gang = null, tuerAuf = 0;
+  let wandFoto = null, figuren = [], offen = false, uhr = null, zeit = 0, letzte = 0, gang = null, tuerAuf = 0;
   const flocken = Array.from({ length: 22 }, (_, i) => ({ x: (i * 37) % 36, y: (i * 53) % 36, v: 4 + ((i * 7) % 5) }));
   const r = (farbe, x, y, w, h) => { g.fillStyle = farbe; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
 
@@ -69,7 +71,8 @@ export function starteWohnzimmer({ eltern = document.body } = {}) {
     g.fillStyle = '#f4f6f9'; for (const f of flocken) g.fillRect(24 + Math.floor(f.x % 32), 30 + o + Math.floor((f.y + zeit * f.v) % 36), 1, 1);
     r('#eef0f3', 39, 30 + o, 2, 36); r('#eef0f3', 24, 46 + o, 32, 2); r('#eef0f3', 20, 68 + o, 40, 3); // the cross and the sill
     // a picture on the wall, the shelf with its books
-    r('#a6abb5', 78, 30 + o, 22, 16); r('#e7e9ed', 80, 32 + o, 18, 12); r('#c9ccd3', 82, 38 + o, 6, 5); r('#bfc3cb', 90, 35 + o, 6, 8);
+    if (wandFoto) { r('#a39578', 75, 12, 28, 19); r('#d9cfb6', 76, 13, 26, 17); g.drawImage(wandFoto, 78, 15, 22, 13); r('#00000022', 78, 28, 22, 1); } // (the family's photo, small; frame warm and dull)
+    else { r('#a6abb5', 78, 30 + o, 22, 16); r('#e7e9ed', 80, 32 + o, 18, 12); r('#c9ccd3', 82, 38 + o, 6, 5); r('#bfc3cb', 90, 35 + o, 6, 8); }
     r('#878b94', 120, 32 + o, 26, 54); r('#6f737c', 122, 34 + o, 22, 50);
     for (const [y, farben] of [[36, ['#c7cad1', '#a9adb6', '#d6d8de', '#9da1aa', '#bcc0c8']], [52, ['#b3b7c0', '#d0d3d9', '#a1a5ae', '#c4c7ce']], [68, ['#cfd2d8', '#9ea2ab', '#b9bdc5', '#d9dbe0', '#aaaeb7']]])
       farben.forEach((f, i) => r(f, 123 + i * 4, y + o + (i % 2), 3, 13 - (i % 2)));
@@ -123,7 +126,7 @@ export function starteWohnzimmer({ eltern = document.body } = {}) {
     get offen() { return offen; },
     /** Who stands in the room (see above); grown-ups turn grey. */
     setze(liste) { figuren = liste.map((f) => ({ ...f, bild: f.grau ? grau(f.bild) : f.bild })); if (offen) male(); },
-    zeige() { if (offen) return; offen = true; tuerAuf = 0; gang = null; c.hidden = false; c.classList.remove('weg'); letzte = 0; uhr = requestAnimationFrame(takt); },
+    zeige() { if (offen) return; fotoBild().then((b) => { wandFoto = b; if (offen) male(); }); offen = true; tuerAuf = 0; gang = null; c.hidden = false; c.classList.remove('weg'); letzte = 0; uhr = requestAnimationFrame(takt); },
     /** The child walks to the door and out; then the room fades. Resolves when the world outside shows. */
     raus(id) {
       if (!offen) return Promise.resolve();
