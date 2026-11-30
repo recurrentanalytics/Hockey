@@ -18,3 +18,4 @@ Browserspiel (Vanilla-JS, ES-Module, **kein Build-Schritt**), Inlinehockey der B
 
 ## Zusammenarbeit mehrerer Agenten
 Wer welche Arbeit macht, mit welchem Konto/Modell und in welchem Worktree: `docs/AGENT_WORKFLOW.md`. Aufgaben stehen in Linear (Team KRA, Projekt Tauwetter). Arbeite nur in den Dateien, die deine Aufgabe dir zuweist.
+Teilsysteme, Spezialisten (`.claude/agents/`, je mit Gedächtnis in `.claude/agent-memory/`), Dateibesitz und Verträge: `docs/agenten/` (Einstieg `AGENT_ARCHITECTURE.md`). Gemeinsame Dateien und Verträge nie still ändern.

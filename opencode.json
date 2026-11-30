@@ -54,6 +54,54 @@
       "mode": "primary",
       "model": "anthropic/claude-sonnet-5-5",
       "prompt": "Du arbeitest den Auftrag ab, den der Besitzer dir aus einem Linear-Issue gibt. Halte dich an 'Darf ändern' und an den Kostendeckel; ist er erreicht, halte an und gib den Zwischenstand als kurze Übergabe (getan, Dateien, Prüfungen, Kosten, offen). Nicht committen und nicht pushen – das macht der Hauptagent nach dem Review."
+    },
+    "gameplay": {
+      "description": "Hockey-Regeln, Physik, KI, Eingabe; Halle und Spiel auf dem Boni-Platz.",
+      "mode": "subagent",
+      "model": "anthropic/claude-sonnet-5-5",
+      "prompt": "{file:./.claude/agents/gameplay.md}"
+    },
+    "rendering": {
+      "description": "three.js-Welt, Stadt, Schnee, Licht, Leistung; Canvas-Engine.",
+      "mode": "subagent",
+      "model": "anthropic/claude-sonnet-5-5",
+      "prompt": "{file:./.claude/agents/rendering.md}"
+    },
+    "welt": {
+      "description": "Lebendiges Viertel: Passanten, Verkehr, Jahreszeit, Tag und Nacht.",
+      "mode": "subagent",
+      "model": "anthropic/claude-sonnet-5-5",
+      "prompt": "{file:./.claude/agents/welt.md}"
+    },
+    "geo": {
+      "description": "Geodaten, Projektionen, Hannover-Daten, Anflug- und Kamerapfade.",
+      "mode": "subagent",
+      "model": "anthropic/claude-sonnet-5-5",
+      "prompt": "{file:./.claude/agents/geo.md}"
+    },
+    "story": {
+      "description": "Geschichte, Familie, Dialoge, Quests, Regie (src/rpg, Geschichte-Adapter).",
+      "mode": "subagent",
+      "model": "anthropic/claude-sonnet-5-5",
+      "prompt": "{file:./.claude/agents/story.md}"
+    },
+    "ui": {
+      "description": "Rahmen, Menü, Kamera-Leiste, Bedienung, Steuerpult, CSS.",
+      "mode": "subagent",
+      "model": "anthropic/claude-sonnet-5-5",
+      "prompt": "{file:./.claude/agents/ui.md}"
+    },
+    "audio": {
+      "description": "Klang, Musik, Geräusche.",
+      "mode": "subagent",
+      "model": "anthropic/claude-sonnet-5-5",
+      "prompt": "{file:./.claude/agents/audio.md}"
+    },
+    "art": {
+      "description": "Assets, Manifest, Bibliothek, Backen; Auswahl trifft der Besitzer.",
+      "mode": "subagent",
+      "model": "anthropic/claude-sonnet-5-5",
+      "prompt": "{file:./.claude/agents/art.md}"
     }
   }
 }
