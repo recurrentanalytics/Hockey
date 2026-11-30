@@ -66,6 +66,29 @@ export function starteKamera(wz) {
     kam.position.copy(inSzene(auge)); kam.lookAt(inSzene(s.ziel));
     return kam;
   }
+  // ---- the skate camera's feel: a little nearer and lower the faster the figure goes, a wider view in a sprint, a slight
+  // lean into turns and a nod as a hockey stop bites. Small, soft (filtered over about a sixth of a second) and only behind
+  // the figure; ?ruhig keeps the camera still for children who get queasy
+  const ruhig = Q.has('ruhig') || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, sg = { naeher: 1, tief: 0, weiter: 0, rollen: 0, nicken: 0, zeit: 0, weg: null };
+  const SKATE_KAM = { naeher: 0.1, tief: 0.25, weiter: 7, rollen: rad(3), nicken: 1.8 };
+  function skateGefuehl() {
+    const jetzt = performance.now(), dt = Math.min(0.1, Math.max(0, (jetzt - (sg.zeit || jetzt)) / 1000)); sg.zeit = jetzt;
+    if (ruhig) return sg;
+    const z = wz.z, v = z.vel ?? [0, 0], tempo = z.tempo ?? 0, r = Math.min(1.6, tempo / 5.5);
+    const weg = tempo > 1 ? Math.atan2(v[1], v[0]) : null;
+    let drehung = 0;
+    if (weg !== null && sg.weg !== null && dt > 0) { let d = weg - sg.weg; d = Math.atan2(Math.sin(d), Math.cos(d)); drehung = d / dt; }
+    sg.weg = weg;
+    const ziel = {
+      naeher: 1 - SKATE_KAM.naeher * Math.min(1, r), tief: SKATE_KAM.tief * Math.min(1, r),
+      weiter: SKATE_KAM.weiter * Math.max(0, Math.min(1, (r - 1) / 0.6)),
+      rollen: Math.max(-1, Math.min(1, drehung * 0.6)) * SKATE_KAM.rollen * Math.min(1, r), // (court axes: a turn to the left leans left)
+      nicken: z.lauf?.stoppt ? SKATE_KAM.nicken : 0,
+    };
+    const k = 1 - Math.exp(-6 * dt);
+    for (const n of Object.keys(ziel)) sg[n] += (ziel[n] - sg[n]) * k;
+    return sg;
+  }
   function stelleKamera() {
     if (fahrt.laeuft && wz.wechselZustand) return perspektive(kameraW, wz.wechselZustand);
     if (wz.flugJetzt) { // the approach: from space down to the court; deep enough for the whole earth behind it
@@ -76,10 +99,12 @@ export function starteKamera(wz) {
     }
     const breitePx = flaeche.w, h = flaeche.h, f = kamPunkt();
     if (wz.ansicht === 'fahren') {
-      const p = rad(neigungBei(wz.abstand)), k = rad(wz.kurs), ziel = [f[0], f[1], 1], abstand = wz.abstand;
+      const g = skateGefuehl(); // (speed you can feel: docs/hockey/PLAN.md, Stufe C; ?ruhig leaves it out)
+      const p = rad(neigungBei(wz.abstand) + g.nicken), k = rad(wz.kurs), ziel = [f[0], f[1], 1 - g.tief], abstand = wz.abstand * g.naeher;
       const auge = [ziel[0] - Math.sin(k) * Math.cos(p) * abstand, ziel[1] - Math.cos(k) * Math.cos(p) * abstand, ziel[2] + Math.sin(p) * abstand];
-      kameraP.fov = FOV; kameraP.aspect = breitePx / h; kameraP.near = 0.5; kameraP.far = fern(); kameraP.updateProjectionMatrix();
+      kameraP.fov = FOV + g.weiter; kameraP.aspect = breitePx / h; kameraP.near = 0.5; kameraP.far = fern(); kameraP.updateProjectionMatrix();
       kameraP.position.copy(inSzene(auge)); kameraP.lookAt(inSzene(ziel));
+      if (g.rollen) kameraP.rotateZ(g.rollen);
       return kameraP;
     }
     if (wz.ansicht === 'schraeg') return perspektive(kameraP, zustand('schraeg'));

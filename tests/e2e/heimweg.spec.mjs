@@ -7,7 +7,7 @@ import { watch } from './fixtures.mjs';
 test.use({ reducedMotion: 'reduce' });
 const text = (page) => page.locator('#rpgDialog .text');
 const pruef = (page, fn) => page.evaluate(fn);
-const setze = (page, ab) => page.evaluate((x) => { welt3.z.ab = x; welt3.z.ziel = null; }, ab);
+const setze = (page, ab) => page.evaluate((x) => { welt3.z.ab = x; welt3.z.ziel = null; welt3.z.vel = [0, 0]; }, ab);
 async function weiter(page, bis = null, max = 40) {
   for (let i = 0; i < max; i++) {
     if (await page.locator('#rpgDialog').isHidden()) return;

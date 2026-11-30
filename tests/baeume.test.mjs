@@ -32,8 +32,10 @@ test('collision: the player cannot stand inside a trunk or its roots, and slides
   assert.ok(Math.hypot(a, b) >= 0.4 + 0.35 + 0.3 - 1e-9);
   assert.deepEqual(ausweichen([5, 5], [t]), [5, 5]);
   const z = { ab: [-3, 0.2], tasten: [1, 0], ziel: null, rechts: true, faehrt: false, phase: 0 };
-  for (let i = 0; i < 120; i++) { schritt(z, 1 / 60, [t]); assert.ok(Math.hypot(...z.ab) >= 1.05 - 1e-6, 'inside the trunk'); }
-  assert.ok(z.ab[0] > 3, 'got past the tree');                  // 2 s at 5.5 m/s, deflected but not stopped
+  // (since the figure skates with momentum, docs/hockey/PLAN.md Stufe C, a trunk hit head-on costs its speed; it slides
+  // round and picks up again: 3 s instead of the 2 s the constant walking speed needed)
+  for (let i = 0; i < 180; i++) { schritt(z, 1 / 60, [t]); assert.ok(Math.hypot(...z.ab) >= 1.05 - 1e-6, 'inside the trunk'); }
+  assert.ok(z.ab[0] > 3, 'got past the tree');                  // deflected but not stopped
   assert.ok(TEMPO > 0);
 });
 

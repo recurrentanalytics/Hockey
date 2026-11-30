@@ -562,6 +562,7 @@ async function main() {
     const en = amBoden(fuss, bildKurs()); // the way on the screen, on the ground
     z.tasten = [en[0] * A[0] + en[1] * A[1], en[0] * B[0] + en[1] * B[1]];
     z.gas *= zusatz.gas;
+    z.bremse = gesperrt || wz.gedrueckt.has('KeyU'); // (a conversation, the menu or a choice holds the figure where it is: no rolling on with momentum)
     marke('figur'); schritt(z, dt, baumListe, hindernisse);
     if (zusatz.schub[0] || zusatz.schub[1]) { const vor = z.ab; z.ab = loese([z.ab[0] + zusatz.schub[0] * dt, z.ab[1] + zusatz.schub[1] * dt], vor, hindernisse); } // (the wind of the story pushes; walls hold)
     z.sprint = sprint;
