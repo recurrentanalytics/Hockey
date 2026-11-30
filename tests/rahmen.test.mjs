@@ -18,7 +18,7 @@ test('a pad is named by what is printed on it', () => {
   assert.deepEqual([padNamen('xbox').ok, padNamen('xbox').nord], ['A', 'Y']);
   assert.equal(padNamen('playstation').nord, 'Dreieck');
   assert.deepEqual(padNamen(), padNamen('xbox'));
-  for (const s of ['nintendo', 'xbox', 'playstation']) assert.deepEqual(Object.keys(padNamen(s)).sort(), ['l', 'nord', 'ok', 'r', 'start', 'west', 'zl', 'zr']);
+  for (const s of ['nintendo', 'xbox', 'playstation']) assert.deepEqual(Object.keys(padNamen(s)).sort(), ['l', 'nord', 'ok', 'r', 'select', 'start', 'west', 'zl', 'zr']);
 });
 
 test('the hint line: one line for the device in the hand; on the court it says how the match starts', () => {

@@ -2,7 +2,7 @@
 // (src/welt/bedienung.js), the gamepad (src/welt/steuerpult.js, hoere), dragging and the wheel, as in the world.
 // Full screen from the first press. What the keys and sticks hold now lives in wz (gedrueckt, padWert, stick,
 // kameraStick, padSprint, padKippen); the frame (welt3.js) reads it.
-import { starteBedienung, naechsteAnsicht } from '../../welt/bedienung.js';
+import { starteBedienung, naechsteAnsicht, istZug, blickZug, kneifFaktor } from '../../welt/bedienung.js';
 import { padNamen } from '../../welt/rahmen.js';
 import { hoere } from '../../welt/steuerpult.js';
 import { ISO, richtung, sichtBreite } from '../../welt/iso.js';
@@ -103,21 +103,34 @@ export function starteEingabe(wz) {
         return;
       }
       if (f.wechsel) kamera.view(naechsteAnsicht(kamera.ansichtJetzt()));
+      if (f.select) wz.bedienung.ueberblick(); // VIEW: the overview on and off (back to the view before)
       if (wz.ansicht === 'iso' && !wz.geschichte?.sperrt) { if (f.l) { fahrt.beende(); iso.dreh(-1); } if (f.r) { fahrt.beende(); iso.dreh(1); } } // the shoulders turn the iso view a quarter
       wz.stick = s.fahren; wz.kameraStick = s.kamera; wz.padSprint = wz.ansicht === 'iso' ? !!s.zr : !!s.r; wz.padKippen = wz.ansicht === 'schraeg' ? (s.r ? 1 : 0) - (s.l ? 1 : 0) : 0;
       if (f.ok) { if (wz.geschichte) wz.geschichte.aktion(); else wz.starteSpiel(); }
     });
-    let zug = null;
-    $('drei').addEventListener('pointerdown', (ev) => { zug = [ev.clientX, ev.clientY]; fahrt.beende(); });
-    addEventListener('pointerup', () => { zug = null; });
+    // pointers on the picture, each by its own id (a finger on the pad is none of them): one finger looks round or
+    // moves the view, two fingers pinch the driving view; a touch is a drag only past BLICK.schwelle, so a tap stays a tap
+    const zeiger = new Map();
+    const abstandZw = () => { const [a, b] = [...zeiger.values()]; return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0; };
+    const blickAus = () => { wz.blickGehalten = [...zeiger.values()].some((p) => p.zug) && wz.ansicht === 'fahren'; };
+    $('drei').addEventListener('pointerdown', (ev) => { zeiger.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, sx: ev.clientX, sy: ev.clientY, zug: ev.pointerType === 'mouse' }); fahrt.beende(); wz.blick.ruhe = 0; blickAus(); });
+    const los = (ev) => { if (zeiger.delete(ev.pointerId)) { wz.blick.ruhe = 0; blickAus(); } };
+    addEventListener('pointerup', los); addEventListener('pointercancel', los);
     addEventListener('pointermove', (ev) => {
-      if (!zug) return;
-      const dx = ev.clientX - zug[0], dy = ev.clientY - zug[1], ueber = wz.ueber;
-      if (wz.ansicht === 'fahren') wz.kurs = (wz.kurs - dx * 0.3 + 360) % 360;
+      const p = zeiger.get(ev.pointerId); if (!p) return;
+      const ueber = wz.ueber;
+      if (zeiger.size >= 2) { // two fingers: pinch (driving view only)
+        const vor = abstandZw(); p.x = ev.clientX; p.y = ev.clientY; for (const q of zeiger.values()) q.zug = true; blickAus();
+        if (wz.ansicht === 'fahren') { wz.abstand = Math.min(400, Math.max(6.5, wz.abstand * kneifFaktor(vor, abstandZw()))); wz.zoomZiel = null; }
+        return;
+      }
+      if (!p.zug) { if (!istZug(ev.clientX - p.sx, ev.clientY - p.sy)) return; p.zug = true; p.x = ev.clientX; p.y = ev.clientY; blickAus(); return; }
+      const dx = ev.clientX - p.x, dy = ev.clientY - p.y;
+      if (wz.ansicht === 'fahren') { const b = blickZug(dx, dy, wz.blick.neig); wz.kurs = (wz.kurs + b.kurs + 360) % 360; wz.blick.neig = b.neig; wz.blick.ruhe = 0; }
       else if (wz.ansicht === 'iso') { const d = amBodenGezogen(dx, dy, richtung(frame.kompassrichtung_b_grad, wz.dreh), ISO.neigung, sichtBreite(wz.flaeche.w, ISO.stufen[wz.stufe]), wz.flaeche.w); wz.isoVersatz = [wz.isoVersatz[0] + d[0], wz.isoVersatz[1] + d[1]]; }
       else if (wz.ansicht === 'schraeg' && (ev.ctrlKey || ev.metaKey)) { ueber.kurs = (ueber.kurs - dx * 0.3 + 360) % 360; kamera.ueberKippen(dy * 0.2); } // Ctrl + drag: turn and tilt
       else if (wz.ansicht === 'schraeg') { const s = kamera.zustand('schraeg'), d = amBodenGezogen(dx, dy, ueber.kurs, ueber.neigung, s.breite, wz.flaeche.w); kamera.ueberSchieben(d); }
-      zug = [ev.clientX, ev.clientY];
+      p.x = ev.clientX; p.y = ev.clientY;
     });
     $('drei').addEventListener('wheel', (ev) => {
       fahrt.beende();
