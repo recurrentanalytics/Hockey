@@ -109,8 +109,8 @@ Werte und Siege: entschieden am 30.11. wie vorgeschlagen (ENTSCHEIDUNGEN.md, E13
   Bücherschrank, Bank und Schneewall; der Sturm, das Verirren, das rote Licht, das Graben, die Stille, der getaute
   Mittelkreis; der Puck in der Hand, das Wiedersehen. Daten: `locations/boni/geschichte/` (docs/rpg/SCHEMA.md).
 - Der Ball der ersten Fassung ist seit Stand 133 ein **Puck** (Vorgabe der Phase 4).
-- **Der Anflug** (Stand 136–139): aus dem All über den normalen Globus, in dem nur Deutschland grau und ganz verschneit liegt (`tools/schnee/siedlungsschnee.mjs`), hinunter nach Hannover; dann der Flug über die weiße Stadt:
-  zugefrorener Maschsee, Neues Rathaus, Altstadt mit Marktkirche, Anzeiger-Hochhaus, Hauptbahnhof, Lister Meile, zum Boni, wo
+- **Der Anflug** (Stand 136–144): aus dem All über den normalen Globus, in dem nur Deutschland grau und ganz verschneit liegt, der Schnee an den Grenzen weich in die Nachbarländer und ihre Städte auslaufend (`tools/schnee/siedlungsschnee.mjs`), hinunter nach Hannover; dann der Flug über die weiße Stadt:
+  die Eilenriede, still und weiß, der zugefrorene Maschsee, einmal rund um die Kuppel des Neuen Rathauses, Altstadt mit Marktkirche, Anzeiger-Hochhaus, Hauptbahnhof, Lister Meile, zum Boni, wo
   das rote Licht unter dem Schnee pocht (Route und Kamera: `locations/boni/flugweg.js`; die Gebäude des Korridors:
   `tools/stadt/fernstadt.py`). Der Text erzählt, wie die Häuser der Großen erst die Farbe, dann die Fenster, dann die
   Schnörkel verloren, bis sie flach und grau waren; die Legende verspricht, dass die Stadt ihre Farben wiederbekommt.

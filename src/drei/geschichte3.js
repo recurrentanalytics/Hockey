@@ -255,7 +255,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       case 'spur': spurAn = !!a.sichtbar; break;
       case 'graben': grabenAn = !!a.an; break;
       case 'aufheben': aufhebenAn = !!a.an; if (aufhebenAn && puck && !puck.liegtFrei) puck.frei(); break;
-      case 'puls': puck?.puls(); sturm.puls(); break;
+      case 'puls': puck?.puls(); sturm.puls(); buehne.klang?.('puls'); break;
       case 'familie': familieNach(a.wo).catch((e) => console.error('Familie:', e)); break;
       case 'ende': setTimeout(() => meldung({ titel: 'ENDE DES PROLOGS', zeile: 'Was ist dieser Puck? Fortsetzung folgt …', sekunden: 7 }), 600); break;
       default: console.debug('Geschichte: Szene ohne Bühne', a);
@@ -467,6 +467,8 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     /** Before the camera leaves the title: the child at home, the red light running there from the Boni. */
     vorLos() { if (!unterwegs) { buehne.setzeFigur(spurPunkte.at(-1)); fuehren = { t: 0 }; } },
     /** For the browser tests: the running parts. */
+    /** For the music (musik3.js): the world's state and the storm now. */
+    get musik() { return { daten: welt.daten, sturm: sturm.staerke }; },
     get pruefung() { return { regie, welt, q, sturm, puck, orte, sichern, entdeckungen, get dialog() { return d; }, get blase() { return blase.hidden ? null : blase.textContent; }, aktion, moeglich, gespraech, get laeuft() { return laeuft; } }; },
   };
 }

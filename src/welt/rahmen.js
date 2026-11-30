@@ -68,11 +68,11 @@ export function starteMeldung() {
 }
 
 /**
- * Wire the frame. `ton`: { an(): boolean, setze(an) }; `anflug()`: show the approach again; `zeigeHilfe(an)`: the
+ * Wire the frame. `ton`: { an(): boolean, setze(an) }; `musik`: the same for the music (or null); `anflug()`: show the approach again; `zeigeHilfe(an)`: the
  * help card (bedienung.js); `zustand()`: { ansicht, aufPlatz, imSpiel }.
  * Returns { menue: { offen, zeige(an), schritt(d), druecke() }, geraet(art, namen?), frisch(), geraetJetzt, namen }.
  */
-export function starteRahmen({ ton, anflug, zeigeHilfe, zustand }) {
+export function starteRahmen({ ton, musik = null, anflug, zeigeHilfe, zustand }) {
   const $ = (id) => document.getElementById(id), body = document.body;
   // ---- the menu
   const menue = $('menue'), knopf = $('menueKnopf'), wx = $('wx');
@@ -88,6 +88,8 @@ export function starteRahmen({ ton, anflug, zeigeHilfe, zustand }) {
     const an = ton.an();
     $('tonWert').textContent = an ? 'an' : 'aus';
     menue.querySelector('[data-menue="ton"]').setAttribute('aria-pressed', String(an));
+    const m = menue.querySelector('[data-menue="musik"]'); // (the world's music: welt.html only)
+    if (m) { m.hidden = !musik; if (musik) { $('musikWert').textContent = musik.an() ? 'an' : 'aus'; m.setAttribute('aria-pressed', String(musik.an())); } }
     const voll = !!document.fullscreenElement, v = menue.querySelector('[data-menue="vollbild"]');
     v.hidden = !vollbildGeht();
     $('vollbildWert').textContent = voll ? 'an' : 'aus';
@@ -98,6 +100,7 @@ export function starteRahmen({ ton, anflug, zeigeHilfe, zustand }) {
     hilfe: () => { zeigeMenue(false); zeigeHilfe(true); },
     wetter: () => { zeigeMenue(false); if (wx) { wx.hidden = true; $('wxBtn')?.click(); } },
     ton: () => { ton.setze(!ton.an()); auffrischen(); },
+    musik: () => { musik?.setze(!musik.an()); auffrischen(); },
     vollbild: () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())?.catch?.(() => {}); },
     anflug: () => anflug(),
     // the sources and licences: in the menu, not over the picture all the time (the title shows the short line)

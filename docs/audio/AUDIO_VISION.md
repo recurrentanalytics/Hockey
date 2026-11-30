@@ -231,6 +231,24 @@ Leitmotiv, zwei, drei wirklich gute Instrumente und eigene Aufnahmen.
 Danach: die besten Teile ins Spiel (zuerst der Herzschlag und die Stille im Prolog, dann das Hockey), und die Aufnahme
 am Boni planen.
 
+## 8. Im Spiel (Stand 144)
+
+Das Klangsystem spielt jetzt in der Welt (`welt.html`), über `src/drei/musik3.js`:
+
+- **Beginn:** beim ersten Klick, Tipp oder Tastendruck (Browser erlauben Ton erst dann). Wer im Ladebildschirm „Vollbild“
+  drückt, hört den Anflug schon mit Musik, sonst beginnt sie mit „Losfahren“.
+- **Die Farbe der Musik folgt der Lage:** Anflug und Titel grau (Spieluhr hinter Schnee, der Herzschlag darunter); in
+  der Geschichte so bunt, wie die Welt erwacht ist (Puck gefunden 0,15 · etwas getaut 0,3 · Puck geborgen 0,42 ·
+  Kapitel 1 0,55), der Sturm der Geschichte dämpft und verdunkelt sie; die freie Welt 0,6; im Hockeyspiel 0,9.
+  Die Farbe wandert langsam (etwa 4 s), der Sturm schneller.
+- **Ereignisse:** Im Anflug schlägt das Herz bei „… pocht etwas“, in der Geschichte beim Puls des Pucks. Im Hockeyspiel
+  klingen Pass, Schuss, Pfosten, Bande, Parade und Tor mit ihrem Echo im Takt (`src/scenes/rink.js` meldet sie).
+- **Lautstärke:** folgt „Ton“ (etwas leiser als die Effekte), dazu ein eigener Menüschalter „Musik an/aus“.
+- Den Wind macht in der Welt weiter der Sturm (`sturm3.js`), nicht das Klangsystem. Die Halle (`index.html`) hat noch
+  keine Musik.
+
+**Nicht geprüft:** wie es klingt (das muss man hören), auf dem Telefon und unter Windows.
+
 ## Quellen (Lizenzen geprüft am 30.11.2026)
 
 - Strudel: AGPL-3.0, Einbettung nur, wenn das Projekt AGPL ist: [Strudel FAQ](https://strudel.cc/learn/faq/), [Using Strudel in your Project](https://strudel.cc/technical-manual/project-start)

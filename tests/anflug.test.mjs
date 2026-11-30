@@ -1,5 +1,5 @@
 // The approach flight of the world view (src/welt/anflug.js): from the planet down to the city, then over Hannover
-// (locations/boni/flugweg.js: Maschsee, Neues Rathaus, Altstadt, Hauptbahnhof, Lister Meile) to the Boni.
+// (locations/boni/flugweg.js: Eilenriede, Maschsee, round the Neues Rathaus, Altstadt, Hauptbahnhof, Lister Meile) to the Boni.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { kamera, zeile, GESCHICHTE, ENDE, STADTFLUG } from '../src/welt/anflug.js';
@@ -38,7 +38,7 @@ test('the flight over the city: smooth at the joint and all along, through its p
 });
 
 test('the landmarks lie on the way: each one within reach of the camera\'s target at some moment', () => {
-  for (const id of ['maschsee', 'rathaus', 'marktkirche', 'bahnhof', 'boni']) {
+  for (const id of ['eilenriede', 'maschsee', 'rathaus', 'marktkirche', 'bahnhof', 'boni']) {
     const w = FLUGWEG.wahrzeichen[id].ort; let naechst = Infinity;
     for (let t = STADTFLUG; t <= ENDE; t += 0.25) { const k = kamera(t); naechst = Math.min(naechst, Math.hypot(k.ziel[0] - w[0], k.ziel[1] - w[1])); }
     assert.ok(naechst < 700, `${id}: ${naechst.toFixed(0)} m from the camera's target at best`);
@@ -46,7 +46,7 @@ test('the landmarks lie on the way: each one within reach of the camera\'s targe
 });
 
 test('approach: every line of the story is told once, in order, with pauses, and the flight outlasts the last one', () => {
-  assert.equal(GESCHICHTE.length, 15);
+  assert.equal(GESCHICHTE.length, 17);
   for (let i = 0; i < GESCHICHTE.length; i++) {
     assert.equal(zeile((GESCHICHTE[i].at + GESCHICHTE[i].until) / 2), i);
     if (i) assert.ok(GESCHICHTE[i].at >= GESCHICHTE[i - 1].until);
@@ -56,6 +56,20 @@ test('approach: every line of the story is told once, in order, with pauses, and
   assert.ok(GESCHICHTE.some((g) => /Farbe/.test(g.text)) && GESCHICHTE.some((g) => /flach und grau/.test(g.text)) && GESCHICHTE.some((g) => /Eis/.test(g.text)), 'the houses lost their colour, grey and flat; the lake is ice');
   assert.ok(GESCHICHTE.some((g) => /Menschen hier sind grau/.test(g.text)) && GESCHICHTE.some((g) => /graues Land/.test(g.text)), 'a grey land, grey people');
   assert.ok(!GESCHICHTE.some((g) => /Ball/.test(g.text)), 'a puck now, and a secret');
+  assert.ok(GESCHICHTE.some((g) => /Eilenriede/.test(g.text)) && GESCHICHTE.some((g) => /Rathaus/.test(g.text)), 'the city forest and the town hall have their lines');
   assert.equal(zeile(0), -1);
   assert.ok(ENDE >= GESCHICHTE.at(-1).until);
+});
+
+test('the town hall: the camera goes once all the way round its dome, close and above it, looking at it', () => {
+  const r = FLUGWEG.wahrzeichen.rathaus.ort, nah = [];
+  for (let t = STADTFLUG; t <= ENDE; t += 0.1) { const k = kamera(t); if (Math.hypot(k.ziel[0] - r[0], k.ziel[1] - r[1]) < 1) nah.push(k); }
+  assert.ok(nah.length > 50, 'it holds on the town hall');
+  let gedreht = 0; // (the bearing unwrapped while the camera looks at the dome)
+  for (let i = 1; i < nah.length; i++) { let d = nah[i].richtung - nah[i - 1].richtung; while (d > 180) d -= 360; while (d < -180) d += 360; gedreht += d; }
+  assert.ok(gedreht >= 350, `round the dome: ${gedreht.toFixed(0)}°`);
+  for (const k of nah) {
+    const hoehe = k.ziel[2] + k.weite * Math.cos((k.neigung * Math.PI) / 180);
+    assert.ok(hoehe > 110 && k.weite < 450, `above the dome (${hoehe.toFixed(0)} m) and close (${k.weite.toFixed(0)} m)`);
+  }
 });

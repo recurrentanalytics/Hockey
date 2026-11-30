@@ -214,15 +214,15 @@ export class RinkScene {
     for (const e of m.events) {
       globalThis.BONI_3D?.ereignis?.(e); // the world around the court answers (the crowd of the scene, src/welt/szene.js)
       switch (e.type) {
-        case 'shot': sfx.play('shot', 0.5 + (m.puck.shot?.charge ?? 0.5) * 0.5); break;
-        case 'pass': case 'steal': sfx.play('stick', 0.8); break;
+        case 'shot': sfx.play('shot', 0.5 + (m.puck.shot?.charge ?? 0.5) * 0.5); globalThis.BONI_3D?.klang?.('shot', { staerke: m.puck.shot?.charge ?? 0.5 }); break;
+        case 'pass': case 'steal': sfx.play('stick', 0.8); if (e.type === 'pass') globalThis.BONI_3D?.klang?.('pass', { staerke: 0.8 }); break; // (the world's music echoes it: musik3.js)
         case 'pickup': sfx.play('stick', 0.4); break;
-        case 'boards': sfx.play('boards', e.speed / 15); break;
-        case 'post': sfx.play('post', e.speed / 20); sfx.play('ooh'); sfx.say('post'); this.shake = Math.max(this.shake, 0.15); this.app.world.jiggle(Math.sign(m.puck.pos.x), 0.35); break;
-        case 'save': sfx.play('save'); this.fx.puff(m.puck.pos.x, m.puck.pos.y); if (e.speed > 20 || e.dist < 5) { sfx.play('ooh', 0.8); sfx.say('save'); } break;
+        case 'boards': sfx.play('boards', e.speed / 15); if (e.speed > 6) globalThis.BONI_3D?.klang?.('boards', { staerke: e.speed / 15 }); break;
+        case 'post': sfx.play('post', e.speed / 20); globalThis.BONI_3D?.klang?.('post', { staerke: e.speed / 20 }); sfx.play('ooh'); sfx.say('post'); this.shake = Math.max(this.shake, 0.15); this.app.world.jiggle(Math.sign(m.puck.pos.x), 0.35); break;
+        case 'save': sfx.play('save'); globalThis.BONI_3D?.klang?.('save'); this.fx.puff(m.puck.pos.x, m.puck.pos.y); if (e.speed > 20 || e.dist < 5) { sfx.play('ooh', 0.8); sfx.say('save'); } break;
         case 'slip': sfx.play('hit', 0.35); this.fx.puff(e.skater.pos.x, e.skater.pos.y, 0.1, 7); break;
         case 'hit': if (e.approach > 4.5 || e.victim.downT > 0) sfx.play('hit', e.approach / 8); if (e.approach > 5) { this.shake = Math.max(this.shake, 0.2); this.fx.stars(e.victim.pos.x, e.victim.pos.y); } if (e.victim.downT > 0) this.fx.puff(e.victim.pos.x, e.victim.pos.y, 0.1, 9); break;
-        case 'goal': { const gegen = this.ownSide !== null && e.side !== this.ownSide; globalThis.BONI_3D?.onGoal?.(); sfx.play('horn'); sfx.say(BOAR_TEAMS.has(m.sides[e.side].team) ? 'goalBoar' : 'goal', { force: true }); this.shake = gegen ? 0.2 : 0.5; this.slowT = gegen ? 0.5 : 1.1; if (!e.shootout && !gegen) { this.torT = 2.2; this.torBoar = BOAR_TEAMS.has(m.sides[e.side].team); } this.cheerT = 3; this.lampSide = Math.sign(m.puck.pos.x); this.app.world.jiggle(this.lampSide, 1); if (e.side === 'home') this.waveT = 3.5; if (!gegen) this.fx.confetti(m.puck.pos.x - Math.sign(m.puck.pos.x) * 3, m.puck.pos.y); break; }
+        case 'goal': { const gegen = this.ownSide !== null && e.side !== this.ownSide; globalThis.BONI_3D?.onGoal?.(); sfx.play('horn'); globalThis.BONI_3D?.klang?.('goal'); sfx.say(BOAR_TEAMS.has(m.sides[e.side].team) ? 'goalBoar' : 'goal', { force: true }); this.shake = gegen ? 0.2 : 0.5; this.slowT = gegen ? 0.5 : 1.1; if (!e.shootout && !gegen) { this.torT = 2.2; this.torBoar = BOAR_TEAMS.has(m.sides[e.side].team); } this.cheerT = 3; this.lampSide = Math.sign(m.puck.pos.x); this.app.world.jiggle(this.lampSide, 1); if (e.side === 'home') this.waveT = 3.5; if (!gegen) this.fx.confetti(m.puck.pos.x - Math.sign(m.puck.pos.x) * 3, m.puck.pos.y); break; }
         case 'whistle': sfx.play('whistle'); if (WHISTLE[e.reason]) this.notice = { text: WHISTLE[e.reason], t: 2.2 }; break; // why play stopped
         case 'break': case 'final': sfx.play('buzzer'); if (e.type === 'final') sfx.play('cheer'); sfx.say(e.type, { force: true }); break;
         case 'attempt': if (!e.scored) sfx.play('save', 0.6); break;

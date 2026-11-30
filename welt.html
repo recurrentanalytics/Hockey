@@ -52,6 +52,7 @@
     <button class="zeile" type="button" data-menue="hilfe">Hilfe <b>?</b></button>
     <button class="zeile" type="button" data-menue="wetter">Wetter und Uhrzeit <b>⛅</b></button>
     <button class="zeile" type="button" data-menue="ton" aria-pressed="true">Ton <b id="tonWert">an</b></button>
+    <button class="zeile" type="button" data-menue="musik" aria-pressed="true" hidden>Musik <b id="musikWert">an</b></button>
     <button class="zeile" type="button" data-menue="vollbild" aria-pressed="false">Vollbild <b id="vollbildWert">aus</b></button>
     <label class="zeile" id="szeneWahl">Szene <select id="szene" aria-label="Szene"></select></label>
     <button class="zeile" type="button" id="googleZeile" hidden aria-pressed="false">Google-3D-Kacheln <b id="googleWert">aus</b></button>
@@ -61,7 +62,7 @@
     <button class="zeile" type="button" id="neuZeile" hidden title="Der bisherige Spielstand bleibt aufgehoben">Geschichte von vorn <b>↺</b></button>
     <button class="zeile" type="button" id="sichernZeile" hidden title="Der Spielstand als Datei, etwa für ein anderes Gerät">Spielstand sichern <b>⤓</b></button>
     <button class="zeile" type="button" id="ladenZeile" hidden title="Einen gesicherten Spielstand laden">Spielstand laden <b>⤒</b></button>
-    <div class="fuss"><small>Stand 143 · 30.11.</small></div>
+    <div class="fuss"><small>Stand 144 · 30.11.</small></div>
   </div>
   <div id="hilfe" hidden></div>
   <!-- what happened this afternoon, and the jerseys it brought (src/welt/nachmittag.js) -->
@@ -110,7 +111,7 @@
   } }</script>
   <script src="src/app/heile.js"></script>
   <script src="src/native/pads.js"></script>
-  <script type="module" src="src/drei/welt3.js?v=143"></script>
+  <script type="module" src="src/drei/welt3.js?v=144"></script>
   <script type="module">if (new URLSearchParams(location.search).has('fps')) import('./src/diag/fps.js');</script>
 </body>
 </html>

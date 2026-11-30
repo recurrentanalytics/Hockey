@@ -33,10 +33,11 @@ export const helligkeit = (farbe, sturm = 0) => (700 + 15000 * farbe * farbe) * 
 // ------------------------------------------------------------------ the page (browser)
 
 /**
- * Start the sound system (call from a press: browsers start sound only then). Returns { start(), stop(), muster(text) →
- * fehler, farbe, sturm, lautstaerke, ereignis(name, staerke), get zustand, ctx }.
+ * Start the sound system (call from a press: browsers start sound only then). `wind`: its own wind in a storm (the lab;
+ * the world has its storm's). Returns { start(), stop(), muster(text) → fehler, farbe, sturm, lautstaerke,
+ * ereignis(name, staerke), get zustand, ctx }.
  */
-export function starteKlang({ text = ANFANG } = {}) {
+export function starteKlang({ text = ANFANG, wind: mitWind = true } = {}) {
   const ctx = new (globalThis.AudioContext ?? globalThis.webkitAudioContext)({ latencyHint: 'interactive' });
   // ---- the buses: music through the snow filter, effects dry; both into a shared hall and a gentle compressor
   const master = ctx.createGain(); master.gain.value = 0.8;
@@ -156,7 +157,7 @@ export function starteKlang({ text = ANFANG } = {}) {
     const lg = g(), jetzt = ctx.currentTime;
     schnee.frequency.setTargetAtTime(helligkeit(farbe, sturm), jetzt, 0.3);
     musikHall.gain.setTargetAtTime(0.6 - 0.3 * farbe, jetzt, 0.5);
-    wind.gain.setTargetAtTime(laeuft ? 0.25 * lg.wind : 0, jetzt, 0.4);
+    wind.gain.setTargetAtTime(laeuft && mitWind ? 0.25 * lg.wind : 0, jetzt, 0.4);
     windBand.frequency.setTargetAtTime(380 + 900 * sturm + 200 * Math.sin(jetzt * 0.7), jetzt, 0.5);
   }
   /** When the next eighth (or `je` eighths: 2 a beat, 8 a bar) begins, from now. */

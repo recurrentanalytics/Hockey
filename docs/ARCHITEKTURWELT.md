@@ -129,10 +129,14 @@ Gegen die Google-Kacheln: 1,8 MB einmal statt laufend nachgeladener Kacheln, kei
 
 Gemessen (Mac, Playwright): Start 245 ms eigene Zeit (Grenze 446), Fahren 1,8 ms je Bild. **Telefon: nicht gemessen.**
 
-## Die ferne Stadt für den Flug über Hannover (Stand 137)
+## Die ferne Stadt für den Flug über Hannover (Stand 137, erweitert 144)
 
-`tools/stadt/fernstadt.py` baut die LoD2-Gebäude im Korridor des Anflugs (`locations/boni/flugweg.js`: Maschsee,
-Neues Rathaus, Altstadt, Anzeiger-Hochhaus, Telemax) über den Umkreis der nahen Stadt hinaus (2287 Gebäude, 106 000
-Dreiecke, 0,8 MB) und einen Grund für den Süden bis zum Maschsee (2 m je Pixel). In `stadt.json` unter `fern`; der
+`tools/stadt/fernstadt.py` baut die LoD2-Gebäude im Korridor des Anflugs (`locations/boni/flugweg.js`: Eilenriede mit
+Zooviertel, Buchholz, Kleefeld und Bult, Südstadt, Maschsee, Neues Rathaus mit seiner Umgebung, Altstadt,
+Anzeiger-Hochhaus, Telemax) über den Umkreis der nahen Stadt hinaus. Am Rand eines Korridorkreises dünnen die Häuser
+über 350 m zufällig aus, damit die Stadt nicht in einer Kreislinie endet (13 318 Gebäude, 513 000 Dreiecke, 4,1 MB).
+Dazu kommen ein Grund unter dem ganzen Flug (7,7 × 6,2 km, 2 m je Pixel, 0,6 MB), dessen Rand über 900 m im Dunst und
+dann im Himmel aufgeht, und die Bäume des Waldes darauf, vor allem der Eilenriede (69 291, aus der ALKIS-Nutzung Wald,
+0,3 MB). Die Straßen des fernen Grunds kommen aus ALKIS (Overpass war beim Bauen nicht erreichbar). In `stadt.json` unter `fern`; der
 Browser lädt sie erst, wenn der Anflug beginnt (`stadt3.js`, `fernLaden`), und zeigt sie nur während des Flugs über
 die Stadt. Die Wahrzeichen stehen in den offenen Daten mit ihrer Höhe (Rathaus 89 m, Marktkirche 94 m, Telemax 200 m).

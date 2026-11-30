@@ -193,6 +193,8 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
+/** Over how many metres the far ground's edge goes into the haze (no edge against the sky in the flight). */
+const RAND_FERN = 900;
 const GRUND_FS = /* glsl */ `
 precision highp float;
 ${GEMEIN}
@@ -200,6 +202,7 @@ uniform sampler2D u_grund;
 uniform vec2 u_groesse;    // the picture's pixels (one pixel a metre near, coarser far: fern_grund.png)
 uniform vec2 u_utm0;       // the origin's UTM metres modulo 1000 (the grid lines lie on round numbers)
 uniform vec4 u_viertel;    // the drawn quarter (w, s, e, n): the model ground stays out
+uniform vec3 u_rand;       // the ground's width and height (m) and over how many metres its edge goes into the haze (0: none)
 in vec3 vL; in vec2 vUv; in vec4 vS;
 out vec4 farbe;
 void main() {
@@ -255,7 +258,14 @@ void main() {
   float sch = mix(1.0, mix(0.72, 1.0, schatten(vS)), (1.0 - u_nacht) * clamp(u_licht.z * 4.0, 0.0, 1.0));
   sch *= mix(0.6, 1.0, pow(offen(vL.xy), 1.2)); // the open sky over the street, less in the canyons
   float d = length(u_auge - vL);
-  farbe = vec4(dunst(c * sch * mix(1.0, 0.3, u_nacht), d), 1.0);
+  vec3 aus = dunst(c * sch * mix(1.0, 0.3, u_nacht), d);
+  float deckt = 1.0;
+  if (u_rand.z > 0.0) { // (the far ground: no edge against the sky, it goes into the haze and then into the sky itself)
+    float r = min(min(vUv.x, 1.0 - vUv.x) * u_rand.x, min(vUv.y, 1.0 - vUv.y) * u_rand.y);
+    aus = mix(u_dunst[u_stil] * mix(1.0, 0.22, u_nacht), aus, smoothstep(0.3 * u_rand.z, u_rand.z, r));
+    deckt = smoothstep(0.0, 0.45 * u_rand.z, r);
+  }
+  farbe = vec4(aus, deckt);
 }`;
 
 /**
@@ -284,7 +294,7 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
   const grund = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, vertexShader: GRUND_VS, fragmentShader: GRUND_FS, depthTest: false, depthWrite: false,
     uniforms: { ...u, u_grund: { value: grundTex }, u_groesse: { value: new THREE.Vector2(s, s) }, u_utm0: { value: new THREE.Vector2(utm0[0] % 1000, utm0[1] % 1000) },
-      u_viertel: { value: new THREE.Vector4(...viertel) } },
+      u_viertel: { value: new THREE.Vector4(...viertel) }, u_rand: { value: new THREE.Vector3(0, 0, 0) } },
   }));
   grund.position.set(gw + s / 2, gs + s / 2, 0); grund.renderOrder = -40; grund.frustumCulled = false;
   gruppe.add(grund);
@@ -375,10 +385,21 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
       const bw = g.breite_px * g.m_je_pixel, bh = g.hoehe_px * g.m_je_pixel;
       const boden = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.ShaderMaterial({
         glslVersion: THREE.GLSL3, vertexShader: GRUND_VS, fragmentShader: GRUND_FS, depthTest: false, depthWrite: false,
-        uniforms: { ...u, u_grund: { value: tex }, u_groesse: { value: new THREE.Vector2(g.breite_px, g.hoehe_px) }, u_utm0: { value: new THREE.Vector2(utm0[0] % 1000, utm0[1] % 1000) }, u_viertel: { value: new THREE.Vector4(0, 0, 0, 0) } },
+        // (blended at its edge, yet drawn first like the near ground: custom blending keeps it out of the transparent pass)
+        blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+        uniforms: { ...u, u_grund: { value: tex }, u_groesse: { value: new THREE.Vector2(g.breite_px, g.hoehe_px) }, u_utm0: { value: new THREE.Vector2(utm0[0] % 1000, utm0[1] % 1000) }, u_viertel: { value: new THREE.Vector4(0, 0, 0, 0) }, u_rand: { value: new THREE.Vector3(bw, bh, RAND_FERN) } },
       }));
       boden.position.set(g.west_sued[0] + bw / 2, g.west_sued[1] + bh / 2, 0); boden.renderOrder = -41; boden.frustumCulled = false; boden.userData.fernGrund = true;
       fernGruppe.add(boden);
+      // the woods on it, above all the Eilenriede (fernstadt.py): octahedra like the near city's far trees, in one draw
+      const wald = f.baeume && (await ladeBinaer(new URL(f.baeume.datei, ordner).href, f.baeume.kopf));
+      if (wald) {
+        const n = wald.lage.length / 2, e = f.baeume.m_je_einheit, form = new THREE.OctahedronGeometry(1, 0);
+        form.rotateX(Math.PI / 2); form.setAttribute('normal', form.attributes.position.clone());
+        const im = new THREE.InstancedMesh(form, baumMaterial, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sk = new THREE.Vector3(), ort = new THREE.Vector3();
+        for (let i = 0; i < n; i++) { const r = wald.groesse[2 * i] / 10, h = wald.groesse[2 * i + 1] / 4; im.setMatrixAt(i, m4.compose(ort.set(wald.lage[2 * i] * e, wald.lage[2 * i + 1] * e, Math.max(r, h - r)), q, sk.set(r, r, Math.min(r * 1.25, h * 0.6)))); }
+        im.computeBoundingSphere(); im.userData.mat = baumMaterial; fernGruppe.add(im); dreiecke += n * 8;
+      }
       for (const k of f.kacheln) await ladeKachel(k, fernGruppe); // (one after another: the approach runs meanwhile)
       return true;
     })().catch((e) => { console.warn('Ferne Stadt nicht geladen:', e); return false; });

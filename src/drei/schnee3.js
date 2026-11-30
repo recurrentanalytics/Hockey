@@ -1,6 +1,7 @@
 // Deutschland im Anflug (welt.html, nur in der Geschichte): fahl und grau und ganz verschneit, der Rest der Welt ist der
-// normale Globus (docs/bibel/ENTSCHEIDUNGEN.md, E1, 30.11. abends: nur hier ist es seltsam). Eine Decke über dem Land,
-// vorab gebacken (tools/schnee/siedlungsschnee.mjs: die Grenze aus Natural Earth, die Städte heller nach den
+// normale Globus (docs/bibel/ENTSCHEIDUNGEN.md, E1, 30.11. abends: nur hier ist es seltsam); jenseits der Grenze
+// verblasst der Schnee langsam, die Städte der Nachbarn behalten ein wenig länger davon (keine harte Kante). Eine Decke
+// über dem Land, vorab gebacken (tools/schnee/siedlungsschnee.mjs: die Grenze aus Natural Earth, die Städte heller nach den
 // Nachtlichtern der Erde), als Hülle über dem Satellitenbild, auf dem Video des Anflugs wie auf der live gezeichneten
 // Erde. Sie verblasst, wenn die Kamera tief kommt (dann zeigt die Welt ihren eigenen Schnee). Oben rein rechnend
 // (tests/schnee3.test.mjs), unten die Seite.
@@ -11,14 +12,18 @@ export const SCHNEE = {
   staerke: 0.9,                     // how much it covers the satellite picture (a little of the land shows through)
 };
 
-/** Das Land: sein Gebiet [w, s, e, n] in Grad, die Größe eines Bildpunkts, die Farben, die Lichter der Städte. */
+/** Das Land: sein Gebiet [w, s, e, n] in Grad (Deutschland und rund 300 km drumherum), die Größe eines Bildpunkts, die
+ * Farben, die Lichter der Städte, und wie weit der Schnee über die Grenze strahlt (30.11.: keine harte Kante). */
 export const LAND = {
-  gebiet: [5.7, 47.1, 15.2, 55.2],
-  grad: 0.01,                       // about 0.7 × 1.1 km a pixel
+  gebiet: [1.5, 44.5, 20.0, 58.0],
+  grad: 0.0125,                     // about 0.85 × 1.4 km a pixel
   grau: [0.79, 0.81, 0.84],         // pale, cool snow-grey
   hell: [0.95, 0.955, 0.965],       // the towns: whiter
   hellAb: 0.05, hellVoll: 0.22,     // yellowness of the night lights from which a place is a town, and fully
-  rand: 3,                          // pixels over which the cover fades at the border
+  rand: 2,                          // pixels over which the cover is softened at the border
+  ueber: 40,                        // km beyond the border over which the snow fades out (land and sea alike)
+  staedte: 200,                     // km beyond the border to which lit towns keep a little snow
+  staedteStaerke: 0.45,             // how much snow such a town keeps right at the border
 };
 
 /** Wie viele Grad eine Kachel der Stufe z deckt (NASA GIBS, EPSG:4326). */
@@ -59,15 +64,63 @@ function verwische(werte, w, h, r) {
   return aus;
 }
 
+const weich = (x) => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
+
+/** Kilometres a pixel row y spans across and down, for W × H pixels over [w, s, e, n] (degrees). */
+export const kmJePixelIn = ([w, s, e, n], W, H) => (y) => {
+  const lat = n - ((y + 0.5) / H) * (n - s);
+  return [((e - w) / W) * 111.32 * Math.cos((lat * Math.PI) / 180), ((n - s) / H) * 110.6];
+};
+
+/**
+ * How far each pixel lies from the land (km): 0 where `maske` ≥ ½, else the distance to the nearest such pixel, by a
+ * two-pass chamfer over the eight neighbours (each row its own kilometres across, `kmJePixel(y)` → [x, y]).
+ */
+export function abstand(maske, W, H, kmJePixel) {
+  const d = Float32Array.from(maske, (m) => (m >= 0.5 ? 0 : Infinity));
+  const km = Array.from({ length: H }, (_, y) => kmJePixel(y));
+  const schau = (i, j, w) => { if (d[j] + w < d[i]) d[i] = d[j] + w; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { // forwards: from the left and above
+    const i = y * W + x, [kx, ky] = km[y], kd = Math.hypot(kx, ky);
+    if (x > 0) schau(i, i - 1, kx);
+    if (y > 0) { schau(i, i - W, ky); if (x > 0) schau(i, i - W - 1, kd); if (x < W - 1) schau(i, i - W + 1, kd); }
+  }
+  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) { // backwards: from the right and below
+    const i = y * W + x, [kx, ky] = km[y], kd = Math.hypot(kx, ky);
+    if (x < W - 1) schau(i, i + 1, kx);
+    if (y < H - 1) { schau(i, i + W, ky); if (x < W - 1) schau(i, i + W + 1, kd); if (x > 0) schau(i, i + W - 1, kd); }
+  }
+  return d;
+}
+
+/**
+ * How much snow a place `d` km beyond the border keeps (0 … 1): all of it at the border, fading out over `ueber` km;
+ * a lit town (`stadt` 0 … 1) keeps up to `staedteStaerke` of it, fading out over `staedte` km. Smooth, no rings.
+ */
+export function abstrahlen(d, stadt = 0, { ueber = LAND.ueber, staedte = LAND.staedte, staedteStaerke = LAND.staedteStaerke } = {}) {
+  if (!(d > 0)) return 1;
+  return Math.max(1 - weich(d / ueber), Math.min(1, stadt) * staedteStaerke * (1 - weich(d / staedte)));
+}
+
 /**
  * Die Decke über dem Land: aus der Helligkeit der Nachtlichter (0 … 1) und dem Anteil Land je Bildpunkt (0 … 1), W × H.
- * Gibt { farbe (RGB 0 … 1, W × H × 3): grau, in den Städten heller, deckung (0 … 1): das Land, am Rand weich }.
+ * Gibt { farbe (RGB 0 … 1, W × H × 3): grau, in den Städten heller, deckung (0 … 1): das Land ganz, jenseits der Grenze
+ * verblassend (abstrahlen), die Städte der Nachbarn länger }. `kmJePixel(y)`: die Größe eines Bildpunkts in km.
  */
-export function landDecke(hell, maske, W, H, { grau = LAND.grau, hellFarbe = LAND.hell, hellAb = LAND.hellAb, hellVoll = LAND.hellVoll, rand = LAND.rand } = {}) {
-  const weich = (x) => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
+export function landDecke(hell, maske, W, H, { grau = LAND.grau, hellFarbe = LAND.hell, hellAb = LAND.hellAb, hellVoll = LAND.hellVoll, rand = LAND.rand,
+  kmJePixel = kmJePixelIn(LAND.gebiet, W, H), ...weit } = {}) {
   const stadt = verwische(Float32Array.from(hell, (b) => weich((b - hellAb) / (hellVoll - hellAb))), W, H, 1);
-  const deckung = verwische(maske, W, H, rand), farbe = new Float32Array(W * H * 3);
-  for (let i = 0; i < W * H; i++) { const k = Math.min(1, stadt[i] * 1.4); for (let c = 0; c < 3; c++) farbe[i * 3 + c] = grau[c] + (hellFarbe[c] - grau[c]) * k; }
+  const d = abstand(maske, W, H, kmJePixel), roh = new Float32Array(W * H), farbe = new Float32Array(W * H * 3);
+  const stadtWeit = verwische(stadt, W, H, 3); // (beyond the border the towns as soft patches, no speckle)
+  for (let i = 0; i < W * H; i++) {
+    roh[i] = Math.min(1, Math.max(maske[i], abstrahlen(d[i], Math.min(1, stadtWeit[i] * 2), weit)));
+    const k = Math.min(1, stadt[i] * 1.4); for (let c = 0; c < 3; c++) farbe[i * 3 + c] = grau[c] + (hellFarbe[c] - grau[c]) * k;
+  }
+  const deckung = rand > 0 ? verwische(roh, W, H, rand) : roh;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { // (and nothing at the picture's own edge)
+    const r = Math.min(x, y, W - 1 - x, H - 1 - y), i = y * W + x;
+    deckung[i] = Math.min(1, deckung[i]) * (r < 4 ? r / 4 : 1); // (≤ 1: 256 would wrap round to a hole in the picture)
+  }
   return { farbe, deckung };
 }
 

@@ -17,6 +17,7 @@ const DEFAULTS = {
   pixelPerfect: false,
   autoFullscreen: true,
   sound: 0.75,
+  musik: true,   // the world's music (src/drei/musik3.js), under the sound setting
   venue: 'arena',
   rumble: true,
   replays: true,

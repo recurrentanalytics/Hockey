@@ -18,17 +18,19 @@ export const GESCHICHTE = [
   { at: 16.0, until: 21.0, text: 'Hier wohnen die Großen. Sie haben Termine, Sitzungen, Formulare und Staus.' },
   { at: 21.5, until: 25.5, text: 'Die Menschen hier sind grau geworden. Vielleicht waren sie es auch schon immer.' },
   { at: 26.0, until: 31.0, text: 'Irgendwann hatten sie keine Zeit mehr zum Spielen. Da verloren ihre Häuser die Farbe.' },
-  { at: 31.5, until: 34.5, text: 'Sogar der See ist zu Eis erstarrt.' },
-  { at: 35.0, until: 39.5, text: 'Dann die Fenster. Dann die Schnörkel an den Dächern.' },
-  { at: 42.0, until: 47.0, text: 'Bis ihre Häuser so flach und grau waren wie die Tage der Großen.' },
-  { at: 52.5, until: 57.5, text: 'Am Bahnhof kommen Züge an. Aber keiner steigt aus, um zu spielen.' },
-  { at: 59.5, until: 65.0, text: 'Jetzt ist Winter. Und die Stadt ist so still, als hätte sie vergessen, wie Lachen klingt.' },
-  { at: 69.0, until: 74.5, text: 'Doch mitten in der Stadt liegt ein kleiner Platz unter großen Bäumen. Und tief unter dem Schnee …' },
-  { at: 75.5, until: 79.5, text: '… pocht etwas. Rot und warm, wie ein kleines Herz.' },
-  { at: 82.5, until: 87.0, text: 'Einst haben hier Kinder gespielt. Man hörte sie lachen, bis die Laternen angingen.' },
-  { at: 87.5, until: 93.5, text: 'Die Legende sagt: Wenn unerschrockene Kinder das Spiel zurückbringen … bekommt die Stadt ihre Farben wieder.' },
+  { at: 32.0, until: 38.0, text: 'Selbst der große Stadtwald, die Eilenriede, steht still und weiß. Kein Kind tobt mehr zwischen den Bäumen.' },
+  { at: 40.0, until: 44.5, text: 'Dann die Fenster. Dann die Schnörkel an den Dächern.' },
+  { at: 45.5, until: 50.0, text: 'Bis ihre Häuser so flach und grau waren wie die Tage der Großen.' },
+  { at: 51.5, until: 55.0, text: 'Sogar der See ist zu Eis erstarrt.' },
+  { at: 59.5, until: 65.5, text: 'Die Kuppel des Rathauses schaut über die ganze Stadt. Doch alles, was sie sieht, ist grau.' },
+  { at: 84.0, until: 89.0, text: 'Am Bahnhof kommen Züge an. Aber keiner steigt aus, um zu spielen.' },
+  { at: 91.0, until: 96.5, text: 'Jetzt ist Winter. Und die Stadt ist so still, als hätte sie vergessen, wie Lachen klingt.' },
+  { at: 100.5, until: 106.0, text: 'Doch mitten in der Stadt liegt ein kleiner Platz unter großen Bäumen. Und tief unter dem Schnee …' },
+  { at: 107.0, until: 111.0, text: '… pocht etwas. Rot und warm, wie ein kleines Herz.', puls: true },
+  { at: 114.0, until: 118.5, text: 'Einst haben hier Kinder gespielt. Man hörte sie lachen, bis die Laternen angingen.' },
+  { at: 119.0, until: 125.0, text: 'Die Legende sagt: Wenn unerschrockene Kinder das Spiel zurückbringen … bekommt die Stadt ihre Farben wieder.' },
 ];
-export const ENDE = 94;
+export const ENDE = 125.5;
 /** Distance of the camera from the court centre in metres, by time, down from space: straight lines between these in
  * log space (the recorded video of the approach follows this curve up to 20.1 s; after STADTFLUG the flight over the city). */
 const WEITE = [[0, 1.7e7], [6.6, 9.5e6], [10.2, 1.1e6], [13.8, 1.2e5], [19.2, 3100], [23.2, 210], [26.2, 62], [53.4, 62]];
@@ -97,9 +99,10 @@ export const zeile = (t) => GESCHICHTE.findIndex((z) => t >= z.at && t < z.until
 
 /**
  * Fly. `setze(kamera)` places the camera; `untertitel` is the caption element; `stimmen` the folder with
- * intro-0.mp3 … for the narration. Returns { ueberspringe(), setze(t) }; `amEnde()` fires once on landing.
+ * intro-0.mp3 … for the narration; `beiZeile(zeile)` hears each line as it begins (`puls`: the heart beats in the
+ * music). Returns { ueberspringe(), setze(t) }; `amEnde()` fires once on landing.
  */
-export function starteAnflug({ setze, untertitel, stimmen, amEnde, renderEreignis, lautstaerke = () => 1 }) {
+export function starteAnflug({ setze, untertitel, stimmen, amEnde, renderEreignis, lautstaerke = () => 1, beiZeile = () => {} }) {
   let start = performance.now(), fest = null, fertig = false, gesagt = -1, ton = null;
   const jetzt = () => fest ?? (performance.now() - start) / 1000;
   const schritt = () => {
@@ -111,6 +114,7 @@ export function starteAnflug({ setze, untertitel, stimmen, amEnde, renderEreigni
     untertitel.classList.toggle('an', z >= 0);
     if (z >= 0 && z !== gesagt) {
       gesagt = z;
+      if (fest == null) try { beiZeile(GESCHICHTE[z]); } catch { /* the music is no reason to stop the flight */ }
       try { ton?.pause(); const laut = Math.max(0, Math.min(1, lautstaerke())); if (laut > 0 && GESCHICHTE[z].stimme) { ton = new Audio(new URL(`${GESCHICHTE[z].stimme}.mp3`, stimmen).href); ton.volume = laut; ton.play().catch(() => {}); } } catch { /* no sound: the caption tells it */ }
     }
     if (t >= ENDE) { fertig = true; untertitel.classList.remove('an'); amEnde(); }

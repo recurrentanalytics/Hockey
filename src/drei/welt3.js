@@ -50,6 +50,7 @@ import { platzmeter } from '../welt/baeume.js';
 import { bodenKacheln3, pixelboden3, BODEN3 } from './boden3.js';
 import { planer } from '../welt/planer.js';
 import { startePuck3 } from './puck3.js';
+import { starteMusik3, spielKlang } from './musik3.js';
 import { loese } from '../welt/hindernisse.js';
 import ORT from '../../locations/boni/ort.js';
 
@@ -452,11 +453,16 @@ async function main() {
   let tonZuletzt = settings.sound > 0 ? settings.sound : 0.75;
   const rahmen = starteRahmen({
     ton: { an: () => (settings.sound ?? 0.75) > 0, setze: (an) => { if (!an && settings.sound > 0) tonZuletzt = settings.sound; settings.sound = an ? tonZuletzt : 0; saveSettings(); } },
+    musik: { an: () => settings.musik !== false, setze: (an) => { settings.musik = !!an; saveSettings(); } },
     anflug: () => { const u = new URL(location.href); u.searchParams.set('anflug', '1'); for (const k of ['sicht', 'ohneanflug']) u.searchParams.delete(k); location.href = u.href; }, // as in the world
     zeigeHilfe: (an) => bedienung.zeigeHilfe(an),
     zustand: () => ({ ansicht: ansichtJetzt(), aufPlatz: amPlatz(), imSpiel: spiel.imSpiel }),
   });
   let flug = null, titelWahl = 0; // the approach (anflug.js), once it runs; which title button the pad points at
+  // the music (musik3.js): from the first press on, coloured by the situation; the match's hits in its time
+  const musik = starteMusik3({ lautstaerke: () => (Q.get('ton') === '0' ? 0 : settings.sound ?? 0.75), an: () => settings.musik !== false });
+  globalThis.BONI_3D.klang = (typ, mehr) => { const k = spielKlang(typ, mehr); if (k) musik.ereignis(...k); };
+  const musikLage = () => (spiel.imSpiel ? 'spiel' : document.body.classList.contains('anflug') ? 'anflug' : document.body.classList.contains('gelandet') ? 'titel' : 'welt');
   addEventListener('keydown', (e) => {
     if (document.body.classList.contains('anflug')) { flug?.ueberspringe(); return; } // any key skips the approach
     if (document.body.classList.contains('gelandet')) return; // the title: its buttons have the keys
@@ -654,6 +660,7 @@ async function main() {
   const abstandJetzt = (kam) => (kam.isOrthographicCamera ? (kam.right - kam.left) / (kam.zoom || 1) * 0.5 : kam.position.distanceTo(inSzene([0, 0, 0])));
   // what others want done in every frame: before it (things that move), after it (the afternoon's bubbles over the picture)
   const vorBild = [], nachBild = [];
+  vorBild.push(() => musik.takt(musikLage(), geschichte?.musik ?? null)); // (the music follows the situation: musik3.js)
   let kameraJetzt = null; // the camera of the last frame drawn
   /** One frame, and how long its JavaScript took (for the report). */
   function bild(jetzt) {
@@ -858,7 +865,7 @@ async function main() {
     if (!n.stand.spiele && !['anflug', 'gelandet'].some((k) => document.body.classList.contains(k))) setTimeout(() => melde('Fahr los! Am Platz wartet jemand auf dich.'), 1500); // the one word a first afternoon needs (after the approach: at „Losfahren“)
   }).catch((e) => console.error('Nachmittag:', e));
   $('erlebnisseKnopf')?.addEventListener('click', () => { $('menue').hidden = true; nachmittag?.zeigeAlbum(); });
-  window.welt3 = { THREE, renderer, scene, z, spiel, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
+  window.welt3 = { THREE, renderer, scene, z, spiel, musik, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
     get lage() { return { laden: document.body.classList.contains('laedt'), anflug: document.body.classList.contains('anflug'), titel: document.body.classList.contains('gelandet'), imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
     get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get flug() { return flug; }, get erde() { return erde; }, get nachmittag() { return nachmittag; }, get zaehler() { return { ...zaehler, video: videoStand, nebenher: nebenher.stand(), teile: Object.fromEntries(Object.entries(zaehler.teile).map(([k, x]) => [k, [Math.round((x.summe / x.n) * 100) / 100, Math.round(x.max)]])), shader: renderer.info.programs?.length ?? null }; }, zaehlerNeu() { nebenher.neu(); for (const k of Object.keys(zaehler)) zaehler[k] = Array.isArray(zaehler[k]) ? [] : typeof zaehler[k] === 'object' ? {} : 0; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, get stadt() { return stadt; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   // ---- the approach (src/welt/anflug.js, erde3.js), as in the world: from the whole planet down onto the Boni, told in
@@ -942,6 +949,7 @@ async function main() {
       },
       untertitel: $('untertitel'), stimmen: new URL('voice/', ASSETS), renderEreignis: { addEventListener: (fn) => vorBild.push(fn) },
       lautstaerke: () => (Q.get('ton') === '0' ? 0 : settings.sound ?? 0.75),
+      beiZeile: (g) => { if (g.puls) musik.ereignis('puls'); }, // (the heart under the snow beats in the music)
       amEnde: () => {
         document.body.classList.remove('anflug'); document.body.classList.add('gelandet'); rahmen.frisch();
         try { localStorage.setItem('boni.anflug', 'gesehen'); } catch { /* private window */ }
@@ -1012,6 +1020,7 @@ async function main() {
       aktionKnopf(text) { if (text === knopfText.jetzt) return; knopfText.jetzt = text; startKnopf.textContent = text ? `${text} ▶` : ''; startKnopf.style.display = text ? 'block' : 'none'; },
       jedesBild(fn) { let t = performance.now(); vorBild.push(() => { const n = performance.now(); fn(Math.min(0.1, (n - t) / 1000)); t = n; }); },
       lautstaerke: () => (Q.get('ton') === '0' ? 0 : settings.sound ?? 0.75),
+      klang: (name, staerke) => musik.ereignis(name, staerke), // (a story moment in the music: the puck's beat)
       schneefall(ja) { const fx = $('weatherFx'); if (fx) fx.style.visibility = ja ? '' : 'hidden'; }, // (the world's falling snow, over the picture)
       zuhauseMenue(fn) { const b = $('zuhauseZeile'); if (b) { b.hidden = false; b.onclick = () => { rahmen.menue.zeige(false); fn(); }; } },
       /** A menu row of the story (shown only in the story): its id in welt.html, what it does. */

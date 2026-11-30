@@ -1229,31 +1229,205 @@
  "fern": {
   "kacheln": [
    {
-    "datei": "fern_549500_5801000.bin.gz",
+    "datei": "fern_549000_5801500.bin.gz",
     "mitte": [
-     -925.4599999999627,
-     -3316.230000000447
+     -1425.4599999999627,
+     -2816.230000000447
     ],
-    "gebaeude": 14,
-    "dreiecke": 3044,
+    "gebaeude": 5,
+    "dreiecke": 310,
     "kopf": [
      {
       "name": "position",
       "typ": "Int16Array",
-      "laenge": 15366,
+      "laenge": 1650,
       "versatz": 0
      },
      {
       "name": "info",
       "typ": "Uint8Array",
-      "laenge": 20488,
-      "versatz": 30736
+      "laenge": 2200,
+      "versatz": 3304
      },
      {
       "name": "index",
       "typ": "Uint16Array",
-      "laenge": 9132,
-      "versatz": 51224
+      "laenge": 930,
+      "versatz": 5504
+     }
+    ]
+   },
+   {
+    "datei": "fern_549000_5802000.bin.gz",
+    "mitte": [
+     -1425.4599999999627,
+     -2316.230000000447
+    ],
+    "gebaeude": 113,
+    "dreiecke": 4213,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 22953,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 30604,
+      "versatz": 45912
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 12639,
+      "versatz": 76520
+     }
+    ]
+   },
+   {
+    "datei": "fern_549000_5802500.bin.gz",
+    "mitte": [
+     -1425.4599999999627,
+     -1816.230000000447
+    ],
+    "gebaeude": 59,
+    "dreiecke": 2732,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 14640,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 19520,
+      "versatz": 29280
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 8196,
+      "versatz": 48800
+     }
+    ]
+   },
+   {
+    "datei": "fern_549000_5803000.bin.gz",
+    "mitte": [
+     -1425.4599999999627,
+     -1316.230000000447
+    ],
+    "gebaeude": 44,
+    "dreiecke": 2519,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 13497,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 17996,
+      "versatz": 27000
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 7557,
+      "versatz": 45000
+     }
+    ]
+   },
+   {
+    "datei": "fern_549000_5803500.bin.gz",
+    "mitte": [
+     -1425.4599999999627,
+     -816.230000000447
+    ],
+    "gebaeude": 13,
+    "dreiecke": 705,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 3717,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 4956,
+      "versatz": 7440
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 2115,
+      "versatz": 12400
+     }
+    ]
+   },
+   {
+    "datei": "fern_549500_5800500.bin.gz",
+    "mitte": [
+     -925.4599999999627,
+     -3816.230000000447
+    ],
+    "gebaeude": 11,
+    "dreiecke": 415,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 2265,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 3020,
+      "versatz": 4536
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 1245,
+      "versatz": 7560
+     }
+    ]
+   },
+   {
+    "datei": "fern_549500_5801000.bin.gz",
+    "mitte": [
+     -925.4599999999627,
+     -3316.230000000447
+    ],
+    "gebaeude": 63,
+    "dreiecke": 4786,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 24648,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 32864,
+      "versatz": 49296
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 14358,
+      "versatz": 82160
      }
     ]
    },
@@ -1263,26 +1437,26 @@
      -925.4599999999627,
      -2816.230000000447
     ],
-    "gebaeude": 17,
-    "dreiecke": 584,
+    "gebaeude": 69,
+    "dreiecke": 2321,
     "kopf": [
      {
       "name": "position",
       "typ": "Int16Array",
-      "laenge": 3210,
+      "laenge": 12699,
       "versatz": 0
      },
      {
       "name": "info",
       "typ": "Uint8Array",
-      "laenge": 4280,
-      "versatz": 6424
+      "laenge": 16932,
+      "versatz": 25400
      },
      {
       "name": "index",
       "typ": "Uint16Array",
-      "laenge": 1752,
-      "versatz": 10704
+      "laenge": 6963,
+      "versatz": 42336
      }
     ]
    },
@@ -1292,26 +1466,26 @@
      -925.4599999999627,
      -2316.230000000447
     ],
-    "gebaeude": 14,
-    "dreiecke": 2442,
+    "gebaeude": 71,
+    "dreiecke": 5353,
     "kopf": [
      {
       "name": "position",
       "typ": "Int16Array",
-      "laenge": 12654,
+      "laenge": 28551,
       "versatz": 0
      },
      {
       "name": "info",
       "typ": "Uint8Array",
-      "laenge": 16872,
-      "versatz": 25312
+      "laenge": 38068,
+      "versatz": 57104
      },
      {
       "name": "index",
       "typ": "Uint16Array",
-      "laenge": 7326,
-      "versatz": 42184
+      "laenge": 16059,
+      "versatz": 95176
      }
     ]
    },
@@ -1321,26 +1495,26 @@
      -925.4599999999627,
      -1816.230000000447
     ],
-    "gebaeude": 288,
-    "dreiecke": 10811,
+    "gebaeude": 326,
+    "dreiecke": 13279,
     "kopf": [
      {
       "name": "position",
       "typ": "Int16Array",
-      "laenge": 58779,
+      "laenge": 71769,
       "versatz": 0
      },
      {
       "name": "info",
       "typ": "Uint8Array",
-      "laenge": 78372,
-      "versatz": 117560
+      "laenge": 95692,
+      "versatz": 143544
      },
      {
       "name": "index",
       "typ": "Uint16Array",
-      "laenge": 32433,
-      "versatz": 195936
+      "laenge": 39837,
+      "versatz": 239240
      }
     ]
    },
@@ -1350,26 +1524,55 @@
      -925.4599999999627,
      -1316.230000000447
     ],
-    "gebaeude": 215,
-    "dreiecke": 9656,
+    "gebaeude": 272,
+    "dreiecke": 11764,
     "kopf": [
      {
       "name": "position",
       "typ": "Int16Array",
-      "laenge": 51774,
+      "laenge": 63384,
       "versatz": 0
      },
      {
       "name": "info",
       "typ": "Uint8Array",
-      "laenge": 69032,
-      "versatz": 103552
+      "laenge": 84512,
+      "versatz": 126768
      },
      {
       "name": "index",
       "typ": "Uint16Array",
-      "laenge": 28968,
-      "versatz": 172584
+      "laenge": 35292,
+      "versatz": 211280
+     }
+    ]
+   },
+   {
+    "datei": "fern_549500_5803500.bin.gz",
+    "mitte": [
+     -925.4599999999627,
+     -816.230000000447
+    ],
+    "gebaeude": 6,
+    "dreiecke": 272,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 1470,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 1960,
+      "versatz": 2944
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 816,
+      "versatz": 4904
      }
     ]
    },
@@ -1379,26 +1582,26 @@
      -425.45999999996275,
      -3816.230000000447
     ],
-    "gebaeude": 12,
-    "dreiecke": 351,
+    "gebaeude": 27,
+    "dreiecke": 846,
     "kopf": [
      {
       "name": "position",
       "typ": "Int16Array",
-      "laenge": 1965,
+      "laenge": 4716,
       "versatz": 0
      },
      {
       "name": "info",
       "typ": "Uint8Array",
-      "laenge": 2620,
-      "versatz": 3936
+      "laenge": 6288,
+      "versatz": 9432
      },
      {
       "name": "index",
       "typ": "Uint16Array",
-      "laenge": 1053,
-      "versatz": 6560
+      "laenge": 2538,
+      "versatz": 15720
      }
     ]
    },
@@ -1495,26 +1698,26 @@
      -425.45999999996275,
      -1816.230000000447
     ],
-    "gebaeude": 328,
-    "dreiecke": 18381,
+    "gebaeude": 333,
+    "dreiecke": 18548,
     "kopf": [
      {
       "name": "position",
       "typ": "Int16Array",
-      "laenge": 97419,
+      "laenge": 98334,
       "versatz": 0
      },
      {
       "name": "info",
       "typ": "Uint8Array",
-      "laenge": 129892,
-      "versatz": 194840
+      "laenge": 131112,
+      "versatz": 196672
      },
      {
       "name": "index",
       "typ": "Uint16Array",
-      "laenge": 55143,
-      "versatz": 324736
+      "laenge": 55644,
+      "versatz": 327784
      }
     ]
    },
@@ -1524,26 +1727,55 @@
      -425.45999999996275,
      -1316.230000000447
     ],
-    "gebaeude": 79,
-    "dreiecke": 3679,
+    "gebaeude": 86,
+    "dreiecke": 4066,
     "kopf": [
      {
       "name": "position",
       "typ": "Int16Array",
-      "laenge": 19575,
+      "laenge": 21678,
       "versatz": 0
      },
      {
       "name": "info",
       "typ": "Uint8Array",
-      "laenge": 26100,
-      "versatz": 39152
+      "laenge": 28904,
+      "versatz": 43360
      },
      {
       "name": "index",
       "typ": "Uint16Array",
-      "laenge": 11037,
-      "versatz": 65256
+      "laenge": 12198,
+      "versatz": 72264
+     }
+    ]
+   },
+   {
+    "datei": "fern_550500_5800000.bin.gz",
+    "mitte": [
+     74.54000000003725,
+     -4316.230000000447
+    ],
+    "gebaeude": 1,
+    "dreiecke": 10,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 60,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 80,
+      "versatz": 120
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 30,
+      "versatz": 200
      }
     ]
    },
@@ -1553,26 +1785,26 @@
      74.54000000003725,
      -3816.230000000447
     ],
-    "gebaeude": 60,
-    "dreiecke": 2787,
+    "gebaeude": 64,
+    "dreiecke": 3294,
     "kopf": [
      {
       "name": "position",
       "typ": "Int16Array",
-      "laenge": 15051,
+      "laenge": 17712,
       "versatz": 0
      },
      {
       "name": "info",
       "typ": "Uint8Array",
-      "laenge": 20068,
-      "versatz": 30104
+      "laenge": 23616,
+      "versatz": 35424
      },
      {
       "name": "index",
       "typ": "Uint16Array",
-      "laenge": 8361,
-      "versatz": 50176
+      "laenge": 9882,
+      "versatz": 59040
      }
     ]
    },
@@ -1611,26 +1843,26 @@
      74.54000000003725,
      -2816.230000000447
     ],
-    "gebaeude": 328,
-    "dreiecke": 13476,
+    "gebaeude": 339,
+    "dreiecke": 13816,
     "kopf": [
      {
       "name": "position",
       "typ": "Int16Array",
-      "laenge": 73542,
+      "laenge": 75450,
       "versatz": 0
      },
      {
       "name": "info",
       "typ": "Uint8Array",
-      "laenge": 98056,
-      "versatz": 147088
+      "laenge": 100600,
+      "versatz": 150904
      },
      {
       "name": "index",
       "typ": "Uint16Array",
-      "laenge": 40428,
-      "versatz": 245144
+      "laenge": 41448,
+      "versatz": 251504
      }
     ]
    },
@@ -1640,26 +1872,26 @@
      74.54000000003725,
      -2316.230000000447
     ],
-    "gebaeude": 49,
-    "dreiecke": 2985,
+    "gebaeude": 260,
+    "dreiecke": 14978,
     "kopf": [
      {
       "name": "position",
       "typ": "Int16Array",
-      "laenge": 16239,
+      "laenge": 81702,
       "versatz": 0
      },
      {
       "name": "info",
       "typ": "Uint8Array",
-      "laenge": 21652,
-      "versatz": 32480
+      "laenge": 108936,
+      "versatz": 163408
      },
      {
       "name": "index",
       "typ": "Uint16Array",
-      "laenge": 8955,
-      "versatz": 54136
+      "laenge": 44934,
+      "versatz": 272344
      }
     ]
    },
@@ -1669,26 +1901,84 @@
      74.54000000003725,
      -1816.230000000447
     ],
-    "gebaeude": 15,
-    "dreiecke": 1631,
+    "gebaeude": 208,
+    "dreiecke": 14656,
     "kopf": [
      {
       "name": "position",
       "typ": "Int16Array",
-      "laenge": 8577,
+      "laenge": 77916,
       "versatz": 0
      },
      {
       "name": "info",
       "typ": "Uint8Array",
-      "laenge": 11436,
-      "versatz": 17160
+      "laenge": 103888,
+      "versatz": 155832
      },
      {
       "name": "index",
       "typ": "Uint16Array",
-      "laenge": 4893,
-      "versatz": 28600
+      "laenge": 43968,
+      "versatz": 259720
+     }
+    ]
+   },
+   {
+    "datei": "fern_550500_5803000.bin.gz",
+    "mitte": [
+     74.54000000003725,
+     -1316.230000000447
+    ],
+    "gebaeude": 1,
+    "dreiecke": 220,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 1098,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 1464,
+      "versatz": 2200
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 660,
+      "versatz": 3664
+     }
+    ]
+   },
+   {
+    "datei": "fern_551000_5800000.bin.gz",
+    "mitte": [
+     574.5400000000373,
+     -4316.230000000447
+    ],
+    "gebaeude": 44,
+    "dreiecke": 1809,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 9765,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 13020,
+      "versatz": 19536
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 5427,
+      "versatz": 32560
      }
     ]
    },
@@ -1698,26 +1988,26 @@
      574.5400000000373,
      -3816.230000000447
     ],
-    "gebaeude": 37,
-    "dreiecke": 1045,
+    "gebaeude": 225,
+    "dreiecke": 10470,
     "kopf": [
      {
       "name": "position",
       "typ": "Int16Array",
-      "laenge": 5847,
+      "laenge": 56646,
       "versatz": 0
      },
      {
       "name": "info",
       "typ": "Uint8Array",
-      "laenge": 7796,
-      "versatz": 11696
+      "laenge": 75528,
+      "versatz": 113296
      },
      {
       "name": "index",
       "typ": "Uint16Array",
-      "laenge": 3135,
-      "versatz": 19496
+      "laenge": 31410,
+      "versatz": 188824
      }
     ]
    },
@@ -1727,26 +2017,26 @@
      574.5400000000373,
      -3316.230000000447
     ],
-    "gebaeude": 192,
-    "dreiecke": 7901,
+    "gebaeude": 343,
+    "dreiecke": 15672,
     "kopf": [
      {
       "name": "position",
       "typ": "Int16Array",
-      "laenge": 43431,
+      "laenge": 85644,
       "versatz": 0
      },
      {
       "name": "info",
       "typ": "Uint8Array",
-      "laenge": 57908,
-      "versatz": 86864
+      "laenge": 114192,
+      "versatz": 171288
      },
      {
       "name": "index",
       "typ": "Uint16Array",
-      "laenge": 23703,
-      "versatz": 144776
+      "laenge": 47016,
+      "versatz": 285480
      }
     ]
    },
@@ -1756,26 +2046,1853 @@
      574.5400000000373,
      -2816.230000000447
     ],
-    "gebaeude": 85,
-    "dreiecke": 2303,
+    "gebaeude": 446,
+    "dreiecke": 14300,
     "kopf": [
      {
       "name": "position",
       "typ": "Int16Array",
-      "laenge": 12777,
+      "laenge": 79296,
       "versatz": 0
      },
      {
       "name": "info",
       "typ": "Uint8Array",
-      "laenge": 17036,
-      "versatz": 25560
+      "laenge": 105728,
+      "versatz": 158592
      },
      {
       "name": "index",
       "typ": "Uint16Array",
-      "laenge": 6909,
-      "versatz": 42600
+      "laenge": 42900,
+      "versatz": 264320
+     }
+    ]
+   },
+   {
+    "datei": "fern_551000_5802000.bin.gz",
+    "mitte": [
+     574.5400000000373,
+     -2316.230000000447
+    ],
+    "gebaeude": 465,
+    "dreiecke": 20162,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 110664,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 147552,
+      "versatz": 221328
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 60486,
+      "versatz": 368880
+     }
+    ]
+   },
+   {
+    "datei": "fern_551000_5802500.bin.gz",
+    "mitte": [
+     574.5400000000373,
+     -1816.230000000447
+    ],
+    "gebaeude": 87,
+    "dreiecke": 3688,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 20340,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 27120,
+      "versatz": 40680
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 11064,
+      "versatz": 67800
+     }
+    ]
+   },
+   {
+    "datei": "fern_551000_5803000.bin.gz",
+    "mitte": [
+     574.5400000000373,
+     -1316.230000000447
+    ],
+    "gebaeude": 6,
+    "dreiecke": 261,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 1437,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 1916,
+      "versatz": 2880
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 783,
+      "versatz": 4800
+     }
+    ]
+   },
+   {
+    "datei": "fern_551500_5800000.bin.gz",
+    "mitte": [
+     1074.5400000000373,
+     -4316.230000000447
+    ],
+    "gebaeude": 33,
+    "dreiecke": 1496,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 7932,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 10576,
+      "versatz": 15864
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 4488,
+      "versatz": 26440
+     }
+    ]
+   },
+   {
+    "datei": "fern_551500_5800500.bin.gz",
+    "mitte": [
+     1074.5400000000373,
+     -3816.230000000447
+    ],
+    "gebaeude": 223,
+    "dreiecke": 9666,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 52488,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 69984,
+      "versatz": 104976
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 28998,
+      "versatz": 174960
+     }
+    ]
+   },
+   {
+    "datei": "fern_551500_5801000.bin.gz",
+    "mitte": [
+     1074.5400000000373,
+     -3316.230000000447
+    ],
+    "gebaeude": 332,
+    "dreiecke": 11631,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 64527,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 86036,
+      "versatz": 129056
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 34893,
+      "versatz": 215096
+     }
+    ]
+   },
+   {
+    "datei": "fern_551500_5801500.bin.gz",
+    "mitte": [
+     1074.5400000000373,
+     -2816.230000000447
+    ],
+    "gebaeude": 344,
+    "dreiecke": 14560,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 79596,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 106128,
+      "versatz": 159192
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 43680,
+      "versatz": 265320
+     }
+    ]
+   },
+   {
+    "datei": "fern_551500_5802000.bin.gz",
+    "mitte": [
+     1074.5400000000373,
+     -2316.230000000447
+    ],
+    "gebaeude": 290,
+    "dreiecke": 14295,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 78087,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 104116,
+      "versatz": 156176
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 42885,
+      "versatz": 260296
+     }
+    ]
+   },
+   {
+    "datei": "fern_551500_5802500.bin.gz",
+    "mitte": [
+     1074.5400000000373,
+     -1816.230000000447
+    ],
+    "gebaeude": 50,
+    "dreiecke": 2571,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 13845,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 18460,
+      "versatz": 27696
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 7713,
+      "versatz": 46160
+     }
+    ]
+   },
+   {
+    "datei": "fern_551500_5803000.bin.gz",
+    "mitte": [
+     1074.5400000000373,
+     -1316.230000000447
+    ],
+    "gebaeude": 246,
+    "dreiecke": 13472,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 73182,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 97576,
+      "versatz": 146368
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 40416,
+      "versatz": 243944
+     }
+    ]
+   },
+   {
+    "datei": "fern_551500_5803500.bin.gz",
+    "mitte": [
+     1074.5400000000373,
+     -816.230000000447
+    ],
+    "gebaeude": 31,
+    "dreiecke": 1947,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 10455,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 13940,
+      "versatz": 20912
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 5841,
+      "versatz": 34856
+     }
+    ]
+   },
+   {
+    "datei": "fern_551500_5805000.bin.gz",
+    "mitte": [
+     1074.5400000000373,
+     683.769999999553
+    ],
+    "gebaeude": 17,
+    "dreiecke": 562,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 3156,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 4208,
+      "versatz": 6312
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 1686,
+      "versatz": 10520
+     }
+    ]
+   },
+   {
+    "datei": "fern_551500_5805500.bin.gz",
+    "mitte": [
+     1074.5400000000373,
+     1183.769999999553
+    ],
+    "gebaeude": 10,
+    "dreiecke": 639,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 3417,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 4556,
+      "versatz": 6840
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 1917,
+      "versatz": 11400
+     }
+    ]
+   },
+   {
+    "datei": "fern_552000_5800000.bin.gz",
+    "mitte": [
+     1574.5400000000373,
+     -4316.230000000447
+    ],
+    "gebaeude": 4,
+    "dreiecke": 61,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 357,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 476,
+      "versatz": 720
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 183,
+      "versatz": 1200
+     }
+    ]
+   },
+   {
+    "datei": "fern_552000_5800500.bin.gz",
+    "mitte": [
+     1574.5400000000373,
+     -3816.230000000447
+    ],
+    "gebaeude": 263,
+    "dreiecke": 7890,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 43944,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 58592,
+      "versatz": 87888
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 23670,
+      "versatz": 146480
+     }
+    ]
+   },
+   {
+    "datei": "fern_552000_5801000.bin.gz",
+    "mitte": [
+     1574.5400000000373,
+     -3316.230000000447
+    ],
+    "gebaeude": 237,
+    "dreiecke": 6744,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 37632,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 50176,
+      "versatz": 75264
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 20232,
+      "versatz": 125440
+     }
+    ]
+   },
+   {
+    "datei": "fern_552000_5801500.bin.gz",
+    "mitte": [
+     1574.5400000000373,
+     -2816.230000000447
+    ],
+    "gebaeude": 291,
+    "dreiecke": 9691,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 53361,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 71148,
+      "versatz": 106728
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 29073,
+      "versatz": 177880
+     }
+    ]
+   },
+   {
+    "datei": "fern_552000_5802000.bin.gz",
+    "mitte": [
+     1574.5400000000373,
+     -2316.230000000447
+    ],
+    "gebaeude": 210,
+    "dreiecke": 11037,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 59385,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 79180,
+      "versatz": 118776
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 33111,
+      "versatz": 197960
+     }
+    ]
+   },
+   {
+    "datei": "fern_552000_5802500.bin.gz",
+    "mitte": [
+     1574.5400000000373,
+     -1816.230000000447
+    ],
+    "gebaeude": 29,
+    "dreiecke": 1351,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 7227,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 9636,
+      "versatz": 14456
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 4053,
+      "versatz": 24096
+     }
+    ]
+   },
+   {
+    "datei": "fern_552000_5803000.bin.gz",
+    "mitte": [
+     1574.5400000000373,
+     -1316.230000000447
+    ],
+    "gebaeude": 136,
+    "dreiecke": 8126,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 43068,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 57424,
+      "versatz": 86136
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 24378,
+      "versatz": 143560
+     }
+    ]
+   },
+   {
+    "datei": "fern_552000_5803500.bin.gz",
+    "mitte": [
+     1574.5400000000373,
+     -816.230000000447
+    ],
+    "gebaeude": 120,
+    "dreiecke": 9082,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 47520,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 63360,
+      "versatz": 95040
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 27246,
+      "versatz": 158400
+     }
+    ]
+   },
+   {
+    "datei": "fern_552000_5805000.bin.gz",
+    "mitte": [
+     1574.5400000000373,
+     683.769999999553
+    ],
+    "gebaeude": 277,
+    "dreiecke": 11183,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 61005,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 81340,
+      "versatz": 122016
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 33549,
+      "versatz": 203360
+     }
+    ]
+   },
+   {
+    "datei": "fern_552000_5805500.bin.gz",
+    "mitte": [
+     1574.5400000000373,
+     1183.769999999553
+    ],
+    "gebaeude": 62,
+    "dreiecke": 2474,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 13302,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 17736,
+      "versatz": 26608
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 7422,
+      "versatz": 44344
+     }
+    ]
+   },
+   {
+    "datei": "fern_552500_5800500.bin.gz",
+    "mitte": [
+     2074.5400000000373,
+     -3816.230000000447
+    ],
+    "gebaeude": 3,
+    "dreiecke": 52,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 300,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 400,
+      "versatz": 600
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 156,
+      "versatz": 1000
+     }
+    ]
+   },
+   {
+    "datei": "fern_552500_5801000.bin.gz",
+    "mitte": [
+     2074.5400000000373,
+     -3316.230000000447
+    ],
+    "gebaeude": 119,
+    "dreiecke": 3379,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 18513,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 24684,
+      "versatz": 37032
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 10137,
+      "versatz": 61720
+     }
+    ]
+   },
+   {
+    "datei": "fern_552500_5801500.bin.gz",
+    "mitte": [
+     2074.5400000000373,
+     -2816.230000000447
+    ],
+    "gebaeude": 289,
+    "dreiecke": 7249,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 40713,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 54284,
+      "versatz": 81432
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 21747,
+      "versatz": 135720
+     }
+    ]
+   },
+   {
+    "datei": "fern_552500_5802000.bin.gz",
+    "mitte": [
+     2074.5400000000373,
+     -2316.230000000447
+    ],
+    "gebaeude": 148,
+    "dreiecke": 5602,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 30288,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 40384,
+      "versatz": 60576
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 16806,
+      "versatz": 100960
+     }
+    ]
+   },
+   {
+    "datei": "fern_552500_5802500.bin.gz",
+    "mitte": [
+     2074.5400000000373,
+     -1816.230000000447
+    ],
+    "gebaeude": 30,
+    "dreiecke": 998,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 5400,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 7200,
+      "versatz": 10800
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 2994,
+      "versatz": 18000
+     }
+    ]
+   },
+   {
+    "datei": "fern_552500_5803000.bin.gz",
+    "mitte": [
+     2074.5400000000373,
+     -1316.230000000447
+    ],
+    "gebaeude": 49,
+    "dreiecke": 2580,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 13668,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 18224,
+      "versatz": 27336
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 7740,
+      "versatz": 45560
+     }
+    ]
+   },
+   {
+    "datei": "fern_552500_5803500.bin.gz",
+    "mitte": [
+     2074.5400000000373,
+     -816.230000000447
+    ],
+    "gebaeude": 66,
+    "dreiecke": 2222,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 12186,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 16248,
+      "versatz": 24376
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 6666,
+      "versatz": 40624
+     }
+    ]
+   },
+   {
+    "datei": "fern_552500_5804000.bin.gz",
+    "mitte": [
+     2074.5400000000373,
+     -316.23000000044703
+    ],
+    "gebaeude": 1,
+    "dreiecke": 16,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 90,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 120,
+      "versatz": 184
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 48,
+      "versatz": 304
+     }
+    ]
+   },
+   {
+    "datei": "fern_552500_5805000.bin.gz",
+    "mitte": [
+     2074.5400000000373,
+     683.769999999553
+    ],
+    "gebaeude": 69,
+    "dreiecke": 2345,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 13023,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 17364,
+      "versatz": 26048
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 7035,
+      "versatz": 43416
+     }
+    ]
+   },
+   {
+    "datei": "fern_552500_5805500.bin.gz",
+    "mitte": [
+     2074.5400000000373,
+     1183.769999999553
+    ],
+    "gebaeude": 102,
+    "dreiecke": 4098,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 22350,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 29800,
+      "versatz": 44704
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 12294,
+      "versatz": 74504
+     }
+    ]
+   },
+   {
+    "datei": "fern_553000_5800000.bin.gz",
+    "mitte": [
+     2574.5400000000373,
+     -4316.230000000447
+    ],
+    "gebaeude": 156,
+    "dreiecke": 3632,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 20346,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 27128,
+      "versatz": 40696
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 10896,
+      "versatz": 67824
+     }
+    ]
+   },
+   {
+    "datei": "fern_553000_5800500.bin.gz",
+    "mitte": [
+     2574.5400000000373,
+     -3816.230000000447
+    ],
+    "gebaeude": 86,
+    "dreiecke": 1629,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 9423,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 12564,
+      "versatz": 18848
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 4887,
+      "versatz": 31416
+     }
+    ]
+   },
+   {
+    "datei": "fern_553000_5801000.bin.gz",
+    "mitte": [
+     2574.5400000000373,
+     -3316.230000000447
+    ],
+    "gebaeude": 6,
+    "dreiecke": 156,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 888,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 1184,
+      "versatz": 1776
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 468,
+      "versatz": 2960
+     }
+    ]
+   },
+   {
+    "datei": "fern_553000_5801500.bin.gz",
+    "mitte": [
+     2574.5400000000373,
+     -2816.230000000447
+    ],
+    "gebaeude": 16,
+    "dreiecke": 360,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 2016,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 2688,
+      "versatz": 4032
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 1080,
+      "versatz": 6720
+     }
+    ]
+   },
+   {
+    "datei": "fern_553000_5802000.bin.gz",
+    "mitte": [
+     2574.5400000000373,
+     -2316.230000000447
+    ],
+    "gebaeude": 4,
+    "dreiecke": 65,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 381,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 508,
+      "versatz": 768
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 195,
+      "versatz": 1280
+     }
+    ]
+   },
+   {
+    "datei": "fern_553000_5802500.bin.gz",
+    "mitte": [
+     2574.5400000000373,
+     -1816.230000000447
+    ],
+    "gebaeude": 196,
+    "dreiecke": 8919,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 48357,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 64476,
+      "versatz": 96720
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 26757,
+      "versatz": 161200
+     }
+    ]
+   },
+   {
+    "datei": "fern_553000_5803000.bin.gz",
+    "mitte": [
+     2574.5400000000373,
+     -1316.230000000447
+    ],
+    "gebaeude": 52,
+    "dreiecke": 1255,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 7143,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 9524,
+      "versatz": 14288
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 3765,
+      "versatz": 23816
+     }
+    ]
+   },
+   {
+    "datei": "fern_553000_5804500.bin.gz",
+    "mitte": [
+     2574.5400000000373,
+     183.76999999955297
+    ],
+    "gebaeude": 44,
+    "dreiecke": 2227,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 11853,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 15804,
+      "versatz": 23712
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 6681,
+      "versatz": 39520
+     }
+    ]
+   },
+   {
+    "datei": "fern_553000_5805000.bin.gz",
+    "mitte": [
+     2574.5400000000373,
+     683.769999999553
+    ],
+    "gebaeude": 124,
+    "dreiecke": 4175,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 22863,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 30484,
+      "versatz": 45728
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 12525,
+      "versatz": 76216
+     }
+    ]
+   },
+   {
+    "datei": "fern_553000_5805500.bin.gz",
+    "mitte": [
+     2574.5400000000373,
+     1183.769999999553
+    ],
+    "gebaeude": 26,
+    "dreiecke": 630,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 3516,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 4688,
+      "versatz": 7032
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 1890,
+      "versatz": 11720
+     }
+    ]
+   },
+   {
+    "datei": "fern_553500_5800000.bin.gz",
+    "mitte": [
+     3074.5400000000373,
+     -4316.230000000447
+    ],
+    "gebaeude": 104,
+    "dreiecke": 2510,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 14136,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 18848,
+      "versatz": 28272
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 7530,
+      "versatz": 47120
+     }
+    ]
+   },
+   {
+    "datei": "fern_553500_5800500.bin.gz",
+    "mitte": [
+     3074.5400000000373,
+     -3816.230000000447
+    ],
+    "gebaeude": 336,
+    "dreiecke": 6494,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 37344,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 49792,
+      "versatz": 74688
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 19482,
+      "versatz": 124480
+     }
+    ]
+   },
+   {
+    "datei": "fern_553500_5801000.bin.gz",
+    "mitte": [
+     3074.5400000000373,
+     -3316.230000000447
+    ],
+    "gebaeude": 14,
+    "dreiecke": 339,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 1875,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 2500,
+      "versatz": 3752
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 1017,
+      "versatz": 6256
+     }
+    ]
+   },
+   {
+    "datei": "fern_553500_5802000.bin.gz",
+    "mitte": [
+     3074.5400000000373,
+     -2316.230000000447
+    ],
+    "gebaeude": 40,
+    "dreiecke": 1540,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 8388,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 11184,
+      "versatz": 16776
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 4620,
+      "versatz": 27960
+     }
+    ]
+   },
+   {
+    "datei": "fern_553500_5802500.bin.gz",
+    "mitte": [
+     3074.5400000000373,
+     -1816.230000000447
+    ],
+    "gebaeude": 399,
+    "dreiecke": 16943,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 91617,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 122156,
+      "versatz": 183240
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 50829,
+      "versatz": 305400
+     }
+    ]
+   },
+   {
+    "datei": "fern_553500_5803000.bin.gz",
+    "mitte": [
+     3074.5400000000373,
+     -1316.230000000447
+    ],
+    "gebaeude": 229,
+    "dreiecke": 6294,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 35592,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 47456,
+      "versatz": 71184
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 18882,
+      "versatz": 118640
+     }
+    ]
+   },
+   {
+    "datei": "fern_553500_5803500.bin.gz",
+    "mitte": [
+     3074.5400000000373,
+     -816.230000000447
+    ],
+    "gebaeude": 111,
+    "dreiecke": 2089,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 12033,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 16044,
+      "versatz": 24072
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 6267,
+      "versatz": 40120
+     }
+    ]
+   },
+   {
+    "datei": "fern_553500_5804000.bin.gz",
+    "mitte": [
+     3074.5400000000373,
+     -316.23000000044703
+    ],
+    "gebaeude": 131,
+    "dreiecke": 2173,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 12741,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 16988,
+      "versatz": 25488
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 6519,
+      "versatz": 42480
+     }
+    ]
+   },
+   {
+    "datei": "fern_553500_5804500.bin.gz",
+    "mitte": [
+     3074.5400000000373,
+     183.76999999955297
+    ],
+    "gebaeude": 78,
+    "dreiecke": 1632,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 9396,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 12528,
+      "versatz": 18792
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 4896,
+      "versatz": 31320
+     }
+    ]
+   },
+   {
+    "datei": "fern_553500_5805000.bin.gz",
+    "mitte": [
+     3074.5400000000373,
+     683.769999999553
+    ],
+    "gebaeude": 54,
+    "dreiecke": 1739,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 9639,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 12852,
+      "versatz": 19280
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 5217,
+      "versatz": 32136
+     }
+    ]
+   },
+   {
+    "datei": "fern_554000_5800000.bin.gz",
+    "mitte": [
+     3574.5400000000373,
+     -4316.230000000447
+    ],
+    "gebaeude": 12,
+    "dreiecke": 246,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 1482,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 1976,
+      "versatz": 2968
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 738,
+      "versatz": 4944
+     }
+    ]
+   },
+   {
+    "datei": "fern_554000_5800500.bin.gz",
+    "mitte": [
+     3574.5400000000373,
+     -3816.230000000447
+    ],
+    "gebaeude": 168,
+    "dreiecke": 4130,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 23076,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 30768,
+      "versatz": 46152
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 12390,
+      "versatz": 76920
+     }
+    ]
+   },
+   {
+    "datei": "fern_554000_5801000.bin.gz",
+    "mitte": [
+     3574.5400000000373,
+     -3316.230000000447
+    ],
+    "gebaeude": 236,
+    "dreiecke": 4825,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 27525,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 36700,
+      "versatz": 55056
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 14475,
+      "versatz": 91760
+     }
+    ]
+   },
+   {
+    "datei": "fern_554000_5801500.bin.gz",
+    "mitte": [
+     3574.5400000000373,
+     -2816.230000000447
+    ],
+    "gebaeude": 120,
+    "dreiecke": 2453,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 13947,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 18596,
+      "versatz": 27896
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 7359,
+      "versatz": 46496
+     }
+    ]
+   },
+   {
+    "datei": "fern_554000_5802000.bin.gz",
+    "mitte": [
+     3574.5400000000373,
+     -2316.230000000447
+    ],
+    "gebaeude": 72,
+    "dreiecke": 3182,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 17202,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 22936,
+      "versatz": 34408
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 9546,
+      "versatz": 57344
+     }
+    ]
+   },
+   {
+    "datei": "fern_554000_5802500.bin.gz",
+    "mitte": [
+     3574.5400000000373,
+     -1816.230000000447
+    ],
+    "gebaeude": 390,
+    "dreiecke": 14005,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 76659,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 102212,
+      "versatz": 153320
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 42015,
+      "versatz": 255536
+     }
+    ]
+   },
+   {
+    "datei": "fern_554000_5803000.bin.gz",
+    "mitte": [
+     3574.5400000000373,
+     -1316.230000000447
+    ],
+    "gebaeude": 106,
+    "dreiecke": 2346,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 13710,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 18280,
+      "versatz": 27424
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 7038,
+      "versatz": 45704
+     }
+    ]
+   },
+   {
+    "datei": "fern_554000_5803500.bin.gz",
+    "mitte": [
+     3574.5400000000373,
+     -816.230000000447
+    ],
+    "gebaeude": 13,
+    "dreiecke": 186,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 1110,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 1480,
+      "versatz": 2224
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 558,
+      "versatz": 3704
+     }
+    ]
+   },
+   {
+    "datei": "fern_554000_5804000.bin.gz",
+    "mitte": [
+     3574.5400000000373,
+     -316.23000000044703
+    ],
+    "gebaeude": 25,
+    "dreiecke": 507,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 2967,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 3956,
+      "versatz": 5936
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 1521,
+      "versatz": 9896
+     }
+    ]
+   },
+   {
+    "datei": "fern_554000_5804500.bin.gz",
+    "mitte": [
+     3574.5400000000373,
+     183.76999999955297
+    ],
+    "gebaeude": 6,
+    "dreiecke": 610,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 3204,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 4272,
+      "versatz": 6408
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 1830,
+      "versatz": 10680
      }
     ]
    },
@@ -1785,32 +3902,438 @@
      3574.5400000000373,
      683.769999999553
     ],
-    "gebaeude": 4,
-    "dreiecke": 88,
+    "gebaeude": 29,
+    "dreiecke": 955,
     "kopf": [
      {
       "name": "position",
       "typ": "Int16Array",
-      "laenge": 510,
+      "laenge": 5199,
       "versatz": 0
      },
      {
       "name": "info",
       "typ": "Uint8Array",
-      "laenge": 680,
-      "versatz": 1024
+      "laenge": 6932,
+      "versatz": 10400
      },
      {
       "name": "index",
       "typ": "Uint16Array",
-      "laenge": 264,
-      "versatz": 1704
+      "laenge": 2865,
+      "versatz": 17336
+     }
+    ]
+   },
+   {
+    "datei": "fern_554500_5800000.bin.gz",
+    "mitte": [
+     4074.5400000000373,
+     -4316.230000000447
+    ],
+    "gebaeude": 2,
+    "dreiecke": 78,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 432,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 576,
+      "versatz": 864
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 234,
+      "versatz": 1440
+     }
+    ]
+   },
+   {
+    "datei": "fern_554500_5800500.bin.gz",
+    "mitte": [
+     4074.5400000000373,
+     -3816.230000000447
+    ],
+    "gebaeude": 40,
+    "dreiecke": 1536,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 8346,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 11128,
+      "versatz": 16696
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 4608,
+      "versatz": 27824
+     }
+    ]
+   },
+   {
+    "datei": "fern_554500_5801000.bin.gz",
+    "mitte": [
+     4074.5400000000373,
+     -3316.230000000447
+    ],
+    "gebaeude": 453,
+    "dreiecke": 9357,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 52671,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 70228,
+      "versatz": 105344
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 28071,
+      "versatz": 175576
+     }
+    ]
+   },
+   {
+    "datei": "fern_554500_5801500.bin.gz",
+    "mitte": [
+     4074.5400000000373,
+     -2816.230000000447
+    ],
+    "gebaeude": 160,
+    "dreiecke": 4694,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 26226,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 34968,
+      "versatz": 52456
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 14082,
+      "versatz": 87424
+     }
+    ]
+   },
+   {
+    "datei": "fern_554500_5802000.bin.gz",
+    "mitte": [
+     4074.5400000000373,
+     -2316.230000000447
+    ],
+    "gebaeude": 50,
+    "dreiecke": 3039,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 16353,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 21804,
+      "versatz": 32712
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 9117,
+      "versatz": 54520
+     }
+    ]
+   },
+   {
+    "datei": "fern_554500_5802500.bin.gz",
+    "mitte": [
+     4074.5400000000373,
+     -1816.230000000447
+    ],
+    "gebaeude": 158,
+    "dreiecke": 5168,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 28590,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 38120,
+      "versatz": 57184
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 15504,
+      "versatz": 95304
+     }
+    ]
+   },
+   {
+    "datei": "fern_554500_5803000.bin.gz",
+    "mitte": [
+     4074.5400000000373,
+     -1316.230000000447
+    ],
+    "gebaeude": 10,
+    "dreiecke": 114,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 690,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 920,
+      "versatz": 1384
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 342,
+      "versatz": 2304
+     }
+    ]
+   },
+   {
+    "datei": "fern_554500_5804500.bin.gz",
+    "mitte": [
+     4074.5400000000373,
+     183.76999999955297
+    ],
+    "gebaeude": 3,
+    "dreiecke": 303,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 1641,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 2188,
+      "versatz": 3288
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 909,
+      "versatz": 5480
+     }
+    ]
+   },
+   {
+    "datei": "fern_554500_5805000.bin.gz",
+    "mitte": [
+     4074.5400000000373,
+     683.769999999553
+    ],
+    "gebaeude": 18,
+    "dreiecke": 1621,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 8373,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 11164,
+      "versatz": 16752
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 4863,
+      "versatz": 27920
+     }
+    ]
+   },
+   {
+    "datei": "fern_555000_5800500.bin.gz",
+    "mitte": [
+     4574.540000000037,
+     -3816.230000000447
+    ],
+    "gebaeude": 1,
+    "dreiecke": 34,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 192,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 256,
+      "versatz": 384
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 102,
+      "versatz": 640
+     }
+    ]
+   },
+   {
+    "datei": "fern_555000_5801000.bin.gz",
+    "mitte": [
+     4574.540000000037,
+     -3316.230000000447
+    ],
+    "gebaeude": 150,
+    "dreiecke": 4033,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 22545,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 30060,
+      "versatz": 45096
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 12099,
+      "versatz": 75160
+     }
+    ]
+   },
+   {
+    "datei": "fern_555000_5801500.bin.gz",
+    "mitte": [
+     4574.540000000037,
+     -2816.230000000447
+    ],
+    "gebaeude": 244,
+    "dreiecke": 6850,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 38328,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 51104,
+      "versatz": 76656
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 20550,
+      "versatz": 127760
+     }
+    ]
+   },
+   {
+    "datei": "fern_555000_5802000.bin.gz",
+    "mitte": [
+     4574.540000000037,
+     -2316.230000000447
+    ],
+    "gebaeude": 27,
+    "dreiecke": 736,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 4044,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 5392,
+      "versatz": 8088
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 2208,
+      "versatz": 13480
+     }
+    ]
+   },
+   {
+    "datei": "fern_555000_5802500.bin.gz",
+    "mitte": [
+     4574.540000000037,
+     -1816.230000000447
+    ],
+    "gebaeude": 1,
+    "dreiecke": 12,
+    "kopf": [
+     {
+      "name": "position",
+      "typ": "Int16Array",
+      "laenge": 84,
+      "versatz": 0
+     },
+     {
+      "name": "info",
+      "typ": "Uint8Array",
+      "laenge": 112,
+      "versatz": 168
+     },
+     {
+      "name": "index",
+      "typ": "Uint16Array",
+      "laenge": 36,
+      "versatz": 280
      }
     ]
    }
   ],
-  "dreiecke": 106196,
-  "gebaeude": 2287,
+  "dreiecke": 513337,
+  "gebaeude": 13318,
   "korridor": [
    {
     "mitte": [
@@ -1825,8 +4348,16 @@
      -450,
      -2440
     ],
-    "radius": 400,
-    "hinweis": "Neues Rathaus"
+    "radius": 800,
+    "hinweis": "Neues Rathaus und alles, was man auf der Runde um seine Kuppel sieht"
+   },
+   {
+    "mitte": [
+     1000,
+     -3150
+    ],
+    "radius": 950,
+    "hinweis": "die S\u00fcdstadt zwischen Eilenriede und Maschsee"
    },
    {
     "mitte": [
@@ -1846,6 +4377,22 @@
    },
    {
     "mitte": [
+     1900,
+     -300
+    ],
+    "radius": 1250,
+    "hinweis": "die n\u00f6rdliche Eilenriede und ihre R\u00e4nder (Zooviertel, Buchholz)"
+   },
+   {
+    "mitte": [
+     3100,
+     -2800
+    ],
+    "radius": 1300,
+    "hinweis": "die s\u00fcdliche Eilenriede und ihre R\u00e4nder (Kleefeld, Bult)"
+   },
+   {
+    "mitte": [
      3745,
      492
     ],
@@ -1856,11 +4403,30 @@
   "grund": {
    "datei": "fern_grund.png",
    "m_je_pixel": 2.0,
-   "breite_px": 1500,
-   "hoehe_px": 1200,
+   "breite_px": 3850,
+   "hoehe_px": 3100,
    "west_sued": [
-    -1500.0,
-    -3900.0
+    -2800.0,
+    -4400.0
+   ]
+  },
+  "baeume": {
+   "datei": "fern_baeume.bin.gz",
+   "anzahl": 69291,
+   "m_je_einheit": 0.25,
+   "kopf": [
+    {
+     "name": "lage",
+     "typ": "Int16Array",
+     "laenge": 138582,
+     "versatz": 0
+    },
+    {
+     "name": "groesse",
+     "typ": "Uint8Array",
+     "laenge": 138582,
+     "versatz": 277168
+    }
    ]
   },
   "quelle": "3D-Geb\u00e4udemodell LoD2 und Nutzung ALKIS \u00a9 GeoBasis-DE / LGLN, CC BY 4.0 \u00b7 Stra\u00dfen \u00a9 OpenStreetMap-Mitwirkende, ODbL"

@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // Die graue, verschneite Deutschland-Decke des Anflugs (docs/bibel/ENTSCHEIDUNGEN.md, E1, 30.11. abends): Nur dieses
 // Land ist fahl und grau und ganz verschneit, der Rest der Welt ist der normale Globus; das soll unnatürlich wirken.
-// Ein Bild über Deutschland: die Farbe ein kühles Schneegrau, in den Städten heller (nach den Nachtlichtern der Erde,
-// NASA Black Marble 2016, aus NASA EOSDIS GIBS), die Deckung im Alpha: innerhalb der Grenze fast ganz, am Rand weich.
+// Ein Bild über Deutschland und rund 300 km drumherum: die Farbe ein kühles Schneegrau, in den Städten heller (nach den
+// Nachtlichtern der Erde, NASA Black Marble 2016, aus NASA EOSDIS GIBS), die Deckung im Alpha: innerhalb der Grenze ganz,
+// jenseits verblassend über rund 40 km (über Land und Meer: an der Küste wie Eis), die Städte der Nachbarn behalten bis
+// rund 200 km ein wenig Schnee (schnee3.js, abstrahlen; 30.11.: keine harte Kante).
 // Die Grenze: assets/intro/deutschland.json (Natural Earth 1:50m, gemeinfrei), dieselbe wie die gelbe Linie im Anflug.
 // Ergebnis: assets/welt/schnee/deutschland.png und schnee.json.
 //
@@ -56,7 +58,7 @@ writeFileSync(join(WURZEL, 'assets/welt/schnee/deutschland.png'), encodePng(W, H
 for (const alt of ['welt.png', 'europa.png']) rmSync(join(WURZEL, 'assets/welt/schnee', alt), { force: true }); // (the snow over the world and Europe: no more, 30.11.)
 writeFileSync(join(WURZEL, 'assets/welt/schnee/schnee.json'), JSON.stringify({
   quelle: 'Grenze: Natural Earth 1:50m (gemeinfrei); Nachtlichter: NASA Earth Observatory / NOAA NCEI, Black Marble 2016 (VIIRS), über NASA EOSDIS GIBS',
-  hinweis: 'Deutschland grau und verschneit (tools/schnee/siedlungsschnee.mjs): die Farbe im Bild, die Deckung im Alpha. Gebiet [w, s, e, n] in Grad.',
+  hinweis: 'Deutschland grau und verschneit, jenseits der Grenze verblassend, die Städte der Nachbarn ein wenig länger (tools/schnee/siedlungsschnee.mjs): die Farbe im Bild, die Deckung im Alpha. Gebiet [w, s, e, n] in Grad.',
   deutschland: { datei: 'deutschland.png', gebiet: LAND.gebiet, W, H },
 }, null, 1) + '\n');
 console.log(`\ndeutschland.png: ${W} × ${H}`);
