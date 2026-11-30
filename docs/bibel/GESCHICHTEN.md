@@ -68,6 +68,10 @@ Jede Episode: wer, worum es geht, die Pointe, ob sie etwas erweckt. Alle brauche
 | E9 | **Fest am Boni** | Volksfest; der Verein feiert ein echtes Ereignis | Die Stadt wird ein Stück bunter für alle | ja: Gemeinschaft |
 | E10 | **Lange nicht hier** | Rückkehr nach einer Pause | „Der Boni hat gewartet.“ Die Stadt ist ohne dich gewachsen, und freut sich | – |
 
+**Ein Ort für später: der Zoo** (30.11., Wunsch des Besitzers). Im Anflug liegt er am Rand der Eilenriede, und der
+Text sagt: Die Tiere sind traurig, niemand drückt sich mehr die Nase an ihren Scheiben platt. Später soll man ihn
+erkunden können: Was macht die Tiere wieder froh? (Noch keine Episode, nur der Ort und das Versprechen.)
+
 Kalenderepisoden (Vorschlag): Kürbiszeit mit Pixel-Laternen, die durchs Weiß wandern; erster Schnee („Schneehockey!
 Der Ball blieb ständig liegen.“); Advent: Lichterketten, die über weiße Häuser hinauswachsen.
 

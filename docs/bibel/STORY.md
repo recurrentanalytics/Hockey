@@ -103,9 +103,14 @@ Werte und Siege: entschieden am 30.11. wie vorgeschlagen (ENTSCHEIDUNGEN.md, E13
 - `welt.html?akt=0&anflug=1`: der neue Anflugtext dazu.
 - Ohne `?akt=0` bleibt die Welt wie bisher. Achtung: `?akt=0` stellt das gewählte Wetter auf Winter und Schnee, und
   das merkt sich das Gerät (Wetter → Live stellt es zurück).
-- `welt.html?geschichte=1` (Stand 133): **der Prolog, spielbar.** Nach dem Anflug und „Losfahren“ führt das rote Licht
-  vom Boni nach Hause; vor dem Haus Mama, Papa und beide Kinder; die Wahl (Kind A, Kind B oder ein eigenes Kind, das den
-  Platz seiner Grundfigur einnimmt; das andere bleibt Geschwisterkind); der Winterspaziergang mit Schneewehen,
+- `welt.html?geschichte=1` (Stand 133, der Anfang seit Stand 145): **der Prolog, spielbar.** Nach dem Anflug und
+  „Losfahren“ führt das rote Licht vom Boni ins Viertel. **Der Anfang:** „Dort gab es ein Kind und sein Geschwisterkind“
+  (die Wahl: Kind A, Kind B oder ein eigenes Kind, das den Platz seiner Grundfigur einnimmt; das andere bleibt
+  Geschwisterkind; für beide Name und Alter, nach dem Alter groß oder klein; auch mit dem Gamepad); „Sie lebten hier“
+  (man blättert durch die Wohnhäuser rund um den Platz, das gewählte leuchtet rot; es ist fortan das Zuhause, nur auf
+  dem Gerät); dann das **Wohnzimmer** der Familie, immer dasselbe (gezeichnet, blass und grau, die Großen grau, die
+  Kinder in Farbe; durchs Fenster fällt Schnee), darin das Gespräch, bis das Kind zur Tür hinausgeht. Dann der
+  Winterspaziergang mit Schneewehen,
   Bücherschrank, Bank und Schneewall; der Sturm, das Verirren, das rote Licht, das Graben, die Stille, der getaute
   Mittelkreis; der Puck in der Hand, das Wiedersehen. Daten: `locations/boni/geschichte/` (docs/rpg/SCHEMA.md).
 - Der Ball der ersten Fassung ist seit Stand 133 ein **Puck** (Vorgabe der Phase 4).

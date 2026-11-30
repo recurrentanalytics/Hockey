@@ -90,3 +90,33 @@
 @media (prefers-reduced-motion: reduce) { #rpgBlase { animation: none; } }
 /* the open menu lies over the dialogue box and the choice (in a low window its lower rows were under the box) */
 #menue:not([hidden]), #wx:not([hidden]), #hilfe:not([hidden]) { z-index: 11; }
+
+/* the opening (Stand 145): ages, the gamepad's row, the house picker, the living room */
+#rpgWahl .unten:has(.kind) { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 14px; row-gap: 10px; }
+#rpgWahl .unten:has(.kind) > .haupt { grid-column: 2; grid-row: 1 / span 2; }
+#rpgWahl .kind, #rpgWahl .geschwister { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#rpgWahl .kind > label, #rpgWahl .geschwister > label { display: grid; grid-template-columns: 8.5em 9.5em; align-items: center; gap: 8px; }
+#rpgWahl .kind > label input, #rpgWahl .geschwister > label input { width: auto; min-width: 0; }
+#rpgWahl .geschwister > label span { font-size: 13px; line-height: 1.2; }
+#rpgWahl .geschwister[hidden] { display: none; }
+#rpgWahl .alter { display: inline-flex; align-items: center; gap: 6px; }
+#rpgWahl .alter b { min-width: 4.6em; text-align: center; color: #fff; font: 700 16px/1 var(--schrift); }
+#rpgWahl .alter button { width: 40px; height: 40px; border-radius: 8px; border: 2px solid #4a4b60; background: #2a2b3d; color: #fff; font: 700 20px/1 var(--schrift); cursor: pointer; }
+#rpgWahl .alter button:disabled { opacity: 0.35; cursor: default; }
+#rpgWahl .alter button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#rpgWahl .padFokus { outline: 3px solid var(--gelb); outline-offset: 4px; border-radius: 8px; }
+
+#rpgHaus { position: fixed; left: 50%; bottom: calc(var(--ou) + 10px); z-index: 9; transform: translateX(-50%); width: min(560px, calc(100vw - var(--ol) - var(--or) - 8px)); }
+#rpgHaus .kasten { display: flex; flex-direction: column; align-items: center; gap: 10px; box-sizing: border-box; padding: 14px 16px; background: #14151fee; border: 3px solid var(--gelb); border-radius: 14px; color: #fff; }
+#rpgHaus .titel { color: var(--gelb); font: 700 18px/1.2 var(--schrift); }
+#rpgHaus .reihe, #rpgHaus .strassen { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
+#rpgHaus .adresse { flex: 1; text-align: center; font: 700 20px/1.25 var(--schrift); }
+#rpgHaus .strassen small { min-width: 6em; text-align: center; color: #a9a7b8; }
+#rpgHaus button { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 8px; border: 2px solid #4a4b60; background: #2a2b3d; color: #fff; font: 700 16px/1 var(--schrift); cursor: pointer; }
+#rpgHaus .reihe button { font-size: 24px; }
+#rpgHaus button:focus-visible, #rpgHaus button:hover { border-color: var(--gelb); outline: none; }
+#rpgHaus button.haupt { background: var(--gelb); color: #14151f; border-color: var(--gelb); padding: 0 20px; }
+#rpgHaus .hinweis { color: #a9a7b8; font-size: 12px; }
+
+#rpgWohnzimmer { position: fixed; inset: 0; z-index: 4; width: 100vw; height: 100vh; object-fit: cover; background: #1b1c26; image-rendering: pixelated; image-rendering: crisp-edges; transition: opacity 0.6s; }
+#rpgWohnzimmer.weg { opacity: 0; pointer-events: none; }

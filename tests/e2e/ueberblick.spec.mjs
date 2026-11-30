@@ -1,0 +1,60 @@
+// The cameras of the world (welt.html, Three.js) on a pad (30.11.): the shoulders turn the iso view a quarter, the west
+// button opens the overview, whose right stick zooms out to the whole planet (the earth loads then) and whose shoulders
+// tilt it; the same button leads back. A stand-in pad in Xbox layout (standard mapping: LB 4, RB 5, X 2).
+import { test, expect } from '@playwright/test';
+import { watch } from './fixtures.mjs';
+
+test.describe.configure({ mode: 'serial' });
+let context, page, watched;
+
+test.beforeAll(async ({ browser, baseURL }) => {
+  test.setTimeout(300_000);
+  context = await browser.newContext({ baseURL, serviceWorkers: 'block' });
+  page = await context.newPage();
+  watched = await watch(page, new URL(baseURL).origin);
+  await page.goto('/welt.html?sicht=iso');
+  await expect.poll(() => page.evaluate(() => !!window.welt3 && !document.body.classList.contains('laedt')), { timeout: 240_000 }).toBe(true);
+});
+test.afterAll(async () => { await context?.close(); });
+
+const blick = () => page.evaluate(() => window.welt3.blick);
+const drueck = async (i, an) => page.evaluate(([k, a]) => { window.__pad.buttons[k] = { pressed: a, value: a ? 1 : 0 }; }, [i, an]);
+/** Press a button until `bis()` holds (frames are slow when drawn in software, and a press must span one), then let go. */
+const tipp = async (i, bis = null) => {
+  await drueck(i, true);
+  if (bis) await expect.poll(bis, { timeout: 60_000 }).toBe(true); else await page.waitForTimeout(1500);
+  await drueck(i, false); await page.waitForTimeout(1500);
+};
+
+test('the shoulders turn the iso view a quarter, the west button opens the overview, which goes out to the planet and tilts', async () => {
+  test.setTimeout(240_000);
+  await page.evaluate(() => {
+    window.__pad = { id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)', mapping: 'standard', connected: true, index: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    window.__echtePads = navigator.getGamepads; navigator.getGamepads = () => [window.__pad];
+  });
+  await expect.poll(() => page.evaluate(() => window.welt3.ansicht)).toBe('iso');
+  await page.waitForTimeout(1000); // (the pad is seen at rest first: src/input/pads.js, RUHE)
+  const d0 = (await blick()).dreh;
+  await tipp(5, async () => (await blick()).dreh === d0 + 1); // RB turns right
+  await tipp(4, async () => (await blick()).dreh === d0); await tipp(4, async () => (await blick()).dreh === d0 - 1); // LB left
+  expect((await blick()).dreh, 'one quarter each press').toBe(d0 - 1);
+  // the overview: X, then the right stick down zooms out until the earth is drawn
+  await tipp(2, () => page.evaluate(() => window.welt3.ansicht === 'schraeg'));
+  await page.waitForTimeout(2500); // (the change of view)
+  await page.evaluate(() => { window.__pad.axes[3] = 1; });
+  await expect.poll(async () => (await blick()).ueber.abstand, { message: 'out to the planet', timeout: 120_000 }).toBeGreaterThan(5e6);
+  await expect.poll(async () => (await blick()).fern, { message: 'drawn from the earth', timeout: 120_000 }).toBe(true);
+  await expect(page.locator('body')).toHaveClass(/fernblick/);
+  // back down, then RB held tilts it
+  await page.evaluate(() => { window.__pad.axes[3] = -1; });
+  await expect.poll(async () => (await blick()).ueber.abstand, { timeout: 120_000 }).toBeLessThan(1000);
+  await page.evaluate(() => { window.__pad.axes[3] = 0; });
+  await expect.poll(async () => (await blick()).fern).toBe(false);
+  const n0 = (await blick()).ueber.neigung;
+  await tipp(5, async () => (await blick()).ueber.neigung > n0 + 5); // RB held tilts
+  // X again: back to the iso view
+  await tipp(2, () => page.evaluate(() => window.welt3.ansicht === 'iso'));
+  await page.evaluate(() => { navigator.getGamepads = window.__echtePads; });
+  // (the earth's pictures come from outside, which the tests block: those failed fetches are expected, nothing else)
+  expect(watched.problems.filter((p) => !/Failed to fetch|Failed to load tile/.test(p)), 'no errors').toEqual([]);
+});

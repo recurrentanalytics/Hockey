@@ -20,9 +20,9 @@ export function meldungArt(text) {
 
 /** The names of a pad's buttons as they are printed on it: Nintendo letters, Xbox letters or PlayStation signs. */
 export function padNamen(stil = 'xbox') {
-  if (stil === 'nintendo') return { ok: 'A', nord: 'X', r: 'R', l: 'L', zr: 'ZR', zl: 'ZL', start: 'START' };
-  if (stil === 'playstation') return { ok: 'Kreuz', nord: 'Dreieck', r: 'R1', l: 'L1', zr: 'R2', zl: 'L2', start: 'OPTIONS' };
-  return { ok: 'A', nord: 'Y', r: 'RB', l: 'LB', zr: 'RT', zl: 'LT', start: 'MENÜ' };
+  if (stil === 'nintendo') return { ok: 'A', nord: 'X', west: 'Y', r: 'R', l: 'L', zr: 'ZR', zl: 'ZL', start: 'START' };
+  if (stil === 'playstation') return { ok: 'Kreuz', nord: 'Dreieck', west: 'Quadrat', r: 'R1', l: 'L1', zr: 'R2', zl: 'L2', start: 'OPTIONS' };
+  return { ok: 'A', nord: 'Y', west: 'X', r: 'RB', l: 'LB', zr: 'RT', zl: 'LT', start: 'MENÜ' };
 }
 
 /**
@@ -34,7 +34,7 @@ export function hinweisText({ geraet = 'tastatur', ansicht = 'fahren', aufPlatz 
   const pad = geraet === 'controller';
   if (aufPlatz && (ansicht === 'fahren' || ansicht === 'iso')) return pad ? `${namen.ok}: Spiel starten` : 'Enter: Spiel starten';
   if (ansicht === 'fahren' || ansicht === 'iso') return pad ? `Stick: fahren · ${namen.nord}: Ansicht · ${namen.start}: Menü` : 'Pfeiltasten: fahren · V: Ansicht · Esc: Menü';
-  return pad ? `Stick: losfahren · ${namen.start}: Menü` : 'Ziehen: drehen · Pfeiltasten: losfahren · Esc: Menü';
+  return pad ? `Stick: verschieben · ${namen.west ?? 'X'}: zurück · ${namen.start}: Menü` : 'Pfeiltasten, Ziehen: verschieben · U: zurück · Esc: Menü';
 }
 
 /** The next row of a list of n, d steps on, round the ends. */

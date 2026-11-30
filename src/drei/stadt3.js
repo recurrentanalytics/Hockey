@@ -193,6 +193,19 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
+/** The snow plain under the far city (the flight, the overview): white to the horizon, into the haze; no edge anywhere. */
+const EBENE_FS = /* glsl */ `
+precision highp float;
+${GEMEIN}
+in vec3 vL; in vec2 vUv; in vec4 vS;
+out vec4 farbe;
+void main() {
+  vec3 c = vec3(0.95, 0.955, 0.965) * mix(1.0, 0.3, u_nacht);
+  float d = length(u_auge - vL);
+  farbe = vec4(mix(dunst(c, d), u_dunst[u_stil] * mix(1.0, 0.22, u_nacht), smoothstep(9000.0, 30000.0, d)), 1.0);
+}`;
+/** How far the snow plain reaches (m): well past what the flight and the overview's city see. */
+const EBENE_R = 60000;
 /** Over how many metres the far ground's edge goes into the haze (no edge against the sky in the flight). */
 const RAND_FERN = 900;
 const GRUND_FS = /* glsl */ `
@@ -375,6 +388,10 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
   // ---- the far city for the flight over Hannover (fernstadt.py, locations/<ort>/flugweg.js): the corridor's buildings
   // and the ground south to the Maschsee, loaded only when asked (the approach starts it), in a group of their own
   const fernGruppe = new THREE.Group(); fernGruppe.visible = false; gruppe.add(fernGruppe);
+  { // the snow plain under it all, at once (its pictures may still be loading)
+    const ebene = new THREE.Mesh(new THREE.CircleGeometry(EBENE_R, 96), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GRUND_VS, fragmentShader: EBENE_FS, depthTest: false, depthWrite: false, uniforms: { ...u } }));
+    ebene.position.z = -0.5; ebene.renderOrder = -42; ebene.frustumCulled = false; ebene.userData.fernGrund = true; fernGruppe.add(ebene);
+  }
   let fernVersprechen = null;
   function fernLaden() {
     if (fernVersprechen || !liste.fern) return fernVersprechen ?? Promise.resolve(false);

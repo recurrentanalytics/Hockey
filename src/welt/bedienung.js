@@ -50,21 +50,21 @@ export function istTouch(q, matchMedia = () => ({ matches: false })) {
 const HILFE = {
   fahren: {
     titel: 'Fahren',
-    tastatur: () => ['Pfeiltasten oder WASD: fahren (hoch fährt ins Bild)', 'Umschalt: sprinten', 'Ziehen: Kamera drehen · Mausrad: näher oder weiter', 'V: zur Iso-Ansicht'],
-    controller: (n) => ['Linker Stick oder Steuerkreuz: fahren', 'Rechter Stick: Kamera drehen, näher und weiter', `${n.r}: sprinten · ${n.l}: Kamera hinter die Figur`, `${n.zl} halten: Überblick · ${n.zr} halten: umsehen`, `${n.nord}: zur Iso-Ansicht`],
+    tastatur: () => ['Pfeiltasten oder WASD: fahren (hoch fährt ins Bild)', 'Umschalt: sprinten', 'Ziehen: Kamera drehen · Mausrad: näher oder weiter', 'V: zur Iso-Ansicht · U: Überblick'],
+    controller: (n) => ['Linker Stick oder Steuerkreuz: fahren', 'Rechter Stick: Kamera drehen, näher und weiter', `${n.r}: sprinten`, `${n.nord}: zur Iso-Ansicht · ${n.west}: Überblick`],
     touch: () => ['Steuerkreuz unten links: fahren, je weiter außen, desto schneller', 'Auf den Boden tippen: dorthin fahren', 'Ein Finger ziehen: Kamera drehen · zwei Finger: zoomen'],
   },
   iso: {
     titel: 'Iso',
-    tastatur: () => ['Pfeiltasten oder WASD: fahren, in Bildschirmrichtung', 'Q und E: in Vierteln drehen', '+ und − oder Mausrad: zoomen, bis über das ganze Viertel', 'Ziehen: verschieben', 'V: zurück zum Fahren'],
-    controller: (n) => ['Linker Stick oder Steuerkreuz: fahren, in Bildschirmrichtung', `${n.r}: sprinten`, `${n.nord}: zurück zum Fahren`],
+    tastatur: () => ['Pfeiltasten oder WASD: fahren, in Bildschirmrichtung', 'Q und E: in Vierteln drehen', '+ und − oder Mausrad: zoomen, bis über das ganze Viertel', 'Ziehen: verschieben', 'V: zurück zum Fahren · U: Überblick'],
+    controller: (n) => ['Linker Stick oder Steuerkreuz: fahren, in Bildschirmrichtung', `${n.l} und ${n.r}: in Vierteln drehen · ${n.zr}: sprinten`, `${n.nord}: zurück zum Fahren · ${n.west}: Überblick`],
     touch: () => ['Steuerkreuz unten links: fahren', '＋ und －: zoomen · ⟲ und ⟳: drehen', 'Ziehen: verschieben'],
   },
   ueberblick: {
     titel: 'Überblick',
-    tastatur: () => ['Ziehen: drehen und verschieben', 'Mausrad: zoomen · Strg + Ziehen: kippen', 'Pfeiltasten oder V: losfahren'],
-    controller: () => ['Stick oder Steuerkreuz: losfahren'],
-    touch: () => ['Ein Finger: drehen und verschieben · zwei Finger: zoomen und kippen', 'Steuerkreuz: losfahren'],
+    tastatur: () => ['Pfeiltasten oder WASD, Ziehen: verschieben', 'Mausrad, + und −: zoomen, bis die ganze Erde zu sehen ist', 'Q und E: drehen · R und F, Strg + Ziehen: kippen', 'U: zurück · V: losfahren'],
+    controller: (n) => ['Linker Stick: verschieben', 'Rechter Stick: drehen und zoomen, bis die ganze Erde zu sehen ist', `${n.l} und ${n.r} halten: kippen`, `${n.west}: zurück · ${n.nord}: losfahren`],
+    touch: () => ['Ein Finger: verschieben · zwei Finger: zoomen und kippen', 'Fahren oder Iso: zurück'],
   },
 };
 /** How a match starts and where the menu is, per device. */
@@ -73,7 +73,7 @@ const UEBERALL = {
   controller: (n) => [`Spiel starten: auf den Platz fahren, dann ${n.ok}`, `${n.start}: Menü (Wetter, Ton, Vollbild)`],
   touch: () => ['Spiel starten: auf den Platz fahren, dann den gelben Knopf antippen', '☰ oben rechts: Menü (Wetter, Ton, Vollbild)'],
 };
-const STANDARD_NAMEN = { ok: 'A', nord: 'Y', r: 'RB', l: 'LB', zr: 'RT', zl: 'LT', start: 'MENÜ' };
+const STANDARD_NAMEN = { ok: 'A', nord: 'Y', west: 'X', r: 'RB', l: 'LB', zr: 'RT', zl: 'LT', start: 'MENÜ' };
 /** Which help card a view has. */
 export const hilfeFuer = (ansicht) => HILFE[ansicht === 'fahren' || ansicht === 'iso' ? ansicht : 'ueberblick'];
 /** The help card as HTML, for one device only ('tastatur' | 'controller' | 'touch'): the one in the hand. */

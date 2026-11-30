@@ -369,10 +369,20 @@ async function main() {
   let ansicht = Q.get('sicht') === 'iso' || Q.get('sicht') === 'schraeg' ? Q.get('sicht') : !Q.has('sicht') && merke(ISO.schluessel) === 'iso' ? 'iso' : 'fahren';
   let kurs = KAMERA.richtung, abstand = 11, dreh = 0, stufe = ISO.start, isoVersatz = [0, 0]; // isoVersatz: dragged away from the figure (metres); driving brings it back
   const ueber = { kurs: 25, neigung: 38, abstand: 330, ziel: [0, 0, 0] }; // the overview, as in the CesiumJS world (VIEWS.schraeg)
+  // the overview's reach (30.11.): from just over the roofs out to the whole planet; beyond `fern` metres it is drawn as the
+  // approach is (the earth, erde3.js), below that the far city shows round the quarter; tilt from straight down to the horizon
+  const UEBER = { min: 60, max: 2.2e7, fern: 2600, stadt: 700, neigung: [0, 85], weg: 25000 };
+  const ueberZoom = (f) => { ueber.abstand = Math.min(UEBER.max, Math.max(UEBER.min, ueber.abstand * f)); };
+  const ueberKippen = (d) => { ueber.neigung = Math.min(UEBER.neigung[1], Math.max(UEBER.neigung[0], ueber.neigung + d)); };
+  const ueberSchieben = ([x, y]) => { const l = Math.hypot(ueber.ziel[0] + x, ueber.ziel[1] + y), k = l > UEBER.weg ? UEBER.weg / l : 1; ueber.ziel = [(ueber.ziel[0] + x) * k, (ueber.ziel[1] + y) * k, 0]; }; // (it stays over Hannover)
+  let vorUeber = 'fahren'; // the view the overview came from (its button leads back there)
+  /** How far the overview may tilt at a distance: all the way over the city, easing to straight down from space. */
+  const ueberNeigungBis = (weite) => { const k = Math.max(0, Math.min(1, (Math.log(weite) - Math.log(2e4)) / (Math.log(3e6) - Math.log(2e4)))); return UEBER.neigung[1] * (1 - k * k * (3 - 2 * k)); };
   const rad = (g) => (g * Math.PI) / 180;
   const inSzene = ([x, y, h]) => new THREE.Vector3(x, h, -y); // east/north/up → the scene's x/y/z
   let kacheln = null; // the Google tiles, once loaded (further down)
-  const fern = () => (kacheln?.istAn ? KACHELN.fern : 4000);
+  let weitSicht = false; // the far city shows (the flight, the overview): its snow plain reaches the horizon (stadt3.js)
+  const fern = () => (weitSicht ? 70000 : kacheln?.istAn ? KACHELN.fern : 4000);
   // the window's size, kept: reading innerWidth in the frame can make the browser lay the page out first (the profile
   // had aspekt at 77 ms of its own at the start)
   const flaeche = { w: innerWidth, h: innerHeight };
@@ -433,7 +443,7 @@ async function main() {
   function view(name) {
     if (spiel.imSpiel || name === ansichtJetzt()) return;
     if (name === 'iso' || name === 'fahren') merke(ISO.schluessel, name === 'iso' ? 'iso' : 'a'); // remembered for the next visit, however it was chosen
-    if (name === 'schraeg') ueber.ziel = [...zuLokal(z.ab), 0]; // the overview opens over the figure
+    if (name === 'schraeg') { ueber.ziel = [...zuLokal(z.ab), 0]; vorUeber = ansichtJetzt(); } // the overview opens over the figure
     fahrt.wechsle({ nach: () => zustand(name), amEnde: () => { ansicht = name; }, wohin: name });
     rahmen?.frisch();
   }
@@ -446,7 +456,7 @@ async function main() {
 
   // ---- input. The keys, the touch pad and the gamepad as in the world; the frame (menu, messages, help) is the world's
   const gedrueckt = new Set();
-  let padWert = [0, 0], stick = [0, 0], kameraStick = [0, 0], padSprint = false;
+  let padWert = [0, 0], stick = [0, 0], kameraStick = [0, 0], padSprint = false, padKippen = 0;
   const iso = { zoom: (r) => { stufe = Math.min(ISO.stufen.length - 1, Math.max(0, stufe + r)); }, dreh: (r) => { dreh += r; } };
   const bedienung = starteBedienung({ Q, ansicht: ansichtJetzt, view, iso: () => (ansicht === 'iso' ? iso : null), spieler: () => ({ beruehre(v) { padWert = v; } }),
     imSpiel: () => spiel.imSpiel, geraet: () => ({ art: rahmen?.geraetJetzt ?? 'tastatur', namen: rahmen?.namen ?? padNamen() }) });
@@ -471,6 +481,7 @@ async function main() {
     if (e.key === 'Enter' && !e.repeat && !geschichte && !e.target?.closest?.('button, summary, a')) { starteSpiel(); return; }
     if (e.key === 'Shift') z.sprint = true;
     gedrueckt.add(e.code);
+    if ((e.key === 'u' || e.key === 'U') && !e.repeat && !geschichte?.sperrt && !document.body.matches('.anflug, .gelandet, .laedt')) { ueberblickUmschalten(); return; }
     if (ansicht === 'iso' && (e.key === 'q' || e.key === 'Q')) iso.dreh(-1);
     if (ansicht === 'iso' && (e.key === 'e' || e.key === 'E')) iso.dreh(1);
     if (ansicht === 'iso' && (e.key === '+' || e.key === '=')) iso.zoom(1);
@@ -506,7 +517,9 @@ async function main() {
       return;
     }
     if (f.wechsel) view(naechsteAnsicht(ansichtJetzt()));
-    stick = s.fahren; kameraStick = s.kamera; padSprint = !!s.r;
+    if (f.ueberblick && !geschichte?.sperrt) ueberblickUmschalten();
+    if (ansicht === 'iso' && !geschichte?.sperrt) { if (f.l) { fahrt.beende(); iso.dreh(-1); } if (f.r) { fahrt.beende(); iso.dreh(1); } } // the shoulders turn the iso view a quarter
+    stick = s.fahren; kameraStick = s.kamera; padSprint = ansicht === 'iso' ? !!s.zr : !!s.r; padKippen = ansicht === 'schraeg' ? (s.r ? 1 : 0) - (s.l ? 1 : 0) : 0;
     if (f.ok) { if (geschichte) geschichte.aktion(); else starteSpiel(); }
   });
   let zug = null;
@@ -522,14 +535,14 @@ async function main() {
     const dx = ev.clientX - zug[0], dy = ev.clientY - zug[1];
     if (ansicht === 'fahren') kurs = (kurs - dx * 0.3 + 360) % 360;
     else if (ansicht === 'iso') { const d = amBodenGezogen(dx, dy, richtung(frame.kompassrichtung_b_grad, dreh), ISO.neigung, sichtBreite(flaeche.w, ISO.stufen[stufe])); isoVersatz = [isoVersatz[0] + d[0], isoVersatz[1] + d[1]]; }
-    else if (ansicht === 'schraeg' && (ev.ctrlKey || ev.metaKey)) { ueber.kurs = (ueber.kurs - dx * 0.3 + 360) % 360; ueber.neigung = Math.min(89, Math.max(12, ueber.neigung + dy * 0.2)); } // Ctrl + drag: turn and tilt
-    else if (ansicht === 'schraeg') { const s = zustand('schraeg'), d = amBodenGezogen(dx, dy, ueber.kurs, ueber.neigung, s.breite); ueber.ziel = [ueber.ziel[0] + d[0], ueber.ziel[1] + d[1], 0]; }
+    else if (ansicht === 'schraeg' && (ev.ctrlKey || ev.metaKey)) { ueber.kurs = (ueber.kurs - dx * 0.3 + 360) % 360; ueberKippen(dy * 0.2); } // Ctrl + drag: turn and tilt
+    else if (ansicht === 'schraeg') { const s = zustand('schraeg'), d = amBodenGezogen(dx, dy, ueber.kurs, ueber.neigung, s.breite); ueberSchieben(d); }
     zug = [ev.clientX, ev.clientY];
   });
   $('drei').addEventListener('wheel', (ev) => {
     fahrt.beende();
     if (ansicht === 'fahren') abstand = Math.min(400, Math.max(6.5, abstand * Math.exp(ev.deltaY * 0.001)));
-    else if (ansicht === 'schraeg') ueber.abstand = Math.min(2500, Math.max(60, ueber.abstand * Math.exp(ev.deltaY * 0.001)));
+    else if (ansicht === 'schraeg') ueberZoom(Math.exp(ev.deltaY * 0.0015));
     else iso.zoom(ev.deltaY < 0 ? 1 : -1);
     ev.preventDefault();
   }, { passive: false });
@@ -691,10 +704,21 @@ async function main() {
     // the way: the stick, else a finger on the pad, else the keys; a stick or pad pushed a little drives slowly
     const gesperrt = rahmen.menue.offen || geschichte?.sperrt; // (a conversation or the character choice has the keys and the pad)
     const k = gesperrt ? [0, 0] : taste(), quelle = gesperrt ? k : stick[0] || stick[1] ? stick : padWert[0] || padWert[1] ? padWert : k;
-    if ((quelle[0] || quelle[1]) && ansicht === 'schraeg' && !fahrt.laeuft) view('fahren'); // driving wants a view that follows
+    // the overview: the way moves the view over the ground (as fast as it is high), the figure stands; Q and E turn it,
+    // R and F (or L and R on the pad) tilt it, + and − zoom
+    const imUeberblick = ansicht === 'schraeg' && !fahrt.laeuft && !gesperrt;
+    if (imUeberblick) {
+      if (quelle[0] || quelle[1]) { const w = amBoden(quelle, ueber.kurs), v = Math.min(ueber.abstand, 4e5) * 0.9 * dt; ueberSchieben([w[0] * v, w[1] * v]); }
+      const t = (a, b) => (gedrueckt.has(a) ? 1 : 0) - (gedrueckt.has(b) ? 1 : 0);
+      ueber.kurs = (ueber.kurs + t('KeyE', 'KeyQ') * 70 * dt + 360) % 360;
+      ueberKippen((t('KeyR', 'KeyF') + padKippen) * 40 * dt);
+      const zoom = t('Minus', 'Equal') + t('NumpadSubtract', 'NumpadAdd') + t('BracketRight', 'Slash');
+      if (zoom) ueberZoom(Math.exp(zoom * 1.6 * dt));
+    }
+    const fuss = imUeberblick ? [0, 0] : quelle;
     z.gas = quelle === k ? 1 : Math.min(1, Math.hypot(...quelle));
     const sprint = z.sprint; z.sprint = sprint || padSprint;
-    const en = amBoden(quelle, bildKurs()); // the way on the screen, on the ground
+    const en = amBoden(fuss, bildKurs()); // the way on the screen, on the ground
     z.tasten = [en[0] * A[0] + en[1] * A[1], en[0] * B[0] + en[1] * B[1]];
     z.gas *= zusatz.gas;
     marke('figur'); schritt(z, dt, baumListe, hindernisse);
@@ -707,7 +731,7 @@ async function main() {
     if (kameraStick[0] || kameraStick[1]) {
       fahrt.beende();
       if (ansicht === 'fahren') { kurs = (kurs + kameraStick[0] * PULT.drehen * dt + 360) % 360; abstand = Math.min(400, Math.max(6.5, abstand * Math.exp(-kameraStick[1] * 1.5 * dt))); }
-      else if (ansicht === 'schraeg') { ueber.kurs = (ueber.kurs + kameraStick[0] * PULT.drehen * dt + 360) % 360; ueber.abstand = Math.min(2500, Math.max(60, ueber.abstand * Math.exp(-kameraStick[1] * 1.5 * dt))); }
+      else if (ansicht === 'schraeg') { ueber.kurs = (ueber.kurs + kameraStick[0] * PULT.drehen * dt + 360) % 360; ueberZoom(Math.exp(-kameraStick[1] * 2.6 * dt)); }
     }
     fahrt.takt(dt);
     const f = zuLokal(z.ab);
@@ -725,6 +749,7 @@ async function main() {
     // the moving cars: in the same bubble; they wait for the figure on the lane ahead
     marke('verkehr'); { const folgt = ansichtJetzt() !== 'schraeg'; verkehrBlase.mitte = folgt ? [E0 + f[0], N0 + f[1]] : ueber.abstand < 600 ? [E0 + ueber.ziel[0], N0 + ueber.ziel[1]] : null; verkehrBlase.figur = folgt ? verkehrBlase.mitte : null; verkehr?.takt(); }
     bedienung.markiere();
+    ueberblickFern(); // (far out in the overview: the earth, as in the approach)
     marke('kamera'); const kam = stelleKamera();
     // the window round the figure in the views that follow it; none in the overview
     if (ansichtJetzt() === 'schraeg') fenster.value.set(0, 0, 0, 0);
@@ -867,7 +892,7 @@ async function main() {
   $('erlebnisseKnopf')?.addEventListener('click', () => { $('menue').hidden = true; nachmittag?.zeigeAlbum(); });
   window.welt3 = { THREE, renderer, scene, z, spiel, musik, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
     get lage() { return { laden: document.body.classList.contains('laedt'), anflug: document.body.classList.contains('anflug'), titel: document.body.classList.contains('gelandet'), imSpiel: spiel.imSpiel, wechsel: fahrt.laeuft, ansicht: ansicht === 'iso' ? 'iso' : 'fahren', bewegt: !!z.faehrt, weit: ansicht === 'iso' ? breiteJetzt > 600 : ansicht === 'schraeg' ? ueber.abstand > 400 : abstand > 60 }; },
-    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get flug() { return flug; }, get erde() { return erde; }, get nachmittag() { return nachmittag; }, get zaehler() { return { ...zaehler, video: videoStand, nebenher: nebenher.stand(), teile: Object.fromEntries(Object.entries(zaehler.teile).map(([k, x]) => [k, [Math.round((x.summe / x.n) * 100) / 100, Math.round(x.max)]])), shader: renderer.info.programs?.length ?? null }; }, zaehlerNeu() { nebenher.neu(); for (const k of Object.keys(zaehler)) zaehler[k] = Array.isArray(zaehler[k]) ? [] : typeof zaehler[k] === 'object' ? {} : 0; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, get stadt() { return stadt; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
+    get kacheln() { return kacheln; }, googleAn, get boden() { return bodenGezeichnet; }, get umwelt() { return licht.umwelt; }, stimmung, scheue, get passanten() { return passantenLauf; }, get autos() { return autos; }, get flug() { return flug; }, get erde() { return erde; }, get nachmittag() { return nachmittag; }, get zaehler() { return { ...zaehler, video: videoStand, nebenher: nebenher.stand(), teile: Object.fromEntries(Object.entries(zaehler.teile).map(([k, x]) => [k, [Math.round((x.summe / x.n) * 100) / 100, Math.round(x.max)]])), shader: renderer.info.programs?.length ?? null }; }, zaehlerNeu() { nebenher.neu(); for (const k of Object.keys(zaehler)) zaehler[k] = Array.isArray(zaehler[k]) ? [] : typeof zaehler[k] === 'object' ? {} : 0; }, get schmuck() { return schmuckJetzt; }, get verkehr() { return verkehr; }, get stadt() { return stadt; }, zumPlatz: ([e, n]) => [(e - E0) * A[0] + (n - N0) * A[1], (e - E0) * B[0] + (n - N0) * B[1]], get baumKleid() { return baumKleid; }, get ansicht() { return ansichtJetzt(); }, set ansicht(a) { view(a); }, get blick() { return { dreh, ueber: { ...ueber, ziel: [...ueber.ziel] }, fern: ueberFern }; }, view, fahrt, rahmen, haeuser, leute, baeume: baumListe.length, info: () => renderer.info.render };
   // ---- the approach (src/welt/anflug.js, erde3.js), as in the world: from the whole planet down onto the Boni, told in
   // the words of the intro, ending over the court; then the title with „Losfahren“ and „Gleich ein Spiel“. Seen
   // before: straight to the title (the menu or ?anflug=1 shows it again); ?sicht=… or ?ohneanflug opens without it.
@@ -893,6 +918,35 @@ async function main() {
     schleier.material.color.setRGB(...[0.8, 0.82, 0.85].map((c, i) => c + ([0.1, 0.11, 0.14][i] - c) * nacht));
     document.body.classList.toggle('unterwolken', unterWolken(weite));
   };
+  // ---- the overview far out (30.11.): above `UEBER.fern` metres it is drawn as the approach is, from the earth (erde3.js,
+  // loaded now if the approach did not); over the city the far city shows round the quarter (fernstadt.py)
+  let ueberFern = false, erdeLaedt = null;
+  function holeErde() {
+    if (erde || erdeLaedt) return;
+    const ecken = Object.values(ORT.geo.ecken_wgs84), mitteGeo = [0, 1].map((i) => ecken.reduce((s, e) => s + e[i], 0) / ecken.length);
+    erdeLaedt = starteErde3({ THREE, welt, renderer, ursprung: [E0, N0], ort: mitteGeo, assets: ASSETS }).then((e) => {
+      erde = e; erde.jahreszeit(jahrestag); erde.an(false);
+      if (akt === 0) erde.schnee?.an(true); erde.schnee?.amBoni(schneeAmBoni);
+    }).catch((e) => { console.error(e); melde('Erde nicht geladen: ' + e.message); });
+  }
+  function ueberblickUmschalten() { view(ansichtJetzt() === 'schraeg' ? (vorUeber === 'schraeg' ? 'fahren' : vorUeber) : 'schraeg'); }
+  function ueberblickFern() {
+    const imFlug = document.body.classList.contains('anflug') || document.body.classList.contains('gelandet') || spiel.imSpiel;
+    if (imFlug) { ueberFern = false; return; } // (the approach and the title drive the earth themselves)
+    const drin = ansicht === 'schraeg' && !fahrt.laeuft;
+    if (drin && ueber.abstand > UEBER.fern) holeErde();
+    if (drin && ueber.abstand > UEBER.fern && erde) {
+      const k = { weite: ueber.abstand, richtung: ueber.kurs, neigung: Math.min(ueber.neigung, ueberNeigungBis(ueber.abstand)) }; // (far up the tilt eases off: the planet stays round Hannover)
+      flugWeite = ueber.abstand; flugJetzt = flugZustand(k, ueber.ziel, fovRig(aspekt()), aspekt()); landen(flugWeite);
+      if (!ueberFern) { ueberFern = true; erde.an(true); document.body.classList.add('fernblick'); $('quellenEox').hidden = false; if (erde.schnee && akt === 0) $('quellenSchnee').hidden = false; }
+      if (akt === 0) erde.grau?.(Math.max(0, Math.min(1, (6000 - flugWeite) / 3000)));
+    } else if (ueberFern) {
+      landen(UEBER.min); flugJetzt = null; ankunftJetzt = null; erde?.an(false); ueberFern = false; document.body.classList.remove('fernblick');
+      $('quellenEox').hidden = true; $('quellenSchnee').hidden = true; schleier.visible = false; kameraW.layers.mask = 1; document.body.classList.remove('unterwolken'); himmelSetze();
+    }
+    const fernStadt = drin && !ueberFern && ueber.abstand > UEBER.stadt; // (out over the city: the far city round the quarter)
+    if (stadt && stadt.fern !== fernStadt) { stadt.fern = fernStadt; weitSicht = fernStadt; stadt.sichtweite = fernStadt ? 5200 : null; if (fernStadt) stadt.fernLaden(); }
+  }
   // the cloud deck: a veil over the whole picture (both layers), drawn last
   const schleier = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, opacity: 0 }));
   schleier.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', 'vec4 mvPosition = vec4(transformed, 1.0); gl_Position = vec4(position.xy, 0.0, 1.0);'); };
@@ -943,7 +997,7 @@ async function main() {
       // (over the city, flugweg.js: the camera's target moves; the quarter and the far city show, the letterbox comes)
       setze: (k) => {
         flugWeite = k.stadt ? Math.min(k.weite, 600) : k.weite; flugJetzt = flugZustand(k, k.ziel ?? [0, 0, 0], fovFlug(k.t), aspekt()); landen(flugWeite);
-        if (stadt && stadt.fern !== k.stadt) { stadt.fern = k.stadt; stadt.sichtweite = k.stadt ? 5200 : null; erde?.an(!k.stadt); } // (over the city the white ground lies on its own: the satellite earth would draw over it)
+        if (stadt && stadt.fern !== k.stadt) { stadt.fern = k.stadt; weitSicht = k.stadt; stadt.sichtweite = k.stadt ? 5200 : null; erde?.an(!k.stadt); } // (over the city the white ground lies on its own: the satellite earth would draw over it)
         if (akt === 0) erde?.grau(Math.max(0, Math.min(1, (6000 - flugWeite) / 3000))); // (low over Hannover, where the grey cover fades: the picture itself grey)
         document.body.classList.toggle('kino', !!k.stadt);
       },
@@ -960,7 +1014,7 @@ async function main() {
     // off the title: into the remembered view (smoothly, out of the approach's last picture), or straight into a match
     const los = (mitSpiel) => {
       document.body.classList.remove('gelandet'); $('los').blur(); $('losSpiel').blur();
-      const fertig = () => { flugJetzt = null; ankunftJetzt = null; erde?.an(false); if (stadt) { stadt.fern = false; stadt.sichtweite = null; } document.body.classList.remove('kino'); $('quellenEox').hidden = true; $('quellenSchnee').hidden = true; licht.roh(0); himmelSetze(); kameraW.layers.mask = 1; schleier.visible = false; document.body.classList.remove('unterwolken'); rahmen.frisch(); };
+      const fertig = () => { flugJetzt = null; ankunftJetzt = null; erde?.an(false); weitSicht = false; if (stadt) { stadt.fern = false; stadt.sichtweite = null; } document.body.classList.remove('kino'); $('quellenEox').hidden = true; $('quellenSchnee').hidden = true; licht.roh(0); himmelSetze(); kameraW.layers.mask = 1; schleier.visible = false; document.body.classList.remove('unterwolken'); rahmen.frisch(); };
       if (mitSpiel && !geschichte) { fertig(); starteSpiel(); return; }
       if (geschichte) { geschichte.vorLos?.(); ansicht = 'iso'; stufe = 8; isoVersatz = [0, 0]; } // the story: the red light leads home (geschichte3.js)
       losGegangen?.();
@@ -1007,6 +1061,10 @@ async function main() {
       setzeFigur(ab) { z.ab = [...ab]; z.ziel = null; },
       frei: (ab, von) => loese(ab, von ?? ab, hindernisse), // (out of walls and fences, towards `von`)
       figurWechseln, figurZeigen(ja) { figurDa = ja; }, figurHoehe: () => fh,
+      /** Another figure, drawn `mass` times its pictures' height (a child as tall as its age: geschichte3.js, figuren.js). */
+      async figurWechselnMass(id, ersatz = {}, mass = 1) { await figurWechseln(id, ersatz); fh *= mass; fw *= mass; },
+      /** The iso view at zoom step `stufe` (ISO.stufen), looking at `ziel` (local metres) instead of the figure (the house being chosen). */
+      isoBlick({ stufe: s = stufe, ziel = null } = {}) { stufe = Math.max(0, Math.min(ISO.stufen.length - 1, s)); const f = zuLokal(z.ab); isoVersatz = ziel ? [ziel[0] - f[0], ziel[1] - f[1]] : [0, 0]; },
       zumBild([x, y, h]) {
         if (!kameraJetzt) return null;
         bildPunkt.copy(inSzene([x, y, h])).project(kameraJetzt);

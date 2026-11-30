@@ -132,3 +132,5 @@ body.kino #untertitel { bottom: 1vh; max-height: 9.5vh; display: flex; align-ite
 body:not(.laedt):not(.anflug):not(.gelandet) #vollbildKnopf { display: none; }
 /* no snow falling in space: only below the cloud deck */
 body.anflug:not(.unterwolken) :is(#weatherFx, #sturm) { visibility: hidden; }
+/* the overview far out (welt3.js, ueberblickFern): no snow above the clouds, no speech bubbles over a whole country */
+body.fernblick:not(.unterwolken) #weatherFx, body.fernblick #blasen { visibility: hidden; }

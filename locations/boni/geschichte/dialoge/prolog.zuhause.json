@@ -1,7 +1,7 @@
 {
   "id": "prolog.zuhause",
   "version": 1,
-  "hinweis": "Szene A: vor dem Haus, im Schnee (keine Innenräume). Familie, wer das Kind ist, warum es rausgeht. Das Geschwisterkind steht erst nach der Wahl fest (figuren.json, familie).",
+  "hinweis": "Szene A: im Wohnzimmer der Familie (seit Stand 145; vorher vor dem Haus). Familie, warum das Kind rausgeht; am Ende geht es zur Tür hinaus. Wer die Kinder sind, ist schon gewählt (prolog.anfang); nur ein Spielstand ohne diese Wahl fragt hier noch nach dem Namen (figurwahl).",
   "start": "kind_001",
   "nodes": {
     "kind_001": { "sprecher": "spieler1", "ausdruck": "gelangweilt", "text": { "de": "Mama? Papa? Mir ist langweilig." }, "aktionen": [ { "typ": "kamera", "cue": "zuhause" } ], "weiter": "mama_001" },
@@ -9,7 +9,7 @@
     "kind_002": { "sprecher": "spieler1", "ausdruck": "aufgeregt", "text": { "de": "Aber draußen liegt Schnee!" }, "weiter": "papa_001" },
     "papa_001": { "sprecher": "papa", "ausdruck": "ernst", "text": { "de": "Du siehst doch, was da draußen los ist. Bleib lieber in der Nähe." }, "weiter": "kind_003" },
     "kind_003": { "sprecher": "spieler1", "ausdruck": "trotzig", "text": { "de": "Ich bin ja nicht aus Zucker." }, "weiter": "mama_002" },
-    "mama_002": { "sprecher": "mama", "ausdruck": "laechelnd", "text": { "de": "Das behauptest du immer." }, "weiter": "mama_004" },
+    "mama_002": { "sprecher": "mama", "ausdruck": "laechelnd", "text": { "de": "Das behauptest du immer." }, "weiter": [ { "wenn": { "flag": "anfang.kinder" }, "ziel": "kind_004" }, { "ziel": "mama_004" } ] },
     "mama_004": { "sprecher": "mama", "ausdruck": "laechelnd", "text": { "de": "Ach, übrigens … wie sollen wir dich eigentlich nennen?" },
                   "aktionen": [ { "typ": "figurwahl", "platz": 1 } ], "wartet": true, "weiter": [ { "wenn": { "spieler": 2 }, "ziel": "mama_005" }, { "ziel": "kind_004" } ] },
     "mama_005": { "sprecher": "mama", "ausdruck": "laechelnd", "text": { "de": "Und du?" }, "aktionen": [ { "typ": "figurwahl", "platz": 2 } ], "wartet": true, "weiter": "papa_002" },
@@ -19,6 +19,6 @@
     "geschwister_001": { "sprecher": "geschwister", "ausdruck": "laechelnd", "text": { "de": "Bring mir was Schönes mit!" }, "weiter": "kind_005" },
     "kind_005": { "sprecher": "spieler1", "ausdruck": "verschmitzt", "text": { "de": "Mal sehen!" }, "weiter": "los" },
     "zwei_001": { "sprecher": "spieler2", "ausdruck": "aufgeregt", "text": { "de": "Ich komm mit!" }, "weiter": "los" },
-    "los": { "aktionen": [ { "typ": "auftrag_start", "id": "prologue.red_ball" } ] }
+    "los": { "aktionen": [ { "typ": "auftrag_start", "id": "prologue.red_ball" }, { "typ": "szene", "was": "wohnzimmer", "an": false } ] }
   }
 }

@@ -34,7 +34,7 @@ test('touch screen: a coarse pointer, or the address says so', () => {
 });
 
 test('help: each view has its card for keys, controller and touch; the card shows only the device in the hand', () => {
-  const n = { ok: 'A', nord: 'X', r: 'R', l: 'L', zr: 'ZR', zl: 'ZL', start: 'START' };
+  const n = { ok: 'A', nord: 'X', west: 'Y', r: 'R', l: 'L', zr: 'ZR', zl: 'ZL', start: 'START' };
   for (const v of ['fahren', 'iso', 'schraeg']) {
     const h = hilfeFuer(v);
     for (const teil of ['tastatur', 'controller', 'touch']) assert.ok(h[teil](n).length > 0, `${v}: ${teil}`);
@@ -42,6 +42,8 @@ test('help: each view has its card for keys, controller and touch; the card show
   }
   assert.equal(hilfeFuer('oben'), hilfeFuer('schraeg'), 'the other overviews share the overview card');
   assert.ok(hilfeFuer('iso').tastatur(n).some((z) => z.includes('Q und E')));
+  assert.ok(hilfeFuer('iso').controller(n).some((z) => z.includes('L und R: in Vierteln drehen')), 'the shoulders turn the iso view');
+  assert.ok(hilfeFuer('schraeg').controller(n).some((z) => z.includes('kippen')) && hilfeFuer('schraeg').tastatur(n).some((z) => z.includes('ganze Erde')), 'the overview tilts and goes out to the planet');
   assert.ok(hilfeFuer('iso').touch(n).some((z) => z.includes('Steuerkreuz')) && hilfeFuer('fahren').touch(n).some((z) => z.includes('Steuerkreuz')));
   // one device at a time
   const tasten = hilfeHtml('fahren', 'tastatur'), pad = hilfeHtml('fahren', 'controller', n), finger = hilfeHtml('fahren', 'touch');

@@ -8,7 +8,11 @@
         3.4
       ],
       "radius": 7,
-      "geraet": true
+      "geraet": true,
+      "zur_strasse": [
+        0.04,
+        -1
+      ]
     },
     "boni": {
       "ort": [
@@ -47,7 +51,7 @@
     }
   },
   "familie": {
-    "hinweis": "Abstände zum Zuhause in Platzmetern. tuer: alle vier vor dem Haus, bevor das Kind gewählt ist (das gewählte wird die Spielfigur, das andere bleibt als Geschwisterkind dort). entgegen: wo sie dem heimkehrenden Kind entgegenkommen.",
+    "hinweis": "Abstände zum Zuhause in Platzmetern, für das neutrale Zuhause (zuhause.zur_strasse: von der Tür zur Straße); ein anderes gewähltes Haus dreht sie, bis sie zu seiner Straße schauen. tuer: alle vier vor dem Haus, bevor das Kind gewählt ist (das gewählte wird die Spielfigur, das andere bleibt als Geschwisterkind dort). entgegen: wo sie dem heimkehrenden Kind entgegenkommen.",
     "tuer": {
       "mama": [
         -1.4,

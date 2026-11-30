@@ -77,6 +77,21 @@ export function aussehenVon(register, figurId, aussehen = {}, bild = null) {
 /** The highest number of players the game is built for (local co-op later). */
 export const MAX_SPIELER = 2;
 
+/** The ages a child of the story may have (years), and the one assumed when nobody said. */
+export const ALTER = { min: 3, max: 14, standard: 8 };
+
+/** An age as the story keeps it: a whole number of years in ALTER's range, or null when it is none. */
+export const altersZahl = (x) => (Number.isFinite(Number(x)) && x !== null && x !== '' ? Math.max(ALTER.min, Math.min(ALTER.max, Math.round(Number(x)))) : null);
+
+/** How tall a child is at an age (metres; a gentle line through the growth charts: 3 → 0.96, 8 → 1.28, 14 → 1.67). */
+export const groesse = (alter) => 0.77 + 0.064 * (altersZahl(alter) ?? ALTER.standard);
+
+/**
+ * How much bigger or smaller a child's pictures are drawn at `alter` than at the age the pictures were made for
+ * (`bildAlter`: the character's `alter` in figuren.json). 1 at that age.
+ */
+export const massVonAlter = (alter, bildAlter = ALTER.standard) => groesse(alter ?? bildAlter) / groesse(bildAlter);
+
 /**
  * The players. `stand`: saved [{ platz, figur, name, aussehen }]. `register`: figurenRegister. A playable character
  * can be taken only once unless its data says `mehrfach: true`. Saved places whose character no longer exists are left
@@ -110,11 +125,13 @@ export function mitspieler(stand = [], register = null) {
       const andere = [...plaetze.values()].filter((p) => p.platz !== platz).map((p) => p.figur);
       return (register?.spielbare() ?? []).filter((id) => !andere.includes(id) || register.get(id)?.mehrfach);
     },
-    /** Set a place: { figur, name, aussehen }. Returns false when it may not be (unknown, taken, beyond MAX_SPIELER). */
-    setze(platz, { figur, name = '', aussehen = {} }) {
+    /** How old a place's child is (years): the one given, else its character's (figuren.json `alter`), else ALTER.standard. */
+    alter: (platz) => { const p = plaetze.get(platz); if (!p) return null; return altersZahl(p.alter) ?? altersZahl(register?.get(basisVon(register, p.figur, p.aussehen) ?? p.figur)?.alter) ?? ALTER.standard; },
+    /** Set a place: { figur, name, aussehen, alter }. Returns false when it may not be (unknown, taken, beyond MAX_SPIELER). */
+    setze(platz, { figur, name = '', aussehen = {}, alter = null }) {
       if (platz < 1 || platz > MAX_SPIELER) return false;
       if (register && !m.waehlbar(platz).includes(figur)) return false;
-      plaetze.set(platz, { platz, figur, name: String(name).replace(/[{}<>]/g, '').slice(0, 24).trim(), aussehen: pruefeAussehen(figur, aussehen) });
+      plaetze.set(platz, { platz, figur, name: String(name).replace(/[{}<>]/g, '').slice(0, 24).trim(), aussehen: pruefeAussehen(figur, aussehen), alter: altersZahl(alter) });
       return true;
     },
     entferne(platz) { plaetze.delete(platz); },

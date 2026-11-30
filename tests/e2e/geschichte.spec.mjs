@@ -1,5 +1,5 @@
-// Der Prolog in der echten Welt (welt.html?geschichte=1, src/drei/geschichte3.js): vor dem Haus die Familie, die
-// Figurenwahl mit dem Geschwisterkind, der Aufbruch, der Sturm, das Graben am Mittelkreis mit der Leertaste, die Stille
+// Der Prolog in der echten Welt (welt.html?geschichte=1, src/drei/geschichte3.js): der Anfang (die beiden Kinder mit
+// Namen und Alter, das Haus der Nachbarschaft, das Wohnzimmer), der Aufbruch zur Tür hinaus, der Sturm, das Graben am Mittelkreis mit der Leertaste, die Stille
 // und das Tauen, der Puck in der Hand, das Wiedersehen und das Ende; dann neu geladen: alles ist noch so. Die Wege
 // selbst geht der Test nicht ab (dass sie begehbar sind, prüft tests/rpg.test.mjs gegen Häuser und Zäune): er setzt das
 // Kind an die Orte der Regie. Keine Fehler in der Konsole.
@@ -19,21 +19,47 @@ async function weiter(page, bis = null, max = 30) {
 test.use({ reducedMotion: 'reduce' }); // (the lines stand at once: one press, one line)
 const setze = (page, ab) => page.evaluate((x) => { welt3.z.ab = x; welt3.z.ziel = null; }, ab);
 
-test('the prologue: home, choice, storm, digging, silence, the puck carried home, the family; kept after a reload', async ({ page }) => {
+/** The opening's house: the picker shows, left and right turn the pages, Enter takes the one shown (the first: nearest the data's home). */
+async function hausNehmen(page) {
+  await expect(page.locator('#rpgHaus')).toBeVisible({ timeout: 30_000 });
+  const erst = await page.locator('#rpgHaus .adresse').textContent();
+  await page.keyboard.press('ArrowRight'); await expect(page.locator('#rpgHaus .adresse')).not.toHaveText(erst);
+  await page.keyboard.press('ArrowLeft'); await expect(page.locator('#rpgHaus .adresse')).toHaveText(erst);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#rpgHaus')).toHaveCount(0);
+}
+
+test('the prologue: the children, the house, the living room, storm, digging, silence, the puck carried home, the family; kept after a reload', async ({ page }) => {
   test.setTimeout(400_000);
   await page.goto('/welt.html?geschichte=1&ohneanflug&google=0&ton=0');
   await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
-  // ---- at home: Mama, Papa and both children before the house; the child speaks first
-  await expect(text(page)).toHaveText('Mama? Papa? Mir ist langweilig.', { timeout: 30_000 });
-  await weiter(page, 'wie sollen wir dich eigentlich nennen');
+  // ---- the opening: a child and its sibling, with names and ages
+  await expect(text(page)).toHaveText('Dort, mitten in der verschneiten Stadt, gab es ein Kind und sein Geschwisterkind.', { timeout: 30_000 });
   await page.keyboard.press('Space');
   await expect(page.locator('#rpgWahl')).toBeVisible();
-  // ---- the choice: Kind B; the sibling (Kind A, the big brother) gets a name on this device too
+  await expect(page.locator('#rpgWahl h2')).toHaveText('Wer seid ihr?');
+  // ---- the choice: Kind B, two years older than drawn; the sibling (Kind A, the big brother) a year younger
   await page.locator('#rpgWahl .karte').nth(1).click();
   await expect(page.locator('#rpgWahl .geschwister')).toContainText('großer Bruder');
   await page.locator('#rpgWahl input').nth(0).fill('Testkind');
   await page.locator('#rpgWahl .geschwister input').fill('Testbruder');
+  await expect(page.locator('#rpgWahl .kind .alter b')).toHaveText('7 Jahre');
+  for (let i = 0; i < 2; i++) await page.locator('#rpgWahl .kind .alter button').last().click();
+  await page.locator('#rpgWahl .geschwister .alter button').first().click();
+  await expect(page.locator('#rpgWahl .geschwister .alter b')).toHaveText('9 Jahre');
   await page.locator('#rpgWahl button.haupt').click();
+  await expect(text(page)).toHaveText('Das waren Testkind und Testbruder.', { timeout: 15_000 });
+  await page.keyboard.press('Space');
+  // ---- the house: one of the neighbourhood, chosen on this device
+  await expect(text(page)).toContainText('Sie lebten hier'); await page.keyboard.press('Space');
+  await hausNehmen(page);
+  // ---- the living room: the family in it, then the home conversation there; the child goes out of the door
+  await expect(text(page)).toContainText('Ihr Wohnzimmer sah aus', { timeout: 15_000 });
+  await expect(page.locator('#rpgWohnzimmer')).toBeVisible();
+  await weiter(page, 'Mama? Papa? Mir ist langweilig.');
+  await expect(text(page)).toHaveText('Mama? Papa? Mir ist langweilig.', { timeout: 15_000 });
+  expect(await pruef(page, () => { const s = welt3.geschichte.spielstand; return [s.spieler[0].alter, s.geschwister.alter, Array.isArray(s.zuhause), s.welt.flags['anfang.haus']]; })).toEqual([9, 9, true, true]);
+  await weiter(page, 'Dann gehe ich eben ein bisschen raus');
   await expect(text(page)).toContainText('Dann gehe ich eben ein bisschen raus', { timeout: 15_000 });
   await page.keyboard.press('Space');
   await expect(page.locator('#rpgDialog .name')).toHaveText('Testbruder');
@@ -41,8 +67,11 @@ test('the prologue: home, choice, storm, digging, silence, the puck carried home
   await expect(page.locator('#rpgDialog')).toHaveAttribute('data-art', 'figur');
   await weiter(page);
   expect(await pruef(page, () => welt3.geschichte.pruefung.q.zustand('prologue.red_ball'))).toBe('aktiv');
+  await expect(page.locator('#rpgWohnzimmer')).toBeHidden({ timeout: 15_000 }); // (out of the door: the world)
+  expect(await pruef(page, () => welt3.geschichte.sperrt)).toBe(false);
   // ---- out and into the storm: leaving home, then the place where the wind rises
-  await setze(page, [-138, 1]); await page.waitForTimeout(800);
+  const zuhause = await pruef(page, () => welt3.geschichte.pruefung.orte.zuhause.ort);
+  await setze(page, [zuhause[0] + 12, zuhause[1] - 2]); await page.waitForTimeout(800);
   await setze(page, [-100, -1]);
   await page.waitForFunction(() => welt3.geschichte.pruefung.sturm.staerke > 0.3, null, { timeout: 120_000 });
   expect(await pruef(page, () => welt3.geschichte.pruefung.q.ziel('prologue.red_ball').id)).not.toBe('leave_home');
@@ -109,7 +138,7 @@ test('a save of Stand 133 (version 2) is carried over: the puck lies dug out, th
   await page.keyboard.press('Space');
   await page.waitForFunction(() => welt3.geschichte.pruefung.welt.geborgen('roter_puck'), null, { timeout: 5_000 });
   await pruef(page, () => welt3.geschichte.pruefung.sichern());
-  expect(await pruef(page, () => JSON.parse(localStorage.getItem('inline-hockey:spielstand')).version)).toBe(3);
+  expect(await pruef(page, () => JSON.parse(localStorage.getItem('inline-hockey:spielstand')).version)).toBe(4);
   // a browser reload: the same
   await page.reload(); await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 }); await page.waitForTimeout(800);
   l = await lage(); expect([l.getaut, l.getragen, l.auftrag]).toEqual([[['mittelkreis', 9]], true, 'go_home']);
@@ -127,20 +156,25 @@ test('a save of Stand 133 (version 2) is carried over: the puck lies dug out, th
   l = await lage(); expect([l.getaut, l.getragen, l.auftrag]).toEqual([[['mittelkreis', 9]], true, 'go_home']);
 });
 
-test('a save from before the walk (Stand 130–132: the quest begun at home, nothing since) starts with the opening, never silently', async ({ page }) => {
+test('a save from before the walk (Stand 130–132: the quest begun at home, nothing since) starts with the opening (nothing asked again), never silently', async ({ page }) => {
   test.setTimeout(300_000);
   const alt = { version: 2, spieler: [{ platz: 1, figur: 'kind_a', name: 'Altkind', aussehen: {} }], zuhause: null, welt: { kapitel: 0, tag: 1, flags: { name_gegeben: true }, werte: {}, beziehungen: {}, funde: [], getaut: [], wetter: null }, auftraege: { 'prolog.roter_ball': { aktiv: true, ziel: 0, erledigt: [], fertig: false } }, dialoge: { verlauf: [], wahl: {} }, einstellungen: {} };
   await page.addInitScript((s) => { if (!sessionStorage.getItem('gesetzt')) { localStorage.setItem('inline-hockey:spielstand', JSON.stringify(s)); sessionStorage.setItem('gesetzt', '1'); } }, alt);
   await page.goto('/welt.html?geschichte=1&ohneanflug&google=0&ton=0');
   await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
-  await expect(text(page)).toHaveText('Mama? Papa? Mir ist langweilig.', { timeout: 30_000 });
+  // the children were chosen then, and the story was under way: nothing is asked again, straight into the living room
+  await expect(text(page)).toContainText('Das waren Altkind', { timeout: 30_000 });
+  await page.keyboard.press('Space'); await expect(text(page)).toContainText('Ihr Wohnzimmer sah aus');
+  await expect(page.locator('#rpgHaus')).toHaveCount(0);
+  await weiter(page, 'Mama? Papa? Mir ist langweilig.');
+  await expect(text(page)).toHaveText('Mama? Papa? Mir ist langweilig.', { timeout: 15_000 });
   // under way (left home): the game says where the story stands
-  await weiter(page, 'wie sollen wir dich eigentlich nennen'); await page.keyboard.press('Space');
-  await page.locator('#rpgWahl button.haupt').click();
-  await expect(text(page)).toContainText('Dann gehe ich eben ein bisschen raus', { timeout: 15_000 }); // (the box is away a moment while the child steps out)
+  await weiter(page, 'Dann gehe ich eben ein bisschen raus');
+  await expect(text(page)).toContainText('Dann gehe ich eben ein bisschen raus', { timeout: 15_000 }); // (named before: Mama does not ask)
   await weiter(page);
   await page.waitForFunction(() => welt3.geschichte.pruefung.q.zustand('prologue.red_ball') === 'aktiv', null, { timeout: 10_000 });
-  await setze(page, [-138, 1]);
+  const zuhause = await pruef(page, () => welt3.geschichte.pruefung.orte.zuhause.ort);
+  await setze(page, [zuhause[0] + 12, zuhause[1] - 2]);
   await page.waitForFunction(() => welt3.geschichte.pruefung.q.ziel('prologue.red_ball')?.id !== 'leave_home', null, { timeout: 60_000 });
   await pruef(page, () => welt3.geschichte.pruefung.sichern());
   await page.reload();

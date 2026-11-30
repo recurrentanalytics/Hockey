@@ -1,17 +1,17 @@
 // Der Spielstand des Rollenspiels (docs/rpg/SCHEMA.md): ein versioniertes Objekt, nur auf dem Gerät
 // (src/engine/storage.js, Schlüssel `spielstand`). Er enthält, wer spielt (Figur, Name, Aussehen; wie viele), das
-// Zuhause, den Weltzustand (Kapitel, Mission, Uhr, Wetter, Schnee, getaute Stellen, Entdecktes und Geborgenes, offene
+// Zuhause (welches Haus), das Geschwisterkind (sein Alter), den Weltzustand (Kapitel, Mission, Uhr, Wetter, Schnee, getaute Stellen, Entdecktes und Geborgenes, offene
 // Bereiche, Flags, die Antworten in Gesprächen), die Aufträge und ihren Verlauf, das offene Gespräch, wo das Kind war. Eine neue Version bringt eine Migration mit; ein alter Stand wird
 // nie stillschweigend verworfen. Rein, unter Node getestet.
 import { neueWelt } from './welt.js';
 
 /** The save's version. */
-export const SPIELSTAND_VERSION = 3;
+export const SPIELSTAND_VERSION = 4;
 const SCHLUESSEL = 'spielstand';
 
 /** A fresh save. */
 export function neuerSpielstand() {
-  return { version: SPIELSTAND_VERSION, spieler: [], zuhause: null, welt: neueWelt(), auftraege: {}, auftragsverlauf: [], dialoge: { verlauf: [], offen: null }, geschichte: {}, einstellungen: {} };
+  return { version: SPIELSTAND_VERSION, spieler: [], zuhause: null, zuhauseRichtung: null, geschwister: { alter: null }, welt: neueWelt(), auftraege: {}, auftragsverlauf: [], dialoge: { verlauf: [], offen: null }, geschichte: {}, einstellungen: {} };
 }
 
 /** From version n to n + 1, one function each. */
@@ -40,6 +40,15 @@ const MIGRATIONEN = {
       dialoge: { verlauf: s.dialoge?.verlauf ?? [], offen: s.dialoge?.offen ?? null },
       geschichte: s.geschichte ?? {},
     };
+  },
+  // 3 → 4 (Stand 145): the story begins with a choice of the two children (with their ages) and of the house; what a
+  // save already has counts as chosen (a story under way never asks again): the flags anfang.kinder and anfang.haus
+  3: (s) => {
+    const welt = s.welt ?? {}, flags = { ...(welt.flags ?? {}) }, a = s.auftraege ?? {};
+    const unterwegs = ['prologue.red_ball', 'prologue.homecoming'].some((id) => a[id]?.aktiv || a[id]?.fertig);
+    if ((s.spieler ?? []).length || unterwegs) flags['anfang.kinder'] = true;
+    if (Array.isArray(s.zuhause) || unterwegs) flags['anfang.haus'] = true;
+    return { ...s, spieler: (s.spieler ?? []).map((p) => ({ alter: null, ...p })), geschwister: s.geschwister ?? { alter: null }, welt: { ...welt, flags } };
   },
 };
 

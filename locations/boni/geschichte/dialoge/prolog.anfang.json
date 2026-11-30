@@ -1,0 +1,66 @@
+{
+  "id": "prolog.anfang",
+  "version": 1,
+  "hinweis": "Der Anfang (Stand 145): wer die beiden Kinder sind (Aussehen, Name, Alter: kinderwahl), welches Haus der Nachbarschaft ihr Zuhause ist (hauswahl; nur auf dem Gerät), dann das Wohnzimmer, immer dasselbe. Was schon gewählt ist, wird nicht noch einmal gefragt (flags anfang.kinder, anfang.haus, die der Spielstand behält: ein Knoten, dessen Bedingung nicht gilt, wird übersprungen). Danach beginnt prolog.zuhause (Regie, Takt wohnzimmer). Ohne Sprecher spricht der Erzähler.",
+  "start": "kinder_001",
+  "nodes": {
+    "kinder_001": {
+      "wenn": {
+        "nicht": {
+          "flag": "anfang.kinder"
+        }
+      },
+      "text": {
+        "de": "Dort, mitten in der verschneiten Stadt, gab es ein Kind und sein Geschwisterkind."
+      },
+      "aktionen": [
+        {
+          "typ": "kinderwahl"
+        }
+      ],
+      "wartet": true,
+      "weiter": "kinder_002"
+    },
+    "kinder_002": {
+      "text": {
+        "de": "Das waren {spieler1.name} und {geschwister.name}."
+      },
+      "weiter": "haus_001"
+    },
+    "haus_001": {
+      "wenn": {
+        "nicht": {
+          "flag": "anfang.haus"
+        }
+      },
+      "text": {
+        "de": "Sie lebten hier, in einem der Häuser rund um den Bonifatiusplatz."
+      },
+      "aktionen": [
+        {
+          "typ": "hauswahl"
+        }
+      ],
+      "wartet": true,
+      "weiter": "zimmer_001"
+    },
+    "zimmer_001": {
+      "text": {
+        "de": "Ihr Wohnzimmer sah aus wie viele Wohnzimmer der Stadt: ordentlich, still und ein bisschen grau."
+      },
+      "aktionen": [
+        {
+          "typ": "szene",
+          "was": "wohnzimmer",
+          "an": true
+        }
+      ],
+      "weiter": "zimmer_002"
+    },
+    "zimmer_002": {
+      "text": {
+        "de": "Draußen fiel Schnee. Drinnen hatten die Großen zu tun."
+      }
+    }
+  }
+}

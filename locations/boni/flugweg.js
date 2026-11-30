@@ -1,4 +1,4 @@
-// Der Flug über Hannover im Anflug (src/welt/anflug.js): vom Boni über die Eilenriede, den Maschsee, einmal rund um
+// Der Flug über Hannover im Anflug (src/welt/anflug.js): vom Boni über die Eilenriede und den Zoo, den Maschsee, einmal rund um
 // die Kuppel des Neuen Rathauses, über die Altstadt, den Hauptbahnhof und die Lister Meile zurück zum Boni. Nur Daten.
 // Orte in lokalen Metern [Ost, Nord] um den Mittelpunkt des Platzes (rahmen.json). `korridor`: wo die weiße Stadt über
 // ihren Umkreis hinaus gebaut wird (tools/stadt/fernstadt.py; am Rand dünnen die Häuser aus), `grund`: das Rechteck,
@@ -10,6 +10,7 @@ export default {
   "hinweis": "Lagen der Wahrzeichen nach den LoD2-Gebäuden (die höchsten Punkte) und der ALKIS-Nutzung (der Wald); die Kamera fliegt ab 20,6 s (dort endet das Video des Anflugs) über die Stadt.",
   "wahrzeichen": {
     "eilenriede": { "name": "Eilenriede", "ort": [2200, -1300] },
+    "zoo": { "name": "Zoo Hannover", "ort": [1900, -1150], "hinweis": "später ein Ort zum Erkunden" },
     "maschsee": { "name": "Maschsee", "ort": [-300, -3300] },
     "rathaus": { "name": "Neues Rathaus", "ort": [-470, -2422] },
     "marktkirche": { "name": "Marktkirche", "ort": [-614, -1921] },
@@ -34,8 +35,9 @@ export default {
   "kamera": [
     { "t": 20.6, "anschluss": true },
     { "t": 30.0, "ziel": [2400, -550, 0], "weite": 2600, "richtung": 105, "neigung": 58 },
-    { "t": 39.0, "ziel": [3000, -2700, 0], "weite": 1500, "richtung": 170, "neigung": 62 },
-    { "t": 47.5, "ziel": [-150, -3300, 0], "weite": 1700, "richtung": 272, "neigung": 66 },
+    { "t": 35.5, "ziel": [1950, -1250, 0], "weite": 950, "richtung": 200, "neigung": 58 },
+    { "t": 41.0, "ziel": [3100, -2900, 0], "weite": 1500, "richtung": 165, "neigung": 62 },
+    { "t": 48.0, "ziel": [-150, -3300, 0], "weite": 1700, "richtung": 272, "neigung": 66 },
     { "t": 54.5, "ziel": [-300, -2850, 10], "weite": 1000, "richtung": 340, "neigung": 66 },
     { "t": 60.0, "ziel": [-470, -2422, 55], "weite": 420, "richtung": 360, "neigung": 72 },
     { "t": 63.5, "ziel": [-470, -2422, 55], "weite": 380, "richtung": 450, "neigung": 72 },

@@ -509,7 +509,7 @@ test('the environment\'s interfaces: time of day, season, weather between two, s
   assert.ok(fehlerVeraenderungen([{ id: 'x', art: 'feuer' }, { id: 'x', art: 'taue' }], fehlerBedingung).length >= 3);
 });
 
-test('save version 3: everything the story needs comes back; the melted circle and the puck survive a reload and an import', () => {
+test('save version 3 and on: everything the story needs comes back; the melted circle and the puck survive a reload and an import', () => {
   const ablage = new Map(), speicher = { load: (k, f) => (ablage.has(k) ? structuredClone(ablage.get(k)) : f), save: (k, v) => ablage.set(k, structuredClone(v)) };
   const s = neuerSpielstand(), sp = mitspieler([], register);
   sp.setze(1, { figur: 'eigenes', name: 'Robin', aussehen: { basis: 'kind_b', jacke: 'rot' } }); sp.setze(2, { figur: 'kind_a', name: 'Zwei' });
@@ -519,7 +519,7 @@ test('save version 3: everything the story needs comes back; the melted circle a
   Object.assign(s, { spieler: sp.liste, welt: w.daten, auftraege: q.stand, auftragsverlauf: q.verlauf, zuhause: [-10, 3] });
   speichereSpielstand(speicher, s);
   const g = ladeSpielstand(speicher).stand;
-  assert.equal(g.version, 3); assert.equal(g.spieler.length, 2, 'how many play');
+  assert.equal(g.version, SPIELSTAND_VERSION); assert.equal(g.spieler.length, 2, 'how many play');
   assert.deepEqual(mitspieler(g.spieler, register).get(1), sp.get(1), 'identity and look');
   assert.deepEqual(g.welt.getaut, [{ id: 'mittelkreis', mitte: [0, 0], radius: 9 }]);
   assert.deepEqual([g.welt.entdeckt, g.welt.geborgen, g.welt.wetter, g.welt.mission, g.welt.wahlen], [['roter_puck'], ['roter_puck'], 'ruhig', 'prologue.red_ball', { 'prolog.x.y': 0 }]);
@@ -531,11 +531,11 @@ test('save version 3: everything the story needs comes back; the melted circle a
   assert.match(importiere(JSON.stringify({ hallo: 1 })).fehler, /kein lesbarer/);
 });
 
-test('save migration 2 → 3: the one prologue quest becomes two, finds and answers move, nothing is lost', () => {
+test('save migration 2 → 3 (and on): the one prologue quest becomes two, finds and answers move, nothing is lost', () => {
   const v2 = (auftrag, welt = {}) => ({ version: 2, spieler: [{ platz: 1, figur: 'kind_a', name: 'Alt', aussehen: {} }], zuhause: [-140, 3], welt: { kapitel: 0, tag: 1, flags: {}, werte: { mut: 2 }, beziehungen: {}, funde: [], getaut: [], wetter: null, ...welt }, auftraege: auftrag ? { 'prolog.roter_ball': auftrag } : {}, dialoge: { verlauf: ['prolog.zuhause.kind_001'], wahl: { 'beispiel.papas_theorie.papa_002': 1 }, offen: null }, einstellungen: { texttempo: 30 }, geschichte: { ort: [-20, 1] } });
   // under way (left home, at the Boni): the first quest, at the glow
   let m = migriere(v2({ aktiv: true, ziel: 3, erledigt: ['losgehen', 'spielen', 'boni'], fertig: false }));
-  assert.equal(m.version, 3);
+  assert.equal(m.version, SPIELSTAND_VERSION);
   assert.deepEqual(m.auftraege['prologue.red_ball'].erledigt, ['leave_home', 'reach_boni']);
   let q = auftraege(auftragsDaten, { stand: m.auftraege }); assert.equal(q.ziel('prologue.red_ball').id, 'find_glow'); assert.equal(m.welt.mission, 'prologue.red_ball');
   assert.deepEqual([m.zuhause, m.einstellungen, m.geschichte, m.welt.werte, m.welt.wahlen, m.dialoge.verlauf], [[-140, 3], { texttempo: 30 }, { ort: [-20, 1] }, { mut: 2 }, { 'beispiel.papas_theorie.papa_002': 1 }, ['prolog.zuhause.kind_001']], 'nothing else is lost');
@@ -555,6 +555,6 @@ test('save migration 2 → 3: the one prologue quest becomes two, finds and answ
   m = migriere(v2(null)); assert.deepEqual(m.auftraege, {}, 'not started: nothing to carry over');
   // from version 1 all the way
   m = migriere({ version: 1, spieler: [{ platz: 1, figur: 'kind_b' }], welt: {}, auftraege: {}, dialoge: {} });
-  assert.equal(m.version, 3); assert.deepEqual(m.spieler[0].aussehen, {}); assert.deepEqual(m.welt.geborgen, []);
+  assert.equal(m.version, SPIELSTAND_VERSION); assert.deepEqual(m.spieler[0].aussehen, {}); assert.deepEqual(m.welt.geborgen, []);
   assert.ok(m.auftragsverlauf.some((x) => x.was === 'migriert'));
 });

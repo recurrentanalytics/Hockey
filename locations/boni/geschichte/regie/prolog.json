@@ -1,10 +1,12 @@
 {
   "id": "prolog",
   "version": 1,
-  "hinweis": "Die Regie des Prologs: wann etwas geschieht (src/rpg/regie.js). Orte aus orte.json. merken: false heißt, nach einem Neuladen geschieht es wieder (Sprechblasen, das Wetter des Wegs). Nichts hier ist Code.",
+  "hinweis": "Die Regie des Prologs: wann etwas geschieht (src/rpg/regie.js). Der Anfang: prolog.anfang (die Kinder, das Haus, das Wohnzimmer), dann prolog.zuhause im Wohnzimmer. Orte aus orte.json. merken: false heißt, nach einem Neuladen geschieht es wieder (Sprechblasen, das Wetter des Wegs). Nichts hier ist Code.",
   "takte": [
     { "id": "anfang", "bei": { "art": "start" }, "wenn": { "auftrag": ["prologue.red_ball", "offen"] }, "merken": false,
-      "aktionen": [ { "typ": "szene", "was": "familie", "wo": "tuer" }, { "typ": "szene", "was": "leuchten", "stufe": 0.06 }, { "typ": "dialog", "id": "prolog.zuhause" } ] },
+      "aktionen": [ { "typ": "szene", "was": "leuchten", "stufe": 0.06 }, { "typ": "dialog", "id": "prolog.anfang" } ] },
+    { "id": "wohnzimmer", "bei": { "art": "ereignis", "name": "dialog_ende", "dialog": "prolog.anfang" }, "wenn": { "auftrag": ["prologue.red_ball", "offen"] }, "merken": false,
+      "aktionen": [ { "typ": "szene", "was": "familie", "wo": "tuer" }, { "typ": "dialog", "id": "prolog.zuhause" } ] },
     { "id": "wieder_unterwegs", "bei": { "art": "start" }, "wenn": { "und": [ { "auftrag": ["prologue.red_ball", "aktiv"] }, { "nicht": { "flag": "regie.stille" } } ] }, "merken": false,
       "aktionen": [ { "typ": "szene", "was": "familie", "wo": "tuer" }, { "typ": "szene", "was": "leuchten", "stufe": 0.06 } ] },
     { "id": "wieder_liegt", "bei": { "art": "start" }, "wenn": { "und": [ { "flag": "regie.stille" }, { "nicht": { "fund": "roter_puck" } } ] }, "merken": false,

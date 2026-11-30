@@ -69,12 +69,15 @@ reicht Aktionen als Ereignisse weiter.
   Alles andere wird „…“; nichts wird ausgewertet.
 - **Art** des Gesprächs: ohne Angabe ein Gespräch in der Dialogbox (hält das Spiel an); `"art": "beilaeufig"`: was das
   Kind unterwegs sagt, als Sprechblase über ihm, das Spiel läuft weiter, die Zeile verblasst (nur für Unwichtiges).
-- **Aktionen** (`AKTIONEN`, dieselben für Gespräche und Regie): `figurwahl {platz}`, `auftrag_start {id}`,
+- **Aktionen** (`AKTIONEN`, dieselben für Gespräche und Regie): `figurwahl {platz}`, `kinderwahl` (der Anfang: das
+  Kind und sein Geschwisterkind mit Aussehen, Name und Alter), `hauswahl` (der Anfang: welches Haus der Nachbarschaft
+  das Zuhause ist, `src/rpg/wohnorte.js`; nur auf dem Gerät), `auftrag_start {id}`,
   `welt {ereignis, …}` (geht als Weltereignis `{ typ: ereignis, … }` auf den Bus, Aufträge hören es),
   `kamera {cue}` (`zuhause`, `iso`, `hinter_figur`, `puck`, `mittelkreis`), `wetter {sturm, sekunden}` (0 … 1; 0
   heißt Stille, kein Schnee mehr), `taue {id, mitte, radius}` (der Schnee schmilzt, im Weltzustand gemerkt),
   `finde {ding}`, `dialog {id, ab}`, `szene {was, …}` (`SZENE`: `leuchten {stufe}`, `spur {sichtbar}`,
-  `graben {an}`, `aufheben {an}`, `puls`, `familie {wo}`, `ende`), `animation {figur, name}`,
+  `graben {an}`, `aufheben {an}`, `puls`, `familie {wo}`, `wohnzimmer {an}` (das Wohnzimmer der Familie,
+  `src/drei/wohnzimmer3.js`; `an: false`: das Kind geht zur Tür hinaus), `ende`), `animation {figur, name}`,
   `ort_freischalten {ort}`, `erwachen`. Eine neue Art ist eine Zeile in `AKTIONEN` (oder `SZENE`) und ihr Handler im
   Adapter (`src/drei/geschichte3.js`); was sie in der Welt tut, entscheidet nur der Adapter. Animation, Ort und
   Erwachen sind noch nur angekündigt.
@@ -190,12 +193,14 @@ Unbekanntes ist falsch und wird von `fehlerBedingung()` gemeldet.
   mit `faellig()`, einmal, gemerkt in `veraendert`). Vegetation und Jahreszeit kennt die Welt noch nicht; sie meldet
   sie in der Konsole. Eine Simulation der Jahreszeiten gibt es nicht.
 
-## Spielstand (nur Gerät, `inline-hockey:spielstand`, Version 3)
+## Spielstand (nur Gerät, `inline-hockey:spielstand`, Version 4)
 
 ```jsonc
-{ "version": 3,
-  "spieler": [{ "platz": 1, "figur": "eigenes", "name": "…", "aussehen": { "basis": "kind_b", "haar": "blond" } }],   // bis zu 2: wer und wie viele
-  "zuhause": null,                                   // das echte Zuhause, nur auf dem Gerät gewählt
+{ "version": 4,
+  "spieler": [{ "platz": 1, "figur": "eigenes", "name": "…", "aussehen": { "basis": "kind_b", "haar": "blond" }, "alter": 8 }],   // bis zu 2: wer und wie viele
+  "zuhause": null,                                   // das Zuhause (Platzmeter vor der Haustür), nur auf dem Gerät gewählt
+  "zuhauseRichtung": null,                           // von der Tür zur Straße (Platzmeter, Einheit): danach steht die Familie
+  "geschwister": { "alter": 10 },                    // das Geschwisterkind, wenn es niemand spielt (sein Name: figurennamen)
   "welt": { … },                                     // der Weltzustand (oben), mit Funden, Tauen, Antworten
   "auftraege": { "prologue.red_ball": { "aktiv": true, "ziel": 2, "erledigt": ["leave_home"], "fertig": false, "gescheitert": false, "tag": 1 } },
   "auftragsverlauf": [{ "id": "prologue.red_ball", "was": "gestartet", "tag": 1, "stunde": 15 }],
@@ -206,7 +211,13 @@ Unbekanntes ist falsch und wird von `fehlerBedingung()` gemeldet.
 - **Migrationen** (`MIGRATIONEN` in `spielstand.js`): 1 → 2 (Stand 131: Aussehen, Einstellungen); 2 → 3 (Stand 134:
   der eine Prolog-Auftrag wird zu zweien mit neuen Ziel-IDs, `funde` heißen `geborgen`, der rote Ball ein Puck, dazu
   Entdecktes, Mission, Uhr, Schnee, offene Bereiche, die Antworten aus `dialoge.wahl` in `welt.wahlen`, der Verlauf
-  beginnt mit „migriert“). Getestet für jeden Stand des Prologs.
+  beginnt mit „migriert“); 3 → 4 (Stand 145: der Anfang mit Kinderwahl und Hauswahl; das Alter der Kinder; was ein
+  Stand schon hat, gilt als gewählt: `anfang.kinder`, wenn es Spieler gibt, `anfang.haus`, wenn es ein Zuhause gibt,
+  beides, wenn der Prolog schon läuft). Getestet für jeden Stand des Prologs.
+- **Alter und Größe** (`figuren.js`): Jedes Kind hat in `figuren.json` das Alter, in dem seine Bilder gezeichnet sind
+  (Kind A 10, Kind B 7). Wer ein anderes Alter wählt (3 bis 14), wird kleiner oder größer gezeichnet: `groesse(alter)`,
+  eine sanfte Linie durch die Wachstumskurven, `massVonAlter(alter, bildAlter)` das Verhältnis. In der Welt, im
+  Wohnzimmer und in der Vorschau der Wahl.
 - Ein Stand, der nicht lesbar oder neuer ist, wird unter `spielstand.alt` aufgehoben und nie stillschweigend
   überschrieben.
 - **Sichern und laden** (Menü, nur in der Geschichte): „Spielstand sichern“ gibt eine Datei (`exportiere`), „Spielstand

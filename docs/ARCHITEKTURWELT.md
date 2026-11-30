@@ -28,8 +28,11 @@ echten Stadt, wie in einem Wettbewerbsbeitrag. Das Viertel bleibt, wie es ist; n
   folgt demselben Muster: gepackte Kacheln, gzip, `ladeBinaer`.
 - **Licht:** Die Häuser des Viertels haben Sonnenrichtung und Nacht als Uniforms; das Stadtmodell teilt sie, so
   stimmen Tageszeit und Wetter von selbst.
-- **Bedienung:** Der Überblick (`sicht=schraeg`) dreht und zoomt bis 2,5 km; damit geht es vom Stadtmaßstab bis zum
-  Platz, ohne neue Kamera.
+- **Bedienung:** Der Überblick (`sicht=schraeg`, Taste U, am Gamepad die West-Taste, X bei Xbox) dreht, kippt und
+  zoomt vom Platz bis zur ganzen Erde (Stand 145): über der Stadt zeigt er die ferne Stadt mit ihrer Schneeebene bis
+  zum Horizont, ab 2,6 km zeichnet er wie der Anflug aus der Erde (`erde3.js`, notfalls jetzt erst geladen), und die
+  Neigung geht mit der Höhe zurück, damit Hannover in der Mitte bleibt. Der linke Stick oder die Pfeiltasten verschieben
+  ihn (höchstens 25 km weit), LB/RB oder R/F kippen. In der Iso-Ansicht drehen LB und RB in Vierteln (Sprinten dort: RT).
 
 ## 2. Offene Geodaten (recherchiert am 29.11.2026)
 

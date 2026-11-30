@@ -1,10 +1,11 @@
 {
  "version": 2,
- "hinweis": "Die Figuren der Geschichte (docs/rpg/SCHEMA.md). Keine echten Namen: Die spielbaren Kinder heißen hier Kind A und Kind B; den Namen gibt man auf dem Gerät. Aussehen: Farbgruppen jeder Grundfigur (quelle, hell bis dunkel), umgefärbt mit den Paletten; Frisur, Gesicht und Zubehör brauchen eigene Bilder und kommen später.",
+ "hinweis": "Die Figuren der Geschichte (docs/rpg/SCHEMA.md). Keine echten Namen: Die spielbaren Kinder heißen hier Kind A und Kind B; den Namen gibt man auf dem Gerät. Aussehen: Farbgruppen jeder Grundfigur (quelle, hell bis dunkel), umgefärbt mit den Paletten; Frisur, Gesicht und Zubehör brauchen eigene Bilder und kommen später. Alter: so alt sind die Bilder eines Kindes gezeichnet (Kind A 10, Kind B 7); wer ein anderes Alter wählt, wird größer oder kleiner (figuren.js, massVonAlter).",
  "figuren": {
   "kind_a": {
    "anzeige": "Kind A",
    "spielbar": true,
+   "alter": 10,
    "bild": {
     "winter": "character.kind-a.winter",
     "hockey": "character.kind-a.hockey"
@@ -78,6 +79,7 @@
   "kind_b": {
    "anzeige": "Kind B",
    "spielbar": true,
+   "alter": 7,
    "bild": {
     "winter": "character.kind-b.winter",
     "hockey": "character.kind-b.hockey"
@@ -296,5 +298,22 @@
    "papa"
   ],
   "hinweis": "Kind A und Kind B sind Geschwister. Allein gespielt bleibt das andere Kind als Figur der Geschichte da; zu zweit spielt es Spieler 2. Ein eigenes Kind nimmt den Platz seiner Grundfigur ein."
+ },
+ "vorschlaege": {
+  "hinweis": "Namen, durch die man mit dem Gamepad blättern kann (tippen geht immer). Allgemeine Vornamen, niemand Bestimmtes.",
+  "namen": [
+   "Mika",
+   "Juna",
+   "Ole",
+   "Ella",
+   "Noah",
+   "Ida",
+   "Paul",
+   "Mia",
+   "Finn",
+   "Lotte",
+   "Emil",
+   "Frieda"
+  ]
  }
 }

@@ -18,7 +18,7 @@ test('a pad is named by what is printed on it', () => {
   assert.deepEqual([padNamen('xbox').ok, padNamen('xbox').nord], ['A', 'Y']);
   assert.equal(padNamen('playstation').nord, 'Dreieck');
   assert.deepEqual(padNamen(), padNamen('xbox'));
-  for (const s of ['nintendo', 'xbox', 'playstation']) assert.deepEqual(Object.keys(padNamen(s)).sort(), ['l', 'nord', 'ok', 'r', 'start', 'zl', 'zr']);
+  for (const s of ['nintendo', 'xbox', 'playstation']) assert.deepEqual(Object.keys(padNamen(s)).sort(), ['l', 'nord', 'ok', 'r', 'start', 'west', 'zl', 'zr']);
 });
 
 test('the hint line: one line for the device in the hand; on the court it says how the match starts', () => {
@@ -27,8 +27,9 @@ test('the hint line: one line for the device in the hand; on the court it says h
   assert.equal(hinweisText({ geraet: 'controller', ansicht: 'iso', namen: n }), 'Stick: fahren · X: Ansicht · START: Menü');
   assert.equal(hinweisText({ geraet: 'tastatur', ansicht: 'fahren', aufPlatz: true }), 'Enter: Spiel starten');
   assert.equal(hinweisText({ geraet: 'controller', ansicht: 'iso', aufPlatz: true, namen: n }), 'A: Spiel starten');
-  assert.match(hinweisText({ geraet: 'tastatur', ansicht: 'schraeg' }), /losfahren/);
-  assert.match(hinweisText({ geraet: 'controller', ansicht: 'schraeg', aufPlatz: true }), /losfahren/, 'the overview has no match button');
+  assert.match(hinweisText({ geraet: 'tastatur', ansicht: 'schraeg' }), /verschieben.*U: zurück/);
+  assert.match(hinweisText({ geraet: 'controller', ansicht: 'schraeg', aufPlatz: true }), /verschieben/, 'the overview has no match button');
+  assert.doesNotMatch(hinweisText({ geraet: 'controller', ansicht: 'schraeg', aufPlatz: true }), /Spiel/);
   for (const a of ['fahren', 'iso', 'schraeg']) assert.equal(hinweisText({ geraet: 'touch', ansicht: a, aufPlatz: true }), '', 'a touch screen shows its controls');
   for (const g of ['tastatur', 'controller']) for (const a of ['fahren', 'iso', 'schraeg']) assert.ok(hinweisText({ geraet: g, ansicht: a }).length < 60, 'one short line');
 });

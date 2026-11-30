@@ -1,7 +1,9 @@
 // Die Anzeige der Geschichte (docs/rpg/PHASE1_ARCHITEKTUR.md): Dialogbox, Figurenwahl, Missionsmeldung. DOM wie die
 // Menüs (css/rpg.css), unabhängig von jeder Mission: Was sie zeigt, kommt vom Dialog (dialog.js) und vom Adapter.
 // Bedienung: Leertaste, Enter oder Tippen; das erste Drücken zeigt den ganzen Satz, das zweite geht weiter. Wahl mit
-// Pfeilen und Enter oder Tippen. Weniger Bewegung (prefers-reduced-motion): der Satz steht sofort da.
+// Pfeilen und Enter oder Tippen. Mit dem Gamepad (`pad(flanken)`, steuerpult.js): A weiter, oben und unten wählen.
+// Weniger Bewegung (prefers-reduced-motion): der Satz steht sofort da.
+import { ALTER, altersZahl, massVonAlter } from './figuren.js';
 
 const ruhig = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const el = (tag, attr = {}, ...kinder) => { const e = Object.assign(document.createElement(tag), attr); e.append(...kinder); return e; };
@@ -56,35 +58,66 @@ export function dialogBox({ eltern = document.body, beiWeiter = () => {}, beiWah
       box.classList.add('tippt'); text.textContent = '';
       uhr = setInterval(() => { zeichen += 1; text.textContent = voll.slice(0, zeichen); if (zeichen >= voll.length) fertigTippen(); }, 1000 / tempo);
     },
+    /** A gamepad's buttons just pressed (steuerpult.js, flanken): A goes on or takes the answer in focus, up and down choose. */
+    pad(f) {
+      if (!offen) return false;
+      const b = [...wahl.children];
+      if (b.length && !uhr && (f.hoch || f.runter)) { const i = b.indexOf(document.activeElement); b[(i + (f.runter ? 1 : -1) + b.length) % b.length]?.focus(); return true; }
+      if (f.ok) { if (b.length && !uhr) (b.includes(document.activeElement) ? document.activeElement : b[0]).click(); else druck(); return true; }
+      return false;
+    },
     verstecke() { offen = false; clearInterval(uhr); uhr = null; box.classList.add('zu'); setTimeout(() => { if (!offen) box.hidden = true; }, 200); },
     entferne() { removeEventListener('keydown', taste, true); box.remove(); },
   };
 }
 
+/** An age chooser: − n Jahre +, within ALTER. Returns { el, get wert, setze(n), schritt(d) }; `beiAenderung(n)`. */
+function altersWahl(titel, beiAenderung = () => {}) {
+  let wert = ALTER.standard;
+  const zahl = el('b', {}), minus = el('button', { type: 'button', textContent: '−', ariaLabel: `${titel}: jünger` }), plus = el('button', { type: 'button', textContent: '+', ariaLabel: `${titel}: älter` });
+  const w = {
+    el: el('span', { className: 'alter', role: 'group', ariaLabel: titel }, minus, zahl, plus),
+    get wert() { return wert; },
+    setze(n, { still = false } = {}) { wert = altersZahl(n) ?? ALTER.standard; zahl.textContent = `${wert} Jahre`; minus.disabled = wert <= ALTER.min; plus.disabled = wert >= ALTER.max; if (!still) beiAenderung(wert); },
+    schritt(d) { w.setze(wert + d); },
+  };
+  minus.addEventListener('click', () => w.schritt(-1)); plus.addEventListener('click', () => w.schritt(1));
+  w.setze(wert, { still: true });
+  return w;
+}
+
+/** The next of `liste` after `jetzt` (d = ±1): for a gamepad, which cannot type, a few names to choose from. */
+const blaettern = (liste, jetzt, d) => { if (!liste.length) return jetzt; const i = liste.indexOf(jetzt); return liste[i < 0 ? (d > 0 ? 0 : liste.length - 1) : (i + d + liste.length) % liste.length]; };
+
 /**
  * The character choice. `karten`: [{ id, titel, unter, bild (URL of a walk strip or a still), bilder (frames), breite,
- * hoehe (one frame in pixels), name (default name), editor, vorschau }]. A card with `editor` ({ basen: [{ id, titel }],
- * gruppen: { haar: [{ name, farbe, titel }] , … }, start: { … } }) opens the creator below the cards; `vorschau(aussehen)`
- * gives { bild, bilder, breite, hoehe } for the changed look. Resolves with { figur, name, aussehen } when confirmed.
- * Keyboard: arrows choose a card, Tab reaches the creator, Enter confirms; touch: tap, then the button.
+ * hoehe (one frame in pixels), name (default name), alter (default age), bildAlter (the age the pictures show), editor,
+ * vorschau }]. A card with `editor` ({ basen: [{ id, titel }], gruppen: { haar: [{ name, farbe, titel }] , … }, start: { … } })
+ * opens the creator below the cards; `vorschau(aussehen)` gives { bild, bilder, breite, hoehe } for the changed look.
+ * `alter`: ask for the age too (the picture grows with it). `vorschlaege`: names a gamepad can step through.
+ * Resolves with { figur, name, aussehen, alter, geschwister: { id, name, alter } | null } when confirmed.
+ * Keyboard: arrows choose a card, Tab reaches the creator, Enter confirms; touch: tap, then the button; a gamepad
+ * (`pad(handler)` hands over the handler for steuerpult.js's flanks): up and down a row, left and right change it, A on.
  */
-export function figurenWahl({ eltern = document.body, karten, frage = 'Wer bist du?', spaeter = '', geschwister = null }) {
+export function figurenWahl({ eltern = document.body, karten, frage = 'Wer bist du?', spaeter = '', geschwister = null, alter = false, vorschlaege = [], pad = null, knopf = 'Das bin ich ▶' }) {
   const GRUPPEN = { basis: 'Grundfigur', haar: 'Haare', jacke: 'Jacke', muetze: 'Mütze' };
   return new Promise((fertig) => {
     let wahl = 0, aussehen = {};
     const nameFeld = el('input', { type: 'text', maxLength: 24, autocomplete: 'off', placeholder: 'Name' });
-    // alone: the sibling who stays at home (geschwister(karte, aussehen) → { id, titel, name, platzhalter } | null)
-    const gFeld = el('input', { type: 'text', maxLength: 24, autocomplete: 'off' }), gTitel = el('span'), gZeile = el('label', { className: 'geschwister', hidden: true }, gTitel, gFeld);
+    const alterKind = altersWahl('Alter', () => { if (figuren[wahl]) neuZeichnen(); });
+    // alone: the sibling who stays at home (geschwister(karte, aussehen) → { id, titel, name, platzhalter, alter } | null)
+    const gFeld = el('input', { type: 'text', maxLength: 24, autocomplete: 'off' }), gTitel = el('span'), gAlter = altersWahl('Alter des Geschwisterkinds');
+    const gName = el('label', {}, gTitel, gFeld), gZeile = el('div', { className: 'geschwister', hidden: true }, gName, ...(alter ? [gAlter.el] : []));
     let gJetzt = null;
     const geschwisterNeu = () => {
       const g = geschwister?.(karten[wahl], karten[wahl].editor ? aussehen : {}) ?? null;
-      if (g?.id !== gJetzt?.id) { gFeld.value = g?.name ?? ''; }
+      if (g?.id !== gJetzt?.id) { gFeld.value = g?.name ?? ''; gAlter.setze(g?.alter); }
       gJetzt = g; gZeile.hidden = !g; if (g) { gTitel.textContent = g.titel; gFeld.placeholder = g.platzhalter ?? ''; }
     };
-    const ok = el('button', { type: 'button', className: 'haupt', textContent: 'Das bin ich ▶' });
+    const ok = el('button', { type: 'button', className: 'haupt', textContent: knopf });
     const figuren = [];
-    const setzeVorschau = (fig, k) => {
-      const sk = Math.max(1, Math.floor(150 / k.hoehe)); // whole pixels, as large as the card allows
+    const setzeVorschau = (fig, k, mass = 1) => {
+      const sk = Math.max(1, Math.floor((alter ? 120 : 150) / k.hoehe)) * mass; // whole pixels, as large as the card allows (grown or shrunk with the age)
       Object.assign(fig.style, { width: `${k.breite * sk}px`, height: `${k.hoehe * sk}px`, backgroundImage: `url("${k.bild}")`, backgroundSize: `${k.breite * k.bilder * sk}px ${k.hoehe * sk}px` });
       fig.style.setProperty('--ende', `-${k.breite * k.bilder * sk}px`); fig.style.animationTimingFunction = `steps(${k.bilder})`;
       fig.className = `rpg-pixel ${k.bilder > 1 ? 'lauf' : ''}`;
@@ -96,7 +129,8 @@ export function figurenWahl({ eltern = document.body, karten, frage = 'Wer bist 
       return b;
     });
     const editor = el('div', { className: 'editor', hidden: true });
-    const neuZeichnen = async () => { const k = karten[wahl]; if (k.vorschau) setzeVorschau(figuren[wahl], { ...k, ...(await k.vorschau(aussehen)) }); };
+    const massJetzt = () => (alter ? massVonAlter(alterKind.wert, karten[wahl].bildAlter) : 1);
+    const neuZeichnen = async () => { const k = karten[wahl]; setzeVorschau(figuren[wahl], k.vorschau ? { ...k, ...(await k.vorschau(aussehen)) } : k, massJetzt()); };
     const baueEditor = (k) => {
       if (!k.editor) { editor.hidden = true; editor.replaceChildren(); return; }
       aussehen = { ...(k.editor.start ?? {}) };
@@ -116,14 +150,39 @@ export function figurenWahl({ eltern = document.body, karten, frage = 'Wer bist 
       editor.hidden = false; neuZeichnen();
     };
     const waehle = (i) => {
-      wahl = i; knoepfe.forEach((b, j) => b.setAttribute('aria-checked', String(j === i)));
-      nameFeld.value = karten[i].name ?? ''; nameFeld.placeholder = karten[i].titel; baueEditor(karten[i]); geschwisterNeu();
+      wahl = i; knoepfe.forEach((b, j) => { b.setAttribute('aria-checked', String(j === i)); if (j !== i) setzeVorschau(figuren[j], karten[j]); });
+      nameFeld.value = karten[i].name ?? ''; nameFeld.placeholder = karten[i].titel; alterKind.setze(karten[i].alter); baueEditor(karten[i]); geschwisterNeu(); neuZeichnen();
     };
+    const kartenReihe = el('div', { className: 'karten', role: 'radiogroup' }, ...knoepfe), nameZeile = el('label', {}, 'Name', nameFeld);
+    const kindZeile = el('div', { className: 'kind' }, nameZeile, ...(alter ? [alterKind.el] : []));
     const tafel = el('div', { className: 'tafel', role: 'dialog', ariaLabel: frage },
-      el('h2', { textContent: frage }), el('div', { className: 'karten', role: 'radiogroup' }, ...knoepfe), editor,
-      el('div', { className: 'unten' }, el('label', {}, 'Name', nameFeld), gZeile, ok), spaeter ? el('div', { className: 'spaeter', textContent: spaeter }) : '');
+      el('h2', { textContent: frage }), kartenReihe, editor,
+      el('div', { className: 'unten' }, kindZeile, gZeile, ok), spaeter ? el('div', { className: 'spaeter', textContent: spaeter }) : '');
     const huelle = el('div', { id: 'rpgWahl' }, tafel);
+    // ---- the gamepad: one row at a time, marked; left and right change the row, A goes on (on the button: done)
+    let reihe = 0;
+    const reihen = () => [
+      { el: kartenReihe, seite: (d) => waehle((wahl + d + karten.length) % karten.length) },
+      ...[...editor.querySelectorAll('.reihe')].map((r) => ({ el: r, seite: (d) => { const b = [...r.querySelectorAll('button')], i = b.findIndex((x) => x.getAttribute('aria-checked') === 'true'); b[(i + d + b.length) % b.length]?.click(); } })),
+      { el: nameZeile, seite: (d) => { nameFeld.value = blaettern(vorschlaege, nameFeld.value, d); } },
+      ...(alter ? [{ el: alterKind.el, seite: (d) => alterKind.schritt(d) }] : []),
+      ...(gZeile.hidden ? [] : [{ el: gName, seite: (d) => { gFeld.value = blaettern(vorschlaege, gFeld.value, d); } }, ...(alter ? [{ el: gAlter.el, seite: (d) => gAlter.schritt(d) }] : [])]),
+      { el: ok, ok: () => ok.click() },
+    ];
+    const markiere = () => { const r = reihen(); reihe = Math.max(0, Math.min(r.length - 1, reihe)); tafel.querySelectorAll('.padFokus').forEach((x) => x.classList.remove('padFokus')); r[reihe].el.classList.add('padFokus'); r[reihe].el.scrollIntoView?.({ block: 'nearest' }); };
+    const padHandler = (f) => {
+      const r = reihen(); reihe = Math.max(0, Math.min(r.length - 1, reihe));
+      if (f.hoch) reihe = Math.max(0, reihe - 1);
+      else if (f.runter || (f.ok && !r[reihe].ok)) reihe = Math.min(r.length - 1, reihe + 1);
+      else if (f.zurueck) reihe = Math.max(0, reihe - 1);
+      else if (f.links || f.rechts) r[reihe].seite?.(f.rechts ? 1 : -1);
+      else if (f.ok) { r[reihe].ok(); return true; }
+      else return false;
+      markiere(); return true;
+    };
+    pad?.(padHandler);
     const taste = (e) => {
+      if (e.target.closest?.('.alter')) return; // (the age's buttons: Enter and Space press them)
       if ((e.target === nameFeld || e.target === gFeld) && e.code !== 'Enter') return;
       if (e.target.closest?.('.editor') && e.code !== 'Enter') return; // (the creator's buttons: Tab and Space as usual)
       if ((e.code === 'ArrowRight' || e.code === 'ArrowLeft') && e.target.closest?.('.karten, .tafel > h2') !== null) { waehle((wahl + (e.code === 'ArrowRight' ? 1 : -1) + karten.length) % karten.length); knoepfe[wahl].focus(); }
@@ -132,8 +191,52 @@ export function figurenWahl({ eltern = document.body, karten, frage = 'Wer bist 
       e.stopPropagation();
     };
     addEventListener('keydown', taste, true);
-    ok.addEventListener('click', () => { removeEventListener('keydown', taste, true); huelle.remove(); fertig({ figur: karten[wahl].id, name: nameFeld.value.trim(), aussehen: karten[wahl].editor ? { ...aussehen } : {}, geschwister: gJetzt ? { id: gJetzt.id, name: gFeld.value.trim() } : null }); });
+    ok.addEventListener('click', () => {
+      removeEventListener('keydown', taste, true); pad?.(null); huelle.remove();
+      fertig({ figur: karten[wahl].id, name: nameFeld.value.trim(), aussehen: karten[wahl].editor ? { ...aussehen } : {}, alter: alter ? alterKind.wert : null,
+        geschwister: gJetzt ? { id: gJetzt.id, name: gFeld.value.trim(), alter: alter ? gAlter.wert : null } : null });
+    });
     eltern.append(huelle); waehle(0); knoepfe[0].focus({ preventScroll: true });
+  });
+}
+
+/**
+ * Which house is home: `haeuser` [{ adresse }], starting at `start`; `beiWechsel(i)` shows house i in the world.
+ * Left and right a house, up and down a street (`blaettere(i, { schritt | strasse })` gives the next index), Enter or A
+ * confirms; touch: the buttons. `pad(handler)` hands over the gamepad's handler. Resolves with the chosen index.
+ */
+export function hausWahl({ eltern = document.body, haeuser, start = 0, blaettere, beiWechsel = () => {}, pad = null, titel = 'Wo wohnt ihr?' }) {
+  return new Promise((fertig) => {
+    let i = start;
+    const adresse = el('div', { className: 'adresse', role: 'status' }), zahl = el('small', {});
+    const knopf = (text, aria, fn) => { const b = el('button', { type: 'button', textContent: text, ariaLabel: aria }); b.addEventListener('click', fn); return b; };
+    const gehe = (wie) => { i = blaettere(i, wie); zeige(); };
+    const ok = el('button', { type: 'button', className: 'haupt', textContent: 'Hier wohnen wir ▶' });
+    const tafel = el('div', { className: 'kasten', role: 'dialog', ariaLabel: titel },
+      el('b', { className: 'titel', textContent: titel }),
+      el('div', { className: 'reihe' }, knopf('‹', 'Voriges Haus', () => gehe({ schritt: -1 })), adresse, knopf('›', 'Nächstes Haus', () => gehe({ schritt: 1 }))),
+      el('div', { className: 'strassen' }, knopf('◂ Straße', 'Vorige Straße', () => gehe({ strasse: -1 })), zahl, knopf('Straße ▸', 'Nächste Straße', () => gehe({ strasse: 1 }))),
+      ok, el('small', { className: 'hinweis', textContent: 'Nur auf diesem Gerät gespeichert.' }));
+    const huelle = el('div', { id: 'rpgHaus' }, tafel);
+    function zeige() { adresse.textContent = haeuser[i]?.adresse ?? `Haus ${i + 1}`; zahl.textContent = `${i + 1} von ${haeuser.length}`; beiWechsel(i); }
+    const ende = () => { removeEventListener('keydown', taste, true); pad?.(null); huelle.remove(); fertig(i); };
+    const taste = (e) => {
+      const wie = { ArrowLeft: { schritt: -1 }, ArrowRight: { schritt: 1 }, ArrowUp: { strasse: -1 }, ArrowDown: { strasse: 1 } }[e.code];
+      if (wie) gehe(wie);
+      else if (e.code === 'Enter' || e.code === 'NumpadEnter' || (e.code === 'Space' && !e.target.closest?.('button'))) ende();
+      else return;
+      e.preventDefault(); e.stopPropagation();
+    };
+    addEventListener('keydown', taste, true);
+    ok.addEventListener('click', ende);
+    pad?.((f) => {
+      if (f.links || f.rechts) gehe({ schritt: f.rechts ? 1 : -1 });
+      else if (f.hoch || f.runter) gehe({ strasse: f.runter ? 1 : -1 });
+      else if (f.ok) ende();
+      else return false;
+      return true;
+    });
+    eltern.append(huelle); zeige(); ok.focus({ preventScroll: true });
   });
 }
 

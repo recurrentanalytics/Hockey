@@ -38,7 +38,7 @@ test('the flight over the city: smooth at the joint and all along, through its p
 });
 
 test('the landmarks lie on the way: each one within reach of the camera\'s target at some moment', () => {
-  for (const id of ['eilenriede', 'maschsee', 'rathaus', 'marktkirche', 'bahnhof', 'boni']) {
+  for (const id of ['eilenriede', 'zoo', 'maschsee', 'rathaus', 'marktkirche', 'bahnhof', 'boni']) {
     const w = FLUGWEG.wahrzeichen[id].ort; let naechst = Infinity;
     for (let t = STADTFLUG; t <= ENDE; t += 0.25) { const k = kamera(t); naechst = Math.min(naechst, Math.hypot(k.ziel[0] - w[0], k.ziel[1] - w[1])); }
     assert.ok(naechst < 700, `${id}: ${naechst.toFixed(0)} m from the camera's target at best`);
@@ -46,7 +46,7 @@ test('the landmarks lie on the way: each one within reach of the camera\'s targe
 });
 
 test('approach: every line of the story is told once, in order, with pauses, and the flight outlasts the last one', () => {
-  assert.equal(GESCHICHTE.length, 17);
+  assert.equal(GESCHICHTE.length, 18);
   for (let i = 0; i < GESCHICHTE.length; i++) {
     assert.equal(zeile((GESCHICHTE[i].at + GESCHICHTE[i].until) / 2), i);
     if (i) assert.ok(GESCHICHTE[i].at >= GESCHICHTE[i - 1].until);
@@ -56,7 +56,7 @@ test('approach: every line of the story is told once, in order, with pauses, and
   assert.ok(GESCHICHTE.some((g) => /Farbe/.test(g.text)) && GESCHICHTE.some((g) => /flach und grau/.test(g.text)) && GESCHICHTE.some((g) => /Eis/.test(g.text)), 'the houses lost their colour, grey and flat; the lake is ice');
   assert.ok(GESCHICHTE.some((g) => /Menschen hier sind grau/.test(g.text)) && GESCHICHTE.some((g) => /graues Land/.test(g.text)), 'a grey land, grey people');
   assert.ok(!GESCHICHTE.some((g) => /Ball/.test(g.text)), 'a puck now, and a secret');
-  assert.ok(GESCHICHTE.some((g) => /Eilenriede/.test(g.text)) && GESCHICHTE.some((g) => /Rathaus/.test(g.text)), 'the city forest and the town hall have their lines');
+  assert.ok(GESCHICHTE.some((g) => /Eilenriede/.test(g.text)) && GESCHICHTE.some((g) => /Rathaus/.test(g.text)) && GESCHICHTE.some((g) => /Zoo/.test(g.text)), 'the city forest, the zoo and the town hall have their lines');
   assert.equal(zeile(0), -1);
   assert.ok(ENDE >= GESCHICHTE.at(-1).until);
 });

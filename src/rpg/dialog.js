@@ -16,6 +16,8 @@ export const DIALOG_VERSION = 1;
  */
 export const AKTIONEN = {
   figurwahl: ['platz'],                 // open the character choice for a player place
+  kinderwahl: [],                       // the story's opening: the child and its sibling (look, name, age)
+  hauswahl: [],                         // the story's opening: which house of the neighbourhood is home (kept on the device)
   auftrag_start: ['id'],                // start a quest
   welt: ['ereignis'],                   // a world event, passed on as { typ: ereignis, …the other fields } (quests listen)
   kamera: ['cue'],                      // a camera cue for the world (a named shot; cutscenes later)
@@ -43,6 +45,7 @@ export const SZENE = {
   aufheben: ['an'],         // the puck may be picked up
   puls: [],                 // the puck beats once, strongly
   familie: ['wo'],          // where the family stands: 'tuer' (at the door), 'entgegen' (towards the child)
+  wohnzimmer: ['an'],       // the family's living room (true: shown; false: the child walks out of the door)
   ende: [],                 // the chapter's last picture
 };
 
