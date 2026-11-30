@@ -371,8 +371,9 @@ async function main() {
   let kurs = KAMERA.richtung, abstand = 11, dreh = 0, stufe = ISO.start, isoVersatz = [0, 0]; // isoVersatz: dragged away from the figure (metres); driving brings it back
   const ueber = { kurs: 25, neigung: 38, abstand: 330, ziel: [0, 0, 0] }; // the overview, as in the CesiumJS world (VIEWS.schraeg)
   // the overview's reach (30.11.): from just over the roofs out to the whole planet; beyond `fern` metres it is drawn as the
-  // approach is (the earth, erde3.js), below that the far city shows round the quarter; tilt from straight down to the horizon
-  const UEBER = { min: 60, max: 2.2e7, fern: 2600, stadt: 700, neigung: [0, 85], weg: 25000 };
+  // approach is (the earth, erde3.js), below that the white city shows round the quarter, all of Hannover (ganzestadt.py);
+  // tilt from straight down to the horizon
+  const UEBER = { min: 60, max: 2.2e7, fern: 20000, stadt: 700, neigung: [0, 85], weg: 25000 };
   const ueberZoom = (f) => { ueber.abstand = Math.min(UEBER.max, Math.max(UEBER.min, ueber.abstand * f)); };
   const ueberKippen = (d) => { ueber.neigung = Math.min(UEBER.neigung[1], Math.max(UEBER.neigung[0], ueber.neigung + d)); };
   const ueberSchieben = ([x, y]) => { const l = Math.hypot(ueber.ziel[0] + x, ueber.ziel[1] + y), k = l > UEBER.weg ? UEBER.weg / l : 1; ueber.ziel = [(ueber.ziel[0] + x) * k, (ueber.ziel[1] + y) * k, 0]; }; // (it stays over Hannover)
@@ -440,8 +441,10 @@ async function main() {
   /** The bearing the screen is turned to: keys and the stick mean the screen, also while a change of view runs. */
   const bildKurs = () => (fahrt.laeuft && wechselZustand ? wechselZustand.kurs : ansicht === 'fahren' ? kurs : ansicht === 'iso' ? richtung(frame.kompassrichtung_b_grad, dreh) : ueber.kurs);
   const ansichtJetzt = () => fahrt.wohin ?? ansicht;
+  let nachFlug = null; // what the approach still has to tidy when its last change of view is cut short by another
   function view(name) {
     if (spiel.imSpiel || name === ansichtJetzt()) return;
+    if (nachFlug) { const f = nachFlug; nachFlug = null; f(); } // (the cinema bars, the earth: gone even if the change after „Losfahren“ never ends)
     if (name === 'iso' || name === 'fahren') merke(ISO.schluessel, name === 'iso' ? 'iso' : 'a'); // remembered for the next visit, however it was chosen
     if (name === 'schraeg') ueber.ziel = [...zuLokal(z.ab), 0]; // the overview opens over the figure
     fahrt.wechsle({ nach: () => zustand(name), amEnde: () => { ansicht = name; }, wohin: name });
@@ -978,6 +981,7 @@ async function main() {
     const imFlug = document.body.classList.contains('anflug') || document.body.classList.contains('gelandet') || spiel.imSpiel;
     if (imFlug) { ueberFern = false; return; } // (the approach and the title drive the earth themselves)
     const drin = ansicht === 'schraeg' && !fahrt.laeuft;
+    document.body.classList.toggle('weitoben', drin && ueber.abstand > 450); // (speech bubbles only near the ground: rahmen.css)
     if (drin && ueber.abstand > UEBER.fern) holeErde();
     if (drin && ueber.abstand > UEBER.fern && erde) {
       const k = { weite: ueber.abstand, richtung: ueber.kurs, neigung: Math.min(ueber.neigung, ueberNeigungBis(ueber.abstand)) }; // (far up the tilt eases off: the planet stays round Hannover)
@@ -989,7 +993,8 @@ async function main() {
       $('quellenEox').hidden = true; $('quellenSchnee').hidden = true; schleier.visible = false; kameraW.layers.mask = 1; document.body.classList.remove('unterwolken'); himmelSetze();
     }
     const fernStadt = drin && !ueberFern && ueber.abstand > UEBER.stadt; // (out over the city: the far city round the quarter)
-    if (stadt && stadt.fern !== fernStadt) { stadt.fern = fernStadt; weitSicht = fernStadt; stadt.sichtweite = fernStadt ? 5200 : null; if (fernStadt) stadt.fernLaden(); }
+    if (stadt && stadt.fern !== fernStadt) { stadt.fern = fernStadt; weitSicht = fernStadt; if (fernStadt) stadt.fernLaden(); else stadt.sichtweite = null; }
+    if (stadt && fernStadt) stadt.sichtweite = Math.max(5200, ueber.abstand * 2.2); // (higher up the haze lies farther: the whole city from above)
   }
   // the cloud deck: a veil over the whole picture (both layers), drawn last
   const schleier = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, opacity: 0 }));
@@ -1063,7 +1068,8 @@ async function main() {
       if (geschichte) { geschichte.vorLos?.(); ansicht = 'iso'; stufe = 8; isoVersatz = [0, 0]; } // the story: the red light leads home (geschichte3.js)
       losGegangen?.();
       const nach = ansicht;
-      fahrt.wechsle({ nach: () => zustand(nach), amEnde: fertig, wohin: nach });
+      nachFlug = fertig;
+      fahrt.wechsle({ nach: () => zustand(nach), amEnde: () => { nachFlug = null; fertig(); }, wohin: nach });
       flugJetzt = null; // (the rig has read it: the change starts from the approach's picture)
       if (nachmittag && !nachmittag.stand.spiele) setTimeout(() => melde('Fahr los! Am Platz wartet jemand auf dich.'), 1500);
     };
