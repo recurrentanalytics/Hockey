@@ -115,3 +115,13 @@ Aufwand: S (Stunden) · M (etwa ein Tag) · L (mehrere Tage).
 - Intro-Video und Live-Flug im echten Browser (der Testbrowser spielt kein Video).
 - Echtes Gamepad, echtes Handy (native Tastatur), Safari, echte Bildrate.
 - Wie es klingt – das beurteilt nur der Besitzer.
+
+## Stand nach Welle 1 (Stand 158, 30.11.)
+Bearbeitet nach `docs/prolog/REGIEKONZEPT.md`; Einzelheiten und Belege in `docs/prolog/BERICHT_WELLE1.md`. Die
+Mängelnummern oben gelten weiter; die Regieprüfung (`docs/prolog/REGIEPRUEFUNG.md`) führt sie zusätzlich als P1–P65.
+- **Behoben und verifiziert:** #0, #2, #3, #4, #8, #8a, #8b, #8c, #9, #12, #14, #15, #16, #19a, #19c, #19d, #19e, #20, #24,
+  #25, #25a, #25b; dazu neu: Kapitel 1 startet nicht mehr von selbst, Heimkehr mit Trost, Widersprüche im Text.
+- **Behoben, nicht vollständig verifiziert:** #1 (Ton bei Gamepad), #6, #7, #17 (Klang – noch nicht gehört), #13 (Handy, teilweise), #23.
+- **Offen (Welle 2):** #5, #10, #11 (Spur heimwärts jetzt da, Bild prüfen), #18, #19, #21, #22, #26; neu: farbige Porträts.
+- **Bewusst nicht:** #19b (Kamera sperren – freie Ansichten gewollt).
+Abhaken der Kriterien oben: nur durch den Besitzer.
