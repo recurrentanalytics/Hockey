@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klanglabor 0 · Das Hockeyherz</title>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+  :root { --gelb: #ffd23f; --tinte: #14151f; --grau: #2a2b3d; --schrift: 'Pixelify Sans', system-ui, sans-serif; }
+  body { margin: 0; background: #0e0f1a; color: #f4f1e8; font: 15px/1.45 var(--schrift); }
+  main { max-width: 980px; margin: 0 auto; padding: 18px; display: grid; gap: 16px; }
+  h1 { margin: 0; color: var(--gelb); font-size: 24px; } h2 { margin: 0 0 8px; font-size: 16px; color: var(--gelb); }
+  section { background: #14151f; border: 2px solid #2f3150; border-radius: 12px; padding: 14px; }
+  .reihe { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  button { font: inherit; min-height: 44px; padding: 0 14px; border-radius: 9px; border: 2px solid #3b3d5c; background: var(--grau); color: #fff; cursor: pointer; }
+  button.haupt { background: var(--gelb); color: var(--tinte); border-color: var(--tinte); font-weight: 700; }
+  button:active, button.an { border-color: var(--gelb); transform: translateY(1px); }
+  label.regler { display: grid; grid-template-columns: 7em 1fr 3em; gap: 10px; align-items: center; width: 100%; }
+  input[type=range] { width: 100%; accent-color: var(--gelb); }
+  #schritte { display: flex; gap: 6px; } #schritte i { width: 22px; height: 22px; border-radius: 5px; background: #2a2b3d; }
+  #schritte i.an { background: var(--gelb); } #schritte i:nth-child(odd) { outline: 1px solid #4a4c6a; }
+  .schichten { display: grid; grid-template-columns: 6.5em 1fr; gap: 4px 10px; font-size: 13px; }
+  .schichten b { display: block; height: 10px; background: linear-gradient(90deg, #ff7a59, var(--gelb)); border-radius: 4px; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 210px; background: #0b0c14; color: #e9e6dc; border: 2px solid #3b3d5c; border-radius: 9px; padding: 10px; font: 13px/1.5 ui-monospace, Menlo, monospace; }
+  #fehler { color: #ff9a8a; font-size: 13px; min-height: 1.2em; } small { color: #a9a7b8; } kbd { background: #2a2b3d; padding: 1px 6px; border-radius: 4px; font: 12px ui-monospace, monospace; }
+  ul { margin: 6px 0 0; padding-left: 20px; }
+</style></head>
+<body><main>
+  <div class="reihe" style="justify-content: space-between"><h1>Klanglabor 0 · Das Hockeyherz</h1><button class="haupt" id="los" type="button">▶ Klang an</button></div>
+  <small>Der erste Klang-Prototyp (docs/audio/AUDIO_VISION.md): Leitmotiv, Herzschlag des Pucks, Hockey im Takt. Kopfhörer helfen.</small>
+
+  <section><h2>Die Welt</h2>
+    <label class="regler">Farbe <input id="farbe" type="range" min="0" max="1" step="0.01" value="0"><span id="farbeWert">0</span></label>
+    <small>0 grau (eine Spieluhr hinter Schnee) · 0,5 Erwachen (Zupfen, Pad, Dur) · 1 Farbe (das kleine Orchester)</small>
+    <label class="regler">Sturm <input id="sturm" type="range" min="0" max="1" step="0.01" value="0.2"><span id="sturmWert">0.2</span></label>
+    <label class="regler">Lautstärke <input id="laut" type="range" min="0" max="1" step="0.01" value="0.8"><span id="lautWert">0.8</span></label>
+    <div class="reihe" style="margin-top: 10px"><span>Takt <b id="takt">–</b></span><div id="schritte"></div><span>Tempo <b id="tempo">–</b></span><span>Akkord <b id="akkord">–</b></span><span>Pegel</span><span style="display:inline-block;width:120px;height:10px;background:#2a2b3d;border-radius:4px;overflow:hidden"><b id="pegel" style="display:block;height:100%;width:0;background:#7be08a"></b></span></div>
+    <div class="schichten" id="schichten" style="margin-top: 10px"></div>
+  </section>
+
+  <section><h2>Hockey</h2>
+    <div class="reihe">
+      <button type="button" data-e="pass">Pass <kbd>1</kbd></button>
+      <button type="button" data-e="schuss">Schuss (halten = aufladen) <kbd>2</kbd></button>
+      <button type="button" data-e="pfosten">Pfosten <kbd>3</kbd></button>
+      <button type="button" data-e="bande">Bande <kbd>4</kbd></button>
+      <button type="button" data-e="parade">Parade <kbd>5</kbd></button>
+      <button type="button" data-e="tor">Tor! <kbd>6</kbd></button>
+      <button type="button" data-e="puls">Puck pulsiert <kbd>7</kbd></button>
+    </div>
+    <small>Der Treffer klingt sofort; sein musikalisches Echo fällt auf den nächsten Schlag und in den Akkord. Ein Tor löst die Musik zum nächsten Takt auf und färbt sie vier Takte lang.</small>
+  </section>
+
+  <section><h2>Muster</h2>
+    <textarea id="muster" spellcheck="false"></textarea>
+    <div class="reihe" style="margin-top: 8px"><button type="button" id="anwenden">Übernehmen <kbd>Strg+Enter</kbd></button><button type="button" id="zurueck">Zum Anfangsmuster</button><span id="fehler"></span></div>
+    <small>Eine Zeile je Spur, ein Schritt ist eine Achtel: Töne wie <kbd>d5</kbd> <kbd>f#3</kbd> <kbd>bb2</kbd>, <kbd>.</kbd> Pause, <kbd>~</kbd> halten; Schlagzeug <kbd>k</kbd> <kbd>s</kbd> <kbd>h</kbd>, <kbd>x</kbd> Herzschlag; <kbd>|</kbd> nur fürs Auge, <kbd>//</kbd> Bemerkung. <kbd>akkorde</kbd>: ein Akkord je Takt (grau), <kbd>akkorde_farbe</kbd>: ab Farbe 0,5.</small>
+  </section>
+
+  <section><h2>Was wir hier prüfen</h2><ul>
+    <li>Erkennt man das Motiv in allen Farben wieder, und berührt der Wechsel von Grau zu Farbe?</li>
+    <li>Fühlen sich Schuss und Tor mit dem Echo im Takt besser an als ohne?</li>
+    <li>Würden die Kinder es nach dem Spielen vor sich hin summen?</li>
+    <li>Macht das Ändern der Muster Spaß, oder fehlt sofort etwas?</li></ul></section>
+</main>
+<script type="module">
+import { starteKlang } from '../src/klang/klang.js';
+import { ANFANG } from '../src/klang/muster.js';
+const $ = (id) => document.getElementById(id);
+const NAMEN = ['c', 'c#', 'd', 'eb', 'e', 'f', 'f#', 'g', 'ab', 'a', 'bb', 'b'];
+$('muster').value = localStorage.getItem('boni.klanglabor') ?? ANFANG;
+for (let i = 0; i < 8; i++) $('schritte').append(document.createElement('i'));
+let k = null;
+const an = () => { if (!k) { k = starteKlang({ text: $('muster').value }); globalThis.klang = k; for (const id of ['farbe', 'sturm', 'laut']) $(id).dispatchEvent(new Event('input')); } return k; };
+$('los').onclick = () => { const x = an(); if (x.laeuft) { x.stop(); $('los').textContent = '▶ Klang an'; } else { x.start(); $('los').textContent = '■ Klang aus'; } };
+for (const [id, feld] of [['farbe', 'farbe'], ['sturm', 'sturm'], ['laut', 'lautstaerke']]) $(id).addEventListener('input', () => { $(`${id}Wert`).textContent = Number($(id).value).toFixed(2); if (k) k[feld] = Number($(id).value); });
+const uebernehmen = () => { localStorage.setItem('boni.klanglabor', $('muster').value); const f = an().muster($('muster').value); $('fehler').textContent = f.length ? f.join(' · ') : 'übernommen ✓'; };
+$('anwenden').onclick = uebernehmen;
+$('zurueck').onclick = () => { $('muster').value = ANFANG; uebernehmen(); };
+$('muster').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); uebernehmen(); } });
+// the game's events: buttons and keys 1–7; the shot charges while held (as in the game)
+let ladenSeit = null;
+const ausloesen = (e, staerke = 1) => an().ereignis(e, staerke);
+for (const b of document.querySelectorAll('[data-e]')) {
+  if (b.dataset.e === 'schuss') { b.onpointerdown = () => { ladenSeit = performance.now(); b.classList.add('an'); }; b.onpointerup = () => { ausloesen('schuss', Math.min(1, (performance.now() - (ladenSeit ?? performance.now())) / 900)); ladenSeit = null; b.classList.remove('an'); }; }
+  else b.onclick = () => ausloesen(b.dataset.e, 0.9);
+}
+const TASTEN = { Digit1: 'pass', Digit3: 'pfosten', Digit4: 'bande', Digit5: 'parade', Digit6: 'tor', Digit7: 'puls' };
+addEventListener('keydown', (e) => { if (e.target.tagName === 'TEXTAREA' || e.repeat) return; if (e.code === 'Digit2') { ladenSeit = performance.now(); return; } if (TASTEN[e.code]) ausloesen(TASTEN[e.code], 0.9); });
+addEventListener('keyup', (e) => { if (e.code === 'Digit2' && ladenSeit != null) { ausloesen('schuss', Math.min(1, (performance.now() - ladenSeit) / 900)); ladenSeit = null; } });
+// what plays now
+(function zeige() {
+  if (k) {
+    const z = k.zustand;
+    $('takt').textContent = z.takt + 1; $('tempo').textContent = z.tempo; $('akkord').textContent = NAMEN[z.akkord[0] % 12] + (z.akkord[1] - z.akkord[0] === 3 ? 'm' : '') + (z.tor ? ' ★' : '');
+    [...$('schritte').children].forEach((x, i) => x.classList.toggle('an', k.laeuft && i === z.schritt));
+    $('pegel').style.width = `${Math.round(k.pegel() * 100)}%`;
+    $('schichten').replaceChildren(...Object.entries(z.schichten).flatMap(([n, v]) => { const a = document.createElement('span'); a.textContent = n; const b = document.createElement('span'); const balken = document.createElement('b'); balken.style.width = `${Math.round(Math.min(1, v) * 100)}%`; b.append(balken); return [a, b]; }));
+  }
+  requestAnimationFrame(zeige);
+})();
+</script></body></html>
