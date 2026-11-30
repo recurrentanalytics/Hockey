@@ -258,6 +258,7 @@ ${FENSTER_GLSL}
 uniform vec3 u_licht;
 uniform float u_nacht;
 uniform float u_look;
+uniform float u_zeit;
 uniform vec4 u_tau;
 in vec3 vL; in vec3 vN; in float vTeil; in vec3 vFarbe; in float vZufall; in float vTiefe;
 out vec4 aus;
@@ -271,7 +272,8 @@ void main() {
   if (imFenster(vTiefe)) discard;
   vec3 n = normalize(vN);
   float tauK = u_look > 2.5 ? tauen(vL.xy) : 0.0;
-  vec3 schnee = vec3(0.965, 0.972, 0.985), c;
+  bool fl = u_look > 3.5; // the curse: grey dust, fresh white snow in the circle
+  vec3 schnee = fl ? mix(vec3(0.74, 0.75, 0.78), vec3(0.985, 0.99, 1.0), tauK) : vec3(0.965, 0.972, 0.985), c;
   int t = int(vTeil + 0.5);
   if (t == 7 && hash(floor(gl_FragCoord.xy / 2.0)) < tauK * 1.4) discard; // (no snow in the thawed circle: no tracks in it either)
   bool lack = vFarbe.r >= 0.0; // (instances with a paint colour: the cars; the others give -1)
@@ -279,9 +281,10 @@ void main() {
   if (t == 0) {
     c = schnee;
     if (lack && tauK > 0.0) { // thawed: the paint shows, snow stays on the roof and in patches
-      float bleibt = max(smoothstep(0.82, 0.95, n.z) * 0.6, step(0.74, zelle) * 0.8);
+      float bleibt = fl ? max(smoothstep(0.6, 0.9, n.z) * 0.92, step(0.5, zelle) * 0.8) : max(smoothstep(0.82, 0.95, n.z) * 0.6, step(0.74, zelle) * 0.8);
       c = mix(schnee, vFarbe * (0.9 + 0.2 * zelle), tauK * (1.0 - bleibt));
-    } else if (tauK > 0.0 && !lack) c = mix(schnee, vec3(0.9, 0.92, 0.95), tauK * 0.3);
+    } else if (tauK > 0.0 && !lack && !fl) c = mix(schnee, vec3(0.9, 0.92, 0.95), tauK * 0.3);
+    if (fl) { vec2 gz = floor(vL.xy / 0.12) + floor(vL.z / 0.12) * 3.1; c += step(0.993, hash(gz + floor(u_zeit * 2.0 + hash(gz) * 7.0))) * 0.5 * tauK * smoothstep(0.4, 0.8, n.z); }
   }
   else if (t == 1) c = vec3(0.2, 0.21, 0.24);
   else if (t == 2) c = mix(vec3(0.56, 0.57, 0.6), vFarbe, tauK);
@@ -292,7 +295,8 @@ void main() {
   else c = mix(vec3(0.84, 0.85, 0.88), vec3(0.78, 0.79, 0.82), step(0.5, vZufall)); // tracks
   float zur = max(dot(n, u_licht), 0.0) * (1.0 - u_nacht);
   float boden = mix(0.72, 1.0, smoothstep(0.0, 0.55, vL.z)); // (the foot of a thing: darker, as if shaded by the ground)
-  vec3 licht = vec3(0.9, 0.93, 1.0) * (0.5 + 0.24 * n.z + 0.1) * boden + vec3(1.0, 0.97, 0.92) * zur * 0.6;
+  vec3 licht = fl ? mix(vec3(0.6, 0.7, 0.9), vec3(0.88, 0.92, 1.0), tauK) * (0.45 + 0.24 * n.z + 0.1) * boden + vec3(1.0, 0.96, 0.9) * zur * 0.85
+                  : vec3(0.9, 0.93, 1.0) * (0.5 + 0.24 * n.z + 0.1) * boden + vec3(1.0, 0.97, 0.92) * zur * 0.6;
   aus = vec4(c * licht * mix(1.0, 0.35, u_nacht), 1.0);
 }`;
 
@@ -304,14 +308,14 @@ const SICHT = 125;
  * [{ ort: [x, y] (lokal), achse: [a, b], typ, farbe: '#rrggbb' }]; `viertel`: [w, s, e, n].
  * Gibt { takt(auge, kamera, an), info(), gruppe, plaetze }.
  */
-export function baueStrassenzeug3({ THREE, gruppe, u, grund, grundLage, autos = [], viertel }) {
+export function baueStrassenzeug3({ THREE, gruppe, u, grund, grundLage, autos = [], viertel, look = 'd' }) {
   const leinwand = Object.assign(document.createElement('canvas'), { width: grund.width, height: grund.height }), g = leinwand.getContext('2d', { willReadFrequently: true });
   g.drawImage(grund, 0, 0);
   const art = grundLeser(g.getImageData(0, 0, grund.width, grund.height).data, grund.width, grund.height, grundLage);
   const ziel = new THREE.Vector2(1e9, 1e9), gemacht = new THREE.Vector2(1e9, 1e9);
   const material = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-    uniforms: { u_inLokal: u.u_inLokal, u_licht: u.u_licht, u_nacht: u.u_nacht, u_look: { value: 3 }, u_tau: u.u_tau, u_fenster: u.u_fenster },
+    uniforms: { u_inLokal: u.u_inLokal, u_licht: u.u_licht, u_nacht: u.u_nacht, u_look: { value: look === 'fluch' ? 4 : 3 }, u_zeit: u.u_zeit, u_tau: u.u_tau, u_fenster: u.u_fenster },
   });
   const wurzel = new THREE.Group(); wurzel.visible = false; wurzel.frustumCulled = false; gruppe.add(wurzel);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), ort = new THREE.Vector3(), sk = new THREE.Vector3(1, 1, 1), z = new THREE.Vector3(0, 0, 1);

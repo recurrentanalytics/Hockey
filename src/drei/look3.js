@@ -2,11 +2,13 @@
 //   a  heute              graues Architekturmodell
 //   b  Modell veredelt    ohne Texturen: Grautöne je Haus, Schnee auf Kanten, Fensternischen, weiche Schatten unter Vorsprüngen
 //   c  Pixel-Texturen     die Bausätze (assets/welt/haeuser) überall deutlich, die Stadt bleibt grau
+//   fluch  Der Fluch ist Aktenstaub: matter grauer Staub statt Schnee, klare Kanten, kühle Schatten, Dunst in der Ferne;
+//          im getauten Kreis weißer, glitzernder Winter mit Farbe darunter (die Wahl der Leitung nach dem Blatt, 30.11.)
 //   d  Mischung           (b) + ein getauter Kreis (Bausatz-Texturen und Farbe, weicher Rand) + Autos unter Schnee + Straßenzeug
 // Gelesen wird `?look=a|b|c|d` (Standard `a`). Die Zahlen sind die des Shaders (u_look).
 // Oben rein rechnend (tests/look3.test.mjs): der Rest ist die Wahl und der getaute Kreis als Zahl.
 
-export const LOOKS = { a: 0, b: 1, c: 2, d: 3 };
+export const LOOKS = { a: 0, b: 1, c: 2, d: 3, fluch: 4 };
 export const STANDARD_LOOK = 'a';
 
 /** Der Look einer Adresse (`?look=…`; alles andere: der Standard). `suche`: location.search. */
