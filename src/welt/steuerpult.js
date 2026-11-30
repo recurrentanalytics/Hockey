@@ -83,15 +83,26 @@ export function waehle(pads, ruheVon = () => null) {
  * `roh` is { gp, ruhe }: the pad as the browser reports it and its axes at rest, for the display of ?pult.
  * Returns { da, fehler }: whether a pad is listened to, and the last fault of a round, if there was one.
  */
-export function hoere(bei, { pads = () => navigator.getGamepads?.() ?? [], naechstes = (f) => requestAnimationFrame(f) } = {}) {
+export function hoere(bei, { pads = () => navigator.getGamepads?.() ?? [], naechstes = (f) => requestAnimationFrame(f), lausche = typeof window !== 'undefined' ? (f) => setInterval(f, 8) : null } = {}) {
   let vorher = null, da = false;
+  // the buttons are also looked at between frames, and a press seen there counts in the next round even if it is over
+  // by then: at a slow frame (the start menu drew under 1 frame a second in software, 30.11.) short presses fell between
+  // two rounds and were lost. `gemerkt`: per pad index, the buttons seen down since the last round.
+  const gemerkt = new Map();
+  const merke = () => { try { for (const p of pads() ?? []) if (p?.buttons) p.buttons.forEach((k, i) => { if (k && (k.pressed === true || (k.value ?? 0) > 0.5)) { const m = gemerkt.get(p.index) ?? new Set(); m.add(i); gemerkt.set(p.index, m); } }); } catch { /* no pads now */ } };
+  if (lausche) lausche(merke);
+  const mitGemerkten = (gp) => {
+    const m = gemerkt.get(gp.index); gemerkt.clear();
+    if (!m?.size) return gp;
+    return { id: gp.id, mapping: gp.mapping, connected: gp.connected, index: gp.index, axes: gp.axes, buttons: [...gp.buttons].map((k, i) => (m.has(i) ? { pressed: true, value: 1 } : k)) };
+  };
   const ruheVon = ruheWaechter(); // each pad's axes at rest (src/input/pads.js)
   let fehler = null;
   const runde = () => {
     // Whatever goes wrong in one round (a pad that reports something unexpected, a fault in what listens), the next
     // round comes: a single stumble must never end the listening for good. The fault is kept for the display.
     try {
-      const gp = waehle(pads(), ruheVon);
+      const gp0 = waehle(pads(), ruheVon), gp = gp0 && mitGemerkten(gp0);
       da = !!gp;
       if (gp) {
         const ruhe = ruheVon(gp), s = lies(gp, ruhe), v = vorher ?? { fahren: [0, 0] };

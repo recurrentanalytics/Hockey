@@ -21,7 +21,7 @@ Ecke hat eine Aufgabe (oben links Ansicht, oben rechts Wetter und Menü, unten M
 **Tests:** Unit-Tests oben; sichtbare Änderungen zusätzlich `E2E_PORT=4199 npx playwright test` (ganz) und ein
 Bildschirmfoto ohne sichtbaren Browser (`tools/test/static-server.mjs`, Playwright). Nie den Browser-Bereich der
 App benutzen, wenn der Besitzer ihn verwendet.
-**Eskalation:** Kamera- und Ansichtslogik in `welt3.js` gehört der Leitung; beschreib den Bedarf.
+**Eskalation:** Kamera- und Ansichtslogik in `welt3.js` und `src/drei/welt3/*` gehört der Leitung; beschreib den Bedarf.
 
 ## Regeln für alle Spezialisten
 - Arbeite auf Deutsch. Lies zuerst `CLAUDE.md` und dein Gedächtnis (`.claude/agent-memory/ui/MEMORY.md`).

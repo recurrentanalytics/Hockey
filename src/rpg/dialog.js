@@ -44,6 +44,7 @@ export const SZENE = {
   graben: ['an'],           // digging at the light may begin
   aufheben: ['an'],         // the puck may be picked up
   puls: [],                 // the puck beats once, strongly
+  heimweg: [],              // a far home: the trip on from the stop to the real address, the family waiting there; `danach`: the dialogue after it
   familie: ['wo'],          // where the family stands: 'tuer' (at the door), 'entgegen' (towards the child)
   wohnzimmer: ['an'],       // the family's living room (true: shown; false: the child walks out of the door)
   schulweg: ['richtung'],   // kapitel 1: the way to Krippe, Kita or school ('hin') and back ('zurueck'), by distance (hannover.js)

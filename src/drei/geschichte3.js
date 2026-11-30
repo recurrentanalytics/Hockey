@@ -13,7 +13,8 @@ import { pruefe, fehlerBedingung } from '../rpg/kern.js';
 import { figurenRegister, mitspieler, platzhalter, fehlerFiguren, aussehenVon, basisVon, massVonAlter, altersZahl } from '../rpg/figuren.js';
 import { ladeFamilie, normalisiere, profilAus, namenListe, TIERARTEN } from '../rpg/familie.js';
 import { familienBaukasten } from '../rpg/baukasten.js';
-import { ladeEinrichtungen, ladeAdressen, wegArt, fahrtKamera, imViertel, eintritt, alltagsArt } from '../rpg/hannover.js';
+import { ladeEinrichtungen, ladeAdressen, wegArt, fahrtKamera, alltagsArt } from '../rpg/hannover.js';
+import { segmente, ringe, heimArt, haltestelle, tuerVor, spurZurTuer } from '../rpg/heim.js';
 import { ROLLE, ROLLEN } from '../rpg/dialog.js';
 import { gefaerbtUrl, gefaerbt } from '../rpg/faerben.js';
 import { ladeSpielstand, speichereSpielstand, exportiere, importiere } from '../rpg/spielstand.js';
@@ -188,8 +189,13 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   const platzAn = (wo, art, n) => { const l = orteDaten.familie[wo]?.[art] ?? [[0, 1]], last = l[l.length - 1]; return l[n] ?? [last[0] + 0.9 * (n - l.length + 1), last[1] - 0.4]; };
   /** Who stands where: 'tuer' (the household before the house; before the choice all children) or 'entgegen' (to meet
    * the child coming home). The grown-ups of the household in turn on their places, the children nobody plays on theirs. */
+  // a far home: the way home ends at the real address (the flag heim.da, from the trip's end to the end of the homecoming);
+  // there the family stands, in the city's far picture; otherwise at the stop (the walk's anchor, `heim()`)
+  const daheimFern = () => Array.isArray(stand.zuhauseFern) && !!welt.flag('heim.da');
+  const anker = () => (daheimFern() ? ferneTuer() : heim());
+  const ferneTuer = () => { const p = buehne.zuPlatz(stand.zuhauseFern); return buehne.frei(p, p); };
   async function familieNach(wo) {
-    if (wo === 'tuer' && stand.zuhauseFern) { for (const [id, f] of familie) if (id !== 'spieler2') { f.b.mesh.removeFromParent(); familie.delete(id); } return; } // (home is far: they are there, not at the stop)
+    if (wo === 'tuer' && stand.zuhauseFern && !daheimFern()) { for (const [id, f] of familie) if (id !== 'spieler2') { f.b.mesh.removeFromParent(); familie.delete(id); } return; } // (home is far: they are there, not at the stop)
     const soll = new Map(), frei = gespielt(), vorWahl = !frei.size;
     let e = 0, k = 0;
     for (const m of fam.haushalt()) {
@@ -199,9 +205,9 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     }
     for (const [id, f] of familie) if (id !== 'spieler2' && !soll.has(id)) { f.b.mesh.removeFromParent(); familie.delete(id); }
     for (const [id, [m, off]] of soll) {
-      const ziel = lokal(buehne.frei(plus(heim(), drehe(off)), heim()));
+      const ziel = lokal(buehne.frei(plus(anker(), drehe(off)), anker()));
       const start = m.art === 'kind' ? platzAn('tuer', 'kind', fam.kinder().indexOf(m)) : off;
-      const f = familie.get(id) ?? (await stelle(id, m, plus(heim(), drehe(start))));
+      const f = familie.get(id) ?? (await stelle(id, m, plus(anker(), drehe(start))));
       if (f) f.ziel = ziel;
     }
   }
@@ -370,14 +376,19 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   }
 
   // ---- the opening's home: a house of the neighbourhood (wohnorte.js), shown in the world while one chooses
-  let haeuser = null, hausMarke = null, hausLicht = null;
+  let haeuser = null, hausMarke = null, hausLicht = null, geoDaten = null, geoFertig = null;
+  /** The quarter's data (the houses, all footprints, the street segments; local metres), loaded once. */
+  const geoLaden = () => (geoDaten ??= (async () => {
+    const geo = (f) => fetch(new URL(`../geo/${f}`, ort)).then((r) => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.json(); });
+    const [rahmen, gebaeude, wege] = await Promise.all([geo('rahmen.json'), geo('gebaeude.geojson'), geo('wege.geojson')]);
+    haeuser = wohnorte(gebaeude, wege, rahmen.ursprung_utm32);
+    const segs = segmente(wege, rahmen.ursprung_utm32);
+    geoFertig = { haeuser, ringe: ringe(gebaeude, rahmen.ursprung_utm32), segs, platzSegs: segs.map(([a, b]) => [buehne.zuPlatz(a), buehne.zuPlatz(b)]) }; // (platzSegs: court metres, as the trail)
+    return geoFertig;
+  })().catch((e) => { geoDaten = null; throw e; }));
   async function waehleHaus() {
     waehlt = true; box.verstecke();
-    if (!haeuser) {
-      const geo = (f) => fetch(new URL(`../geo/${f}`, ort)).then((r) => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.json(); });
-      const [rahmen, gebaeude, wege] = await Promise.all([geo('rahmen.json'), geo('gebaeude.geojson'), geo('wege.geojson')]);
-      haeuser = wohnorte(gebaeude, wege, rahmen.ursprung_utm32);
-    }
+    const geoJetzt = await geoLaden();
     const platzVon = (h) => buehne.frei(buehne.zuPlatz(h.tuer), buehne.zuPlatz(h.strassenPunkt)); // (in front of the door, out of walls and fences)
     const start = naechsterWohnort(haeuser, lokal(heim()));
     for (const f of familie.values()) f.b.mesh.removeFromParent(); familie.clear(); // (the family is indoors now)
@@ -396,16 +407,18 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     const i = await hausWahl({ haeuser, start, blaettere: (j, wie) => blaettere(haeuser, j, wie), beiWechsel: zeigeHaus, pad: (fn) => { padZiel = fn; }, suche });
     hausMarke?.removeFromParent(); hausMarke?.geometry.dispose(); material.dispose(); hausMarke = null; hausLicht = null; buehne.isoBlick?.({ stufe: 10 });
     const fern = typeof i === 'object' ? buch?.adresse(i.strasse, i.nr) : null;
-    if (fern && !imViertel(fern.ort)) {
-      // far from the Boni: home is there (local metres, the device only); in the quarter the story begins where the tram
-      // stops, on the way towards home (hannover.js, eintritt), and the family comes to meet the child there
+    // home is always the address entered (or the house chosen); where it can be walked to, the door is a free point in
+    // front of that house; else the story begins at the stop on the quarter's edge and the way home ends at the address
+    let art = fern ? heimArt(fern.ort, { haeuser, segs: geoJetzt.segs }) : { art: 'haus', haus: haeuser[typeof i === 'number' ? i : start] ?? haeuser[0] };
+    if (art.art === 'fern') {
       stand.zuhauseFern = fern.ort.map((v) => Math.round(v)); stand.zuhauseRichtung = null;
-      stand.zuhause = buehne.frei(buehne.zuPlatz(eintritt(fern.ort)), [0, 0]).map((v) => Math.round(v * 10) / 10);
+      stand.zuhause = buehne.frei(buehne.zuPlatz(haltestelle(fern.ort, geoJetzt.segs)), [0, 0]).map((v) => Math.round(v * 10) / 10);
     } else {
-      const h = fern ? haeuser.reduce((b, x) => (Math.hypot(x.tuer[0] - fern.ort[0], x.tuer[1] - fern.ort[1]) < Math.hypot(b.tuer[0] - fern.ort[0], b.tuer[1] - fern.ort[1]) ? x : b)) : haeuser[i];
       stand.zuhauseFern = null;
-      stand.zuhause = platzVon(h).map((v) => Math.round(v * 10) / 10);
-      const zur = buehne.zuPlatz([h.strassenPunkt[0] - h.tuer[0], h.strassenPunkt[1] - h.tuer[1]]), n = Math.hypot(...zur) || 1;
+      let tuer, strasse;
+      if (art.art === 'haus') { tuer = art.haus.tuer; strasse = art.haus.strassenPunkt; stand.zuhause = platzVon(art.haus).map((v) => Math.round(v * 10) / 10); }
+      else { tuer = tuerVor(fern.ort, art.strassenPunkt, geoJetzt.ringe); strasse = art.strassenPunkt; stand.zuhause = buehne.frei(buehne.zuPlatz(tuer), buehne.zuPlatz(strasse)).map((v) => Math.round(v * 10) / 10); }
+      const zur = buehne.zuPlatz([strasse[0] - tuer[0], strasse[1] - tuer[1]]), n = Math.hypot(...zur) || 1;
       stand.zuhauseRichtung = [Math.round((zur[0] / n) * 1000) / 1000, Math.round((zur[1] / n) * 1000) / 1000]; // (the family stands facing this street)
     }
     orte.zuhause.ort = stand.zuhause; spurPunkte = spurVonHeim();
@@ -460,6 +473,32 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     const z = pfad.zeilen.slice(0, zeilen.length).map((x, i) => ({ ...x, text: zeilen[i].replace(/\{([a-z0-9_.]+)\}/gi, (_, n) => namen(n) ?? '…') }));
     buehne.figurZeigen(false);
     await buehne.kamerafahrt({ punkte: pfad.kamera, zeilen: z, halten });
+  }
+  /** The way home when home is far (the prologue's end of the red trail at the stop): on to the real address, then the family
+   * waits at its door. `danach`: the dialogue that follows (the homecoming); a near home has nothing to add. The flag
+   * heim.fahrt keeps a reload from losing the trip (the regie begins it again), heim.da holds until the homecoming is told. */
+  const HEIMTEXT = {
+    laufen: ['Der Rest des Weges war nicht mehr weit.', 'Dann sah {spieler1.name} das Haus, und im Fenster brannte Licht.'],
+    roller: ['Auf dem Roller ging es den geräumten Gehweg entlang.', 'Dann sah {spieler1.name} das Haus, und im Fenster brannte Licht.'],
+    rad: ['Mit dem Fahrrad durch die graue Stadt, den Puck fest im Rucksack.', 'Dann sah {spieler1.name} das Haus, und im Fenster brannte Licht.'],
+    bus: ['Im Bus nach Hause. Draußen zog die weiße Stadt vorbei.', 'Dann sah {spieler1.name} das Haus, und im Fenster brannte Licht.'],
+    bahn: ['In der Stadtbahn nach Hause. Draußen zog die weiße Stadt vorbei.', 'Dann sah {spieler1.name} das Haus, und im Fenster brannte Licht.'],
+  };
+  let heimwegLaeuft = false;
+  async function heimweg(danach = null) {
+    const fern = stand.zuhauseFern;
+    if (!Array.isArray(fern) || welt.flag('heim.da')) { if (danach) gespraech(danach); return; }
+    if (heimwegLaeuft) return;
+    heimwegLaeuft = true; waehlt = true; box.verstecke();
+    try {
+      welt.setze({ flags: { 'heim.fahrt': true } }); sichern();
+      const von = lokal(heim()), alter = fam.get(ich())?.alter ?? 8;
+      await reise(von, fern, { zeilen: HEIMTEXT[wegArt(Math.hypot(fern[0] - von[0], fern[1] - von[1]), alter)] ?? HEIMTEXT.bahn });
+      welt.setze({ flags: { 'heim.fahrt': false, 'heim.da': true } });
+      buehne.setzeFigur(ferneTuer()); buehne.figurZeigen(!!spieler.figur(1)); if (spieler.get(2)) await zeigeFigur(2);
+      await familieNeu(); buehne.kamera('zuhause');
+    } finally { heimwegLaeuft = false; waehlt = false; sichern(); }
+    if (danach) gespraech(danach);
   }
   /** „Kind A ging in die Grundschule, Kind B in die Kita. Und die Großen zu ihren Terminen.“ */
   function alltagSatz() {
@@ -599,6 +638,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       case 'familie': familieNach(a.wo).catch((e) => console.error('Familie:', e)); break;
       case 'wohnzimmer': wohnzimmer(!!a.an).catch((e) => { console.error('Wohnzimmer:', e); zimmer.weg(); buehne.figurZeigen(true); }); break;
       case 'ende': setTimeout(() => meldung(welt.flag('k1.boni') ? { titel: 'KAPITEL 1', zeile: 'Was kann der Puck? Fortsetzung folgt …', sekunden: 7 } : { titel: 'ENDE DES PROLOGS', zeile: 'Was ist dieser Puck? Fortsetzung folgt …', sekunden: 7 }), 600); break;
+      case 'heimweg': heimweg(a.danach ?? null).catch((e) => { console.error('Heimweg:', e); d?.fortsetzen(); zeige(); }); break;
       case 'schulweg': schulweg(a.richtung).catch((e) => { console.error('Schulweg:', e); waehlt = false; d?.fortsetzen(); zeige(); }); break;
       case 'zusammen': zusammenLos(a.an !== false).catch((e) => console.error('Zusammen:', e)); break;
       default: console.debug('Geschichte: Szene ohne Bühne', a);
@@ -606,7 +646,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   }
   bus.an('dialog_aktion', (a) => tu(a, 'dialog'));
   bus.an('regie_aktion', (a) => tu(a, 'regie'));
-  bus.an('dialog_ende', () => sichern());
+  bus.an('dialog_ende', (e) => { if (e.dialog === 'prolog.heimkehr' && welt.flag('heim.da')) welt.setze({ flags: { 'heim.da': false } }); sichern(); }); // (the far home: the story goes on from the stop again)
   bus.an('dialog_knoten', (e) => {
     if (dialoge[e.dialog]?.art === 'beilaeufig') return;
     const v = stand.dialoge.verlauf; v.push(`${e.dialog}.${e.knoten}`); if (v.length > 300) v.splice(0, v.length - 300); // (what was said, for later chapters)
@@ -718,12 +758,10 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   }, buehne.ohneFlug ? 300 : 4000));
   if (!unterwegs) familieNach('tuer').catch((e) => console.error('Familie:', e)); // (they stand there before the camera arrives)
   // the trail: from this device's home (if it has its own) to the nearest point of the data's trail, then on to the Boni
-  const spurVonHeim = () => {
-    const spur = orteDaten.spur, h = heim(); let i0 = 0, d0 = 1e9;
-    spur.forEach((p, i) => { const dd = Math.hypot(p[0] - h[0], p[1] - h[1]); if (dd < d0) { d0 = dd; i0 = i; } });
-    return d0 < 3 ? spur : [h, ...spur.slice(i0)];
-  };
+  // (along the streets of the quarter once their data is there: heim.js, spurZurTuer; before that straight)
+  const spurVonHeim = () => spurZurTuer(heim(), orteDaten.spur, geoFertig?.platzSegs ?? null);
   let spurPunkte = spurVonHeim(); // (a new home, chosen at the opening: the trail from there)
+  geoLaden().then(() => { spurPunkte = spurVonHeim(); }).catch((e) => console.warn('Wege nicht geladen:', e));
   buehne.jedesBild((dt) => {
     zeit += dt;
     if (laeuft) regie.takt({ ort: buehne.z.ab, dt, sturm: sturm.staerke });

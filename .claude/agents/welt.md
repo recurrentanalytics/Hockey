@@ -15,7 +15,7 @@ passende Unit-Tests. Die Geschichte (`src/rpg/`) gehört **story**, nicht dir.
 **Verträge:** V12 Wetter-Oberfläche (Besitzer: du; die Halle liest sie). Simulation deterministisch (Saat), damit
 Tests reproduzierbar bleiben. Erwachsene sind grau, Tiere und Kinder nicht (Entscheidung E1).
 
-**Tests:** `node --test tests/*.test.mjs`. **Eskalation:** Verdrahtung in `welt3.js` an die Leitung.
+**Tests:** `node --test tests/*.test.mjs`. **Eskalation:** Verdrahtung in `welt3.js` und `src/drei/welt3/*` an die Leitung.
 
 ## Regeln für alle Spezialisten
 - Arbeite auf Deutsch. Lies zuerst `CLAUDE.md` und dein Gedächtnis (`.claude/agent-memory/welt/MEMORY.md`).

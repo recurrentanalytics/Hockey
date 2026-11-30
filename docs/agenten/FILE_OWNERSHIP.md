@@ -7,7 +7,8 @@ des geprüften Moduls; die Prüfkette und die Browser-Tests gehören qa.
 
 | Pfad | Besitzer | gemeinsam |
 |---|---|---|
-| `src/drei/welt3.js` | **lead** | **ja** (V1, V2, V4, V5, V9, V10, V13): Ansichten-Teile an rendering, Leben an welt, `buehne` an story nur per Auftrag |
+| `src/drei/welt3.js` (Verdrahtung, Bau der Welt, Bildschleife), `src/drei/welt3/{zustand,kamera,fern,eingabe,start}.js` | **lead** | **ja** (V1, V2, V4, V5, V9, V10, V13): Ansichten-Teile an rendering, Leben an welt, `buehne` an story nur per Auftrag |
+| `src/drei/welt3/buehne.js` | **lead** | **ja** (V2): die Bühne der Geschichte; Wünsche von story per Auftrag |
 | `welt.html`, `index.html` | ui (Struktur, Texte), lead (Versionsnummer, Skripte) | **ja** (V13, V1) |
 | `welt-cesium.html`, `src/welt/welt.js`, `src/welt/{spuren,wolken,figurenschatten,geraeusche,leistung}.js` | lead (Rückbau) | Altlast |
 | `css/rahmen.css`, `css/style.css`, `src/welt/{rahmen,bedienung,steuerpult,zoomstufen}.js`, `src/ui/**` | **ui** | ja (`rahmen.js` auch für die Altlast; `steuerpult.js` V6) |

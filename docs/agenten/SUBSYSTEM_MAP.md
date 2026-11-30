@@ -5,7 +5,7 @@ Zeilen JavaScript; vom Einstieg `welt.html` sind 130 von 137 Dateien erreichbar.
 
 | # | Teilsystem | Kern (Dateien) | ~Zeilen | Besitzer |
 |---|---|---|---|---|
-| S1 | **Welt-Shell 3D**: Ansichten, Kamera, Zoom, Anflug, Titel, Frame-Schleife | `welt.html`, `src/drei/welt3.js`, `src/drei/anflugvideo3.js`, `src/welt/{rig,iso,anflug,anflugvideo,planer,bild}.js` | 2 900 | **lead** (`welt3.js`), rendering (Kamera-Mathematik) |
+| S1 | **Welt-Shell 3D**: Ansichten, Kamera, Zoom, Anflug, Titel, Frame-Schleife | `welt.html`, `src/drei/welt3.js`, `src/drei/welt3/*`, `src/drei/anflugvideo3.js`, `src/welt/{rig,iso,anflug,anflugvideo,planer,bild}.js` | 2 900 | **lead** (`welt3.js`), rendering (Kamera-Mathematik) |
 | S1b | **Oberfläche und Bedienung**: Rahmen, Menü, Hilfe, Kameraleiste, Gamepad, Touch, HUD | `css/**`, `src/welt/{rahmen,bedienung,steuerpult,zoomstufen}.js`, `src/ui/**` | 900 | **ui** |
 | S2 | **Stadt und Geometrie**: weiße Stadt, Häuser, Boden, Bäume, Autos, Schatten, Kacheln | `src/drei/{stadt3,haeuser3,boden3,autos3,fenster3,schatten3,schmuck3,figuren3,kacheln3}.js`, `src/welt/{haeuser,boden,bodenzier,baeume,autos,bibliothek,gebacken,pixelboden,hindernisse,schmuck}.js`, `src/bau/haus.js` | 5 300 | **rendering** (Darstellung), welt (Bestand des Viertels) |
 | S3 | **Viertel-Leben**: Passanten, Verkehr, Szenen, Nachmittag, Jahreszeit | `src/welt/{passanten,verkehr,szene,jahreszeit,nachmittag,spieler}.js`, `src/drei/passanten3.js` | 1 250 | **welt** |
@@ -57,7 +57,7 @@ Verträgen gehen über die Leitung (`AGENT_COORDINATION.md`).
 
 | Datei | warum heiß |
 |---|---|
-| `src/drei/welt3.js` | 1 180 Zeilen, eine `main()`; Verträge V1, V2, V4, V5, V9, V10, V13 |
+| `src/drei/welt3.js` | seit Stand 157 763 Zeilen (Bau der Welt, Bildschleife); Teile in `src/drei/welt3/` (Zustand, Kamera, Ferne, Eingabe, Start, Bühne); Verträge V1, V2, V4, V5, V9, V10, V13 |
 | `welt.html` | DOM-IDs des Rahmens (V13), Versionsnummer `Stand N`, Skript-Reihenfolge (V1) |
 | `src/drei/geschichte3.js` | Gegenstück zu `buehne` (V2), Testhaken (V4) |
 | `assets/manifest.json` | alle Asset-IDs (V9), Freigaben |
