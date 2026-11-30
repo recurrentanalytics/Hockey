@@ -48,8 +48,8 @@ async function bisZurHeimkehr(page, adresse) {
   await page.waitForFunction(() => welt3.geschichte.pruefung.sturm.staerke > 0.3, null, { timeout: 120_000 });
   await setze(page, [0.5, 0.3]);
   await page.waitForFunction(() => welt3.geschichte.pruefung.moeglich()?.art === 'graben', null, { timeout: 30_000 });
-  for (let i = 0; i < 6; i++) { await page.keyboard.press('Space'); await page.waitForTimeout(150); }
-  await expect(text(page)).toHaveText('Ein Hockey-Puck? Mitten im Schnee?', { timeout: 15_000 });
+  for (let i = 0; i < 40 && !(await pruef(page, () => welt3.geschichte.pruefung.puck.liegtFrei)); i++) { await page.keyboard.press('Space'); await page.waitForTimeout(500); } // (a spadeful takes 0.45 s at least)
+  await expect(text(page)).toHaveText('Ein Hockey-Puck? Mitten im Schnee?', { timeout: 90_000 });
   await weiter(page);
   await page.waitForFunction(() => welt3.geschichte.pruefung.moeglich()?.art === 'aufheben', null, { timeout: 240_000 });
   await page.locator('#spielstart').click();
@@ -67,6 +67,13 @@ test('a near address that is no listed house is home itself: the way home ends a
   const ziel = await platzVon(page, 'Bürgerstraße', '8');
   expect(await pruef(page, () => welt3.geschichte.spielstand.zuhauseFern)).toBeNull();
   expect(abstand(await pruef(page, () => welt3.geschichte.pruefung.orte.zuhause.ort), ziel)).toBeLessThan(25);
+  // a reload in the middle of the homecoming conversation: it goes on at its line (P1), the family comes out of the door again
+  await page.keyboard.press('Space'); await expect(text(page)).toHaveText('Komm her. Du bist ja ganz kalt.');
+  await pruef(page, () => welt3.geschichte.pruefung.sichern());
+  await page.reload(); await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
+  await expect(text(page)).toHaveText('Komm her. Du bist ja ganz kalt.', { timeout: 60_000 });
+  await weiter(page);
+  expect(await pruef(page, () => welt3.geschichte.pruefung.q.zustand('prologue.homecoming'))).toBe('erledigt');
   expect(watched.problems.filter((p) => !/Failed to fetch|Failed to load tile/.test(p)), 'no errors').toEqual([]);
 });
 

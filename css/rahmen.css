@@ -43,6 +43,12 @@ button, select, input { font: inherit; }
 #kompass[data-viertel="0"] i:nth-of-type(1), #kompass[data-viertel="1"] i:nth-of-type(2), #kompass[data-viertel="2"] i:nth-of-type(3), #kompass[data-viertel="3"] i:nth-of-type(4) { background: var(--gelb); }
 /* in the family's living room (wohnzimmer3.js) the world's camera has nothing to do */
 body:has(#rpgWohnzimmer:not([hidden])) #obenLinks { display: none; }
+/* (D4, P14/P18) while a dialog, the family kit or the house choice has the screen, the camera bar (views, zoom, compass),
+   the hint line and the touch pad have nothing to do: they sit behind the panel or look like a second set of controls */
+body:is(:has(#rpgDialog:not([hidden])), :has(#rpgFamilie), :has(#rpgHaus), :has(#rpgWohnzimmer:not([hidden]))) :is(#obenLinks, #hinweis, #fahrpad) { display: none !important; }
+/* a narrow screen: the goal board (css/rpg.css, top middle) would cover the zoom bar; it is only there for a few seconds,
+   so the camera row steps aside meanwhile (kept in the layout: nothing jumps) */
+@media (max-width: 480px), (max-height: 420px) { body:has(#rpgMeldung:not([hidden])) #kamera { visibility: hidden; } }
 /* top right: the weather now, and the menu with everything that is needed less often */
 #obenRechts { position: fixed; right: var(--or); top: var(--ot); z-index: 5; display: flex; gap: 6px; }
 #menue, #wx, #hilfe { position: fixed; right: var(--or); top: calc(var(--ot) + 52px); z-index: 7; box-sizing: border-box; width: min(320px, calc(100vw - var(--ol) - var(--or)));
@@ -133,7 +139,9 @@ body.gelandet #landung { display: flex; }
 #landung span { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
 #landung button { pointer-events: auto; text-shadow: none; }
 #landung .neben { gap: 8px; } /* the start menu's quiet choices under the main button: „Neues Spiel“ (when a story is under way), „Intro ansehen“ */
-#landung .neben .klein { min-height: 36px; font-size: .8em; opacity: .85; }
+#landung .neben .klein { min-height: 44px; font-size: max(14px, .8em); opacity: .9; }
+/* (D4, P32) the title's buttons stand above the cinema bar, not inside it */
+body.kino #landung, body.anflug #landung { padding-bottom: calc(13vh + 18px); }
 #stadtmarke { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; display: flex; flex-direction: column; align-items: center; transform-origin: 0 0; margin: -38px 0 0 -40px; width: 80px;
   font: 700 20px var(--schrift); color: #fff; text-shadow: 0 0 4px #000, 0 2px 0 #000; }
 #stadtmarke i { width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: #e8243c; box-shadow: 0 0 0 2px #fff; }

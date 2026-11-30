@@ -13,7 +13,7 @@
     "morgen_007": { "text": { "de": "{alltag.alle}" }, "weiter": "weg_hin" },
     "weg_hin": { "aktionen": [ { "typ": "szene", "was": "wohnzimmer", "an": false }, { "typ": "szene", "was": "schulweg", "richtung": "hin" } ], "wartet": true, "weiter": "dort_001" },
     "dort_001": { "text": { "de": "In der {alltag.ort} war alles grau: graue Wände, graue Bilder, graue Zahlen an der Tafel." }, "weiter": "dort_002" },
-    "dort_002": { "text": { "de": "Nur der Rucksack pochte leise. Niemand außer {spieler1.name} schien es zu hören." }, "aktionen": [ { "typ": "szene", "was": "puls" } ], "weiter": "dort_003" },
+    "dort_002": { "text": { "de": "Nur der Puck in der Jackentasche pochte leise. Niemand außer {spieler1.name} schien es zu hören." }, "aktionen": [ { "typ": "szene", "was": "puls" } ], "weiter": "dort_003" },
     "dort_003": { "sprecher": "spieler1", "ausdruck": "verschmitzt", "text": { "de": "Gleich nachher geh ich zum Boni. Und dann schauen wir mal." }, "weiter": "weg_zurueck" },
     "weg_zurueck": { "aktionen": [ { "typ": "szene", "was": "schulweg", "richtung": "zurueck" } ], "wartet": true, "weiter": "nachmittag_001" },
     "nachmittag_001": { "text": { "de": "Am Nachmittag waren alle wieder zu Hause. Die Großen telefonierten." }, "weiter": "nachmittag_002" },

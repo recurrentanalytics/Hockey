@@ -33,6 +33,8 @@ test('the prologue: the children, the house, the living room, storm, digging, si
   test.setTimeout(720_000); // (the prologue and all of kapitel 1: on a machine drawing in software several minutes)
   await page.goto('/welt.html?geschichte=1&ohneanflug&google=0&ton=0');
   await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
+  // the story's sound events (the contract with the music): noted here as the stage sends them
+  await page.evaluate(() => { window.__klang = []; const o = welt3.musik.ereignis.bind(welt3.musik); welt3.musik.ereignis = (n, m) => { window.__klang.push(n); return o(n, m); }; });
   // ---- the opening: the family builder (baukasten.js), the standard family to start with
   await expect(text(page)).toHaveText('Dort, mitten in der verschneiten Stadt, lebte eine Familie.', { timeout: 30_000 });
   await page.keyboard.press('Space');
@@ -61,8 +63,8 @@ test('the prologue: the children, the house, the living room, storm, digging, si
   await weiter(page, 'Mama? Papa? Mir ist langweilig.');
   await expect(text(page)).toHaveText('Mama? Papa? Mir ist langweilig.', { timeout: 15_000 });
   expect(await pruef(page, () => { const s = welt3.geschichte.spielstand; return [s.spieler[0].alter, s.geschwister.alter, Array.isArray(s.zuhause), s.welt.flags['anfang.haus']]; })).toEqual([9, 9, true, true]);
-  await weiter(page, 'Dann gehe ich eben ein bisschen raus');
-  await expect(text(page)).toContainText('Dann gehe ich eben ein bisschen raus', { timeout: 15_000 });
+  await weiter(page, 'Dann spiel eben ich da');
+  await expect(text(page)).toContainText('Dann spiel eben ich da', { timeout: 15_000 });
   await page.keyboard.press('Space');
   await expect(page.locator('#rpgDialog .name')).toHaveText('Testbruder');
   await expect(text(page)).toHaveText('Bring mir was Schönes mit!');
@@ -80,14 +82,19 @@ test('the prologue: the children, the house, the living room, storm, digging, si
   // ---- at the light: digging with the action key, six spadefuls
   await setze(page, [0.5, 0.3]);
   await page.waitForFunction(() => welt3.geschichte.pruefung.moeglich()?.art === 'graben', null, { timeout: 30_000 });
+  { const m = await pruef(page, () => welt3.geschichte.musik); expect(m.naehe).toBeGreaterThan(0.95); expect(m.stille).toBe(false); expect(['sturm', 'draussen']).toContain(m.station); }
   await expect(page.locator('#spielstart')).toHaveText('Graben ▶');
-  for (let i = 0; i < 6; i++) { await page.keyboard.press('Space'); await page.waitForTimeout(150); }
-  await expect(text(page)).toHaveText('Ein Hockey-Puck? Mitten im Schnee?', { timeout: 15_000 });
+  // (a spadeful takes 0.45 s at least: keys in between are lost, so press until it is dug out, at a human pace)
+  for (let i = 0; i < 40 && !(await pruef(page, () => welt3.geschichte.pruefung.puck.liegtFrei)); i++) { await page.keyboard.press('Space'); await page.waitForTimeout(500); }
+  expect(await pruef(page, () => welt3.geschichte.pruefung.puck.liegtFrei)).toBe(true);
+  await expect(text(page)).toHaveText('Ein Hockey-Puck? Mitten im Schnee?', { timeout: 90_000 }); // (a second of game time after the find: the storm holds its breath)
   await weiter(page);
   // ---- the silence: no storm, no snow; the centre circle melts and stays so
-  await page.waitForFunction(() => welt3.geschichte.pruefung.sturm.staerke === 0, null, { timeout: 15_000 });
+  await page.waitForFunction(() => welt3.geschichte.pruefung.sturm.staerke === 0, null, { timeout: 90_000 });
   expect(await pruef(page, () => document.getElementById('weatherFx').style.visibility)).toBe('hidden');
+  await page.waitForFunction(() => welt3.geschichte.pruefung.welt.daten.getaut.length === 1, null, { timeout: 120_000 }); // (1.6 s of game time into the silence)
   expect(await pruef(page, () => welt3.geschichte.pruefung.welt.daten.getaut.map((g) => g.id))).toEqual(['mittelkreis']);
+  expect((await pruef(page, () => welt3.geschichte.musik)).station).toBe('stille');
   // ---- picking the puck up: it is carried
   await page.waitForFunction(() => welt3.geschichte.pruefung.moeglich()?.art === 'aufheben', null, { timeout: 240_000 }); // (six seconds of game time: on a machine drawing in software, frames are few and long, and game time runs slower)
   await page.locator('#spielstart').click();
@@ -97,18 +104,30 @@ test('the prologue: the children, the house, the living room, storm, digging, si
   const heim = await pruef(page, () => welt3.geschichte.pruefung.orte.zuhause.ort);
   await setze(page, [heim[0] + 1, heim[1]]);
   await expect(text(page)).toHaveText('Da bist du ja endlich!', { timeout: 20_000 });
+  expect((await pruef(page, () => welt3.geschichte.musik)).station).toBe('heimkehr');
   await weiter(page, 'Du warst ewig weg!');
   await expect(page.locator('#rpgDialog .name')).toHaveText('Testbruder');
   await page.keyboard.press('Space');
   await expect(text(page)).toHaveText('Er stand die ganze Zeit am Fenster.');
+  await weiter(page, 'Und am Boni taute der Schnee weiter');
+  await expect(text(page)).toContainText('Und am Boni taute der Schnee weiter, ganz leise');
   await weiter(page);
   await expect(page.locator('#rpgMeldung')).toContainText('ENDE DES PROLOGS', { timeout: 10_000 });
+  await expect(page.locator('#rpgMeldung')).toContainText('Die Stadt wartet auf ihre Farben.');
   expect(await pruef(page, () => welt3.geschichte.pruefung.q.zustand('prologue.homecoming'))).toBe('erledigt');
+  expect((await pruef(page, () => welt3.geschichte.musik)).station).toBe('ende');
+  { const k = await pruef(page, () => window.__klang); for (const n of ['graben', 'fund', 'tauen', 'puls', 'tuer', 'heimkehr']) expect(k, `klang ${n}`).toContain(n); }
   // ---- loaded again: the same child, the puck in its hand, the melted circle, no conversation from the start
   await page.reload();
   await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
   await page.waitForTimeout(1500);
   expect(await pruef(page, () => { const p = welt3.geschichte.pruefung; return [p.puck.getragen, p.welt.daten.getaut.length, p.q.zustand('prologue.homecoming'), p.welt.daten.kapitel]; })).toEqual([true, 1, 'erledigt', 1]);
+  expect(await pruef(page, () => welt3.geschichte.pruefung.q.zustand('kapitel1.alltag'))).toBe('aktiv');
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#rpgDialog')).toBeHidden(); // (chapter 1 does not begin by itself: the child stays free outside)
+  // ---- chapter 1 only when freed (?kapitel1): then it begins at the load
+  await page.goto('/welt.html?geschichte=1&ohneanflug&google=0&ton=0&kapitel1=1');
+  await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
   // ---- kapitel 1, the everyday: the morning, the way to school and back as a trip over the city, the afternoon
   await expect(text(page)).toHaveText('Am nächsten Morgen war alles wie immer. Fast.', { timeout: 20_000 });
   await weiter(page, 'Und die Großen zu ihren Terminen.');
@@ -189,8 +208,8 @@ test('a save from before the walk (Stand 130–132: the quest begun at home, not
   await weiter(page, 'Mama? Papa? Mir ist langweilig.');
   await expect(text(page)).toHaveText('Mama? Papa? Mir ist langweilig.', { timeout: 15_000 });
   // under way (left home): the game says where the story stands
-  await weiter(page, 'Dann gehe ich eben ein bisschen raus');
-  await expect(text(page)).toContainText('Dann gehe ich eben ein bisschen raus', { timeout: 15_000 }); // (named before: Mama does not ask)
+  await weiter(page, 'Dann spiel eben ich da');
+  await expect(text(page)).toContainText('Dann spiel eben ich da', { timeout: 15_000 }); // (named before: Mama does not ask)
   await weiter(page);
   await page.waitForFunction(() => welt3.geschichte.pruefung.q.zustand('prologue.red_ball') === 'aktiv', null, { timeout: 10_000 });
   const zuhause = await pruef(page, () => welt3.geschichte.pruefung.orte.zuhause.ort);

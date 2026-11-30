@@ -48,6 +48,27 @@
     <small>Der Treffer klingt sofort; sein musikalisches Echo fällt auf den nächsten Schlag und in den Akkord. Ein Tor löst die Musik zum nächsten Takt auf und färbt sie vier Takte lang.</small>
   </section>
 
+  <section><h2>Geschichte (Prolog: Ereignisse und Stationen)</h2>
+    <div class="reihe">
+      <button type="button" data-g="schritt">Schritt</button>
+      <button type="button" data-g="graben" data-stich="1">Graben 1</button>
+      <button type="button" data-g="graben" data-stich="3">Graben 3</button>
+      <button type="button" data-g="graben" data-stich="6">Graben 6</button>
+      <button type="button" data-g="fund">Fund</button>
+      <button type="button" data-g="tauen" data-ring="0">Tauen 0</button>
+      <button type="button" data-g="tauen" data-ring="2">Tauen 2</button>
+      <button type="button" data-g="tauen" data-ring="5">Tauen 5</button>
+      <button type="button" data-g="tuer">Tür</button>
+      <button type="button" data-g="heimkehr">Heimkehr (Akkord)</button>
+    </div>
+    <div class="reihe" style="margin-top: 8px">
+      <label>Station <select id="station"><option value="">(keine)</option></select></label>
+      <label><input type="checkbox" id="stille"> Stille</label>
+      <label class="regler">Nähe <input id="naehe" type="range" min="0" max="1" step="0.01" value="0.5"><span id="naeheWert">0.5</span></label>
+    </div>
+    <small>Station wählen und „Sturm“ hochziehen: <b>menue</b> Wind + ferner Herzschlag; <b>intro</b> Spieluhr mit Atempausen; <b>wohnzimmer</b> leise, kein Wind; <b>sturm</b> mit Nähe: Melodie schweigt, nur der Herzschlag (lauter bei Nähe 1); <b>stille</b>/Haken Stille: alles 0; <b>heimweg</b> gestimmt, kein Wind; <b>ende</b> Motiv einmal ganz (14 s), dann aus. Die Schichtenbalken oben zeigen es.</small>
+  </section>
+
   <section><h2>Muster</h2>
     <textarea id="muster" spellcheck="false"></textarea>
     <div class="reihe" style="margin-top: 8px"><button type="button" id="anwenden">Übernehmen <kbd>Strg+Enter</kbd></button><button type="button" id="zurueck">Zum Anfangsmuster</button><span id="fehler"></span></div>
@@ -61,7 +82,7 @@
     <li>Macht das Ändern der Muster Spaß, oder fehlt sofort etwas?</li></ul></section>
 </main>
 <script type="module">
-import { starteKlang } from '../src/klang/klang.js';
+import { starteKlang, lageMix, STATIONEN } from '../src/klang/klang.js';
 import { ANFANG } from '../src/klang/muster.js';
 const $ = (id) => document.getElementById(id);
 const NAMEN = ['c', 'c#', 'd', 'eb', 'e', 'f', 'f#', 'g', 'ab', 'a', 'bb', 'b'];
@@ -85,6 +106,13 @@ for (const b of document.querySelectorAll('[data-e]')) {
 const TASTEN = { Digit1: 'pass', Digit3: 'pfosten', Digit4: 'bande', Digit5: 'parade', Digit6: 'tor', Digit7: 'puls' };
 addEventListener('keydown', (e) => { if (e.target.tagName === 'TEXTAREA' || e.repeat) return; if (e.code === 'Digit2') { ladenSeit = performance.now(); return; } if (TASTEN[e.code]) ausloesen(TASTEN[e.code], 0.9); });
 addEventListener('keyup', (e) => { if (e.code === 'Digit2' && ladenSeit != null) { ausloesen('schuss', Math.min(1, (performance.now() - ladenSeit) / 900)); ladenSeit = null; } });
+// the story's events and listening picture (src/klang/klang.js: lageMix), as musik3.js applies them
+for (const b of document.querySelectorAll('[data-g]')) b.onclick = () => an().ereignis(b.dataset.g, { staerke: 0.9, stich: Number(b.dataset.stich ?? 1), ring: Number(b.dataset.ring ?? 0) });
+for (const s of STATIONEN) $('station').append(new Option(s, s));
+let stationSeit = performance.now();
+$('station').onchange = () => { stationSeit = performance.now(); };
+$('naehe').addEventListener('input', () => { $('naeheWert').textContent = Number($('naehe').value).toFixed(2); });
+setInterval(() => { if (!k) return; const wunsch = { station: $('station').value || null, stille: $('stille').checked, naehe: $('station').value === 'sturm' ? Number($('naehe').value) : null, sturm: Number($('sturm').value) }; k.lage = $('station').value || $('stille').checked ? lageMix({ ...wunsch, seit: (performance.now() - stationSeit) / 1000 }) : null; }, 100);
 // what plays now
 (function zeige() {
   if (k) {

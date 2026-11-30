@@ -61,6 +61,17 @@ export function faellig(liste, { pruefe, gemacht = [] }) {
   return (liste ?? []).filter((v) => v?.id && !gemacht.includes(v.id) && pruefe(v.wenn));
 }
 
+/**
+ * Walking in the story's snow (the adapter hands it to the figure: `gas` a share of the walking pace, `kraft` how hard
+ * the wind pulls it aside, in metres per second before the gust). Snow is heavy, the storm heavier, a drift heaviest;
+ * the drift also shelters from the wind. Made so that walking straight against the strongest gust still gains about a
+ * metre a second, drift included (tests/rpg.test.mjs): the storm slows the child, it never holds it in place.
+ */
+export function schneeGang(sturm, wehe = false) {
+  const s = Math.min(1, Math.max(0, sturm));
+  return { gas: 0.62 * (1 - 0.3 * s) * (wehe ? 0.75 : 1), kraft: 0.55 * (wehe ? 0.7 : 1) };
+}
+
 /** What is wrong with a list of changes: a list of messages, empty when fine. */
 export function fehlerVeraenderungen(liste, fehlerBedingung) {
   const f = [], ids = new Set();

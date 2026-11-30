@@ -21,7 +21,7 @@ export function kameraCue(wz, cue) {
     wz.stufe = cue === 'zuhause' ? 10 : 9; wz.isoVersatz = cue === 'mittelkreis' ? [-f[0], -f[1]] : [0, 0];
     kamera.fahrt.wechsle({ nach: () => kamera.zustand('iso'), amEnde: () => { wz.ansicht = 'iso'; }, wohin: 'iso' }); wz.rahmen.frisch();
   } else if (cue === 'hinter_figur' || cue === 'puck') {
-    wz.kurs = ((Math.atan2(-f[0], -f[1]) * 180) / Math.PI + 360) % 360; wz.abstand = cue === 'puck' ? 7 : 12; // (looking from the child towards the court)
+    wz.kurs = ((Math.atan2(-f[0], -f[1]) * 180) / Math.PI + 360) % 360; wz.abstand = cue === 'puck' ? 4 : 12; // (looking from the child towards the court)
     kamera.fahrt.wechsle({ nach: () => kamera.zustand('fahren'), amEnde: () => { wz.ansicht = 'fahren'; }, wohin: 'fahren' }); wz.rahmen.frisch();
   } else console.debug('Kamera: unbekannter Hinweis', cue);
 }

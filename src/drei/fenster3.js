@@ -21,7 +21,7 @@ bool imFenster(float tiefe) {
   ivec2 q = ivec2(mod(floor(gl_FragCoord.xy / 2.0), 4.0));
   float korn = (FENSTER_BAYER[q.y * 4 + q.x] + 0.5) / 16.0;
   if (tiefe < ${FENSTER3.nah.toFixed(1)} * (0.8 + 0.2 * korn)) return true; // right at the camera: gone
-  return distance(gl_FragCoord.xy, u_fenster.xy) < u_fenster.z * (0.85 + 0.15 * korn);
+  return distance(gl_FragCoord.xy, u_fenster.xy) < u_fenster.z * (0.7 + 0.3 * korn);
 }
 `;
 

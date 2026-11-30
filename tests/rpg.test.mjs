@@ -74,7 +74,9 @@ test('the prologue: the child asks, Mama asks for a name, the dialogue waits for
   d.weiter(); assert.equal(d.aktuell.id, 'mama_004', 'it does not go on before a character is chosen');
   assert.equal(spieler.setze(1, { figur: 'kind_b', name: 'Kim' }), true);
   d.fortsetzen();
-  assert.equal(d.aktuell.id, 'kind_004', 'one player: straight on');
+  assert.equal(d.aktuell.id, 'boni_001', 'one player: straight on, to the Boni'); assert.equal(d.aktuell.text, 'Ich geh nur bis zum Boni.');
+  d.weiter(); assert.equal(d.aktuell.text, 'Da spielt doch schon lange keiner mehr.');
+  d.weiter(); assert.equal(d.aktuell.text, 'Dann spiel eben ich da.');
   d.weiter(); assert.equal(d.aktuell.sprecher, 'geschwister', 'alone: the sibling says goodbye');
   assert.equal(d.aktuell.text, 'Bring mir was Schönes mit!');
   d.weiter(); assert.equal(d.aktuell.text, 'Mal sehen!');
@@ -393,10 +395,12 @@ test('the prologue is directed from home to the Boni and back: storm, light, dig
   bus.sende('auftrag_start', { id: 'prologue.red_ball' });
   geh([heim[0] + 12, heim[1]]); assert.ok(takte.includes('aufbruch')); assert.equal(q.ziel('prologue.red_ball').id, 'follow_trail');
   geh([-100, -1], 8); assert.ok(takte.includes('wind') && takte.includes('sturm'));
-  geh([-60, -1], 34, 0.9); for (const t of ['verirrt_1', 'verirrt_2', 'verirrt_3', 'licht']) assert.ok(takte.includes(t), t);
+  geh([-60, -1], 12, 0.9); for (const t of ['verirrt_1', 'verirrt_2']) assert.ok(takte.includes(t), t); assert.ok(!takte.includes('licht'), 'the light comes at 18 s of storm, not before');
+  geh([-60, -1], 8, 0.9); for (const t of ['verirrt_3', 'licht']) assert.ok(takte.includes(t), t);
+  assert.ok(takte.includes('lockruf') && takte.includes('lockruf_aus') && !takte.includes('schule'), 'the call of the light after the departure; no school beat');
   geh([0, 0]); assert.ok(takte.includes('boni') && takte.includes('mitte'));
   bus.sende('welt', { typ: 'puck_ausgegraben' }); geh([0, 0]);
-  bus.sende('dialog_ende', { dialog: 'prolog.boni' }); geh([0, 0], 7);
+  bus.sende('dialog_ende', { dialog: 'prolog.boni' }); geh([0, 0], 5); assert.ok(takte.includes('stille_tauen') && !takte.includes('aufheben'), 'the circle melts at 1.6 s; the button not before 10 s'); geh([0, 0], 6);
   assert.ok(takte.includes('stille') && takte.includes('aufheben'));
   assert.deepEqual(w.daten.getaut.map((g) => [g.id, g.radius]), [['mittelkreis', 9]], 'the centre circle melts and stays melted');
   bus.sende('welt', { typ: 'puck_aufgehoben' }); geh([0, 0]);
@@ -586,4 +590,78 @@ test('pets: the dog wants to come along and may not; at the homecoming each kind
   assert.ok(!lauf('dialoge/prolog.zuhause.json', ['katze']).includes('hund_001'), 'no dog, no line');
   const heim = lauf('dialoge/prolog.heimkehr.json', ['katze', 'vogel']);
   assert.ok(heim.includes('tier_katze') && heim.includes('tier_vogel') && !heim.includes('tier_hund') && !heim.includes('tier_fische'), heim.join(' '));
+});
+
+test('a reload during the homecoming: the saved conversation goes on from its line; the direction begins it again if none was saved', () => {
+  // (1) the dialogue engine resumes from a saved state, at the line it stood on
+  const heimkehr = daten('dialoge/prolog.heimkehr.json'), bus = ereignisse(), w = weltzustand(undefined, { spieler: mitspieler([], register) });
+  const erst = starteDialog(heimkehr, { welt: w, bus }); erst.weiter(); erst.weiter();
+  const z = JSON.parse(JSON.stringify(erst.zustand())), danach = starteDialog(heimkehr, { welt: w, bus, zustand: z });
+  assert.equal(danach.aktuell?.id, z.knoten, 'resumed at the very line');
+  assert.ok(!danach.fertig);
+  // (2) no saved conversation, the quest still on: the start beat puts the homecoming in motion again
+  let q = null; const welt = weltzustand(undefined, { spieler: mitspieler([], register), auftraege: { zustand: (id) => q?.zustand(id) ?? 'offen' } });
+  q = auftraege(auftragsDaten, { bus, welt }); q.starte('prologue.red_ball'); welt.setze({ flags: { 'regie.heimkehr': true } });
+  bus.sende('welt', { typ: 'ort_verlassen', ort: 'zuhause' }); bus.sende('welt', { typ: 'ort_erreicht', ort: 'boni' });
+  welt.entdecke('roter_puck'); bus.sende('welt', { typ: 'puck_ausgegraben' }); bus.sende('welt', { typ: 'erwachen_gesehen' });
+  assert.equal(q.zustand('prologue.homecoming'), 'aktiv');
+  const aktionen = []; bus.an('regie_aktion', (a) => aktionen.push(`${a.takt}:${a.typ}:${a.was ?? ''}`));
+  starteRegie(regieDaten, { orte: orteDaten.orte, welt, bus }).takt({ ort: [0, 0], dt: 0.1 });
+  assert.ok(aktionen.includes('heimkehr_wieder:szene:heimweg'), JSON.stringify(aktionen));
+});
+
+test('the storm slows the child but never holds it: against the strongest gust it still gains a metre a second, drift included', async () => {
+  const { schneeGang } = await import('../src/rpg/umwelt.js'), { boe } = await import('../src/drei/sturm3.js'), { TEMPO } = await import('../src/welt/spieler.js');
+  let staerkste = 0; for (let t = 0; t < 200; t += 0.05) staerkste = Math.max(staerkste, boe(t));
+  for (const wehe of [false, true]) {
+    const g = schneeGang(1, wehe), netto = TEMPO * g.gas - staerkste * 1 * g.kraft;
+    assert.ok(netto >= 1, `storm 1, drift ${wehe}: net ${netto.toFixed(2)} m/s`);
+  }
+  assert.ok(schneeGang(0.95, true).gas < schneeGang(0.95, false).gas, 'a drift is still heavier than open snow');
+  assert.ok(schneeGang(0, false).gas > schneeGang(1, false).gas, 'the storm is heavier than calm');
+});
+
+test('a far home has its own line on the way to the Boni, and no line of the prologue is longer than 90 characters', () => {
+  const spieler = mitspieler([], register), w = weltzustand(undefined, { spieler }); spieler.setze(1, { figur: 'kind_a' });
+  w.setze({ flags: { 'anfang.kinder': true, 'heim.fern': true } });
+  const d = starteDialog(daten('dialoge/prolog.zuhause.json'), { welt: w, text: platzhalter(spieler, register) }), gesagt = [];
+  while (d.aktuell && gesagt.length < 20) { gesagt.push(d.aktuell.text); d.weiter(); if (d.wartet) d.fortsetzen(); }
+  assert.ok(gesagt.includes('Ich fahr nur kurz zum Boni.') && !gesagt.includes('Ich geh nur bis zum Boni.'), gesagt.join(' | '));
+  for (const f of ['prolog.zuhause', 'prolog.unterwegs', 'prolog.boni', 'prolog.heimkehr']) for (const [id, k] of Object.entries(daten(`dialoge/${f}.json`).nodes)) if (k.text) assert.ok(k.text.de.length <= 90, `${f}.${id}: ${k.text.de.length}`);
+});
+
+test('the homecoming is warm: comfort first, wonder instead of doubt, no line that the picture contradicts', () => {
+  const lauf = (zwei) => {
+    const spieler = mitspieler([], register); spieler.setze(1, { figur: 'kind_a' }); if (zwei) spieler.setze(2, { figur: 'kind_b' });
+    const w = weltzustand(undefined, { spieler }); w.hat = (r) => r === 'geschwister' ? !zwei : r.startsWith('elternteil');
+    const da = (s) => zwei ? !([].concat(s).every((x) => x.startsWith('geschwister'))) : true, bus = ereignisse(), klang = [];
+    bus.an('dialog_aktion', (a) => { if (a.typ === 'szene' && a.was === 'klang') klang.push(a.name); });
+    const d = starteDialog(daten('dialoge/prolog.heimkehr.json'), { welt: w, text: platzhalter(spieler, register), bus, da }), gesagt = [];
+    while (d.aktuell && gesagt.length < 40) { gesagt.push(d.aktuell.text); d.weiter(); }
+    return { gesagt, klang };
+  };
+  const { gesagt, klang } = lauf(false);
+  assert.equal(gesagt[0], 'Da bist du ja endlich!'); assert.equal(gesagt[1], 'Komm her. Du bist ja ganz kalt.');
+  assert.deepEqual(klang, ['heimkehr'], 'the chord of the homecoming at „Komm her“');
+  assert.ok(gesagt.includes('Der leuchtet ja!') && gesagt.includes('Darum war es auf einmal so still …'));
+  for (const alt of ['Das ist doch unmöglich.', 'Was hast du denn da?', 'Du bist bei diesem Wetter ganz allein losgezogen?']) assert.ok(!gesagt.includes(alt), alt);
+  assert.ok(!gesagt.join(' ').includes('Draußen ist es ganz still') && !gesagt.join(' ').includes('Rucksack'));
+  const zwei = lauf(true);
+  assert.equal(zwei.gesagt[1], 'Alle beide! Kommt her, ihr seid ganz kalt.'); assert.ok(zwei.gesagt.includes('Der leuchtet ja!'), 'two players: a parent marvels too');
+});
+
+test('chapter 1 does not begin by itself after the prologue; with the flag (?kapitel1) it does', () => {
+  const lauf = (frei) => {
+    const bus = ereignisse(), spieler = mitspieler([], register); let q = null;
+    const w = weltzustand(undefined, { spieler, auftraege: { zustand: (id) => q?.zustand(id) ?? 'offen' } });
+    q = auftraege(auftragsDaten, { bus, welt: w }); q.starte('kapitel1.alltag'); if (frei) w.setze({ flags: { 'kapitel1.frei': true } });
+    const aktionen = []; bus.an('regie_aktion', (a) => aktionen.push(`${a.takt}:${a.typ}:${a.id ?? ''}`));
+    const r = starteRegie(regieDaten, { orte: orteDaten.orte, welt: w, bus }); r.takt({ ort: [-100, 0], dt: 0.1 });
+    bus.sende('dialog_ende', { dialog: 'prolog.heimkehr' });
+    for (let i = 0; i < 200; i++) r.takt({ ort: [-100, 0], dt: 0.1 });
+    return aktionen.filter((x) => x.startsWith('k1_'));
+  };
+  assert.deepEqual(lauf(false), [], 'after the prologue the child stays free outside; no morning, no time step');
+  assert.ok(lauf(true).some((x) => x.startsWith('k1_morgen:dialog')), 'freed: the morning comes');
+  assert.equal(daten('auftraege.json').auftraege['kapitel1.alltag'].still, true, 'no second note over the prologue\'s end card');
 });

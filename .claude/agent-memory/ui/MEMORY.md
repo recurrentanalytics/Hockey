@@ -8,3 +8,4 @@ Stand 30.11.2026 (Spiel-Stand 150). Von der Leitung angelegt; ab jetzt pflegt es
 - Im Wohnzimmer ist `#obenLinks` ausgeblendet; `#kinderLeiste` (Geschichte) sitzt in `#obenLinks`.
 - Offen: Rahmen-IDs ohne Formtest (V13); `index.html` (Halle) eigener Rahmen.
 - Gerät Maus + Einstiegszeile je Gerät (Stand 152+): `geraetAusZeiger`, `einstiegText`, Schlüssel `tauwetter.einstiegGezeigt` in `rahmen.js`; Maus kann nur Ziehen + Rad (kein Klick-Fahren).
+- D4 Bedienung (Welle 1): Pult/Hinweis/Pad per `body:has(#rpgDialog…)` im Dialog/Baukasten/Hauswahl aus; Hinweiszeile nennt Aktionstaste aus #spielstart (MutationObserver); Menüzeile Wetter nur ohne wxBtn, "Intro ansehen" einheitlich; Startmenü-Knöpfe 44px über dem Kinobalken; #rpgMeldung (rpg.css) verdeckt auf schmal die Zoomleiste -> #kamera kurz unsichtbar.

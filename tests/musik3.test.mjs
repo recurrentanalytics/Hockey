@@ -35,3 +35,26 @@ test('the match\'s events become the sound system\'s, others stay silent', () =>
   for (const t of ['pass', 'post', 'save']) assert.ok(spielKlang(t));
   assert.equal(spielKlang('whistle'), null);
 });
+
+import { musikLage, folgeMix, padGedrueckt, NACHFUEHREN } from '../src/drei/musik3.js';
+
+test('the situation names the listening picture: approach = intro, title = menu, match = none, story = what it says', () => {
+  assert.equal(musikLage('anflug').station, 'intro'); assert.equal(musikLage('titel', { station: 'ende' }).station, 'menue');
+  assert.equal(musikLage('spiel', { station: 'ende' }).station, null);
+  assert.equal(musikLage('welt').station, null, 'free world: calm default');
+  assert.deepEqual(musikLage('welt', { daten: neueWelt(), sturm: 0.5 }), { station: null, stille: false, naehe: null, sturm: 0.5 }, 'today\'s { daten, sturm }');
+  assert.deepEqual(musikLage('welt', { station: 'stille', stille: true, naehe: 0.2, nonsense: 1 }), { station: 'stille', stille: true, naehe: 0.2, sturm: 0 });
+});
+
+test('the mix follows smoothly, the silence quickly', () => {
+  const a = { spieluhr: 1, rest: 1, herz: 1, wind: 0 }, z = { spieluhr: 0, rest: 0, herz: 0, wind: 0, gestimmt: false };
+  const langsam = folgeMix(a, z, 0.1, NACHFUEHREN.lage), schnell = folgeMix(a, z, 0.1, NACHFUEHREN.stille);
+  assert.ok(langsam.spieluhr > 0.9 && schnell.spieluhr < langsam.spieluhr);
+  assert.equal(folgeMix(null, z, 0.1, 1).spieluhr, 0, 'first frame: at the target');
+});
+
+test('a gamepad press is seen (P2), idle pads and none are not', () => {
+  assert.equal(padGedrueckt(null), false); assert.equal(padGedrueckt([null, { buttons: [{ pressed: false, value: 0 }] }]), false);
+  assert.equal(padGedrueckt([null, { buttons: [{ pressed: false, value: 0 }, { pressed: true, value: 1 }] }]), true);
+  assert.equal(padGedrueckt([{ buttons: [{ pressed: false, value: 0.9 }] }]), true, 'analog trigger');
+});

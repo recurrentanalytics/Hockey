@@ -98,3 +98,20 @@ test('the Three.js probe has the same frame: the shared look, the same places, t
   assert.ok(body.includes('data-menue="anflug"') && !/data-menue="anflug"[^>]*hidden/.test(body), 'the approach can be seen again from the menu');
   assert.match(body, /<body class="laedt">/);
 });
+
+test('the story names its action key on the hint line (D4, P14); a touch screen shows the button instead', () => {
+  assert.equal(hinweisText({ geraet: 'tastatur', ansicht: 'iso', aktion: 'Graben' }), 'Leertaste: Graben');
+  assert.equal(hinweisText({ geraet: 'maus', ansicht: 'fahren', aktion: 'Graben' }), 'Leertaste: Graben');
+  assert.equal(hinweisText({ geraet: 'controller', ansicht: 'iso', aktion: 'Graben', namen: padNamen('nintendo') }), 'A: Graben');
+  assert.equal(hinweisText({ geraet: 'touch', ansicht: 'iso', aktion: 'Graben' }), '');
+  assert.equal(hinweisText({ geraet: 'tastatur', ansicht: 'fahren' }), 'Pfeiltasten: fahren · V: Ansicht · Esc: Menü', 'without an action the line is unchanged');
+});
+
+test('the frame hides the camera bar, hint and pad over dialog, kit and house choice (D4, P14/P18)', () => {
+  const css = readFileSync(new URL('../css/rahmen.css', import.meta.url), 'utf8');
+  for (const id of ['rpgDialog', 'rpgFamilie', 'rpgHaus']) assert.match(css, new RegExp(`:has\\(#${id}`), id);
+  assert.match(css, /#obenLinks, #hinweis, #fahrpad/);
+  const html = readFileSync(new URL('../welt.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /Anflug noch einmal/, 'one name: Intro ansehen');
+  assert.match(html, /id="wetterZeile"/);
+});

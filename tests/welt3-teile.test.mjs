@@ -113,7 +113,7 @@ test('buehne: the story\'s camera cues set the view and change to it smoothly', 
   kameraCue(wz, 'hinter_figur');
   nah(wz.kurs, ((Math.atan2(-3, -4) * 180) / Math.PI + 360) % 360); assert.equal(wz.abstand, 12);
   wechsel.at(-1).amEnde(); assert.equal(wz.ansicht, 'fahren');
-  kameraCue(wz, 'puck'); assert.equal(wz.abstand, 7);
+  kameraCue(wz, 'puck'); assert.equal(wz.abstand, 4); // (close to the puck at the find, V3)
   const vorher = wechsel.length, debug = console.debug; console.debug = () => {};
   try { kameraCue(wz, 'gibtsnicht'); } finally { console.debug = debug; }
   assert.equal(wechsel.length, vorher + 1, 'an unknown cue tidies, changes nothing');

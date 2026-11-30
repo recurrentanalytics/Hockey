@@ -155,6 +155,17 @@ void main() {
   farbe = vec4(dunst(c * licht * mix(1.0, 0.35, u_nacht), d), 1.0);
 }`;
 
+/**
+ * The crown of a tree at (x, y) metres from the court's middle: its radius and height shrink to half within 28 m of the
+ * middle (a full crown of 6 m hides the court and the child from the isometric view), growing back to full size by 42 m.
+ * Inside 120 m a trunk goes with it, so a smaller crown still reads as a tree. `r`: crown radius, `h`: height (m).
+ */
+export function kronenMass(x, y, r, h) {
+  const d = Math.hypot(x, y), t = Math.min(1, Math.max(0, (d - 28) / 14)), k = 0.5 + 0.5 * t * t * (3 - 2 * t);
+  const sz = Math.min(r * 1.25, h * 0.6) * k, z = Math.max(r, h - r), stamm = d < 120 ? Math.max(0, z - sz * 0.5) : 0;
+  return { r: r * k, sz, z, stamm, dick: Math.min(0.45, Math.max(0.14, 0.012 * h + 0.08)) };
+}
+
 // the trees: white spheres as in an architectural model (instanced; near ones rounder than far ones)
 const BAUM_VS = /* glsl */ `
 uniform mat4 u_inLokal, u_sonnenMat;
@@ -180,6 +191,9 @@ void main() {
     float stufen = floor((0.5 + 0.5 * dot(n, u_licht)) * 4.0) / 4.0;
     c = mix(vec3(0.22, 0.45, 0.2), vec3(0.5, 0.75, 0.32), stufen) * 1.15;
   }
+#ifdef STAMM
+  c = leben(vStamm, 4.0) > 0.5 ? vec3(0.36, 0.27, 0.2) : vec3(0.4, 0.4, 0.41); // (a trunk: dark, so the small crown reads as a tree)
+#endif
   float unten = mix(0.78, 1.0, smoothstep(-1.0, 0.2, vUnten)) * mix(0.75, 1.0, offen(vL.xy)); // the crown's underside in its own shade
   vec3 licht = vec3(0.9, 0.93, 1.0) * himmel * unten + vec3(1.0, 0.97, 0.92) * sonne * 0.62;
   farbe = vec4(dunst(c * licht * mix(1.0, 0.35, u_nacht), length(u_auge - vL)), 1.0);
@@ -342,6 +356,15 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
   const material = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: HAUS_VS, fragmentShader: HAUS_FS, uniforms: u, side: THREE.DoubleSide });
   let dreiecke = 0;
   const baumMaterial = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: BAUM_VS, fragmentShader: BAUM_FS, uniforms: u });
+  const stammMaterial = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: BAUM_VS, fragmentShader: BAUM_FS, uniforms: u, defines: { STAMM: 1 } });
+  const stammForm = new THREE.CylinderGeometry(1, 1.35, 1, 6, 1, true); stammForm.rotateX(Math.PI / 2); stammForm.translate(0, 0, 0.5);
+  /** The trunks of the trees near the middle, one draw: `reihe` of { x, y, stamm, dick } (kronenMass). */
+  const staemme = (reihe, wohin) => {
+    const n = reihe.filter((b) => b.stamm > 0.3); if (!n.length) return;
+    const im = new THREE.InstancedMesh(stammForm, stammMaterial, n.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sk = new THREE.Vector3(), ort = new THREE.Vector3();
+    n.forEach((b, i) => im.setMatrixAt(i, m4.compose(ort.set(b.x, b.y, 0), q, sk.set(b.dick, b.dick, b.stamm))));
+    im.computeBoundingSphere(); im.userData.mat = stammMaterial; wohin.add(im); dreiecke += n.length * 12;
+  };
   // the quarter itself as white model (Akt 0 of the story: everything white, the Boni too); hidden until asked for
   const viertelGruppe = new THREE.Group(); viertelGruppe.visible = false; gruppe.add(viertelGruppe);
   const viertelFertig = Promise.all([
@@ -357,8 +380,9 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
       if (!t) return;
       const n = t.lage.length / 2, f = new THREE.IcosahedronGeometry(1, 1); f.rotateX(Math.PI / 2); f.setAttribute('normal', f.attributes.position.clone());
       const im = new THREE.InstancedMesh(f, baumMaterial, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sk = new THREE.Vector3(), ort = new THREE.Vector3();
-      for (let i = 0; i < n; i++) { const r = t.groesse[2 * i] / 10, h = t.groesse[2 * i + 1] / 4; im.setMatrixAt(i, m4.compose(ort.set(t.lage[2 * i] / 10, t.lage[2 * i + 1] / 10, Math.max(r, h - r)), q, sk.set(r, r, Math.min(r * 1.25, h * 0.6)))); }
-      im.computeBoundingSphere(); im.userData.mat = baumMaterial; viertelGruppe.add(im);
+      const stamm = [];
+      for (let i = 0; i < n; i++) { const x = t.lage[2 * i] / 10, y = t.lage[2 * i + 1] / 10, m = kronenMass(x, y, t.groesse[2 * i] / 10, t.groesse[2 * i + 1] / 4); im.setMatrixAt(i, m4.compose(ort.set(x, y, m.z), q, sk.set(m.r, m.r, m.sz))); stamm.push({ x, y, ...m }); }
+      im.computeBoundingSphere(); im.userData.mat = baumMaterial; viertelGruppe.add(im); staemme(stamm, viertelGruppe);
     }) : null,
   ]);
   // the trees (baeume.py): near ones an icosahedron, far ones an octahedron, all in two draws
@@ -375,8 +399,9 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     nahFern.forEach((reihe, k) => {
       if (!reihe.length) return;
       const im = new THREE.InstancedMesh(formen[k], baumMaterial, reihe.length);
-      reihe.forEach(([x, y, r, h], i) => { im.setMatrixAt(i, m4.compose(ort.set(x, y, Math.max(r, h - r)), q, sk.set(r, r, Math.min(r * 1.25, h * 0.6)))); });
-      im.computeBoundingSphere(); im.userData.mat = baumMaterial; gruppe.add(im); dreiecke += reihe.length * (k ? 8 : 20);
+      const stamm = [];
+      reihe.forEach(([x, y, r, h], i) => { const m = k ? { r, sz: Math.min(r * 1.25, h * 0.6), z: Math.max(r, h - r), stamm: 0 } : kronenMass(x, y, r, h); im.setMatrixAt(i, m4.compose(ort.set(x, y, m.z), q, sk.set(m.r, m.r, m.sz))); if (m.stamm) stamm.push({ x, y, ...m }); });
+      im.computeBoundingSphere(); im.userData.mat = baumMaterial; gruppe.add(im); dreiecke += reihe.length * (k ? 8 : 20); staemme(stamm, gruppe);
     });
   }) : Promise.resolve();
   /** One tile of buildings (stadtmodell.py, fernstadt.py) into the group. */
@@ -465,6 +490,7 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
   const ziel = new THREE.WebGLRenderTarget(2048, 2048, { depthTexture: new THREE.DepthTexture(2048, 2048), depthBuffer: true });
   ziel.depthTexture.minFilter = ziel.depthTexture.magFilter = THREE.NearestFilter;
   u.u_schatten.value = ziel.depthTexture;
+  const leer = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); leer.needsUpdate = true;
   const SCH = 720; // the shadows' half width round the court (m): 0.7 m per pixel; farther out the haze takes over
   const sonnenKam = new THREE.OrthographicCamera(-SCH, SCH, SCH, -SCH, 1, s * 3);
   const tiefe = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
@@ -485,7 +511,9 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     const funkenSichtbar = gruppe.children.filter((m) => m.isPoints).map((m) => ((m.visible = false), m));
     for (const m of gruppe.children) if (m !== grund && !m.isPoints && !m.isGroup) m.material = tiefe;
     for (const m of viertelGruppe.children) m.material = tiefe;
+    u.u_schatten.value = leer; // (meshes inside the sub-groups keep their own shaders, which sample the map: while it is the target, bind a stand-in, or WebGL reports a feedback loop)
     renderer.setRenderTarget(ziel); renderer.clear(); renderer.render(gruppe, sonnenKam); renderer.setRenderTarget(vorher);
+    u.u_schatten.value = ziel.depthTexture;
     for (const m of gruppe.children) if (m !== grund && !m.isPoints && !m.isGroup) m.material = m.userData.mat;
     for (const m of viertelGruppe.children) m.material = m.userData.mat;
     for (const m of funkenSichtbar) m.visible = true;

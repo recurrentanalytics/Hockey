@@ -30,12 +30,106 @@ export const tempoBei = (grund, farbe) => grund * (0.86 + 0.28 * farbe);
 /** How bright the music is (the snow filter's cutoff, Hz): muffled in the grey, open in colour, closer in a storm. */
 export const helligkeit = (farbe, sturm = 0) => (700 + 15000 * farbe * farbe) * (1 - 0.6 * sturm);
 
+// ------------------------------------------------------------------ the story's listening picture (pure)
+
+/** The stations the story may name in `geschichte.musik.station` (REGIEKONZEPT, contract story <-> sound). */
+export const STATIONEN = ['menue', 'intro', 'baukasten', 'wohnzimmer', 'draussen', 'sturm', 'graben', 'stille', 'heimweg', 'heimkehr', 'ende'];
+/** The silence of the story's silent moment, seconds (the story allows the music again after it). */
+export const STILLE_SEKUNDEN = 2.5;
+/** The ending: the motif plays once whole (the pattern's four bars, seconds), then fades out over `ENDE_AUS`. */
+export const ENDE_GANZ = 14, ENDE_AUS = 8;
+/** What the sound offers to a player who has pressed only a gamepad button (P2): browsers need a click or a key. */
+export const TON_HINWEIS = 'Für Ton einmal klicken oder eine Taste drücken.';
+
+const zahl = (x, d = null) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
+const klemme = (x) => Math.max(0, Math.min(1, x));
+
+/** Read what the story sends (`geschichte.musik`): unknown things ignored, missing fields calm defaults. */
+export function lageLesen(m) {
+  const n = zahl(m?.naehe);
+  return {
+    stille: m?.stille === true,
+    naehe: n == null ? null : klemme(n),
+    station: STATIONEN.includes(m?.station) ? m.station : null,
+    sturm: klemme(zahl(m?.sturm, 0)),
+  };
+}
+
+/** Breathing pauses of the intro: the music box plays about 7 s, rests about 5 s (smooth), `seit` seconds into the intro. */
+export function atem(seit) {
+  const p = ((seit % 12) + 12) % 12;
+  return weich(0, 1.5, p) * (1 - weich(7, 8.5, p));
+}
+
+/** The ending's motif: whole for ENDE_GANZ seconds, then fading out. */
+export const endeKurve = (seit) => 1 - weich(ENDE_GANZ, ENDE_GANZ + ENDE_AUS, seit);
+
+/**
+ * How the story's request mixes the layers: { spieluhr, rest, herz } as factors (0 ... 1), `wind` absolute (0 ... 1),
+ * `gestimmt` (the music box in tune: the leitmotif "tuned" on the way home). `seit`: seconds since the station began.
+ * No station and no flags: the calm default (the wind follows the storm only).
+ */
+export function lageMix({ stille = false, naehe = null, station = null, sturm = 0, seit = 0 } = {}) {
+  const windSturm = 0.6 * Math.min(1, 1.6 * sturm);
+  let m = { spieluhr: 1, rest: 1, herz: 1, wind: windSturm, gestimmt: false };
+  const setze = (o) => { m = { ...m, ...o }; };
+  switch (station) {
+    case 'menue': setze({ spieluhr: 0, rest: 0, herz: 0.35, wind: Math.max(0.45, windSturm) }); break; // wind and a distant heart, no melody
+    case 'intro': setze({ spieluhr: atem(seit), rest: 0, herz: 0.5, wind: Math.max(0.12, windSturm) }); break;
+    case 'baukasten': setze({ spieluhr: 0.7, rest: 0.2, herz: 0.6, wind: 0 }); break;
+    case 'wohnzimmer': setze({ spieluhr: 0.3, rest: 0.1, herz: 0.2, wind: 0 }); break; // indoors: no wind, the music box very quiet
+    case 'graben': setze({ spieluhr: 0.45, rest: 0.3, herz: 1 }); break;
+    case 'stille': setze({ spieluhr: 0, rest: 0, herz: 0, wind: 0 }); break;
+    case 'heimweg': setze({ wind: 0, gestimmt: true }); break;
+    case 'heimkehr': setze({ wind: 0 }); break;
+    case 'ende': setze({ spieluhr: endeKurve(seit), rest: 0, herz: 0, wind: 0, gestimmt: true }); break;
+    default: break; // draussen, sturm, none: as the colour and the storm say
+  }
+  // in a storm the melody is silent (music box x (1 - storm)^2), only the heart stays, louder the nearer the Boni
+  if (naehe != null) {
+    const ruhig = (1 - sturm) ** 2;
+    m.spieluhr *= ruhig; m.rest *= ruhig;
+    m.herz *= 1 - sturm * (1 - (0.3 + 0.7 * naehe));
+  }
+  if (stille) m = { ...m, spieluhr: 0, rest: 0, herz: 0, wind: 0 };
+  return m;
+}
+
+/** Apply the mix to the layers (all zero in the silence). */
+export function schichtenMitLage(farbe, sturm, mix) {
+  const s = schichten(farbe, sturm);
+  if (!mix) return s;
+  const aus = {};
+  for (const [k, v] of Object.entries(s)) aus[k] = k === 'wind' ? mix.wind : v * (k === 'spieluhr' ? mix.spieluhr : k === 'herz' ? mix.herz : mix.rest);
+  return aus;
+}
+
+/** The note of a chord going up as the rings melt: ring 0 the root, then the chord's notes, then the next octave. */
+export function tauenTon(akkordToene, ring, grund = 72) {
+  const a = [...akkordToene].map((n) => ((n % 12) + 12) % 12).sort((x, y) => x - y);
+  const r = Math.max(0, Math.floor(zahl(ring, 0))), i = r % a.length, o = Math.min(2, Math.floor(r / a.length));
+  return grund - (grund % 12) + a[i] + 12 * o;
+}
+
+/** Normalize an event's argument: a number (strength) or the story's `mehr` object ({ staerke, stich, ring }). */
+export function ereignisArg(mehr) {
+  const o = typeof mehr === 'number' ? { staerke: mehr } : (mehr && typeof mehr === 'object' ? mehr : {});
+  return {
+    staerke: Math.max(0.05, Math.min(1, zahl(o.staerke, 1))),
+    stich: Math.max(1, Math.min(6, Math.round(zahl(o.stich, 1)))),
+    ring: Math.max(0, Math.min(12, Math.round(zahl(o.ring, 0)))),
+  };
+}
+
+/** The story's moments the sound knows (besides the match's). */
+export const STORY_EREIGNISSE = ['schritt', 'graben', 'fund', 'tauen', 'tuer', 'heimkehr', 'puls'];
+
 // ------------------------------------------------------------------ the page (browser)
 
 /**
  * Start the sound system (call from a press: browsers start sound only then). `wind`: its own wind in a storm (the lab;
  * the world has its storm's). Returns { start(), stop(), muster(text) → fehler, farbe, sturm, lautstaerke,
- * ereignis(name, staerke), get zustand, ctx }.
+ * ereignis(name, staerke | mehr), set lage(mix), get zustand, ctx }.
  */
 export function starteKlang({ text = ANFANG, wind: mitWind = true } = {}) {
   const ctx = new (globalThis.AudioContext ?? globalThis.webkitAudioContext)({ latencyHint: 'interactive' });
@@ -77,11 +171,11 @@ export function starteKlang({ text = ANFANG, wind: mitWind = true } = {}) {
   };
 
   // ---- the instruments
-  let farbe = 0, sturm = 0;
+  let farbe = 0, sturm = 0, lageMixJetzt = null, gestimmt = false;
   const INSTR = {
     /** A music box: FM bells, a little out of tune in the grey. */
     spieluhr(t, n, v) {
-      const cent = (Math.random() * 2 - 1) * 30 * (1 - farbe), f = hz(n) * 2 ** (cent / 1200);
+      const cent = gestimmt ? 0 : (Math.random() * 2 - 1) * 30 * (1 - farbe), f = hz(n) * 2 ** (cent / 1200);
       const o = ctx.createOscillator(), m = ctx.createOscillator(), mg = ctx.createGain(), g = ctx.createGain();
       o.frequency.value = f; m.frequency.value = f * 3.5; mg.gain.setValueAtTime(f * 2.2, t); mg.gain.exponentialRampToValueAtTime(f * 0.05, t + 0.6);
       m.connect(mg).connect(o.frequency); o.connect(g).connect(musik);
@@ -124,7 +218,7 @@ export function starteKlang({ text = ANFANG, wind: mitWind = true } = {}) {
   let muster = lies(text), akkordJetzt = muster.akkorde[0] ?? [50, 53, 57], tempo = tempoBei(muster.tempo, farbe), schritt = 0, naechste = 0, laeuft = false, uhr = null;
   let torTakte = 0; const geplant = []; // [{ s, t }] the steps laid out ahead (for echoes on the next beat)
   const satz = () => (farbe >= 0.5 && muster.akkorde_farbe?.length ? muster.akkorde_farbe : muster.akkorde);
-  const g = () => schichten(Math.min(1, farbe + (torTakte > 0 ? 0.25 : 0)), sturm);
+  const g = () => schichtenMitLage(Math.min(1, farbe + (torTakte > 0 ? 0.25 : 0)), sturm, lageMixJetzt);
   function spieleSchritt(s, t) {
     const achtel = 60 / tempo / 2;
     if (s % 8 === 0) { // a new bar: its chord, its tempo, its colour
@@ -157,7 +251,7 @@ export function starteKlang({ text = ANFANG, wind: mitWind = true } = {}) {
     const lg = g(), jetzt = ctx.currentTime;
     schnee.frequency.setTargetAtTime(helligkeit(farbe, sturm), jetzt, 0.3);
     musikHall.gain.setTargetAtTime(0.6 - 0.3 * farbe, jetzt, 0.5);
-    wind.gain.setTargetAtTime(laeuft && mitWind ? 0.25 * lg.wind : 0, jetzt, 0.4);
+    wind.gain.setTargetAtTime(laeuft && mitWind ? 0.25 * lg.wind * (0.85 + 0.15 * Math.sin(jetzt * 0.9)) : 0, jetzt, 0.4);
     windBand.frequency.setTargetAtTime(380 + 900 * sturm + 200 * Math.sin(jetzt * 0.7), jetzt, 0.5);
   }
   /** When the next eighth (or `je` eighths: 2 a beat, 8 a bar) begins, from now. */
@@ -206,7 +300,44 @@ export function starteKlang({ text = ANFANG, wind: mitWind = true } = {}) {
       geraeusch(takt.t, { art: 'highpass', f: 6000, gipfel: 0.18, ab: 1.6, ziel: musik }); // (a cymbal on the one)
       torTakte = 4;
     },
-    /** The puck's strong beat (a story moment). */
+    /** A soft crunch of a step in snow; `v` 0 ... 1 is how hard, each one a little different. */
+    schritt(v) {
+      const t = ctx.currentTime + 0.003, z = 0.85 + Math.random() * 0.3;
+      geraeusch(t, { art: 'lowpass', f: 900 * z, q: 0.5, gipfel: 0.16 * v, an: 0.006, ab: 0.09 });
+      geraeusch(t + 0.012, { art: 'bandpass', f: 2400 * z, q: 1.2, gipfel: 0.05 * v, an: 0.004, ab: 0.06 });
+    },
+    /** A dig: a muffled puff and a crunch, stronger with each stroke (`stich` 1 ... 6), a quiet heartbeat beneath. */
+    graben(v, { stich = 1 } = {}) {
+      const t = ctx.currentTime + 0.003, k = stich / 6;
+      const puff = geraeusch(t, { art: 'lowpass', f: 700 + 500 * k, q: 0.6, gipfel: 0.3 + 0.3 * k, an: 0.01, ab: 0.22 + 0.1 * k }); puff.frequency.exponentialRampToValueAtTime(220, t + 0.25);
+      for (let i = 0; i < 2 + Math.round(k * 2); i++) geraeusch(t + 0.05 + i * 0.045, { art: 'bandpass', f: 1500 + Math.random() * 1200, q: 1.1, gipfel: 0.1 + 0.08 * k, an: 0.004, ab: 0.07 });
+      INSTR.x(t + 0.18, 0.25 + 0.15 * k, akkordJetzt[0]);
+    },
+    /** A find: a small bell accent in the chord, with its fifth. */
+    fund(v) {
+      const t = ctx.currentTime + 0.003, n = naechsterTon(akkordJetzt, 88);
+      ton(t, hz(n), { gipfel: 0.2 * v, ab: 1.3, ziel: effekte }); ton(t + 0.09, hz(n + 7), { gipfel: 0.14 * v, ab: 1.5, ziel: effekte }); ton(t, hz(n) * 2.76, { gipfel: 0.04 * v, ab: 0.4, ziel: effekte });
+    },
+    /** A ring melts: a bell in the key, higher with each ring (`ring` 0 ... n). */
+    tauen(v, { ring = 0 } = {}) {
+      const t = ctx.currentTime + 0.003, n = tauenTon(akkordJetzt, ring, 76);
+      ton(t, hz(n), { gipfel: 0.2 * v, ab: 1.6, ziel: effekte }); ton(t, hz(n) * 2.76, { gipfel: 0.05 * v, ab: 0.5, ziel: effekte }); ton(t + 0.12, hz(n + 12), { gipfel: 0.07 * v, ab: 1.1, ziel: effekte });
+    },
+    /** A wooden door: a knock, a low thud, a short creak. */
+    tuer(v) {
+      const t = ctx.currentTime + 0.003;
+      const k = ton(t, 190, { gipfel: 0.4 * v, an: 0.002, ab: 0.12, ziel: effekte }); k.frequency.exponentialRampToValueAtTime(80, t + 0.1);
+      geraeusch(t, { art: 'lowpass', f: 420, gipfel: 0.45 * v, an: 0.002, ab: 0.16 });
+      const kn = geraeusch(t + 0.12, { f: 330, q: 9, gipfel: 0.06 * v, an: 0.08, ab: 0.35 }); kn.frequency.linearRampToValueAtTime(560, t + 0.5);
+    },
+    /** Coming home: the pad and the plucked strings together in one chord. */
+    heimkehr(v) {
+      const t = ctx.currentTime + 0.02, a = akkordJetzt;
+      INSTR.pad(t, a, 5, 1.4 * v);
+      [...a, a[0] + 12].forEach((n, i) => INSTR.zupf(t + i * 0.09, n + 12, 0.9 * v));
+      INSTR.x(t, 0.5 * v, a[0]);
+    },
+    /** The puck's strong beat (a story moment): the only way to hear it (the storm layer has no tone of its own). */
     puls() { const t = ctx.currentTime + 0.003; INSTR.x(t, 1.4, akkordJetzt[0]); INSTR.x(t + 0.22, 1, akkordJetzt[0]); },
   };
 
@@ -220,7 +351,9 @@ export function starteKlang({ text = ANFANG, wind: mitWind = true } = {}) {
     get farbe() { return farbe; }, set farbe(x) { farbe = Math.max(0, Math.min(1, x)); },
     get sturm() { return sturm; }, set sturm(x) { sturm = Math.max(0, Math.min(1, x)); },
     set lautstaerke(x) { master.gain.setTargetAtTime(Math.max(0, Math.min(1, x)), ctx.currentTime, 0.05); },
-    ereignis(name, staerke = 1) { ctx.resume(); EREIGNIS[name]?.(Math.max(0.05, Math.min(1, staerke))); },
+    ereignis(name, mehr = 1) { ctx.resume(); const a = ereignisArg(mehr); EREIGNIS[name]?.(a.staerke, a); },
+    /** The story's request as `lageMix` made it (null: the calm default). */
+    set lage(mix) { lageMixJetzt = mix ?? null; gestimmt = !!mix?.gestimmt; },
     /** How loud it is now (0 … 1, the peak of the last few milliseconds after the compressor). */
     pegel() { messer.getFloatTimeDomainData(probe); let m = 0; for (const x of probe) m = Math.max(m, Math.abs(x)); return Math.min(1, m); },
     get zustand() { return { takt: Math.floor(Math.max(0, schritt - 1) / 8), schritt: Math.max(0, schritt - 1) % 8, tempo: Math.round(tempo), akkord: akkordJetzt, schichten: g(), tor: torTakte }; },

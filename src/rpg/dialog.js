@@ -40,16 +40,17 @@ export const AKTIONEN = {
  */
 export const SZENE = {
   leuchten: ['stufe'],      // the red light at the Boni: 0 none … 1 bright (also through the storm)
-  spur: ['sichtbar'],       // the red trail on the ground
+  spur: ['sichtbar'],       // the red trail on the ground (optional `richtung: 'heim'`: read backwards, from the Boni to the door)
   graben: ['an'],           // digging at the light may begin
   aufheben: ['an'],         // the puck may be picked up
   puls: [],                 // the puck beats once, strongly
   heimweg: [],              // a far home: the trip on from the stop to the real address, the family waiting there; `danach`: the dialogue after it
-  familie: ['wo'],          // where the family stands: 'tuer' (at the door), 'entgegen' (towards the child)
+  familie: ['wo'],          // where the family stands: 'tuer' (at the door), 'entgegen' (out of the door, towards the child), 'drinnen' (into the house: gone)
   wohnzimmer: ['an'],       // the family's living room (true: shown; false: the child walks out of the door)
   schulweg: ['richtung'],   // kapitel 1: the way to Krippe, Kita or school ('hin') and back ('zurueck'), by distance (hannover.js)
   zusammen: ['an'],         // kapitel 1: all the children of the household go out together; one plays, the others follow (switch)
   ende: [],                 // the chapter's last picture
+  klang: ['name'],          // a story moment for the music (the contract with the sound: schritt, graben, fund, tauen, tuer, heimkehr, puls); optional `mehr`
 };
 
 const ziele = (w) => (w == null ? [] : typeof w === 'string' ? [w] : Array.isArray(w) ? w.map((x) => x.ziel) : [null]);

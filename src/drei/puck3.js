@@ -30,20 +30,23 @@ export function startePuck3({ THREE, ort = [0, 0] }) {
   const huegel = new THREE.Mesh(huegelForm, schneeMaterial(THREE, huegelForm)); huegel.scale.set(1, 1, 0.42); gruppe.add(huegel);
   // the puck: a dark red disc with a bright rim, lying flat (seen from above in the iso view)
   const puck = new THREE.Group();
-  const kern = new THREE.MeshBasicMaterial({ color: 0x8e1418 }), rand = new THREE.MeshBasicMaterial({ color: 0xff3b36 });
+  // (both in the transparent pass, drawn after the glow: the glow lies round and under the puck, never over it)
+  const kern = new THREE.MeshBasicMaterial({ color: 0x8e1418, transparent: true }), rand = new THREE.MeshBasicMaterial({ color: 0xff3b36, transparent: true });
+  const kante = new THREE.MeshBasicMaterial({ color: 0x4a0a0e, transparent: true });
+  const rahmen = new THREE.Mesh(new THREE.CircleGeometry(0.15, 20), kante); rahmen.position.z = 0.0; puck.add(rahmen); // a dark rim: the red disc stands out of the red glow
   const scheibe = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 20), rand); scheibe.rotation.x = Math.PI / 2; puck.add(scheibe);
   const deckel = new THREE.Mesh(new THREE.CircleGeometry(0.1, 20), kern); deckel.position.z = 0.026; puck.add(deckel);
-  puck.position.set(0.04, -0.03, 0.03); gruppe.add(puck);
+  puck.position.set(0.04, -0.03, 0.03); puck.traverse((m) => { if (m.isMesh) m.renderOrder = 10; }); gruppe.add(puck);
   // the glow: a soft red disc on the snow, and a halo that stands up towards the camera
   const leinwand = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), g = leinwand.getContext('2d');
   const verlauf = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  verlauf.addColorStop(0, 'rgba(255,80,70,1)'); verlauf.addColorStop(0.25, 'rgba(240,40,45,0.55)'); verlauf.addColorStop(1, 'rgba(220,20,30,0)');
+  verlauf.addColorStop(0, 'rgba(255,110,100,0.7)'); verlauf.addColorStop(0.25, 'rgba(240,50,55,0.5)'); verlauf.addColorStop(1, 'rgba(220,20,30,0)');
   g.fillStyle = verlauf; g.fillRect(0, 0, 128, 128);
   const tex = new THREE.CanvasTexture(leinwand);
   const scheinMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }); // (not additive: on white snow that would add nothing)
-  const schein = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), scheinMat); schein.position.z = 0.2; schein.renderOrder = 6; gruppe.add(schein);
+  const schein = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), scheinMat); schein.position.z = 0.02; schein.renderOrder = 6; gruppe.add(schein);
   const hof = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-  hof.position.z = 0.3; hof.renderOrder = 7; gruppe.add(hof);
+  hof.position.z = 0.1; hof.renderOrder = 7; gruppe.add(hof);
   // the ring of the strong beat: it runs out over the snow
   // the pillar of light: seen from far away (the flight over the city), a thin red column over the snow that beats
   const saeulenBild = Object.assign(document.createElement('canvas'), { width: 32, height: 256 }), sg = saeulenBild.getContext('2d');
@@ -53,7 +56,7 @@ export function startePuck3({ THREE, ort = [0, 0] }) {
   saeule.center.set(0.5, 0); saeule.renderOrder = 8; gruppe.add(saeule);
   const ringForm = new THREE.RingGeometry(0.92, 1, 48), ringMat = new THREE.MeshBasicMaterial({ color: 0xff4a40, transparent: true, depthWrite: false, opacity: 0 });
   const ring = new THREE.Mesh(ringForm, ringMat); ring.position.z = 0.04; ring.renderOrder = 6; gruppe.add(ring);
-  let gegraben = 0, liegtFrei = false, getragen = false, pulsSeit = 99;
+  let gegraben = 0, liegtFrei = false, getragen = false, pulsSeit = 99, weitGlatt = 0;
   const basis = new THREE.Vector3(ort[0], ort[1], 0);
   return {
     gruppe,
@@ -71,14 +74,19 @@ export function startePuck3({ THREE, ort = [0, 0] }) {
      * and where the child holds it while carried ({ ort: [x, y], rechts }).
      */
     takt(s, abstand = 20, traeger = null, dt = 1 / 60) {
-      // (`weit` grows with the distance up to 240: far up, at the menu and in the intro, the heart stays a beating red point)
       pulsSeit += dt;
-      const schlag = herzschlag(s), weit = Math.max(1, Math.min(240, abstand / 8)), stark = Math.max(0, 1 - pulsSeit / 1.2);
+      // (the glow grows with the camera's distance so the heart is seen from the flight, but gently (a 20th of it) and eased:
+      // one frame with a wild distance, as in the change of view, used to flood the whole picture pink)
+      const ziel = Math.max(1, Math.min(60, abstand / 20));
+      weitGlatt = weitGlatt ? weitGlatt + (ziel - weitGlatt) * Math.min(1, dt * 4) : ziel;
+      const schlag = herzschlag(s), weit = weitGlatt, stark = Math.max(0, 1 - pulsSeit / 1.2);
+      const nah = 1 - Math.min(1, Math.max(0, (abstand - 30) / 90)); // 1 near (the child's views), 0 from afar: near, the glow is a soft halo, not a patch
       if (getragen && traeger) { gruppe.position.set(traeger.ort[0] + (traeger.rechts ? 0.32 : -0.32), traeger.ort[1] - 0.05, 0.62); puck.rotation.x = -0.9; }
       else puck.rotation.x = 0;
       const klein = getragen ? 0.45 : liegtFrei ? 0.8 : 1;
-      schein.visible = !getragen; schein.scale.setScalar(((1.6 + 1.4 * schlag) * weit + 6 * stark) * klein); scheinMat.opacity = 0.55 + 0.45 * schlag;
-      hof.scale.setScalar(((0.6 + 0.9 * schlag) * weit * klein) + 2.5 * stark); hof.material.opacity = 0.35 + 0.5 * schlag + 0.3 * stark;
+      schein.visible = !getragen; schein.scale.setScalar(((1.6 + 1.4 * schlag) * weit + 4 * stark) * klein); scheinMat.opacity = (0.55 + 0.45 * schlag) * (1 - 0.45 * nah);
+      hof.scale.setScalar(((0.6 + 0.9 * schlag) * weit * klein) + 1.5 * stark); hof.material.opacity = (0.35 + 0.5 * schlag + 0.3 * stark) * (1 - 0.5 * nah);
+      puck.scale.setScalar(getragen ? 1.2 : liegtFrei ? 1.6 : 1); // (a little larger than life while it lies free: the child's camera sits 4 to 7 m away)
       kern.color.setRGB(0.55 + 0.45 * schlag, 0.08 + 0.1 * schlag, 0.1);
       const r = pulsSeit < 2.2 ? pulsSeit / 2.2 : 1;
       ring.visible = r < 1; ring.scale.setScalar(0.5 + r * 11); ringMat.opacity = (1 - r) * 0.85;

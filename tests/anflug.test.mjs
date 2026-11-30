@@ -46,7 +46,7 @@ test('the landmarks lie on the way: each one within reach of the camera\'s targe
 });
 
 test('approach: every line of the story is told once, in order, with pauses, and the flight outlasts the last one', () => {
-  assert.equal(GESCHICHTE.length, 18);
+  assert.equal(GESCHICHTE.length, 19);
   for (let i = 0; i < GESCHICHTE.length; i++) {
     assert.equal(zeile((GESCHICHTE[i].at + GESCHICHTE[i].until) / 2), i);
     if (i) assert.ok(GESCHICHTE[i].at >= GESCHICHTE[i - 1].until);

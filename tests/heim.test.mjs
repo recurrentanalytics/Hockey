@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { begehbar, BEGEHBAR, heimArt, haltestelle, segmente, ringe, tuerVor, wegAmNetz, spurZurTuer, naechsteStrasse } from '../src/rpg/heim.js';
+import { begehbar, BEGEHBAR, heimArt, haltestelle, segmente, ringe, tuerVor, wegAmNetz, spurZurTuer, naechsteStrasse, spurProben } from '../src/rpg/heim.js';
 import { wohnorte, drinnen } from '../src/rpg/wohnorte.js';
 
 const json = (n) => JSON.parse(fs.readFileSync(`locations/boni/${n}`, 'utf8'));
@@ -82,4 +82,15 @@ test('the trail from the homes of the quarter leads to the door and on to the Bo
     if (t.length > gerade.length) nutzen++;
   }
   assert.ok(nutzen > 0, 'at least some trails follow the streets');
+});
+
+test('spurProben: even points along the trail from the nearest one, forward to the Boni or back home, never past an end', () => {
+  const spur = orte.spur, ende = spur.at(-1), anfang = spur[0];
+  const vor = spurProben(spur, [spur[2][0] + 1, spur[2][1] + 1], { schritt: 3, lang: 60 });
+  assert.ok(vor.length >= 10 && vor.length <= 21, `${vor.length}`);
+  for (let i = 1; i < vor.length; i++) assert.ok(Math.abs(abst(vor[i - 1].p, vor[i].p) - 3) < 3.01, 'about a step apart (corners shorten it)');
+  const heim = spurProben(spur, ende, { vor: false, schritt: 3, lang: 1000 });
+  assert.ok(abst(heim.at(-1).p, anfang) < 3.01 && abst(heim[0].p, ende) < 0.01, 'from the Boni back to the door');
+  assert.equal(spurProben(spur, ende, { vor: true }).length, 1, 'at the end there is nothing ahead');
+  assert.deepEqual(spurProben([], [0, 0]), []);
 });

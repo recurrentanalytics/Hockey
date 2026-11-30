@@ -124,3 +124,20 @@ export function spurZurTuer(tuer, spur, segs = null) {
   if (!weg || lang > Math.max(40, d0 * 3)) return [tuer, ...rest];
   return [tuer, ...weg.slice(1, -1).filter((p) => abstand(p, tuer) > 0.5 && abstand(p, spur[i0]) > 0.5), ...rest];
 }
+
+/**
+ * Points along a trail (a list of [x, y]) every `schritt` metres, from the point of the trail nearest to `ab` on to its
+ * end (`vor`) or back to its start, for at most `lang` metres: what the red light draws ahead of the child, so the way
+ * shows evenly (not only at the trail's sparse corners) and can be followed to the edge of the picture. Each entry is
+ * { p: [x, y], s: metres from the first }.
+ */
+export function spurProben(pfad, ab, { vor = true, schritt = 3, lang = 90 } = {}) {
+  if (!Array.isArray(pfad) || pfad.length < 2) return [];
+  const cum = [0]; for (let i = 1; i < pfad.length; i++) cum.push(cum[i - 1] + abstand(pfad[i - 1], pfad[i]));
+  let beste = { d: Infinity, s: 0 };
+  for (let i = 0; i < pfad.length - 1; i++) { const q = amStueck(ab, pfad[i], pfad[i + 1]), d = abstand(ab, q); if (d < beste.d) beste = { d, s: cum[i] + abstand(pfad[i], q) }; }
+  const wo = (s) => { let i = 0; while (i < pfad.length - 2 && cum[i + 1] < s) i++; const l = cum[i + 1] - cum[i] || 1, t = Math.max(0, Math.min(1, (s - cum[i]) / l)); return [pfad[i][0] + (pfad[i + 1][0] - pfad[i][0]) * t, pfad[i][1] + (pfad[i + 1][1] - pfad[i][1]) * t]; };
+  const aus = [];
+  for (let k = 0; k * schritt <= lang; k++) { const s = beste.s + (vor ? 1 : -1) * k * schritt; if (s < 0 || s > cum.at(-1)) break; aus.push({ p: wo(s), s: k * schritt }); }
+  return aus;
+}

@@ -30,6 +30,9 @@
     /* bottom right: the sources of what is on screen */
     #quellen { position: fixed; right: var(--or); bottom: var(--ou); z-index: 3; max-width: calc(100vw - 20px); text-align: right; font: 11px/1.3 system-ui, sans-serif; color: #ffffffd0; text-shadow: 0 1px 1px #000; pointer-events: none; }
     /* the short line only on the title (the full list: menu, „Quellen und Lizenzen“); Google's line whenever its tiles show */
+    #quellenMehr { display: none; }
+    /* a narrow screen: the sources are one small line (the rest stands in the menu under „Quellen und Lizenzen“); the tiles' own credit stays */
+    @media (max-width: 640px), (max-height: 420px) { #quellen { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10px; left: var(--ol); } #quellen > span:not(#quellenGoogle):not(#quellenMehr) { display: none; } #quellenMehr { display: inline; } }
     #quellen { display: none; } body.gelandet #quellen, #quellen.google { display: block; }
   </style>
 </head>
@@ -63,19 +66,19 @@
   <div id="menue" hidden aria-label="Menü">
     <button class="zeile" type="button" id="erlebnisseKnopf">Erlebnisse und Trikots <b>★</b></button>
     <button class="zeile" type="button" data-menue="hilfe">Hilfe <b>?</b></button>
-    <button class="zeile" type="button" data-menue="wetter">Wetter und Uhrzeit <b>⛅</b></button>
+    <button class="zeile" type="button" data-menue="wetter" id="wetterZeile">Wetter und Uhrzeit <b>⛅</b></button>
     <button class="zeile" type="button" data-menue="ton" aria-pressed="true">Ton <b id="tonWert">an</b></button>
     <button class="zeile" type="button" data-menue="musik" aria-pressed="true" hidden>Musik <b id="musikWert">an</b></button>
     <button class="zeile" type="button" data-menue="vollbild" aria-pressed="false">Vollbild <b id="vollbildWert">aus</b></button>
     <label class="zeile" id="szeneWahl">Szene <select id="szene" aria-label="Szene"></select></label>
     <button class="zeile" type="button" id="googleZeile" hidden aria-pressed="false">Google-3D-Kacheln <b id="googleWert">aus</b></button>
-    <button class="zeile" type="button" data-menue="anflug">Anflug noch einmal ansehen <b>▶</b></button>
+    <button class="zeile" type="button" data-menue="anflug">Intro ansehen <b>▶</b></button>
     <button class="zeile" type="button" data-menue="quellen">Quellen und Lizenzen <b>©</b></button>
     <button class="zeile" type="button" id="zuhauseZeile" hidden title="Nur auf diesem Gerät gespeichert">Zuhause hierher legen <b>⌂</b></button>
     <button class="zeile" type="button" id="neuZeile" hidden title="Der bisherige Spielstand bleibt aufgehoben">Geschichte von vorn <b>↺</b></button>
     <button class="zeile" type="button" id="sichernZeile" hidden title="Der Spielstand als Datei, etwa für ein anderes Gerät">Spielstand sichern <b>⤓</b></button>
     <button class="zeile" type="button" id="ladenZeile" hidden title="Einen gesicherten Spielstand laden">Spielstand laden <b>⤒</b></button>
-    <div class="fuss"><small>Stand 157 · 30.11.</small></div>
+    <div class="fuss"><small>Stand 158 · 30.11.</small></div>
   </div>
   <div id="hilfe" hidden></div>
   <!-- what happened this afternoon, and the jerseys it brought (src/welt/nachmittag.js) -->
@@ -114,7 +117,7 @@
       <div id="wxInfo"></div>
       <div id="wxSurf"></div>
     </div>
-  <div id="quellen">© GeoBasis-DE / LGLN · OpenStreetMap-Mitwirkende<span id="quellenEox" hidden> · Satellitenbild EOX (Copernicus Sentinel-2, CC BY 4.0)</span><span id="quellenSchnee" hidden> · Deutschland-Decke: Natural Earth, NASA Black Marble</span><span id="quellenGoogle"></span><span id="quellenStadt" hidden> · Stadtmodell: LoD2, ALKIS © GeoBasis-DE/LGLN 2026, Daten geändert</span></div>
+  <div id="quellen">© GeoBasis-DE / LGLN · OpenStreetMap-Mitwirkende<span id="quellenEox" hidden> · Satellitenbild EOX (Copernicus Sentinel-2, CC BY 4.0)</span><span id="quellenSchnee" hidden> · Deutschland-Decke: Natural Earth, NASA Black Marble</span><span id="quellenGoogle"></span><span id="quellenStadt" hidden> · Stadtmodell: LoD2, ALKIS © GeoBasis-DE/LGLN 2026, Daten geändert</span><span id="quellenMehr"> · alle: ☰ Menü › Quellen</span></div>
   <!-- Three.js and 3DTilesRendererJS (for the Google 3D tiles, src/drei/kacheln3.js, loaded only when a token is there):
        our own copies of fixed versions in vendor/ (licences there), no CDN: the page starts without one (offline, CI) -->
   <script type="importmap">{ "imports": {
@@ -125,7 +128,7 @@
   } }</script>
   <script src="src/app/heile.js"></script>
   <script src="src/native/pads.js"></script>
-  <script type="module" src="src/drei/welt3.js?v=157"></script>
+  <script type="module" src="src/drei/welt3.js?v=158"></script>
   <script type="module">const q = new URLSearchParams(location.search); if (q.has('fps')) import('./src/diag/fps.js'); if (q.has('pads')) import('./src/diag/pads.js');</script>
 </body>
 </html>

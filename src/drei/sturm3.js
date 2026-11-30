@@ -2,8 +2,7 @@
 // Figuren. Flocken im Wind, Böen als treibende Schneefahnen, Schnee, der über den Boden fegt, und ein weißer Schleier,
 // der die Sicht um das Kind enger macht, je stärker der Sturm ist. Darüber, was durch den Sturm leuchtet: das rote Licht
 // am Boni, die rote Spur, die in Böen verschwindet, kleine Funken an Dingen, die man anfassen kann, Schneewolken beim
-// Springen, Graben und Werfen. Dazu der Wind als Geräusch (gefiltertes Rauschen, kein Wort, keine Stimme) und der
-// Herzschlag des Pucks als tiefer Ton. Oben rein rechnend (tests/rpg.test.mjs), unten die Seite.
+// Springen, Graben und Werfen. Der Klang (Wind, Herzschlag) kommt aus dem Klangsystem über musik3.js, hier ist kein Ton. Oben rein rechnend (tests/rpg.test.mjs), unten die Seite.
 
 /** How much a gust blows at second t (0.55 … 1.45), smooth, for the wind and the trail. */
 export function boe(t, i = 0) {
@@ -28,7 +27,7 @@ export function sturmJetzt(von, ziel, sekunden, seit) {
 const PIX = 3; // screen pixels per pixel of the layer: the flakes are pixels like the figures'
 
 /**
- * The layer. `lautstaerke()`: 0 … 1 (the game's sound setting). Returns { sturm(ziel, sekunden), get staerke,
+ * The layer. `lautstaerke()`: kept for callers, unused (no sound here). Returns { sturm(ziel, sekunden), get staerke,
  * takt(dt, { figur: {x, y} | null, lichter: [{ x, y, r, a }], funken: [{ x, y }] }), puff(x, y, n), wurf(von, nach),
  * puls(), stille(), entferne() }. Screen positions in CSS pixels.
  */
@@ -45,37 +44,7 @@ export function starteSturm3({ eltern = document.body, lautstaerke = () => 0.75 
   const flocken = [], wolken = [], puffs = [], wuerfe = [];
   let pulsZeit = -9, schneit = true; // (after the storm: not a flake)
 
-  // ---- sound: wind from noise, filtered; the puck's beat as a low tone. Made on the first storm (after a click: allowed)
-  let ton = null;
-  const tonAn = () => {
-    if (ton) return ton;
-    try {
-      const ctx = new (globalThis.AudioContext ?? globalThis.webkitAudioContext)();
-      const n = ctx.sampleRate * 2, puffer = ctx.createBuffer(1, n, ctx.sampleRate), d = puffer.getChannelData(0);
-      let b = 0; for (let i = 0; i < n; i++) { b = 0.97 * b + 0.03 * (Math.random() * 2 - 1); d[i] = b * 6; } // (brown-ish: a wind, not a hiss)
-      const quelle = ctx.createBufferSource(); quelle.buffer = puffer; quelle.loop = true;
-      const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 500; filter.Q.value = 0.7;
-      const laut = ctx.createGain(); laut.gain.value = 0;
-      quelle.connect(filter).connect(laut).connect(ctx.destination); quelle.start();
-      ton = { ctx, filter, laut };
-    } catch { ton = { ctx: null }; }
-    return ton;
-  };
-  const windTon = () => {
-    if (!ton?.ctx) return;
-    const t = ton.ctx.currentTime, l = lautstaerke(), w = staerke * boe(zeit);
-    ton.laut.gain.setTargetAtTime(0.22 * l * Math.min(1, staerke * 1.6) * (0.6 + 0.4 * w), t, 0.25);
-    ton.filter.frequency.setTargetAtTime(320 + 700 * w * staerke, t, 0.3);
-  };
-  const pulsTon = () => {
-    const x = tonAn(); if (!x.ctx) return;
-    const t = x.ctx.currentTime, l = lautstaerke(); if (!l) return;
-    for (const [f, a] of [[62, 0.32], [124, 0.1]]) {
-      const o = x.ctx.createOscillator(), v = x.ctx.createGain();
-      o.frequency.value = f; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(a * l, t + 0.04); v.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
-      o.connect(v).connect(x.ctx.destination); o.start(t); o.stop(t + 1.5);
-    }
-  };
+  // (no sound here: the wind and the puck's beat are the music's, src/klang via musik3.js: one sound way)
 
   const rot = (a) => `rgba(255,${Math.round(60 + 40 * a)},${Math.round(55 + 20 * a)},${a.toFixed(3)})`;
   function leuchte(x, y, r, a) { // a red glow in pixel steps: rings of falling strength (no soft gradient: pixel art)
@@ -91,8 +60,7 @@ export function starteSturm3({ eltern = document.body, lautstaerke = () => 0.75 
     /** Blow towards `staerke` (0 … 1) over `sekunden` (0: at once). */
     sturm(staerkeZiel, sekunden = 0) {
       von = staerke; ziel = Math.min(1, Math.max(0, staerkeZiel)); dauer = sekunden; seit = 0;
-      if (ziel > 0) tonAn();
-      if (!(sekunden > 0)) { staerke = ziel; if (ton?.ctx) { ton.laut.gain.cancelScheduledValues(ton.ctx.currentTime); ton.laut.gain.setTargetAtTime(0, ton.ctx.currentTime, 0.05); } }
+      if (!(sekunden > 0)) { staerke = ziel; }
     },
     get staerke() { return staerke; },
     /** Whether light snow falls when there is no storm. */
@@ -103,14 +71,13 @@ export function starteSturm3({ eltern = document.body, lautstaerke = () => 0.75 
     puff(x, y, n = 18) { for (let i = 0; i < n; i++) { const w = Math.random() * Math.PI * 2, v = 20 + Math.random() * 70; puffs.push({ x: x / PIX, y: y / PIX, vx: Math.cos(w) * v / PIX, vy: (Math.sin(w) * v * 0.5 - 50) / PIX, t: 0, l: 0.5 + Math.random() * 0.5 }); } },
     /** A snowball from one screen point to another; `beiTreffer` when it lands. */
     wurf(a, b, beiTreffer = () => {}) { wuerfe.push({ a, b, t: 0, beiTreffer }); },
-    /** The puck's beat: a ring of light and the low tone. */
-    puls() { pulsZeit = zeit; pulsTon(); },
+    /** The puck's beat as a picture only (the tone is the music's `puls` event: one beat, not two). */
+    puls() { pulsZeit = zeit; },
     /** The layer's time of the last beat, for others who draw it (puck3.js). */
     get seitPuls() { return zeit - pulsZeit; },
     takt(dt, { figur = null, lichter = [], funken = [], spur = [] } = {}) {
       zeit += dt; seit += dt;
       staerke = sturmJetzt(von, ziel, dauer, seit);
-      windTon();
       g.clearRect(0, 0, W, H);
       const s = staerke, b = boe(zeit);
       // ---- the veil: white beyond what one sees round the child, in bands that drift with the wind
@@ -168,6 +135,6 @@ export function starteSturm3({ eltern = document.body, lautstaerke = () => 0.75 
       }
       for (let i = wuerfe.length - 1; i >= 0; i--) if (wuerfe[i].fertig) wuerfe.splice(i, 1);
     },
-    entferne() { c.remove(); ton?.ctx?.close?.(); },
+    entferne() { c.remove(); },
   };
 }

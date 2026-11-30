@@ -6,7 +6,7 @@
       "titel": { "de": "Ein seltsames Leuchten", "en": "A strange glow" },
       "art": "haupt",
       "ziele": [
-        { "id": "leave_home", "text": { "de": "Geh ein bisschen raus.", "en": "Go outside for a bit." }, "bei": { "typ": "ort_verlassen", "ort": "zuhause" } },
+        { "id": "leave_home", "text": { "de": "Geh zum Boni.", "en": "Go to the Boni." }, "melden": true, "bei": { "typ": "ort_verlassen", "ort": "zuhause" } },
         { "id": "follow_trail", "text": { "de": "Folge der roten Spur.", "en": "Follow the red trail." }, "bei": { "typ": "spur_gefolgt" }, "optional": true },
         { "id": "reach_boni", "text": { "de": "Erreiche den Boni.", "en": "Reach the Boni." }, "bei": { "typ": "ort_erreicht", "ort": "boni" } },
         { "id": "find_glow", "text": { "de": "Finde, was da leuchtet.", "en": "Find what is glowing." }, "wenn": { "entdeckt": "roter_puck" }, "melden": true },
@@ -17,6 +17,7 @@
     },
     "prologue.homecoming": {
       "titel": { "de": "Der Weg nach Hause", "en": "The way home" },
+      "still": true,
       "art": "haupt",
       "ziele": [
         { "id": "pick_up", "text": { "de": "Nimm den Puck mit.", "en": "Take the puck along." }, "wenn": { "geborgen": "roter_puck" } },
@@ -27,6 +28,7 @@
     },
     "kapitel1.alltag": {
       "titel": { "de": "Der Alltag", "en": "Everyday life" },
+      "still": true,
       "art": "haupt",
       "ziele": [
         { "id": "tag", "text": { "de": "Ein ganz normaler Tag.", "en": "An ordinary day." }, "bei": { "typ": "alltag_vorbei" } }

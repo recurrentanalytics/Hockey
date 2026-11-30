@@ -387,7 +387,7 @@ async function main() {
   }));
   eingabe.vollbildAbErstemDruck(); // full screen from the first press on
   // the music (musik3.js): from the first press on, coloured by the situation; the match's hits in its time
-  const musik = (wz.musik = starteMusik3({ lautstaerke: () => (Q.get('ton') === '0' ? 0 : settings.sound ?? 0.75), an: () => settings.musik !== false }));
+  const musik = (wz.musik = starteMusik3({ lautstaerke: () => (Q.get('ton') === '0' ? 0 : settings.sound ?? 0.75), an: () => settings.musik !== false, melde })); // (melde: once, „Für Ton einmal klicken …“ when only a pad is used)
   globalThis.BONI_3D.klang = (typ, mehr) => { const k = spielKlang(typ, mehr); if (k) musik.ereignis(...k); };
   const musikLage = () => (spiel.imSpiel ? 'spiel' : document.body.classList.contains('anflug') ? 'anflug' : document.body.classList.contains('gelandet') ? 'titel' : 'welt');
   eingabe.hoereAlles(); // the keys, the gamepad, dragging and the wheel, the view and zoom buttons
@@ -602,7 +602,7 @@ async function main() {
     else {
       kam.updateMatrixWorld(); const p = inSzene([f[0], f[1], 1]), tiefe = -p.clone().applyMatrix4(kam.matrixWorldInverse).z, ndc = p.clone().project(kam);
       renderer.getDrawingBufferSize(puffer);
-      fenster.value.set(...fensterWerte({ ndc: [ndc.x, ndc.y], tiefe, ortho: !!kam.isOrthographicCamera, fov: kam.fov ?? 50, breiteM: kam.isOrthographicCamera ? kam.right - kam.left : 1, breitePx: puffer.x, hoehePx: puffer.y, ...(geschichte ? { radius: kam.isOrthographicCamera ? 9 : 4 } : {}) })); // (the story: a wider window, the family stands round the child)
+      fenster.value.set(...fensterWerte({ ndc: [ndc.x, ndc.y], tiefe, ortho: !!kam.isOrthographicCamera, fov: kam.fov ?? 50, breiteM: kam.isOrthographicCamera ? kam.right - kam.left : 1, breitePx: puffer.x, hoehePx: puffer.y, ...(geschichte ? { radius: kam.isOrthographicCamera ? 5 : 4 } : {}) })); // (the story: a wider window round the child; in iso 5 m, not 9: it cut whole façades open, P57)
     }
     const flugJetzt = wz.flugJetzt, ankunftJetzt = wz.ankunftJetzt, anflugVideo = wz.anflugVideo, erde = wz.erde, flugWeite = wz.flugWeite;
     marke('kacheln'); if (!flugJetzt || (ankunftJetzt?.google && !anflugVideo?.verdeckt)) kacheln?.takt(kam);

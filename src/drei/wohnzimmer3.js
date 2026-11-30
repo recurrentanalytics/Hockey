@@ -28,7 +28,7 @@ export const figurMass = (fw, fh, meter) => { const h = Math.max(4, Math.round(m
 
 // ------------------------------------------------------------------ the page (browser)
 
-const grau = (bild) => { // (the grown-ups: as grey as the city's adults)
+export const grau = (bild) => { // (the grown-ups: as grey as the city's adults)
   const c = Object.assign(document.createElement('canvas'), { width: bild.naturalWidth ?? bild.width, height: bild.naturalHeight ?? bild.height }), g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(bild, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height), p = d.data;

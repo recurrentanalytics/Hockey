@@ -29,9 +29,11 @@ export function padNamen(stil = 'xbox') {
  * The one line of help for the device in the hand. `geraet`: 'tastatur' | 'maus' | 'controller' | 'touch'; `aufPlatz`: the
  * figure stands on the court (then the line says how the match starts). A touch screen gets none: its controls show.
  */
-export function hinweisText({ geraet = 'tastatur', ansicht = 'fahren', aufPlatz = false, namen = padNamen() } = {}) {
+export function hinweisText({ geraet = 'tastatur', ansicht = 'fahren', aufPlatz = false, namen = padNamen(), aktion = '' } = {}) {
   if (geraet === 'touch') return '';
   const pad = geraet === 'controller';
+  // the story's action button is on screen (e.g. „Graben“): the line names its key, it is what to do now
+  if (aktion) return pad ? `${namen.ok}: ${aktion}` : `Leertaste: ${aktion}`;
   if (aufPlatz && (ansicht === 'fahren' || ansicht === 'iso')) return pad ? `${namen.ok}: Spiel starten` : 'Enter: Spiel starten';
   // The mouse can what the world's handlers do: drag (turn the camera when driving, move otherwise) and the wheel (zoom).
   if (geraet === 'maus') return ansicht === 'fahren' ? 'Ziehen: Kamera drehen · Mausrad: zoomen · V: Ansicht' : ansicht === 'iso' ? 'Ziehen: verschieben · Mausrad: zoomen · V: Ansicht' : 'Ziehen: verschieben · Mausrad: zoomen · Esc: Menü';
@@ -127,6 +129,9 @@ export function starteRahmen({ ton, musik = null, anflug, zeigeHilfe, zustand })
     if (m) { m.hidden = !musik; if (musik) { $('musikWert').textContent = musik.an() ? 'an' : 'aus'; m.setAttribute('aria-pressed', String(musik.an())); } }
     const voll = !!document.fullscreenElement, v = menue.querySelector('[data-menue="vollbild"]');
     v.hidden = !vollbildGeht();
+    // (D4, P35) the weather has its button in the top row: the menu row only stands in when that button is not there
+    const wetterZeile = $('wetterZeile'), wxKnopf = $('wxBtn');
+    if (wetterZeile) wetterZeile.hidden = !!wxKnopf && !wxKnopf.hidden;
     $('vollbildWert').textContent = voll ? 'an' : 'aus';
     v.setAttribute('aria-pressed', String(voll));
   }
@@ -180,9 +185,11 @@ export function starteRahmen({ ton, musik = null, anflug, zeigeHilfe, zustand })
   const spielbar = () => !['anflug', 'gelandet', 'laedt', 'imspiel'].some((k) => body.classList.contains(k));
   function frisch(dauer = 9000) {
     const z = zustand();
-    let text = z.imSpiel ? '' : hinweisText({ geraet: art, ansicht: z.ansicht, aufPlatz: z.aufPlatz, namen });
+    const aktion = z.imSpiel ? '' : aktionName();
+    let text = z.imSpiel ? '' : hinweisText({ geraet: art, ansicht: z.ansicht, aufPlatz: z.aufPlatz, namen, aktion });
+    if (aktion && text) dauer = 0; // the action stays named as long as it can be done
     // the first time a device is used in the playable world: a fuller line, once per device
-    if (text && spielbar() && !z.aufPlatz) {
+    if (text && !aktion && spielbar() && !z.aufPlatz) {
       const roh = (() => { try { return speicher?.getItem(EINSTIEG_SCHLUESSEL); } catch { return null; } })();
       const erst = einstiegText({ geraet: art, ansicht: z.ansicht, namen });
       if (erst && !schonGezeigt(roh, art)) {
@@ -194,8 +201,16 @@ export function starteRahmen({ ton, musik = null, anflug, zeigeHilfe, zustand })
     gezeigt = text; zeile.textContent = text;
     clearTimeout(aus);
     zeile.classList.toggle('an', !!text);
-    if (text) aus = setTimeout(() => zeile.classList.remove('an'), dauer);
+    if (text && dauer) aus = setTimeout(() => zeile.classList.remove('an'), dauer);
   }
+  // the story's action button (#spielstart with its own text, e.g. „Graben ▶“); the match button „Spiel starten“ has its own line
+  const startKnopf = $('spielstart');
+  function aktionName() {
+    if (!startKnopf || startKnopf.style.display === 'none' || !startKnopf.style.display) return '';
+    const t = startKnopf.textContent.replace(/\s*▶\s*$/, '').trim();
+    return t && !/^Spiel starten/.test(t) ? t : '';
+  }
+  if (startKnopf && typeof MutationObserver !== 'undefined') new MutationObserver(() => frisch()).observe(startKnopf, { attributes: true, attributeFilter: ['style'], childList: true, characterData: true, subtree: true });
   function geraet(neu, neueNamen = null) {
     const anders = neu !== art || (neueNamen && neueNamen.ok + neueNamen.nord !== namen.ok + namen.nord);
     art = neu; if (neueNamen) namen = neueNamen;

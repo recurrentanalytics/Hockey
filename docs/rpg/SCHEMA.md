@@ -107,12 +107,18 @@ reicht Aktionen als Ereignisse weiter.
   `welt {ereignis, …}` (geht als Weltereignis `{ typ: ereignis, … }` auf den Bus, Aufträge hören es),
   `kamera {cue}` (`zuhause`, `iso`, `hinter_figur`, `puck`, `mittelkreis`), `wetter {sturm, sekunden}` (0 … 1; 0
   heißt Stille, kein Schnee mehr), `taue {id, mitte, radius}` (der Schnee schmilzt, im Weltzustand gemerkt),
-  `finde {ding}`, `dialog {id, ab}`, `szene {was, …}` (`SZENE`: `leuchten {stufe}`, `spur {sichtbar}`,
-  `graben {an}`, `aufheben {an}`, `puls`, `familie {wo}`, `wohnzimmer {an}` (das Wohnzimmer der Familie,
+  `finde {ding}`, `dialog {id, ab}`, `szene {was, …}` (`SZENE`: `leuchten {stufe}`, `spur {sichtbar, richtung?}` (`richtung: "heim"`: von
+  Boni zur Tür gelesen), `graben {an}`, `aufheben {an}`, `puls`, `klang {name, mehr?}` (ein Moment für die Musik:
+  `schritt`, `graben`, `fund`, `tauen`, `tuer`, `heimkehr`, `puls`), `familie {wo}` (`tuer`, `entgegen`: aus der Tür,
+  `drinnen`: ins Haus, weg), `wohnzimmer {an}` (das Wohnzimmer der Familie,
   `src/drei/wohnzimmer3.js`; `an: false`: das Kind geht zur Tür hinaus), `ende`), `animation {figur, name}`,
   `ort_freischalten {ort}`, `erwachen`. Eine neue Art ist eine Zeile in `AKTIONEN` (oder `SZENE`) und ihr Handler im
   Adapter (`src/drei/geschichte3.js`); was sie in der Welt tut, entscheidet nur der Adapter. Animation, Ort und
   Erwachen sind noch nur angekündigt.
+- **Neuladen (Stand 158):** ein offenes Gespräch (`stand.dialoge.offen`) wird nach dem Neuladen an seiner Zeile fortgesetzt
+  (Aktionen der Zeile, außer `zeit` und `dialog`, laufen noch einmal); fehlt es, startet die Regie die Heimkehr neu
+  (`heimkehr_wieder`). Aufträge mit `"still": true` zeigen beim Start keine Meldung. Kapitel 1 beginnt nach dem Prolog erst,
+  wenn das Flag `kapitel1.frei` gilt (Adresse `?kapitel1`). `geschichte.musik` liefert `{ daten, sturm, stille, naehe, station }`.
 - **Bus:** `dialog_knoten`, `dialog_aktion` (je Aktion, mit ihren Feldern), `dialog_ereignis` (dasselbe, alter Name),
   `welt`, `dialog_wahl`, `dialog_ende`, `dialog_abbruch` (mit `zustand`).
 - **Wieder betreten, speichern:** `starteDialog(d, { ab: knotenId })` beginnt an einem Knoten;
