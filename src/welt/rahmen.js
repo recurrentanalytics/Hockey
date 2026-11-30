@@ -26,16 +26,51 @@ export function padNamen(stil = 'xbox') {
 }
 
 /**
- * The one line of help for the device in the hand. `geraet`: 'tastatur' | 'controller' | 'touch'; `aufPlatz`: the
+ * The one line of help for the device in the hand. `geraet`: 'tastatur' | 'maus' | 'controller' | 'touch'; `aufPlatz`: the
  * figure stands on the court (then the line says how the match starts). A touch screen gets none: its controls show.
  */
 export function hinweisText({ geraet = 'tastatur', ansicht = 'fahren', aufPlatz = false, namen = padNamen() } = {}) {
   if (geraet === 'touch') return '';
   const pad = geraet === 'controller';
   if (aufPlatz && (ansicht === 'fahren' || ansicht === 'iso')) return pad ? `${namen.ok}: Spiel starten` : 'Enter: Spiel starten';
+  // The mouse can what the world's handlers do: drag (turn the camera when driving, move otherwise) and the wheel (zoom).
+  if (geraet === 'maus') return ansicht === 'fahren' ? 'Ziehen: Kamera drehen · Mausrad: zoomen · V: Ansicht' : ansicht === 'iso' ? 'Ziehen: verschieben · Mausrad: zoomen · V: Ansicht' : 'Ziehen: verschieben · Mausrad: zoomen · Esc: Menü';
   if (ansicht === 'fahren' || ansicht === 'iso') return pad ? `Stick: fahren · ${namen.nord}: Ansicht · ${namen.start}: Menü` : 'Pfeiltasten: fahren · V: Ansicht · Esc: Menü';
   return pad ? `Stick: verschieben · ${namen.nord}: Ansicht · ${namen.start}: Menü` : 'Pfeiltasten, Ziehen: verschieben · V: Ansicht · Esc: Menü';
 }
+
+/**
+ * The first-time line for a device: a little fuller than hinweisText (2-3 short items), only for the two walking views
+ * and not for touch (its controls show). '' when there is none.
+ */
+export function einstiegText({ geraet = 'tastatur', ansicht = 'fahren', namen = padNamen() } = {}) {
+  if (ansicht !== 'fahren' && ansicht !== 'iso') return '';
+  if (geraet === 'controller') return `Linker Stick: fahren · ${namen.ok}: weiter · ${namen.nord}: Ansicht`;
+  if (geraet === 'maus') return ansicht === 'fahren' ? 'Ziehen: Kamera drehen · Mausrad: zoomen · Pfeiltasten: fahren' : 'Ziehen: verschieben · Mausrad: zoomen · Pfeiltasten: fahren';
+  if (geraet === 'tastatur') return 'Pfeiltasten: fahren · V: Ansicht · H: Hilfe';
+  return '';
+}
+
+/**
+ * The device a pointer event points to: 'maus' for a moving or pressing mouse, 'touch' for a finger or pen, null for
+ * nothing (a tiny jiggle). Pointer events carry the type, so the mouse events a browser fakes after a touch never count.
+ */
+export function geraetAusZeiger({ pointerType = '', movementX = 0, movementY = 0, type = '' } = {}) {
+  if (pointerType === 'touch' || pointerType === 'pen') return 'touch';
+  if (pointerType !== 'mouse') return null;
+  if (type === 'pointermove' && Math.hypot(movementX, movementY) < 2) return null;
+  return 'maus';
+}
+
+/** Which devices have had their first-time line: read from the stored text (a JSON list; anything else is empty). */
+export function gezeigteGeraete(roh) {
+  try { const l = JSON.parse(roh ?? '[]'); return Array.isArray(l) ? l.filter((g) => typeof g === 'string') : []; } catch { return []; }
+}
+export const schonGezeigt = (roh, geraet) => gezeigteGeraete(roh).includes(geraet);
+/** The stored text with `geraet` added. */
+export const merkeGezeigt = (roh, geraet) => JSON.stringify([...new Set([...gezeigteGeraete(roh), geraet])]);
+/** The storage key of the first-time lines. */
+export const EINSTIEG_SCHLUESSEL = 'tauwetter.einstiegGezeigt';
 
 /** The next row of a list of n, d steps on, round the ends. */
 export const naechsteZeile = (i, n, d) => (n > 0 ? (((i + d) % n) + n) % n : 0);
@@ -141,8 +176,20 @@ export function starteRahmen({ ton, musik = null, anflug, zeigeHilfe, zustand })
   // ---- the line for the device in the hand
   const zeile = $('hinweis');
   let art = 'tastatur', namen = padNamen(), aus = null, gezeigt = '';
+  const speicher = (() => { try { return localStorage; } catch { return null; } })();
+  const spielbar = () => !['anflug', 'gelandet', 'laedt', 'imspiel'].some((k) => body.classList.contains(k));
   function frisch(dauer = 9000) {
-    const z = zustand(), text = z.imSpiel ? '' : hinweisText({ geraet: art, ansicht: z.ansicht, aufPlatz: z.aufPlatz, namen });
+    const z = zustand();
+    let text = z.imSpiel ? '' : hinweisText({ geraet: art, ansicht: z.ansicht, aufPlatz: z.aufPlatz, namen });
+    // the first time a device is used in the playable world: a fuller line, once per device
+    if (text && spielbar() && !z.aufPlatz) {
+      const roh = (() => { try { return speicher?.getItem(EINSTIEG_SCHLUESSEL); } catch { return null; } })();
+      const erst = einstiegText({ geraet: art, ansicht: z.ansicht, namen });
+      if (erst && !schonGezeigt(roh, art)) {
+        text = erst; dauer = 14000;
+        try { speicher?.setItem(EINSTIEG_SCHLUESSEL, merkeGezeigt(roh, art)); } catch { /* storage may be blocked */ }
+      }
+    }
     if (text === gezeigt && zeile.classList.contains('an')) return;
     gezeigt = text; zeile.textContent = text;
     clearTimeout(aus);
@@ -156,6 +203,8 @@ export function starteRahmen({ ton, musik = null, anflug, zeigeHilfe, zustand })
   }
   addEventListener('keydown', (ev) => { if (!ev.repeat && !['Shift', 'Control', 'Alt', 'Meta'].includes(ev.key)) geraet('tastatur'); });
   addEventListener('touchstart', () => geraet('touch'), { passive: true });
+  for (const t of ['pointermove', 'pointerdown']) addEventListener(t, (ev) => { const g = geraetAusZeiger(ev); if (g && g !== art) geraet(g); }, { passive: true });
+  addEventListener('wheel', (ev) => { if (art !== 'maus' && !ev.ctrlKey) geraet('maus'); }, { passive: true });
   auffrischen();
   return {
     frisch, geraet,

@@ -9,3 +9,4 @@ Stand 30.11.2026 (Spiel-Stand 150). Von der Leitung angelegt; ab jetzt pflegt es
 - Offen: eigene Wahl der Schule/Kita im Baukasten; spielbarer Schulweg zu Fuß; „Warte hier“; zwei Spieler mit eigenem Gamepad (Plan in `docs/familie/FAMILIENSYSTEM.md` liegt nur lokal, nicht lesen; Schritte 6–10); Familienalbum.
 - Fallen: E2E `geschichte.spec.mjs` spielt Prolog und Kapitel 1 durch und braucht in Software-Rendering mehrere Minuten (Timeout 720 s; Warten auf Spielzeit bis 240 s). Keine Kindernamen in Tests, auch nicht als Suchmuster.
 Probelauf 30.11.: Der Vertrag V2 (buehne) wird von geschichte3.js breit genutzt (ca. 30 Felder, u. a. kamerafahrt, gleite, figurWechseln); vor Vertragsänderungen immer die Feldliste in INTERFACE_CONTRACTS.md gegenlesen.
+- Bildtastatur (Stand 152): `src/rpg/bildtastatur.js` (reine Logik) + Anzeige in `baukasten.js` (öffnet nur mit Pad-A auf Namens-/Anrede-Zeile, B löscht/schließt, START übernimmt); Browser-Test noch von der Leitung.

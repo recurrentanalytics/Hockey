@@ -5,6 +5,7 @@
 // Druck. Tastatur, Maus, Finger und Gamepad (Zeilen hoch und runter, links und rechts ändern, A weiter, B zurück).
 import { normalisiere, baukastenKanten, kindDazu, erwachseneDazu, tierDazu, entferne, KAERTCHEN, BEZUG, GESCHWISTERART, ANREDEN, TIERARTEN, wesenAus, GRENZEN } from './familie.js';
 import { ALTER, altersZahl } from './figuren.js';
+import { RASTER, MAX_ZEICHEN, anfang, schritt } from './bildtastatur.js';
 
 const el = (tag, attr = {}, ...kinder) => { const e = Object.assign(document.createElement(tag), attr); e.append(...kinder.filter((k) => k != null && k !== '')); return e; };
 const blaettern = (liste, jetzt, d) => { if (!liste.length) return jetzt; const i = liste.indexOf(jetzt); return liste[i < 0 ? (d > 0 ? 0 : liste.length - 1) : (i + d + liste.length) % liste.length]; };
@@ -67,7 +68,8 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
       feld.addEventListener('change', () => setze(feld.value.trim()));
       feld.addEventListener('keydown', (e) => { if (e.code === 'Enter') { e.preventDefault(); feld.blur(); } });
       const r = el('label', { className: 'reihe' }, el('span', { textContent: titel }), feld);
-      reihen.push({ el: r, seite: (d) => setze(blaettern(liste, feld.value, d)) });
+      // gamepad A opens the on-screen keyboard in this row; keyboard, mouse and touch type into the field as before
+      reihen.push({ el: r, seite: (d) => setze(blaettern(liste, feld.value, d)), ok: () => oeffneTastatur(r, feld, setze) });
       return r;
     };
     const alterReihe = (m) => {
@@ -167,8 +169,37 @@ export function familienBaukasten({ eltern = document.body, profile, start = 0, 
     let reihe = 1;
     const markiere = () => { tafel.querySelectorAll('.padFokus').forEach((x) => x.classList.remove('padFokus')); const r = reihen[Math.max(0, Math.min(reihen.length - 1, reihe))]; if (padDa) { r?.el.classList.add('padFokus'); r?.el.scrollIntoView?.({ block: 'nearest' }); } };
     let padDa = false;
+    // ---- the on-screen keyboard (logic in bildtastatur.js): one at most, inside the row of the name field
+    let tastatur = null;
+    const schliesseTastatur = () => { tastatur?.wurzel.remove(); tastatur = null; };
+    function oeffneTastatur(zeile, feld, setze) {
+      if (tastatur) return;
+      const max = feld.maxLength > 0 ? feld.maxLength : MAX_ZEICHEN;
+      const wurzel = el('div', { className: 'bildtastatur', role: 'group', ariaLabel: 'Tastatur' });
+      const knoepfe = RASTER.map((z, i) => el('div', { className: 'tastenzeile' }, ...z.map((t, j) => {
+        const b = el('button', { type: 'button', tabIndex: -1, className: `taste ${t.art}`, textContent: t.text });
+        b.addEventListener('click', (e) => { e.preventDefault(); if (tastatur) wende(schritt({ ...tastatur.z, zeile: i, spalte: j }, { ok: true }, max)); });
+        return b;
+      })));
+      wurzel.append(...knoepfe, el('small', { textContent: 'A tippt · B löscht · START fertig' }));
+      zeile.append(wurzel);
+      tastatur = { wurzel, z: anfang(feld.value), knoepfe, feld, setze, max };
+      zeigeTaste();
+    }
+    const zeigeTaste = () => {
+      const t = tastatur; if (!t) return;
+      t.feld.value = t.z.text;
+      t.knoepfe.forEach((zl, i) => [...zl.children].forEach((b, j) => b.classList.toggle('padFokus', i === t.z.zeile && j === t.z.spalte)));
+      t.knoepfe[t.z.zeile]?.children[t.z.spalte]?.scrollIntoView({ block: 'nearest' }); // (the marked key in sight, above the panel's foot: css scroll-margin)
+    };
+    const wende = (n) => {
+      const t = tastatur; t.z = n; zeigeTaste();
+      if (n.aktion) { const text = n.text.trim(); schliesseTastatur(); t.setze(text); }
+    };
     const padHandler = (f) => {
-      padDa = true; reihe = Math.max(0, Math.min(reihen.length - 1, reihe));
+      padDa = true;
+      if (tastatur) { const n = schritt(tastatur.z, f, tastatur.max); if (n) wende(n); return true; }
+      reihe = Math.max(0, Math.min(reihen.length - 1, reihe));
       const ab = chips.hidden ? 1 : 0;
       if (f.hoch || f.zurueck) reihe = Math.max(ab, reihe - 1);
       else if (f.runter) reihe = Math.min(reihen.length - 1, reihe + 1);

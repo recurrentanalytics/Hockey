@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { meldungArt, padNamen, hinweisText, naechsteZeile, QUELLEN_KURZ, MELDUNG } from '../src/welt/rahmen.js';
+import { meldungArt, padNamen, hinweisText, einstiegText, geraetAusZeiger, schonGezeigt, merkeGezeigt, gezeigteGeraete, naechsteZeile, QUELLEN_KURZ, MELDUNG } from '../src/welt/rahmen.js';
 
 test('messages: ready is silent, loading stays, a fault stays with a way out, the rest goes by itself', () => {
   for (const t of ['bereit', '', '…', null, undefined, 'LGLN-Dienst antwortet nicht: es gilt die eigene Kopie des Luftbilds']) assert.equal(meldungArt(t), 'still', String(t));
@@ -32,6 +32,34 @@ test('the hint line: one line for the device in the hand; on the court it says h
   assert.doesNotMatch(hinweisText({ geraet: 'controller', ansicht: 'schraeg', aufPlatz: true }), /Spiel/);
   for (const a of ['fahren', 'iso', 'schraeg']) assert.equal(hinweisText({ geraet: 'touch', ansicht: a, aufPlatz: true }), '', 'a touch screen shows its controls');
   for (const g of ['tastatur', 'controller']) for (const a of ['fahren', 'iso', 'schraeg']) assert.ok(hinweisText({ geraet: g, ansicht: a }).length < 60, 'one short line');
+});
+
+test('the mouse: a moving or pressing mouse counts, a finger or a tiny jiggle does not, the line names only what exists', () => {
+  assert.equal(geraetAusZeiger({ pointerType: 'mouse', type: 'pointermove', movementX: 5, movementY: 0 }), 'maus');
+  assert.equal(geraetAusZeiger({ pointerType: 'mouse', type: 'pointerdown' }), 'maus');
+  assert.equal(geraetAusZeiger({ pointerType: 'mouse', type: 'pointermove', movementX: 1, movementY: 0 }), null, 'a jiggle');
+  assert.equal(geraetAusZeiger({ pointerType: 'touch', type: 'pointerdown' }), 'touch');
+  assert.equal(geraetAusZeiger({ type: 'mousemove' }), null, 'no pointer type: not decided');
+  assert.equal(hinweisText({ geraet: 'maus', ansicht: 'fahren' }), 'Ziehen: Kamera drehen · Mausrad: zoomen · V: Ansicht');
+  assert.match(hinweisText({ geraet: 'maus', ansicht: 'iso' }), /verschieben/);
+  assert.equal(hinweisText({ geraet: 'maus', ansicht: 'fahren', aufPlatz: true }), 'Enter: Spiel starten');
+  for (const a of ['fahren', 'iso', 'schraeg']) assert.ok(hinweisText({ geraet: 'maus', ansicht: a }).length < 60);
+});
+
+test('first-time lines: fuller per device, only in the walking views, once per device', () => {
+  assert.equal(einstiegText({ geraet: 'controller', ansicht: 'fahren', namen: padNamen('playstation') }), 'Linker Stick: fahren · Kreuz: weiter · Dreieck: Ansicht');
+  assert.equal(einstiegText({ geraet: 'controller', ansicht: 'iso' }), 'Linker Stick: fahren · A: weiter · Y: Ansicht');
+  assert.match(einstiegText({ geraet: 'maus', ansicht: 'fahren' }), /Mausrad/);
+  assert.match(einstiegText({ geraet: 'tastatur', ansicht: 'iso' }), /Pfeiltasten/);
+  assert.equal(einstiegText({ geraet: 'touch', ansicht: 'fahren' }), '');
+  assert.equal(einstiegText({ geraet: 'tastatur', ansicht: 'schraeg' }), '');
+  let roh = null;
+  assert.equal(schonGezeigt(roh, 'maus'), false);
+  roh = merkeGezeigt(roh, 'maus'); roh = merkeGezeigt(roh, 'maus'); roh = merkeGezeigt(roh, 'controller');
+  assert.deepEqual(gezeigteGeraete(roh), ['maus', 'controller']);
+  assert.equal(schonGezeigt(roh, 'maus'), true);
+  assert.equal(schonGezeigt(roh, 'tastatur'), false);
+  for (const kaputt of ['{', '"x"', '{"a":1}', '']) assert.deepEqual(gezeigteGeraete(kaputt), [], kaputt);
 });
 
 test('the menu rows go round', () => {

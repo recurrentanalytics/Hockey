@@ -476,7 +476,15 @@ async function main() {
     zeigeHilfe: (an) => bedienung.zeigeHilfe(an),
     zustand: () => ({ ansicht: ansichtJetzt(), aufPlatz: amPlatz(), imSpiel: spiel.imSpiel }),
   });
-  let flug = null, titelWahl = 0; // the approach (anflug.js), once it runs; which title button the pad points at
+  let flug = null; // the approach (anflug.js), once it runs
+  /** The title's buttons that show, in order; moves the focus `d` steps among them (round), gives the focused one. */
+  const titelSchritt = (d = 0) => {
+    const knoepfe = [...document.querySelectorAll('#landung button')].filter((b) => !b.hidden && b.getClientRects().length);
+    if (!knoepfe.length) return null;
+    const i = knoepfe.indexOf(document.activeElement), j = i < 0 ? 0 : (i + d + knoepfe.length) % knoepfe.length;
+    if (knoepfe[j] !== document.activeElement) knoepfe[j].focus({ preventScroll: true });
+    return knoepfe[j];
+  };
   // full screen from the first press on (30.11.): a browser lets a page go full screen only from a click, a tap or a key
   // (not from a pad's button); whoever leaves it keeps it left for this visit, the menu brings it back
   let vollbildVerlassen = false;
@@ -493,7 +501,11 @@ async function main() {
   const musikLage = () => (spiel.imSpiel ? 'spiel' : document.body.classList.contains('anflug') ? 'anflug' : document.body.classList.contains('gelandet') ? 'titel' : 'welt');
   addEventListener('keydown', (e) => {
     if (document.body.classList.contains('anflug')) { flug?.ueberspringe(); return; } // any key skips the approach
-    if (document.body.classList.contains('gelandet')) return; // the title: its buttons have the keys
+    if (document.body.classList.contains('gelandet')) { // the title: its buttons have the keys; the arrows walk them
+      const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+      if (d) { e.preventDefault(); titelSchritt(d); }
+      return;
+    }
     if (spiel.imSpiel || rahmen.menue.offen || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName ?? '')) return; // the game, the menu or a field have the keys
     if ((e.code === 'Space' || e.key === 'Enter') && !e.repeat && geschichte && !e.target?.closest?.('button, summary, a')) { if (geschichte.aktion()) { e.preventDefault(); return; } } // the story's action: jump, look, dig …
     if (e.key === 'Enter' && !e.repeat && !geschichte && !e.target?.closest?.('button, summary, a')) { starteSpiel(); return; }
@@ -518,11 +530,9 @@ async function main() {
     // the approach: any button skips it; on the title left and right choose, the confirm button or START presses (as in the world)
     if (document.body.classList.contains('anflug')) { if (f.irgendein) flug?.ueberspringe(); return; }
     if (document.body.classList.contains('gelandet')) {
-      const knoepfe = [$('los'), $('losSpiel')];
-      if (f.links) titelWahl = 0;
-      if (f.rechts) titelWahl = 1;
-      if (f.links || f.rechts || document.activeElement !== knoepfe[titelWahl]) knoepfe[titelWahl].focus();
-      if (f.ok || f.start) knoepfe[titelWahl].click();
+      const d = f.links || f.hoch ? -1 : f.rechts || f.runter ? 1 : 0;
+      const k = titelSchritt(d); // (the visible ones only: the story's menu hides „Gleich ein Spiel“ and shows its own)
+      if ((f.ok || f.start) && k) k.click();
       return;
     }
     if (f.start) rahmen.menue.zeige(!rahmen.menue.offen, { fokus: true });
@@ -1050,7 +1060,18 @@ async function main() {
     return v + (normal - v) * w;
   };
   const mitFlug = !Q.has('sicht') && !Q.has('ohneanflug') && Q.get('anflug') !== '0';
-  let menueZuerst = false, nachIntro = null, startNeu = null, losWeiter = null, stummGelandet = false; // (the story's start menu, below)
+  let menueZuerst = false, nachIntro = null, startNeu = null, losWeiter = null, stummGelandet = false;
+  // the start menu's picture (30.11.): the grey city from far above, the heart beating small and red at the Boni in the
+  // middle, the camera going round it slowly; it gives nothing away of the story. Only while the menu stands.
+  const TITELBILD = { weite: 1700, neigung: 52, richtung: 200, grad_je_s: 1.2, versatz: [380, 380] }; // (versatz: m right of and beyond the Boni the eye aims at)
+  let flugSetze = null, titelKreis = null; // (titelKreis: since when the menu's camera goes round, or null)
+  vorBild.push(() => {
+    if (titelKreis == null || !flugSetze || !document.body.classList.contains('gelandet')) return;
+    const s = (performance.now() - titelKreis) / 1000, r = (TITELBILD.richtung + s * TITELBILD.grad_je_s) % 360, b = rad(r);
+    // the eye looks at a point beside the Boni, so the heart beats below and right of the logo, not behind it
+    const vor = [Math.sin(b), Math.cos(b)], rechts = [Math.cos(b), -Math.sin(b)], [ra, va] = TITELBILD.versatz;
+    flugSetze({ ziel: [-rechts[0] * ra + vor[0] * va, -rechts[1] * ra + vor[1] * va, 0], weite: TITELBILD.weite, neigung: TITELBILD.neigung, richtung: r, stadt: true, t: 999 });
+  }); // (the story's start menu, below)
   let losGegangen = null; const vomTitel = mitFlug ? new Promise((ok) => { losGegangen = ok; }) : Promise.resolve(); // (the story waits for „Losfahren“)
   if (mitFlug) {
     document.body.classList.add('anflug');
@@ -1085,7 +1106,7 @@ async function main() {
     }
     flug = starteAnflug({
       // (over the city, flugweg.js: the camera's target moves; the quarter and the far city show, the letterbox comes)
-      setze: (k) => {
+      setze: flugSetze = (k) => {
         flugWeite = k.stadt ? Math.min(k.weite, 600) : k.weite; flugJetzt = flugZustand(k, k.ziel ?? [0, 0, 0], fovFlug(k.t), aspekt()); landen(flugWeite);
         if (stadt && stadt.fern !== k.stadt) { stadt.fern = k.stadt; weitSicht = k.stadt; stadt.sichtweite = k.stadt ? 5200 : null; erde?.an(!k.stadt); } // (over the city the white ground lies on its own: the satellite earth would draw over it)
         if (akt === 0) erde?.grau(Math.max(0, Math.min(1, (6000 - flugWeite) / 3000))); // (low over Hannover, where the grey cover fades: the picture itself grey)
@@ -1098,12 +1119,14 @@ async function main() {
         document.body.classList.remove('anflug'); document.body.classList.add('gelandet'); rahmen.frisch();
         if (!stummGelandet) try { localStorage.setItem('boni.anflug', 'gesehen'); } catch { /* private window */ } // (not when the menu only stands at the last picture)
         if (nachIntro) { const n = nachIntro; nachIntro = null; n(); return; } // („Neues Spiel“: after the intro straight into the story)
+        if (menueZuerst) titelKreis = performance.now(); // (back at the menu after „Intro ansehen“: its picture from far above again)
         $('los').focus({ preventScroll: true });
       },
     });
     $('ueberspringen').onclick = () => flug.ueberspringe();
     // off the title: into the remembered view (smoothly, out of the approach's last picture), or straight into a match
     const los = (mitSpiel) => {
+      titelKreis = null;
       document.body.classList.remove('gelandet'); $('los').blur(); $('losSpiel').blur();
       const fertig = () => { flugJetzt = null; ankunftJetzt = null; erde?.an(false); weitSicht = false; if (stadt) { stadt.fern = false; stadt.sichtweite = null; } document.body.classList.remove('kino'); $('quellenEox').hidden = true; $('quellenSchnee').hidden = true; licht.roh(0); himmelSetze(); kameraW.layers.mask = 1; schleier.visible = false; document.body.classList.remove('unterwolken'); rahmen.frisch(); };
       if (mitSpiel && !geschichte) { fertig(); starteSpiel(); return; }
@@ -1121,6 +1144,7 @@ async function main() {
     // live. ?video=0 flies live; the recording (?roh) never plays it; the video plays once (a second intro flies live)
     let videoFrei = !!videoVorab;
     const introStarten = () => {
+      titelKreis = null;
       document.body.classList.remove('gelandet'); document.body.classList.add('anflug'); rahmen.frisch();
       if (videoFrei && erde) {
         videoFrei = false;
@@ -1134,7 +1158,8 @@ async function main() {
     // first press there also lets the browser play sound and go full screen. ?anflug=1 plays the intro first, as before.
     menueZuerst = mitGeschichte && Q.get('anflug') !== '1';
     if (menueZuerst) {
-      stummGelandet = true; flug.ueberspringe(); stummGelandet = false; // (the title stands at the approach's last picture; the intro is not seen yet)
+      stummGelandet = true; flug.ueberspringe(); stummGelandet = false; // (the intro is not seen yet)
+      titelKreis = performance.now(); // (the menu's own picture from far above, TITELBILD)
       $('introKnopf').onclick = () => { nachIntro = null; introStarten(); };
       losWeiter = () => los(false);
       const introGesehen = () => { try { return localStorage.getItem('boni.anflug') === 'gesehen'; } catch { return true; } };

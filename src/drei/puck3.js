@@ -71,8 +71,9 @@ export function startePuck3({ THREE, ort = [0, 0] }) {
      * and where the child holds it while carried ({ ort: [x, y], rechts }).
      */
     takt(s, abstand = 20, traeger = null, dt = 1 / 60) {
+      // (`weit` grows with the distance up to 240: far up, at the menu and in the intro, the heart stays a beating red point)
       pulsSeit += dt;
-      const schlag = herzschlag(s), weit = Math.max(1, Math.min(60, abstand / 8)), stark = Math.max(0, 1 - pulsSeit / 1.2);
+      const schlag = herzschlag(s), weit = Math.max(1, Math.min(240, abstand / 8)), stark = Math.max(0, 1 - pulsSeit / 1.2);
       if (getragen && traeger) { gruppe.position.set(traeger.ort[0] + (traeger.rechts ? 0.32 : -0.32), traeger.ort[1] - 0.05, 0.62); puck.rotation.x = -0.9; }
       else puck.rotation.x = 0;
       const klein = getragen ? 0.45 : liegtFrei ? 0.8 : 1;

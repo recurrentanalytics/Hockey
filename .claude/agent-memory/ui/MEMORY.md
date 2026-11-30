@@ -7,3 +7,4 @@ Stand 30.11.2026 (Spiel-Stand 150). Von der Leitung angelegt; ab jetzt pflegt es
 - Intro in Kinobalken, Zeilen warm-weiß (`css/rahmen.css` `body.anflug`/`body.kino`).
 - Im Wohnzimmer ist `#obenLinks` ausgeblendet; `#kinderLeiste` (Geschichte) sitzt in `#obenLinks`.
 - Offen: Rahmen-IDs ohne Formtest (V13); `index.html` (Halle) eigener Rahmen.
+- Gerät Maus + Einstiegszeile je Gerät (Stand 152+): `geraetAusZeiger`, `einstiegText`, Schlüssel `tauwetter.einstiegGezeigt` in `rahmen.js`; Maus kann nur Ziehen + Rad (kein Klick-Fahren).
