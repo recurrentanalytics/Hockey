@@ -381,7 +381,9 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   buehne.jedesBild((dt) => {
     zeit += dt;
     if (laeuft) regie.takt({ ort: buehne.z.ab, dt, sturm: sturm.staerke });
-    licht += (lichtZiel - licht) * Math.min(1, dt * 1.5);
+    // before the story starts (the flight over the city, the title): the light grows as the camera comes near the court
+    const ziel = laeuft ? lichtZiel : 0.9 * (1 - Math.max(0, Math.min(1, (buehne.abstand() - 60) / 500)));
+    licht += (ziel - licht) * Math.min(1, dt * 1.5);
     // ---- moving: snow is heavy, the storm heavier, a drift heaviest; the wind pushes (not while a conversation runs)
     const s = sturm.staerke, frei = !box.offen && !waehlt;
     inWehe = entdeckungen.find((e) => e.aktion === 'springen' && nah(e.ort, e.radius * 0.8)) ?? null;

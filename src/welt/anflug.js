@@ -3,6 +3,7 @@
 // scene, so what the flight lands on is the world one then skates through. Timing and text follow
 // the former intro page (removed 2026-11-28); the curve itself is a pure function and tested under Node.
 import ORT from '../../locations/boni/ort.js';
+import FLUGWEG from '../../locations/boni/flugweg.js';
 
 /**
  * The story (docs/bibel/STORY.md, since 30.11.: the white city, the adults who forgot to play, the red ball under the
@@ -14,23 +15,26 @@ export const GESCHICHTE = [
   { at: 0.8, until: 6.6, text: 'Ganz weit draußen, im großen, dunklen Weltall … schwebt eine kleine blaue Kugel.' },
   { at: 7.0, until: 10.2, text: 'Auf dieser Kugel gibt es ein Land.' },
   { at: 10.6, until: 14.8, text: 'In diesem Land eine Stadt. Weiß wie ein leeres Blatt Papier.' },
-  { at: 15.2, until: 19.6, text: 'Hier wohnen die Großen. Sie haben Termine, Sitzungen, Formulare und Staus.' },
-  { at: 20.0, until: 26.4, text: 'Irgendwann hatten sie keine Zeit mehr zum Spielen. Da wurde ihre Stadt weiß. Erst ein Fenster, dann eine Straße, dann alles.' },
-  { at: 26.8, until: 31.6, text: 'Jetzt ist Winter. Und die Stadt ist so still, als hätte sie vergessen, wie Lachen klingt.' },
-  { at: 32.0, until: 36.8, text: 'Doch mitten in der Stadt liegt ein kleiner Platz unter großen Bäumen. Und tief unter dem Schnee …' },
-  { at: 37.2, until: 42.0, text: '… pocht etwas. Rot und warm, wie ein kleines Herz. Ein Ball, so groß wie eine Kinderhand.' },
-  { at: 42.4, until: 46.8, text: 'Einst haben hier Kinder gespielt. Man hörte sie lachen, bis die Laternen angingen.' },
-  { at: 47.2, until: 52.8, text: 'Die Legende sagt: Wenn unerschrockene Kinder den Ball wieder ins Spiel bringen … wacht die Stadt auf.' },
+  { at: 16.0, until: 21.0, text: 'Hier wohnen die Großen. Sie haben Termine, Sitzungen, Formulare und Staus.' },
+  { at: 26.0, until: 31.5, text: 'Irgendwann hatten sie keine Zeit mehr zum Spielen. Da verloren ihre Häuser die Farbe.' },
+  { at: 35.0, until: 39.5, text: 'Dann die Fenster. Dann die Schnörkel an den Dächern.' },
+  { at: 42.0, until: 47.0, text: 'Bis die Häuser so flach und glatt waren wie die Tage der Großen.' },
+  { at: 52.5, until: 57.5, text: 'Am Bahnhof kommen Züge an. Aber keiner steigt aus, um zu spielen.' },
+  { at: 59.5, until: 65.0, text: 'Jetzt ist Winter. Und die Stadt ist so still, als hätte sie vergessen, wie Lachen klingt.' },
+  { at: 69.0, until: 74.5, text: 'Doch mitten in der Stadt liegt ein kleiner Platz unter großen Bäumen. Und tief unter dem Schnee …' },
+  { at: 75.5, until: 79.5, text: '… pocht etwas. Rot und warm, wie ein kleines Herz.' },
+  { at: 82.5, until: 87.0, text: 'Einst haben hier Kinder gespielt. Man hörte sie lachen, bis die Laternen angingen.' },
+  { at: 87.5, until: 93.5, text: 'Die Legende sagt: Wenn unerschrockene Kinder das Spiel zurückbringen … bekommt die Stadt ihre Farben wieder.' },
 ];
-export const ENDE = 53.4;
-/** Distance of the camera from the court centre in metres, by time: straight lines between these in log space. */
-const WEITE = [[0, 1.7e7], [6.6, 9.5e6], [10.2, 1.1e6], [13.8, 1.2e5], [19.2, 3100], [23.2, 210], [26.2, 62], [ENDE, 62]];
+export const ENDE = 94;
+/** Distance of the camera from the court centre in metres, by time, down from space: straight lines between these in
+ * log space (the recorded video of the approach follows this curve up to 20.1 s; after STADTFLUG the flight over the city). */
+const WEITE = [[0, 1.7e7], [6.6, 9.5e6], [10.2, 1.1e6], [13.8, 1.2e5], [19.2, 3100], [23.2, 210], [26.2, 62], [53.4, 62]];
 const DREHUNG = [13.8, 23.4], NEIGUNG = [20.0, 26.2];
 const weich = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (t * 6 - 15) + 10));
 
-/** Camera at time t: { weite (m), richtung (°, compass), neigung (°, 0 = straight down … 60 = the game camera) }. */
-export function kamera(t, ziel = ORT.blick) {
-  t = Math.max(0, Math.min(ENDE, t));
+/** The flight down from space onto the court (up to STADTFLUG): { weite, richtung, neigung }. */
+function abstieg(t, ziel = ORT.blick) {
   let i = 0;
   while (i < WEITE.length - 2 && t > WEITE[i + 1][0]) i++;
   const [t0, w0] = WEITE[i], [t1, w1] = WEITE[i + 1], k = (t - t0) / (t1 - t0);
@@ -39,6 +43,51 @@ export function kamera(t, ziel = ORT.blick) {
     richtung: ziel.richtung * weich((t - DREHUNG[0]) / (DREHUNG[1] - DREHUNG[0])),
     neigung: ziel.neigung * weich((t - NEIGUNG[0]) / (NEIGUNG[1] - NEIGUNG[0])),
   };
+}
+
+/** From this second the camera leaves the court and flies over the city (locations/boni/flugweg.js, kamera). */
+export const STADTFLUG = FLUGWEG.kamera[0].t;
+
+/**
+ * The flight over the city: the camera's points (flugweg.js) joined by cubic curves through time (Hermite, the slopes
+ * from the neighbours), so it never stops at a point; the first joins the descent with its own slope, the last holds.
+ * Channels: the target x, y, z; the distance in log space; the bearing unwrapped; the tilt.
+ */
+const STADT = (() => {
+  const p = FLUGWEG.kamera.map((k) => (k.anschluss ? { t: k.t, ...abstieg(k.t), ziel: [0, 0, 0] } : k));
+  const kanal = (k) => [k.ziel[0], k.ziel[1], k.ziel[2], Math.log(k.weite), k.richtung, k.neigung];
+  const werte = p.map(kanal);
+  for (let i = 1; i < werte.length; i++) { let d = werte[i][4] - werte[i - 1][4]; while (d > 180) d -= 360; while (d < -180) d += 360; werte[i][4] = werte[i - 1][4] + d; } // (the shorter way round)
+  const zeiten = p.map((k) => k.t);
+  // slopes: at the joint the descent's own (numerically), inside from the neighbours, at the end none
+  const h = 0.05, a0 = abstieg(zeiten[0] - h), a1 = abstieg(zeiten[0] + h);
+  const steigung = werte.map((v, i) => {
+    if (i === 0) return [0, 0, 0, (Math.log(a1.weite) - Math.log(a0.weite)) / (2 * h), (a1.richtung - a0.richtung) / (2 * h), (a1.neigung - a0.neigung) / (2 * h)];
+    if (i === werte.length - 1) return v.map(() => 0);
+    return v.map((x, j) => (werte[i + 1][j] - werte[i - 1][j]) / (zeiten[i + 1] - zeiten[i - 1]));
+  });
+  return { zeiten, werte, steigung };
+})();
+
+/** The flight over the city at second t (≥ STADTFLUG): { weite, richtung, neigung, ziel }. */
+function stadtflug(t) {
+  const { zeiten, werte, steigung } = STADT, n = zeiten.length;
+  if (t >= zeiten[n - 1]) { const v = werte[n - 1]; return { ziel: [v[0], v[1], v[2]], weite: Math.exp(v[3]), richtung: ((v[4] % 360) + 360) % 360, neigung: v[5] }; }
+  let i = 0; while (i < n - 2 && t > zeiten[i + 1]) i++;
+  const d = zeiten[i + 1] - zeiten[i], s = (t - zeiten[i]) / d, s2 = s * s, s3 = s2 * s;
+  const h00 = 2 * s3 - 3 * s2 + 1, h10 = s3 - 2 * s2 + s, h01 = -2 * s3 + 3 * s2, h11 = s3 - s2;
+  const v = werte[i].map((a, j) => h00 * a + h10 * d * steigung[i][j] + h01 * werte[i + 1][j] + h11 * d * steigung[i + 1][j]);
+  return { ziel: [v[0], v[1], v[2]], weite: Math.exp(v[3]), richtung: ((v[4] % 360) + 360) % 360, neigung: Math.max(0, Math.min(85, v[5])) };
+}
+
+/**
+ * Camera at time t: { weite (m from `ziel`), richtung (°, compass), neigung (°, 0 = straight down … 60 = the game
+ * camera), ziel ([x, y, z] local metres: the court until STADTFLUG, then the flight's target), stadt (over the city) }.
+ */
+export function kamera(t) {
+  t = Math.max(0, Math.min(ENDE, t));
+  if (t <= STADTFLUG) return { ...abstieg(t), ziel: [0, 0, 0], stadt: false };
+  return { ...stadtflug(t), stadt: true };
 }
 
 /** The line being told at time t, or null. */

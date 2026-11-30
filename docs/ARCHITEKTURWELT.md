@@ -128,3 +128,11 @@ Gegen die Google-Kacheln: 1,8 MB einmal statt laufend nachgeladener Kacheln, kei
   und würde die Pixel-Figuren unscharf machen.
 
 Gemessen (Mac, Playwright): Start 245 ms eigene Zeit (Grenze 446), Fahren 1,8 ms je Bild. **Telefon: nicht gemessen.**
+
+## Die ferne Stadt für den Flug über Hannover (Stand 137)
+
+`tools/stadt/fernstadt.py` baut die LoD2-Gebäude im Korridor des Anflugs (`locations/boni/flugweg.js`: Maschsee,
+Neues Rathaus, Altstadt, Anzeiger-Hochhaus, Telemax) über den Umkreis der nahen Stadt hinaus (2287 Gebäude, 106 000
+Dreiecke, 0,8 MB) und einen Grund für den Süden bis zum Maschsee (2 m je Pixel). In `stadt.json` unter `fern`; der
+Browser lädt sie erst, wenn der Anflug beginnt (`stadt3.js`, `fernLaden`), und zeigt sie nur während des Flugs über
+die Stadt. Die Wahrzeichen stehen in den offenen Daten mit ihrer Höhe (Rathaus 89 m, Marktkirche 94 m, Telemax 200 m).

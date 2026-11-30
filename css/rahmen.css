@@ -115,3 +115,9 @@ body.anflug:not(.unterwolken) #weatherFx { visibility: hidden; } /* no rain or l
 /* the approach as a video (src/drei/anflugvideo3.js): the city mark is in the picture */
 body.video #stadtmarke { display: none; }
 
+/* the flight over the city (anflug.js, flugweg.js): black cinema bars come in, the captions sit on the lower one */
+body::before, body::after { content: ''; position: fixed; left: 0; right: 0; height: 0; background: #000; z-index: 2; pointer-events: none; transition: height 1.6s ease; }
+body::before { top: 0; } body::after { bottom: 0; }
+body.kino::before, body.kino::after { height: 11vh; }
+body.kino #untertitel { bottom: 1vh; max-height: 9.5vh; display: flex; align-items: center; justify-content: center; font-size: clamp(13px, 2.2vw, 24px); line-height: 1.25; }
+@media (prefers-reduced-motion: reduce) { body::before, body::after { transition: none; } }

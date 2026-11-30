@@ -194,15 +194,15 @@ const GRUND_FS = /* glsl */ `
 precision highp float;
 ${GEMEIN}
 uniform sampler2D u_grund;
-uniform float u_seite;
+uniform vec2 u_groesse;    // the picture's pixels (one pixel a metre near, coarser far: fern_grund.png)
 uniform vec2 u_utm0;       // the origin's UTM metres modulo 1000 (the grid lines lie on round numbers)
 uniform vec4 u_viertel;    // the drawn quarter (w, s, e, n): the model ground stays out
 in vec3 vL; in vec2 vUv; in vec4 vS;
 out vec4 farbe;
 void main() {
   if (vL.x > u_viertel.x && vL.x < u_viertel.z && vL.y > u_viertel.y && vL.y < u_viertel.w) discard;
-  ivec2 p = ivec2(clamp(vUv * u_seite, vec2(0.0), vec2(u_seite - 1.0)));
-  vec4 t = texelFetch(u_grund, ivec2(p.x, int(u_seite) - 1 - p.y), 0) * 255.0;
+  ivec2 p = ivec2(clamp(vUv * u_groesse, vec2(0.0), u_groesse - 1.0));
+  vec4 t = texelFetch(u_grund, ivec2(p.x, int(u_groesse.y) - 1 - p.y), 0) * 255.0;
   float art = t.r, klasse = t.b;
   float h = texture(u_grund, vec2(vUv.x, 1.0 - vUv.y)).g * 25.5 - 12.8; // (filtered: smooth for the contours)
   vec3 c;
@@ -275,7 +275,7 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
   const s = liste.grund.seite_m, [gw, gs] = liste.grund.west_sued;
   const grund = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, vertexShader: GRUND_VS, fragmentShader: GRUND_FS, depthTest: false, depthWrite: false,
-    uniforms: { ...u, u_grund: { value: grundTex }, u_seite: { value: s }, u_utm0: { value: new THREE.Vector2(utm0[0] % 1000, utm0[1] % 1000) },
+    uniforms: { ...u, u_grund: { value: grundTex }, u_groesse: { value: new THREE.Vector2(s, s) }, u_utm0: { value: new THREE.Vector2(utm0[0] % 1000, utm0[1] % 1000) },
       u_viertel: { value: new THREE.Vector4(...viertel) } },
   }));
   grund.position.set(gw + s / 2, gs + s / 2, 0); grund.renderOrder = -40; grund.frustumCulled = false;
@@ -341,7 +341,8 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
       im.computeBoundingSphere(); im.userData.mat = baumMaterial; gruppe.add(im); dreiecke += reihe.length * (k ? 8 : 20);
     });
   }) : Promise.resolve();
-  const geladen = Promise.all(liste.kacheln.map(async (k) => {
+  /** One tile of buildings (stadtmodell.py, fernstadt.py) into the group. */
+  const ladeKachel = async (k, wohin = gruppe) => {
     const t = await ladeBinaer(new URL(k.datei, ordner).href, k.kopf); if (!t) return;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(t.position, 3));
@@ -350,8 +351,31 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, material); m.userData.mat = material;
     m.position.set(k.mitte[0], k.mitte[1], 0); m.scale.setScalar(liste.quant_m);
-    gruppe.add(m); dreiecke += k.dreiecke;
-  })).then(() => baeumeFertig).then(() => viertelFertig);
+    wohin.add(m); dreiecke += k.dreiecke;
+  };
+  const geladen = Promise.all(liste.kacheln.map((k) => ladeKachel(k))).then(() => baeumeFertig).then(() => viertelFertig);
+  // ---- the far city for the flight over Hannover (fernstadt.py, locations/<ort>/flugweg.js): the corridor's buildings
+  // and the ground south to the Maschsee, loaded only when asked (the approach starts it), in a group of their own
+  const fernGruppe = new THREE.Group(); fernGruppe.visible = false; gruppe.add(fernGruppe);
+  let fernVersprechen = null;
+  function fernLaden() {
+    if (fernVersprechen || !liste.fern) return fernVersprechen ?? Promise.resolve(false);
+    const f = liste.fern, g = f.grund;
+    fernVersprechen = (async () => {
+      const bild = await new Promise((ok, nein) => { const i = new Image(); i.onload = () => ok(i); i.onerror = nein; i.src = new URL(g.datei, ordner).href; });
+      const tex = new THREE.Texture(bild); tex.colorSpace = THREE.NoColorSpace; tex.flipY = false; tex.generateMipmaps = false; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
+      const bw = g.breite_px * g.m_je_pixel, bh = g.hoehe_px * g.m_je_pixel;
+      const boden = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.ShaderMaterial({
+        glslVersion: THREE.GLSL3, vertexShader: GRUND_VS, fragmentShader: GRUND_FS, depthTest: false, depthWrite: false,
+        uniforms: { ...u, u_grund: { value: tex }, u_groesse: { value: new THREE.Vector2(g.breite_px, g.hoehe_px) }, u_utm0: { value: new THREE.Vector2(utm0[0] % 1000, utm0[1] % 1000) }, u_viertel: { value: new THREE.Vector4(0, 0, 0, 0) } },
+      }));
+      boden.position.set(g.west_sued[0] + bw / 2, g.west_sued[1] + bh / 2, 0); boden.renderOrder = -41; boden.frustumCulled = false; boden.userData.fernGrund = true;
+      fernGruppe.add(boden);
+      for (const k of f.kacheln) await ladeKachel(k, fernGruppe); // (one after another: the approach runs meanwhile)
+      return true;
+    })().catch((e) => { console.warn('Ferne Stadt nicht geladen:', e); return false; });
+    return fernVersprechen;
+  }
   // the shadows: the city's depth seen from the sun, into one map over the whole circle. Drawn again only when the
   // sun has moved by more than a little (the day goes slowly): in a normal frame it costs one look-up per pixel
   const ziel = new THREE.WebGLRenderTarget(2048, 2048, { depthTexture: new THREE.DepthTexture(2048, 2048), depthBuffer: true });
@@ -428,13 +452,13 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
   // the far tiles, then the façade details; when there is room again they come back. Each step waits a moment
   const fern = () => gruppe.children.filter((m) => m.isMesh && !m.isInstancedMesh && m !== grund && m.position.length() > 900); // (the tiles load later)
   const festeStufe = new URLSearchParams(globalThis.location?.search ?? '').get('stufe');
-  let stufe = 0, zuletzt = 0, wann = performance.now() + 5000; const zeiten = []; // (wann: the first 5 s, loading, do not count)
+  let stufe = 0, zuletzt = 0, wann = performance.now() + 5000, weiteFest = null; const zeiten = []; // (wann: the first 5 s, loading, do not count)
   const TAKTE = [8.33, 11.1, 16.67, 33.3]; // the screen's rhythms (120, 90, 60, 30 Hz)
   function stufeSetzen(neu) {
     stufe = Math.max(0, Math.min(3, neu));
     for (const m of gruppe.children) if (m.isInstancedMesh && m.geometry.type === 'OctahedronGeometry') m.visible = stufe < 1;
     for (const m of fern()) m.visible = stufe < 2;
-    u.u_weite.value = liste.radius_m * (stufe < 2 ? 1.35 : 0.8); u.u_fein.value = stufe < 3 ? 1 : 0;
+    u.u_weite.value = weiteFest ?? liste.radius_m * (stufe < 2 ? 1.35 : 0.8); u.u_fein.value = stufe < 3 ? 1 : 0;
   }
   function stufeTakt() {
     const jetzt = performance.now(), dt = jetzt - zuletzt; zuletzt = jetzt;
@@ -465,7 +489,12 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
       welt.updateMatrixWorld(); inLokal.copy(welt.matrixWorld).invert();
       kamera.getWorldPosition(auge); auge.applyMatrix4(inLokal);
     },
-    info: () => ({ gebaeude: liste.gebaeude, dreiecke, kacheln: liste.kacheln.length, stil: Object.keys(STILE)[u.u_stil.value], schatten: schattenZahl, stufe, ao: aoFertig }),
+    /** The far city for the flight: load it (once), show it or not; how far the haze lets one see (m; null: as the quality step says). */
+    fernLaden,
+    set fern(ja) { fernGruppe.visible = !!ja; },
+    get fern() { return fernGruppe.visible; },
+    set sichtweite(m) { weiteFest = m; u.u_weite.value = m ?? liste.radius_m * (stufe < 2 ? 1.35 : 0.8); },
+    info: () => ({ gebaeude: liste.gebaeude, dreiecke, kacheln: liste.kacheln.length, fern: fernGruppe.children.length, stil: Object.keys(STILE)[u.u_stil.value], schatten: schattenZahl, stufe, ao: aoFertig }),
     quellen: [liste.quelle, liste.grund.quelle],
   };
 }

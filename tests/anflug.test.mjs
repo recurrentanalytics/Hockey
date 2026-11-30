@@ -1,28 +1,60 @@
-// The approach flight of the world view (src/welt/anflug.js): one move from the planet onto the court.
+// The approach flight of the world view (src/welt/anflug.js): from the planet down to the city, then over Hannover
+// (locations/boni/flugweg.js: Maschsee, Neues Rathaus, Altstadt, Hauptbahnhof, Lister Meile) to the Boni.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { kamera, zeile, GESCHICHTE, ENDE } from '../src/welt/anflug.js';
+import { kamera, zeile, GESCHICHTE, ENDE, STADTFLUG } from '../src/welt/anflug.js';
+import FLUGWEG from '../locations/boni/flugweg.js';
 
-test('approach: starts above the whole planet, never backs off, and lands in the game camera', () => {
-  const a = kamera(0), z = kamera(ENDE);
+test('approach: starts above the whole planet and only comes down until the flight over the city begins', () => {
+  const a = kamera(0);
   assert.ok(a.weite > 1.2e7 && a.richtung === 0 && a.neigung === 0, 'straight down on the planet at the start');
-  assert.ok(Math.abs(z.richtung - 118.2) < 1e-9 && Math.abs(z.neigung - 60) < 1e-9 && z.weite < 80);
-  let zuvor = Infinity, drehung = -1, neigung = -1;
-  for (let t = 0; t <= ENDE; t += 0.1) {
+  let zuvor = Infinity;
+  for (let t = 0; t <= STADTFLUG; t += 0.1) {
     const k = kamera(t);
     assert.ok(k.weite <= zuvor + 1e-6, `backs off at ${t}`); zuvor = k.weite;
-    assert.ok(k.richtung >= drehung - 1e-9 && k.neigung >= neigung - 1e-9, `turns back at ${t}`); drehung = k.richtung; neigung = k.neigung;
+    assert.deepEqual(k.ziel, [0, 0, 0], 'over the court'); assert.equal(k.stadt, false);
   }
-  assert.deepEqual(kamera(-5), kamera(0));
-  assert.deepEqual(kamera(ENDE + 5), kamera(ENDE));
+  assert.ok(STADTFLUG >= 20.1, 'the recorded video (up to 20.1 s) is not touched');
+  assert.deepEqual(kamera(-5), kamera(0)); assert.deepEqual(kamera(ENDE + 5), kamera(ENDE));
 });
 
-test('approach: every line of the story is told once, in order, and the flight outlasts the last one', () => {
-  assert.equal(GESCHICHTE.length, 10);
+test('the flight over the city: smooth at the joint and all along, through its points, ending close over the court', () => {
+  const vor = kamera(STADTFLUG - 0.01), nach = kamera(STADTFLUG + 0.01);
+  assert.ok(Math.abs(Math.log(vor.weite / nach.weite)) < 0.03 && Math.abs(vor.richtung - nach.richtung) < 0.5, 'no jump where the city begins');
+  for (const p of FLUGWEG.kamera.filter((k) => !k.anschluss)) {
+    const k = kamera(p.t);
+    assert.ok(Math.hypot(k.ziel[0] - p.ziel[0], k.ziel[1] - p.ziel[1]) < 1e-6 && Math.abs(k.weite - p.weite) < 1e-6, `through the point at ${p.t} s`);
+  }
+  let alt = kamera(STADTFLUG);
+  for (let t = STADTFLUG + 0.05; t <= ENDE; t += 0.05) {
+    const k = kamera(t), schritt = Math.hypot(k.ziel[0] - alt.ziel[0], k.ziel[1] - alt.ziel[1]);
+    assert.ok(schritt < 40, `the target leaps at ${t.toFixed(2)} s (${schritt.toFixed(1)} m in 50 ms)`);
+    assert.ok(Math.abs(Math.log(k.weite / alt.weite)) < 0.05, `the distance leaps at ${t.toFixed(2)} s`);
+    assert.ok(k.neigung >= 0 && k.neigung <= 85 && k.stadt);
+    alt = k;
+  }
+  const z = kamera(ENDE);
+  assert.ok(Math.hypot(z.ziel[0], z.ziel[1]) < 1 && z.weite < 60, 'it ends close over the light at the court');
+});
+
+test('the landmarks lie on the way: each one within reach of the camera\'s target at some moment', () => {
+  for (const id of ['maschsee', 'rathaus', 'marktkirche', 'bahnhof', 'boni']) {
+    const w = FLUGWEG.wahrzeichen[id].ort; let naechst = Infinity;
+    for (let t = STADTFLUG; t <= ENDE; t += 0.25) { const k = kamera(t); naechst = Math.min(naechst, Math.hypot(k.ziel[0] - w[0], k.ziel[1] - w[1])); }
+    assert.ok(naechst < 700, `${id}: ${naechst.toFixed(0)} m from the camera's target at best`);
+  }
+});
+
+test('approach: every line of the story is told once, in order, with pauses, and the flight outlasts the last one', () => {
+  assert.equal(GESCHICHTE.length, 13);
   for (let i = 0; i < GESCHICHTE.length; i++) {
     assert.equal(zeile((GESCHICHTE[i].at + GESCHICHTE[i].until) / 2), i);
     if (i) assert.ok(GESCHICHTE[i].at >= GESCHICHTE[i - 1].until);
   }
+  const pausen = GESCHICHTE.slice(1).filter((g, i) => g.at - GESCHICHTE[i].until >= 2.5).length;
+  assert.ok(pausen >= 4, 'room without words, for the city');
+  assert.ok(GESCHICHTE.some((g) => /Farbe/.test(g.text)) && GESCHICHTE.some((g) => /flach/.test(g.text)), 'the houses lost their colour and became flat');
+  assert.ok(!GESCHICHTE.some((g) => /Ball/.test(g.text)), 'a puck now, and a secret');
   assert.equal(zeile(0), -1);
   assert.ok(ENDE >= GESCHICHTE.at(-1).until);
 });

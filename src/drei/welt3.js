@@ -892,6 +892,7 @@ async function main() {
     $('quellenEox').hidden = false; // the satellite picture is on screen: its source too
     ladeSchritt('erde'); erde = await starteErde3({ THREE, welt, renderer, ursprung: [E0, N0], ort: mitteGeo, assets: ASSETS, fehler: Number(Q.get('erdefehler')) || undefined }).catch((e) => { console.error(e); melde('Erde nicht geladen: ' + e.message); return null; });
     if (!Q.has('roh')) erde?.jahreszeit(jahrestag); // (the recording keeps the summer picture: the season comes when it plays)
+    stadt?.fernLaden(); // the far city for the flight over Hannover (fernstadt.py): it loads while the approach comes down from space
     if (erde?.schnee) { $('quellenSchnee').hidden = false; erde.schnee.amBoni(schneeAmBoni); }
     // the quarter's shaders and pictures made ready now, while it still shows: hidden for the flight, it came all at once
     // on landing, in one frame (measured with tools/diag/profil.mjs, CPU slowed 4×: 210–220 ms, texSubImage2D, image
@@ -912,7 +913,12 @@ async function main() {
       for (const o of ausgelassen) o.frustumCulled = true;
     }
     flug = starteAnflug({
-      setze: (k) => { flugWeite = k.weite; flugJetzt = flugZustand(k, [0, 0, 0], fovRig(aspekt()), aspekt()); landen(k.weite); },
+      // (over the city, flugweg.js: the camera's target moves; the quarter and the far city show, the letterbox comes)
+      setze: (k) => {
+        flugWeite = k.stadt ? Math.min(k.weite, 600) : k.weite; flugJetzt = flugZustand(k, k.ziel ?? [0, 0, 0], fovRig(aspekt()), aspekt()); landen(flugWeite);
+        if (stadt && stadt.fern !== k.stadt) { stadt.fern = k.stadt; stadt.sichtweite = k.stadt ? 5200 : null; erde?.an(!k.stadt); } // (over the city the white ground lies on its own: the satellite earth would draw over it)
+        document.body.classList.toggle('kino', !!k.stadt);
+      },
       untertitel: $('untertitel'), stimmen: new URL('voice/', ASSETS), renderEreignis: { addEventListener: (fn) => vorBild.push(fn) },
       lautstaerke: () => (Q.get('ton') === '0' ? 0 : settings.sound ?? 0.75),
       amEnde: () => {
@@ -925,7 +931,7 @@ async function main() {
     // off the title: into the remembered view (smoothly, out of the approach's last picture), or straight into a match
     const los = (mitSpiel) => {
       document.body.classList.remove('gelandet'); $('los').blur(); $('losSpiel').blur();
-      const fertig = () => { flugJetzt = null; ankunftJetzt = null; erde?.an(false); $('quellenEox').hidden = true; $('quellenSchnee').hidden = true; licht.roh(0); himmelSetze(); kameraW.layers.mask = 1; schleier.visible = false; document.body.classList.remove('unterwolken'); rahmen.frisch(); };
+      const fertig = () => { flugJetzt = null; ankunftJetzt = null; erde?.an(false); if (stadt) { stadt.fern = false; stadt.sichtweite = null; } document.body.classList.remove('kino'); $('quellenEox').hidden = true; $('quellenSchnee').hidden = true; licht.roh(0); himmelSetze(); kameraW.layers.mask = 1; schleier.visible = false; document.body.classList.remove('unterwolken'); rahmen.frisch(); };
       if (mitSpiel && !geschichte) { fertig(); starteSpiel(); return; }
       if (geschichte) { geschichte.vorLos?.(); ansicht = 'iso'; stufe = 8; isoVersatz = [0, 0]; } // the story: the red light leads home (geschichte3.js)
       losGegangen?.();

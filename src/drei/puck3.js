@@ -45,6 +45,12 @@ export function startePuck3({ THREE, ort = [0, 0] }) {
   const hof = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
   hof.position.z = 0.3; hof.renderOrder = 7; gruppe.add(hof);
   // the ring of the strong beat: it runs out over the snow
+  // the pillar of light: seen from far away (the flight over the city), a thin red column over the snow that beats
+  const saeulenBild = Object.assign(document.createElement('canvas'), { width: 32, height: 256 }), sg = saeulenBild.getContext('2d');
+  const sv = sg.createLinearGradient(0, 256, 0, 0); sv.addColorStop(0, 'rgba(255,70,60,0.95)'); sv.addColorStop(0.35, 'rgba(255,60,55,0.45)'); sv.addColorStop(1, 'rgba(255,60,55,0)');
+  sg.fillStyle = sv; for (let x = 0; x < 32; x++) { sg.globalAlpha = Math.max(0, 1 - Math.abs(x - 15.5) / 16) ** 1.5; sg.fillRect(x, 0, 1, 256); }
+  const saeule = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(saeulenBild), transparent: true, depthWrite: false }));
+  saeule.center.set(0.5, 0); saeule.renderOrder = 8; gruppe.add(saeule);
   const ringForm = new THREE.RingGeometry(0.92, 1, 48), ringMat = new THREE.MeshBasicMaterial({ color: 0xff4a40, transparent: true, depthWrite: false, opacity: 0 });
   const ring = new THREE.Mesh(ringForm, ringMat); ring.position.z = 0.04; ring.renderOrder = 6; gruppe.add(ring);
   let gegraben = 0, liegtFrei = false, getragen = false, pulsSeit = 99;
@@ -76,6 +82,10 @@ export function startePuck3({ THREE, ort = [0, 0] }) {
       const r = pulsSeit < 2.2 ? pulsSeit / 2.2 : 1;
       ring.visible = r < 1; ring.scale.setScalar(0.5 + r * 11); ringMat.opacity = (1 - r) * 0.85;
       puck.visible = gegraben > 0.35 || getragen;
+      // the pillar: only while it lies buried and the eye is far (it would hide the court up close)
+      const fern = Math.max(0, Math.min(1, (abstand - 40) / 120));
+      saeule.visible = !getragen && !liegtFrei && fern > 0.01;
+      if (saeule.visible) { saeule.scale.set(Math.max(1.5, abstand * 0.012), Math.min(260, abstand * 0.28), 1); saeule.material.opacity = fern * (0.45 + 0.5 * schlag); }
     },
   };
 }

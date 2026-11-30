@@ -124,6 +124,57 @@ def gebaeude_lesen(datei):
         el.clear()
 
 
+def schreibe(gebaeude, kachel, ziel, e0, n0, basis, nah=1e9, vorsilbe=''):
+    """The buildings in tiles on the UTM grid: files <vorsilbe><E>_<N>.bin.gz; returns (entries, triangles)."""
+    kacheln, eintraege, gesamt_dreiecke = {}, [], 0
+    for g in gebaeude:
+        kacheln.setdefault((math.floor(g['mitte'][0] / kachel), math.floor(g['mitte'][1] / kachel)), []).append(g)
+    for (ke, kn), gs in sorted(kacheln.items()):
+        mx, my = (ke + 0.5) * kachel, (kn + 0.5) * kachel
+        pos, info, idx = [], [], []
+        for g in gs:
+            klasse = 2 if g['funktion'] in WAHRZEICHEN or g['hoehe'] > 32 else 1 if g['funktion'] in BESONDERS or g['hoehe'] > 22 else 0
+            zufall = random.Random(g['id']).randrange(256)
+            geschosse = max(1, min(255, round((g['hoehe'] or 6) / 3.0)))
+            flaechen = g['flaechen']
+            if math.hypot(g['mitte'][0] - e0, g['mitte'][1] - n0) > nah and g['grund']:
+                # far away: a block from the footprint up to the roof's mean height (the haze hides the roof's shape)
+                oben = sum(q[2] for art, p in g['flaechen'] if art == 1 for q in p) / max(1, sum(len(p) for art, p in g['flaechen'] if art == 1))
+                flaechen = []
+                for ring in g['grund']:
+                    z0 = min(q[2] for q in ring)
+                    for i in range(len(ring)):
+                        (x1, y1, _), (x2, y2, _) = ring[i], ring[(i + 1) % len(ring)]
+                        flaechen.append((0, [(x1, y1, z0), (x2, y2, z0), (x2, y2, oben), (x1, y1, oben)]))
+                    flaechen.append((1, [(x, y, oben) for x, y, _ in ring]))
+            for art, ring in flaechen:
+                tri = dreiecke(ring)
+                if not tri:
+                    continue
+                b0 = len(pos)
+                for (x, y, z) in ring:
+                    pos.append((round((x - mx) / 0.02), round((y - my) / 0.02), round((z - basis) / 0.02)))
+                    info.append((art, klasse, zufall, geschosse))
+                idx += [b0 + i for t in tri for i in t]
+        if not idx:
+            continue
+        gross = len(pos) > 65535
+        teile = [('position', 'Int16Array', b''.join(struct.pack('<hhh', *p) for p in pos), len(pos) * 3),
+                 ('info', 'Uint8Array', bytes(v for q in info for v in q), len(info) * 4),
+                 ('index', 'Uint32Array' if gross else 'Uint16Array', struct.pack('<%d%s' % (len(idx), 'I' if gross else 'H'), *idx), len(idx))]
+        kopf, daten, versatz = [], bytearray(), 0
+        for name, typ, roh, laenge in teile:
+            versatz = (versatz + 7) // 8 * 8
+            daten += b'\0' * (versatz - len(daten))
+            kopf.append({'name': name, 'typ': typ, 'laenge': laenge, 'versatz': versatz})
+            daten += roh; versatz += len(roh)
+        name = f'{vorsilbe}{int(ke * kachel)}_{int(kn * kachel)}.bin.gz'
+        open(os.path.join(ziel, name), 'wb').write(gzip.compress(bytes(daten), 9, mtime=0))
+        gesamt_dreiecke += len(idx) // 3
+        eintraege.append({'datei': name, 'mitte': [mx - e0, my - n0], 'gebaeude': len(gs), 'dreiecke': len(idx) // 3, 'kopf': kopf})
+    return eintraege, gesamt_dreiecke
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--ort', default='boni')
@@ -167,57 +218,8 @@ def main():
     liste = {'quelle': '3D-Gebäudemodell LoD2 © GeoBasis-DE / LGLN, CC BY 4.0', 'ursprung_utm32': [e0, n0], 'basis_hoehe': round(basis, 2),
              'kachel_m': a.kachel, 'radius_m': a.radius, 'quant_m': 0.02, 'gebaeude': len(alle), 'ausgelassen_viertel': ausgelassen, 'kacheln': []}
 
-    def schreibe(gebaeude, vorsilbe=''):
-        """The buildings in tiles on the UTM grid: files <vorsilbe><E>_<N>.bin.gz; returns (entries, triangles)."""
-        kacheln, eintraege, gesamt_dreiecke = {}, [], 0
-        for g in gebaeude:
-            kacheln.setdefault((math.floor(g['mitte'][0] / a.kachel), math.floor(g['mitte'][1] / a.kachel)), []).append(g)
-        for (ke, kn), gs in sorted(kacheln.items()):
-            mx, my = (ke + 0.5) * a.kachel, (kn + 0.5) * a.kachel
-            pos, info, idx = [], [], []
-            for g in gs:
-                klasse = 2 if g['funktion'] in WAHRZEICHEN or g['hoehe'] > 32 else 1 if g['funktion'] in BESONDERS or g['hoehe'] > 22 else 0
-                zufall = random.Random(g['id']).randrange(256)
-                geschosse = max(1, min(255, round((g['hoehe'] or 6) / 3.0)))
-                flaechen = g['flaechen']
-                if math.hypot(g['mitte'][0] - e0, g['mitte'][1] - n0) > a.nah and g['grund']:
-                    # far away: a block from the footprint up to the roof's mean height (the haze hides the roof's shape)
-                    oben = sum(q[2] for art, p in g['flaechen'] if art == 1 for q in p) / max(1, sum(len(p) for art, p in g['flaechen'] if art == 1))
-                    flaechen = []
-                    for ring in g['grund']:
-                        z0 = min(q[2] for q in ring)
-                        for i in range(len(ring)):
-                            (x1, y1, _), (x2, y2, _) = ring[i], ring[(i + 1) % len(ring)]
-                            flaechen.append((0, [(x1, y1, z0), (x2, y2, z0), (x2, y2, oben), (x1, y1, oben)]))
-                        flaechen.append((1, [(x, y, oben) for x, y, _ in ring]))
-                for art, ring in flaechen:
-                    tri = dreiecke(ring)
-                    if not tri:
-                        continue
-                    b0 = len(pos)
-                    for (x, y, z) in ring:
-                        pos.append((round((x - mx) / 0.02), round((y - my) / 0.02), round((z - basis) / 0.02)))
-                        info.append((art, klasse, zufall, geschosse))
-                    idx += [b0 + i for t in tri for i in t]
-            if not idx:
-                continue
-            gross = len(pos) > 65535
-            teile = [('position', 'Int16Array', b''.join(struct.pack('<hhh', *p) for p in pos), len(pos) * 3),
-                     ('info', 'Uint8Array', bytes(v for q in info for v in q), len(info) * 4),
-                     ('index', 'Uint32Array' if gross else 'Uint16Array', struct.pack('<%d%s' % (len(idx), 'I' if gross else 'H'), *idx), len(idx))]
-            kopf, daten, versatz = [], bytearray(), 0
-            for name, typ, roh, laenge in teile:
-                versatz = (versatz + 7) // 8 * 8
-                daten += b'\0' * (versatz - len(daten))
-                kopf.append({'name': name, 'typ': typ, 'laenge': laenge, 'versatz': versatz})
-                daten += roh; versatz += len(roh)
-            name = f'{vorsilbe}{int(ke * a.kachel)}_{int(kn * a.kachel)}.bin.gz'
-            open(os.path.join(a.ziel, name), 'wb').write(gzip.compress(bytes(daten), 9, mtime=0))
-            gesamt_dreiecke += len(idx) // 3
-            eintraege.append({'datei': name, 'mitte': [mx - e0, my - n0], 'gebaeude': len(gs), 'dreiecke': len(idx) // 3, 'kopf': kopf})
-        return eintraege, gesamt_dreiecke
-    liste['kacheln'], liste['dreiecke'] = schreibe(alle)
-    vk, vd = schreibe(im_viertel, 'viertel_')
+    liste['kacheln'], liste['dreiecke'] = schreibe(alle, a.kachel, a.ziel, e0, n0, basis, a.nah)
+    vk, vd = schreibe(im_viertel, a.kachel, a.ziel, e0, n0, basis, a.nah, 'viertel_')
     liste['viertel'] = {'kacheln': vk, 'dreiecke': vd, 'gebaeude': len(im_viertel)}
     json.dump(liste, open(os.path.join(a.ziel, 'stadt.json'), 'w'), indent=1)
     groesse = sum(os.path.getsize(os.path.join(a.ziel, k['datei'])) for k in liste['kacheln'] + liste['viertel']['kacheln'])
