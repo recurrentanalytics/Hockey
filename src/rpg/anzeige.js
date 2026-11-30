@@ -4,6 +4,8 @@
 // Pfeilen und Enter oder Tippen. Mit dem Gamepad (`pad(flanken)`, steuerpult.js): A weiter, oben und unten wählen.
 // Weniger Bewegung (prefers-reduced-motion): der Satz steht sofort da.
 import { ALTER, altersZahl, massVonAlter } from './figuren.js';
+import { RASTER, anfang, schritt } from './bildtastatur.js';
+import { vorschlaege, markiere, zerlege, nummernSchritt } from './vorschlaege.js';
 
 const ruhig = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const el = (tag, attr = {}, ...kinder) => { const e = Object.assign(document.createElement(tag), attr); e.append(...kinder); return e; };
@@ -217,24 +219,127 @@ export function hausWahl({ eltern = document.body, haeuser, start = 0, blaettere
       el('div', { className: 'reihe' }, knopf('‹', 'Voriges Haus', () => gehe({ schritt: -1 })), adresse, knopf('›', 'Nächstes Haus', () => gehe({ schritt: 1 }))),
       el('div', { className: 'strassen' }, knopf('◂ Straße', 'Vorige Straße', () => gehe({ strasse: -1 })), zahl, knopf('Straße ▸', 'Nächste Straße', () => gehe({ strasse: 1 }))),
       ok, el('small', { className: 'hinweis', textContent: 'Nur auf diesem Gerät gespeichert.' }));
-    // anywhere else in Hannover (hannover.js, adressbuch): a street, a house number; the opening then comes by bus or tram
+    // anywhere else in Hannover (hannover.js, adressbuch): a street with autocomplete, a house number; the opening then
+    // comes by bus or tram. Own suggestion list (no datalist); logic in vorschlaege.js; the pad reaches it with B.
+    let anderswo = null;
     if (suche) {
-      const feld = el('input', { type: 'text', placeholder: 'Straße suchen …', autocomplete: 'off', ariaLabel: 'Straße in Hannover' });
-      const liste = el('datalist', { id: 'rpgStrassen' }); feld.setAttribute('list', 'rpgStrassen');
-      const nummer = el('select', { ariaLabel: 'Hausnummer', disabled: true }), dort = el('button', { type: 'button', className: 'wort', textContent: 'Dort wohnen wir ▶', disabled: true });
+      const feld = el('input', { type: 'text', placeholder: 'Straße suchen, z. B. „Lister Meile 12“', autocomplete: 'off', ariaLabel: 'Straße in Hannover', role: 'combobox' });
+      const liste = el('ul', { className: 'vorschlag', role: 'listbox', ariaLabel: 'Straßen', hidden: true });
+      const nummern = el('div', { className: 'nummern', role: 'group', ariaLabel: 'Hausnummer', hidden: true });
+      const dort = el('button', { type: 'button', className: 'wort', textContent: 'Dort wohnen wir ▶', disabled: true });
+      const detail = el('details', { className: 'anderswo' }, el('summary', { textContent: 'Anderswo in Hannover …' }), el('div', { className: 'suchfeld' }, feld, liste), nummern, dort);
+      const z = { treffer: [], marke: -1, strasse: null, text: '', nr: null, knoepfe: [], ni: 0, pad: null, tast: null };
+      const zeigeListe = () => {
+        liste.replaceChildren(...z.treffer.map((s, k) => {
+          const li = el('li', { role: 'option', textContent: s, className: k === z.marke ? 'marke' : '', ariaSelected: String(k === z.marke) });
+          li.addEventListener('mousedown', (e) => { e.preventDefault(); nimmStrasse(s); });
+          return li;
+        }));
+        liste.hidden = !z.treffer.length; liste.children[z.marke]?.scrollIntoView({ block: 'nearest' });
+      };
+      const waehleNr = (n) => { z.nr = n; z.knoepfe.forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === n))); dort.disabled = n == null; };
+      const baueNummern = (strasse) => {
+        const nn = suche.nummern(strasse) ?? [];
+        z.strasse = strasse; z.text = feld.value; z.ni = 0;
+        z.knoepfe = nn.map((n, k) => {
+          const b = el('button', { type: 'button', className: 'nr', textContent: n, ariaPressed: 'false' });
+          b.addEventListener('click', () => waehleNr(n));
+          b.addEventListener('keydown', (e) => {
+            const r = { ArrowLeft: 'links', ArrowRight: 'rechts', ArrowUp: 'hoch', ArrowDown: 'runter' }[e.code]; if (!r) return;
+            e.preventDefault(); e.stopPropagation();
+            if (r === 'hoch' && k < 6) feld.focus(); else z.knoepfe[nummernSchritt(k, r, z.knoepfe.length)]?.focus();
+          });
+          return b;
+        });
+        waehleNr(null); nummern.replaceChildren(...z.knoepfe); nummern.hidden = !nn.length;
+      };
+      const vergiss = () => { z.strasse = null; z.text = ''; z.knoepfe = []; nummern.replaceChildren(); nummern.hidden = true; waehleNr(null); };
+      function nimmStrasse(s) {
+        feld.value = s; z.treffer = []; z.marke = -1; zeigeListe(); baueNummern(s);
+        if (z.pad) { z.pad = 'nummer'; markPad(); } else z.knoepfe[0]?.focus({ preventScroll: true });
+      }
       feld.addEventListener('input', () => {
-        liste.replaceChildren(...suche.strassen(feld.value).map((s) => el('option', { value: s })));
-        const nrn = suche.nummern(feld.value); nummer.replaceChildren(...nrn.map((n) => el('option', { value: n, textContent: n })));
-        nummer.disabled = dort.disabled = !nrn.length;
+        if (z.strasse && feld.value !== z.text) vergiss();
+        const g = zerlege(feld.value, suche);
+        if (g.strasse && g.nr) { z.treffer = []; baueNummern(g.strasse); waehleNr(g.nr); z.text = feld.value; }
+        else z.treffer = vorschlaege(feld.value, suche.strassen);
+        z.marke = -1; zeigeListe();
       });
-      dort.addEventListener('click', () => { removeEventListener('keydown', taste, true); pad?.(null); huelle.remove(); fertig({ strasse: feld.value.trim(), nr: nummer.value }); });
-      tafel.append(el('details', { className: 'anderswo' }, el('summary', { textContent: 'Anderswo in Hannover …' }), el('div', { className: 'reihe' }, feld, liste, nummer, dort)));
+      feld.addEventListener('keydown', (e) => {
+        const r = { ArrowDown: 'runter', ArrowUp: 'hoch' }[e.code];
+        if (r && z.treffer.length) { z.marke = markiere(z.marke, r, z.treffer.length); zeigeListe(); }
+        else if (r === 'runter' && z.knoepfe.length) z.knoepfe[0].focus();
+        else if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+          if (z.treffer.length) nimmStrasse(z.treffer[Math.max(0, z.marke)]);
+          else if (z.strasse && z.nr) dort.click(); else if (z.knoepfe.length) z.knoepfe[0].focus();
+        } else if (e.code === 'Escape') { if (z.treffer.length) { z.treffer = []; z.marke = -1; zeigeListe(); } else { detail.open = false; ok.focus({ preventScroll: true }); } }
+        else return;
+        e.preventDefault(); e.stopPropagation();
+      });
+      // the summary opens with Enter, Space or a click and puts the focus into the field (never confirms the house)
+      const summary = detail.querySelector('summary');
+      summary.addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); summary.click(); } });
+      detail.addEventListener('toggle', () => { if (detail.open) feld.focus({ preventScroll: true }); });
+      dort.addEventListener('click', () => { if (z.strasse && z.nr) schliesse({ strasse: z.strasse, nr: z.nr }); });
+      // ---- gamepad: B enters, A on the field opens the on-screen keyboard (bildtastatur.js), up/down choose
+      const markPad = () => {
+        detail.querySelectorAll('.padFokus').forEach((x) => x.classList.remove('padFokus'));
+        const ziel = { feld, vorschlag: liste.children[z.marke], nummer: z.knoepfe[z.ni], dort }[z.pad];
+        ziel?.classList.add('padFokus'); ziel?.scrollIntoView?.({ block: 'nearest' });
+      };
+      const schliesseTastatur = () => { z.tast?.wurzel.remove(); z.tast = null; };
+      const zeigeTaste = () => z.tast.knoepfe.forEach((zl, i) => [...zl.children].forEach((b, j) => b.classList.toggle('padFokus', i === z.tast.z.zeile && j === z.tast.z.spalte)));
+      const tastatur = () => {
+        const wurzel = el('div', { className: 'bildtastatur', role: 'group', ariaLabel: 'Tastatur' });
+        const knoepfe = RASTER.map((zl) => el('div', { className: 'tastenzeile' }, ...zl.map((t) => el('button', { type: 'button', tabIndex: -1, className: `taste ${t.art}`, textContent: t.text }))));
+        wurzel.append(...knoepfe, el('small', { textContent: 'A tippt · B löscht · START fertig' }));
+        detail.insertBefore(wurzel, nummern); z.tast = { wurzel, knoepfe, z: anfang(feld.value) }; zeigeTaste();
+      };
+      const nachTastatur = () => { z.pad = z.treffer.length ? 'vorschlag' : (z.strasse && z.nr ? 'dort' : 'feld'); z.marke = z.pad === 'vorschlag' ? 0 : -1; zeigeListe(); markPad(); };
+      const padSchritt = (f) => {
+        if (z.tast) {
+          const n = schritt(z.tast.z, f, 30); if (!n) return true;
+          z.tast.z = n; feld.value = n.text; feld.dispatchEvent(new Event('input'));
+          if (n.aktion) { schliesseTastatur(); if (n.aktion === 'fertig') nachTastatur(); else markPad(); } else zeigeTaste();
+          return true;
+        }
+        const r = f.hoch ? 'hoch' : f.runter ? 'runter' : f.links ? 'links' : f.rechts ? 'rechts' : null;
+        if (z.pad === 'feld') {
+          if (f.ok) tastatur();
+          else if (r === 'runter') { if (z.treffer.length) { z.pad = 'vorschlag'; z.marke = 0; zeigeListe(); } else if (z.knoepfe.length) z.pad = 'nummer'; }
+          else if (f.zurueck) { z.pad = null; detail.open = false; markPad(); ok.focus({ preventScroll: true }); }
+          else if (!r) return false;
+        } else if (z.pad === 'vorschlag') {
+          if (r === 'runter') z.marke = markiere(z.marke, r, z.treffer.length);
+          else if (r === 'hoch') z.marke = z.marke <= 0 ? -1 : z.marke - 1;
+          else if (f.ok) { nimmStrasse(z.treffer[z.marke]); return true; }
+          else if (f.zurueck) z.marke = -1;
+          else if (!r) return false;
+          if (z.marke < 0) z.pad = 'feld';
+          zeigeListe();
+        } else if (z.pad === 'nummer') {
+          if (r === 'hoch' && z.ni < 6) z.pad = 'feld';
+          else if (r) z.ni = nummernSchritt(z.ni, r, z.knoepfe.length);
+          else if (f.ok) { waehleNr(z.knoepfe[z.ni]?.textContent ?? null); if (z.nr) z.pad = 'dort'; }
+          else if (f.zurueck) z.pad = 'feld';
+          else return false;
+        } else if (z.pad === 'dort') {
+          if (f.ok) dort.click(); else if (r === 'hoch' || f.zurueck) z.pad = z.knoepfe.length ? 'nummer' : 'feld'; else if (!r) return false;
+        }
+        markPad(); return true;
+      };
+      anderswo = {
+        betrete: () => { detail.open = true; z.pad = 'feld'; markPad(); },
+        pad: (f) => (z.pad ? padSchritt(f) : false),
+      };
+      tafel.append(detail);
     }
     const huelle = el('div', { id: 'rpgHaus' }, tafel);
     function zeige() { adresse.textContent = haeuser[i]?.adresse ?? `Haus ${i + 1}`; zahl.textContent = `${i + 1} von ${haeuser.length}`; beiWechsel(i); }
-    const ende = () => { removeEventListener('keydown', taste, true); pad?.(null); huelle.remove(); fertig(i); };
+    function schliesse(wert) { removeEventListener('keydown', taste, true); pad?.(null); huelle.remove(); fertig(wert); }
+    const ende = () => schliesse(i);
     const taste = (e) => {
-      if (e.target.closest?.('.anderswo')) return; // (typing a street: its own keys)
+      if (e.target.closest?.('.anderswo, input, select, textarea')) return; // (the street field and its list have their own keys)
       const wie = { ArrowLeft: { schritt: -1 }, ArrowRight: { schritt: 1 }, ArrowUp: { strasse: -1 }, ArrowDown: { strasse: 1 } }[e.code];
       if (wie) gehe(wie);
       else if (e.code === 'Enter' || e.code === 'NumpadEnter' || (e.code === 'Space' && !e.target.closest?.('button'))) ende();
@@ -244,8 +349,11 @@ export function hausWahl({ eltern = document.body, haeuser, start = 0, blaettere
     addEventListener('keydown', taste, true);
     ok.addEventListener('click', ende);
     pad?.((f) => {
+      if (anderswo) tafel.classList.add('mitPad'); // (the B hint shows once a pad is used)
+      if (anderswo?.pad(f)) return true;
       if (f.links || f.rechts) gehe({ schritt: f.rechts ? 1 : -1 });
       else if (f.hoch || f.runter) gehe({ strasse: f.runter ? 1 : -1 });
+      else if (anderswo && f.zurueck) anderswo.betrete();
       else if (f.ok) ende();
       else return false;
       return true;

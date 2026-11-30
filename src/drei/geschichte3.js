@@ -13,7 +13,7 @@ import { pruefe, fehlerBedingung } from '../rpg/kern.js';
 import { figurenRegister, mitspieler, platzhalter, fehlerFiguren, aussehenVon, basisVon, massVonAlter, altersZahl } from '../rpg/figuren.js';
 import { ladeFamilie, normalisiere, profilAus, namenListe, TIERARTEN } from '../rpg/familie.js';
 import { familienBaukasten } from '../rpg/baukasten.js';
-import { einrichtungsbuch, ladeEinrichtungen, adressbuch, ladeAdressen, wegArt, fahrtKamera, imViertel, eintritt } from '../rpg/hannover.js';
+import { ladeEinrichtungen, ladeAdressen, wegArt, fahrtKamera, imViertel, eintritt } from '../rpg/hannover.js';
 import { ROLLE, ROLLEN } from '../rpg/dialog.js';
 import { gefaerbtUrl, gefaerbt } from '../rpg/faerben.js';
 import { ladeSpielstand, speichereSpielstand, exportiere, importiere } from '../rpg/spielstand.js';
@@ -391,7 +391,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       buehne.gruppe.add(hausMarke); hausLicht = [...h.tuer, 1.2];
     };
     // anywhere else in Hannover: the address book loads with the picker (hannover.js; ALKIS, LGLN CC BY 4.0)
-    const buch = adressen ?? (await ladeAdressen(hannover('adressen.json.gz')).then((d) => (adressen = adressbuch(d))).catch((e) => { console.warn('Adressen nicht geladen:', e); return null; }));
+    const buch = adressen ?? (await ladeAdressen(hannover('adressen.json.gz')).then((b) => (adressen = b)) /* (ladeAdressen gives the book itself: wrapped twice, every street was a number, 30.11.) */.catch((e) => { console.warn('Adressen nicht geladen:', e); return null; }));
     const suche = buch ? { strassen: (t) => buch.suche(t, 12), nummern: (t) => buch.hausnummern(t) } : null;
     const i = await hausWahl({ haeuser, start, blaettere: (j, wie) => blaettere(haeuser, j, wie), beiWechsel: zeigeHaus, pad: (fn) => { padZiel = fn; }, suche });
     hausMarke?.removeFromParent(); hausMarke?.geometry.dispose(); material.dispose(); hausMarke = null; hausLicht = null; buehne.isoBlick?.({ stufe: 10 });
@@ -443,7 +443,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     }
     if (neu) { stand.familie = normalisiere(stand.familie); familieNeuLaden(); }
   }
-  ladeEinrichtungen(hannover('einrichtungen.json')).then((d) => { einrichtungen = einrichtungsbuch(d); einrichtungenZuweisen(); }).catch((e) => console.warn('Einrichtungen nicht geladen:', e));
+  ladeEinrichtungen(hannover('einrichtungen.json')).then((b) => { einrichtungen = b; einrichtungenZuweisen(); }) /* (ladeEinrichtungen gives the book itself) */.catch((e) => console.warn('Einrichtungen nicht geladen:', e));
   /** A trip over the city from `von` to `nach` (local metres), as one gets there (hannover.js): `zeilen` say it. */
   async function reise(von, nach, { zeilen = [], halten = false, alter = fam.get(ich())?.alter ?? 8 } = {}) {
     const pfad = fahrtKamera(von, nach, wegArt(Math.hypot(nach[0] - von[0], nach[1] - von[1]), alter));

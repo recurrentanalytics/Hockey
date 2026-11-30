@@ -98,3 +98,19 @@ test('a trip over the city: longer and higher with the distance, smooth, looking
   const r = lang.kamera[2].richtung, soll = (Math.atan2(-9000, -7000) * 180) / Math.PI + 360;
   assert.ok(Math.abs(r - (soll % 360)) < 1, 'looking along the way');
 });
+
+// The loaders give the finished books (30.11.: the story wrapped them a second time, and every street became a number)
+test('ladeAdressen and ladeEinrichtungen give the books themselves, searchable as they are', async () => {
+  const { readFileSync } = await import('node:fs');
+  const h = await import('../src/rpg/hannover.js');
+  const echt = globalThis.fetch;
+  globalThis.fetch = async (u) => new Response(readFileSync(new URL(`../locations/boni/hannover/${String(u).split('/').pop()}`, import.meta.url)));
+  try {
+    const buch = await h.ladeAdressen('adressen.json.gz');
+    assert.ok(buch.anzahl > 50000);
+    assert.ok(buch.suche('Lister M', 8).includes('Lister Meile'));
+    assert.ok(buch.hausnummern('Lister Meile').length > 0);
+    const einr = await h.ladeEinrichtungen('einrichtungen.json');
+    assert.ok(einr.liste.length > 100);
+  } finally { globalThis.fetch = echt; }
+});

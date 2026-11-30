@@ -864,7 +864,7 @@ async function main() {
         ball = startePuck3({ THREE }); welt.add(ball.gruppe);
         licht.umwelt.set({ mode: 'pick', look: 'snow', season: 'winter', hour: 15 });
       } $('quellenStadt').hidden = false; // (the LGLN asks for its note right at the picture)
-      addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) stadt.stil = { a: 'b', b: 'c', c: 'a' }[stadt.stil]; });
+      addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName ?? '')) stadt.stil = { a: 'b', b: 'c', c: 'a' }[stadt.stil]; });
     }
   }
   // the sources of what is on screen: Google's own line while its tiles show
