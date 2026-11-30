@@ -39,7 +39,7 @@ export function tauAn(kreis, x, y) {
 }
 
 /** Wie viele Fenstergruppen gleichzeitig warm leuchten können (Uniform-Feld im Shader). */
-export const MAX_FENSTERLICHT = 8;
+export const MAX_FENSTERLICHT = 24;
 
 /**
  * Die Fenster, die im Fluch warm leuchten (Dämmerung): Orte (Meter Ost/Nord lokal) mit einem Radius, an und aus. Die Geschichte
@@ -51,18 +51,46 @@ export function fensterLichter() {
   let liste = [];
   const gleich = (a, b) => Math.abs(a[0] - b[0]) < 1 && Math.abs(a[1] - b[1]) < 1;
   return {
-    setze(ort, an = true, radius = 14) {
+    setze(ort, an = true, radius = 14, mehr = {}) {
       const o = Array.isArray(ort) ? [ort[0], ort[1]] : [ort?.x, ort?.y];
       if (!Number.isFinite(o[0]) || !Number.isFinite(o[1])) return liste.length;
       liste = liste.filter((e) => !gleich(e, o));
-      if (an) liste.push([o[0], o[1], Math.max(1, Number.isFinite(radius) ? radius : 14)]);
+      if (an) liste.push([o[0], o[1], Math.max(1, Number.isFinite(radius) ? radius : 14), { leute: !!mehr.leute, schimmer: Math.min(1, Math.max(0, Number.isFinite(mehr.schimmer) ? mehr.schimmer : 0)), t0: Number.isFinite(mehr.t0) ? mehr.t0 : 0 }]);
       if (liste.length > MAX_FENSTERLICHT) liste.shift();
       return liste.length;
     },
-    alle: () => liste.map((e) => [...e]),
+    alle: () => liste.map((e) => [e[0], e[1], e[2]]),
+    /** Mit allem: { x, y, radius, leute, schimmer, t0 } je Eintrag (der Shader zeigt Leute und Schimmer; t0: wann angeschaltet, die Fenster folgen nacheinander). */
+    eintraege: () => liste.map((e) => ({ x: e[0], y: e[1], radius: e[2], ...e[3] })),
     leer() { liste = []; },
   };
 }
+
+/** Das feste Licht des Fluchs: die Sonne steht tief und starr (Richtung Ost/Nord/hoch, Einheitsvektor), `wandern`: sie wandert langsam (?licht=wechsel), `t` Sekunden. */
+export function festeSonne(t = 0, wandern = false, { azimut = 3.9, hoehe = 0.22 } = {}) {
+  const a = azimut + (wandern ? t * 0.006 : 0), c = Math.cos(hoehe);
+  return [c * Math.cos(a), c * Math.sin(a), Math.sin(hoehe)];
+}
+
+/** Das Flackern der Sonne wie einer Glühbirne in einer Amtsstube: alle `alle` Sekunden ein kurzer Ruck (1,2 s) um etwa ±18 % Helligkeit, sonst genau 1. */
+export function sonnenFlackern(t, alle = 170) {
+  const x = (t % alle) - (alle - 1.2);
+  return x < 0 ? 1 : 1 + 0.18 * Math.sin(x * Math.PI * 3.5) * Math.sin((x / 1.2) * Math.PI);
+}
+
+/** Wolkenschatten (0 … 1) an einem Ort, wie der Shader sie rechnet: weiche Flecken (150 m), die mit dem Wind ziehen (`ox`, `oy` in Flecken), `gate` 0 … 1: ob gerade welche da sind. */
+export function wolkenMaske(x, y, ox, oy, gate) {
+  if (!(gate > 0)) return 0;
+  const hash = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
+  const px = x / 150 + ox, py = y / 150 + oy, ix = Math.floor(px), iy = Math.floor(py);
+  let fx = px - ix, fy = py - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+  const a = hash(ix, iy) * (1 - fx) + hash(ix + 1, iy) * fx, b = hash(ix, iy + 1) * (1 - fx) + hash(ix + 1, iy + 1) * fx, v = a * (1 - fy) + b * fy;
+  const t = Math.min(1, Math.max(0, (v - 0.38) / 0.22));
+  return gate * t * t * (3 - 2 * t);
+}
+
+/** Wie viele Wolken gerade da sind (0 … 1): ab und zu, nicht ständig (eine Welle von etwa zwei Minuten, die meist unten bleibt). `t` Sekunden. */
+export function wolkenTor(t) { return Math.min(1, Math.max(0, (Math.sin(t * 0.045) * 0.5 + 0.5 - 0.45) / 0.3)); }
 
 /** Ein Zufall 0 … 1 aus Ganzzahlen, überall gleich (für Plätze und Formen: gleiche Adresse, gleiches Bild). */
 export function streu(a, b = 0, c = 0) {

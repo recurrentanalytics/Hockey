@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LOOKS, lookAusAdresse, tauKreis, tauAn, TAU_BLATT, streu } from '../src/drei/look3.js';
 import { sonnenRichtung, schwadeWeiter, schwadeSicht } from '../src/drei/staublicht3.js';
-import { fensterLichter, MAX_FENSTERLICHT } from '../src/drei/look3.js';
+import { fensterLichter, MAX_FENSTERLICHT, festeSonne, sonnenFlackern, wolkenMaske, wolkenTor } from '../src/drei/look3.js';
 import { reihenPlaetze, papierBlaetter, eisAuto, bau, schneeAuto, schneeRad, dinge, AUTOFORMEN, TEIL, grundLeser, strassenPlaetze, fussSpuren, raeumSeite } from '../src/drei/strassenzeug3.js';
 
 test('?look= wählt a bis d, alles andere bleibt beim Standard a', () => {
@@ -149,8 +149,11 @@ test('Fensterlicht: ein Ort ist ein Eintrag, aus nimmt ihn weg, höchstens acht,
   assert.deepEqual(f.alle(), [[10.4, 20.3, 9]]);
   assert.equal(f.setze([10, 20], false), 0);
   f.setze([NaN, 1], true); assert.equal(f.alle().length, 0);
-  for (let i = 0; i < 12; i++) f.setze([i * 50, 0]);
-  assert.equal(f.alle().length, MAX_FENSTERLICHT); assert.equal(f.alle()[0][0], 4 * 50, 'das älteste geht');
+  for (let i = 0; i < 30; i++) f.setze([i * 50, 0]);
+  assert.equal(f.alle().length, MAX_FENSTERLICHT); assert.equal(f.alle()[0][0], 6 * 50, 'das älteste geht');
+  assert.ok(MAX_FENSTERLICHT >= 24, 'viele Häuser zugleich');
+  f.leer(); f.setze([1, 2], true, 9, { leute: true, schimmer: 3, t0: 5 });
+  assert.deepEqual(f.eintraege(), [{ x: 1, y: 2, radius: 9, leute: true, schimmer: 1, t0: 5 }], 'Leute, Schimmer (bis 1), Zeit des Anschaltens');
 });
 
 test('Staublicht: die Sonne steht tief neben der Blickrichtung, Schwaden laufen im Kasten um und blenden am Rand aus', () => {
@@ -171,4 +174,20 @@ test('Papier am Boden: Verwehungen an Wänden und Bordsteinen, nur auf Gehweg un
   const f = eisAuto();
   assert.ok(f.dreiecke > 20 && [...f.positionen].every(Number.isFinite) && f.indizes.every((i) => i < f.ecken), 'das Eis-Auto ist heil');
   assert.ok(![...f.teile].includes(TEIL.schnee), 'keine Schneehaube mehr');
+});
+
+test('Die Zeit steht still: feste tiefe Sonne, Flackern nur kurz alle paar Minuten, Wolken ab und zu', () => {
+  const a = festeSonne(0), b = festeSonne(5000);
+  assert.deepEqual(a, b, 'ohne Wandern ändert sich nichts');
+  assert.ok(Math.abs(Math.hypot(...a) - 1) < 1e-9 && a[2] > 0.1 && a[2] < 0.35, 'tief');
+  const c = festeSonne(600, true); assert.notDeepEqual(c, a, '?licht=wechsel: sie wandert');
+  assert.equal(sonnenFlackern(10), 1); assert.equal(sonnenFlackern(100), 1);
+  let ab = 0; for (let t = 168; t < 171.2; t += 0.05) if (Math.abs(sonnenFlackern(t) - 1) > 0.02) ab++;
+  assert.ok(ab > 3 && ab < 40, 'ein kurzer Ruck');
+  for (let t = 0; t < 500; t += 1) assert.ok(Math.abs(sonnenFlackern(t) - 1) <= 0.18 + 1e-9, 'kaum merklich');
+  let da = 0, n = 0; for (let t = 0; t < 400; t += 1) { n++; if (wolkenTor(t) > 0.5) da++; }
+  assert.ok(da > 10 && da < n * 0.5, `Wolken nur ab und zu (${da} von ${n})`);
+  assert.equal(wolkenMaske(10, 10, 0.3, 0.2, 0), 0, 'ohne Tor keine Wolke');
+  let hell = 0, dunkel = 0; for (let x = -600; x < 600; x += 25) { const v = wolkenMaske(x, 40, 0.1, 0.1, 1); assert.ok(v >= 0 && v <= 1); if (v > 0.9) dunkel++; if (v < 0.05) hell++; }
+  assert.ok(hell > 3 && dunkel > 3, 'Flecken und Lücken');
 });

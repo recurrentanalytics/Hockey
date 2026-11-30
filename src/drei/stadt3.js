@@ -8,7 +8,7 @@
 import { ladeBinaer } from '../welt/gebacken.js';
 import { FENSTER_GLSL } from './fenster3.js';
 import { kachelWahl, reichweite } from '../welt/kachelwahl.js';
-import { LOOKS, lookAusAdresse, TAU_BLATT, tauKreis, fensterLichter, MAX_FENSTERLICHT } from './look3.js';
+import { LOOKS, lookAusAdresse, TAU_BLATT, tauKreis, fensterLichter, MAX_FENSTERLICHT, festeSonne, sonnenFlackern, wolkenMaske, wolkenTor } from './look3.js';
 import { baueStaublicht3 } from './staublicht3.js';
 import { baueStrassenzeug3 } from './strassenzeug3.js';
 
@@ -20,8 +20,11 @@ const DUNST = [[0.925, 0.918, 0.902], [0.86, 0.865, 0.87], [0.9, 0.925, 0.945]];
 const GEMEIN = /* glsl */ `
 uniform int u_stil;
 uniform float u_daemm;      // the curse's dusk 0 … 1: the dust swallows the light (look fluch)
-uniform vec4 u_fl[8];      // windows that glow warm: x, y (local m), radius (m), 0
+uniform vec4 u_fl[24];     // windows that glow warm: x, y (local m), radius (m), the time it was switched on
+uniform vec4 u_fl2[24];    // and: people at the windows (0/1), shimmer 0 … 1
 uniform int u_flN;
+uniform vec4 u_fest;       // the curse's fixed low sun: direction (xyz), flicker (w)
+uniform vec4 u_wolke;      // cloud shadows: drift x, y, how much of them there is now (z)
 uniform int u_look;        // the look (look3.js): 0 a, 1 b, 2 c, 3 d, 4 fluch
 uniform vec3 u_licht;      // towards the sun, local east/north/up
 uniform float u_nacht;     // 0 day … 1 night
@@ -31,9 +34,17 @@ uniform float u_weite;     // where the haze is full (m)
 // the curse (look fluch): dust is grey, the haze a cool grey-blue that begins early (sharp near, tender far: aerial perspective)
 vec3 dunstFarbe() { return u_look == 4 ? vec3(0.65, 0.69, 0.75) : u_dunst[u_stil]; } // (the curse: bitter cold, ice-grey; paper is the only warm thing)
 vec3 weissGrund() { return u_look == 4 ? vec3(0.56, 0.59, 0.65) : vec3(0.95, 0.955, 0.965); }
+float nacht(float tk) { return u_look == 4 ? u_nacht * tk : u_nacht; } // (the curse: time stands still outside the circle: the clock's night does not reach it)
+vec3 lv(float tk) { return u_look == 4 ? normalize(mix(u_fest.xyz, u_licht, tk)) : u_licht; } // (the light: fixed outside the circle, natural in it)
+float wk(vec2 xy) { // cloud shadows: big soft dark patches drifting slowly, now and then (look fluch)
+  if (u_look != 4 || u_wolke.z <= 0.0) return 1.0;
+  vec2 p = xy / 150.0 + u_wolke.xy; vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  float v = mix(mix(fract(sin(dot(i, vec2(12.9898, 78.233))) * 43758.5453), fract(sin(dot(i + vec2(1.0, 0.0), vec2(12.9898, 78.233))) * 43758.5453), f.x), mix(fract(sin(dot(i + vec2(0.0, 1.0), vec2(12.9898, 78.233))) * 43758.5453), fract(sin(dot(i + vec2(1.0, 1.0), vec2(12.9898, 78.233))) * 43758.5453), f.x), f.y);
+  return 1.0 - 0.7 * u_wolke.z * smoothstep(0.38, 0.6, v);
+}
 float dm() { return u_look == 4 ? mix(1.0, 0.3, u_daemm) : 1.0; } // (the dusk's share of light left)
 vec3 dunst(vec3 farbe, float d) {
-  vec3 h = dunstFarbe() * mix(1.0, 0.22, u_nacht) * (u_look == 4 ? mix(1.0, 0.4, u_daemm) : 1.0);
+  vec3 h = dunstFarbe() * (u_look == 4 ? 1.0 : mix(1.0, 0.22, u_nacht)) * (u_look == 4 ? mix(1.0, 0.4, u_daemm) : 1.0);
   float k = u_look == 4 ? 0.8 * smoothstep(u_weite * 0.3, u_weite * 1.5, d) : 0.85 * smoothstep(u_weite * 0.45, u_weite * 1.7, d);
   return mix(farbe, h, k);
 }
@@ -116,7 +127,7 @@ void main() {
   vec3 n = normalize(cross(dFdx(vL), dFdy(vL)));
   if (dot(n, u_auge - vL) < 0.0) n = -n;
   float dach = vInfo.x, klasse = vInfo.y, zufall = vInfo.z / 255.0, h = vL.z;
-  float zur = dot(n, u_licht), sonne = max(zur, 0.0) * (1.0 - u_nacht) * (zur > 0.05 ? schatten(vS) : 1.0), himmel = 0.5 + 0.24 * n.z;
+  float tk0 = u_look >= 3 ? tauen(vL.xy) : 0.0, zur = dot(n, lv(tk0)), sonne = max(zur, 0.0) * (1.0 - nacht(tk0)) * (zur > 0.05 ? schatten(vS) : 1.0) * (u_look == 4 ? mix(u_fest.w, 1.0, tk0) : 1.0), himmel = 0.5 + 0.24 * n.z;
   float kontakt = dach > 0.5 ? 1.0 : mix(0.62, 1.0, smoothstep(0.0, 9.0, h)); // where the walls meet the ground
   float frei = dach > 0.5 ? mix(1.0, offen(vL.xy), 0.45) : mix(pow(offen(vL.xy + n.xy * 1.6), 1.4), 1.0, smoothstep(0.0, 22.0, h));
   kontakt *= mix(u_look == 4 ? 0.3 : 0.5, 1.0, frei); // the yards and the street canyons darker below
@@ -203,10 +214,25 @@ void main() {
         if (fl) glas = mix(glas, vec3(1.0, 0.78, 0.42), step(0.72, zf) * tauK); // (warm lights behind the glass in the circle)
         if (fl) { vec3 gb = g > 0.55 ? mix(vec3(0.3, 0.32, 0.37), vec3(0.58, 0.61, 0.67), step(0.5, fract(g * 18.0))) : vec3(0.12, 0.13, 0.16); glas = mix(glas, gb, ko); } // (every window the same, its blind half closed)
         if (fl && u_daemm > 0.0 && fenster > 0.0) { // dusk: only chosen windows glow warm (the story lights its family's, fensterLicht)
-          float im = 0.0;
-          for (int i = 0; i < 8; i++) { if (i >= u_flN) break; im = max(im, 1.0 - smoothstep(u_fl[i].z * 0.7, u_fl[i].z, distance(vL.xy, u_fl[i].xy))); }
-          float anW = step(0.25, hash(vec2(floor(u / achse), floor(h / stock)) + 5.0));
-          emis = vec3(1.0, 0.6, 0.22) * 1.5 * im * anW * u_daemm * fein * (1.0 - 0.3 * laibung);
+          float im = 0.0, leute = 0.0, schim = 0.0, ein = 0.0, wid = hash(vec2(floor(u / achse), floor(h / stock)) + 17.0);
+          for (int i = 0; i < 24; i++) {
+            if (i >= u_flN) break;
+            float kk = 1.0 - smoothstep(u_fl[i].z * 0.7, u_fl[i].z, distance(vL.xy, u_fl[i].xy));
+            if (kk > im) { im = kk; leute = u_fl2[i].x; schim = u_fl2[i].y; ein = clamp((u_zeit - u_fl[i].w - wid * 9.0) / 2.5, 0.0, 1.0); } // (the windows go on one after the other)
+          }
+          float anW = step(0.25, hash(vec2(floor(u / achse), floor(h / stock)) + 5.0)), lit = im * anW * ein;
+          emis = vec3(1.0, 0.6, 0.22) * 1.5 * lit * u_daemm * fein * (1.0 - 0.3 * laibung);
+          if (leute > 0.5 && lit > 0.3) { // people at the window: dark outlines looking out, slowly fading in, swaying a little
+            vec2 p = vec2((b - 0.24) / 0.52, (g - 0.3) / 0.5);
+            float typ = floor(hash(vec2(wid * 91.0, 3.0)) * 4.0), sw = sin(u_zeit * 0.6 + wid * 40.0) * 0.025, bob = sin(u_zeit * 0.9 + wid * 17.0) * 0.012;
+            vec2 hc = vec2(0.5 + sw + (typ == 2.0 ? 0.1 : 0.0), 0.6 + bob - (typ == 2.0 ? 0.1 : 0.0) + (typ == 3.0 ? 0.1 : 0.0)); // 2 leans forward, 3 is a child on tiptoes
+            float hr = typ == 3.0 ? 0.1 : 0.14, kopf = 1.0 - smoothstep(hr - 0.025, hr, length(p - hc));
+            float schulter = 1.0 - smoothstep(0.85, 1.0, length((p - vec2(hc.x - (typ == 2.0 ? 0.05 : 0.0), hc.y - hr - 0.1)) / vec2(typ == 3.0 ? 0.2 : 0.34, 0.24)));
+            float tasse = typ == 1.0 ? max(step(abs(p.x - (hc.x + 0.3)) , 0.05) * step(abs(p.y - (hc.y - 0.22)), 0.07), step(abs(p.x - (hc.x + 0.2)), 0.1) * step(abs(p.y - (hc.y - 0.3)), 0.03)) : 0.0; // a cup held up
+            float sil = max(max(kopf, schulter), tasse) * step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0);
+            emis *= 1.0 - 0.96 * sil;
+            emis += vec3(0.5, 0.3, 0.14) * schim * sil * 0.55 * (0.5 + 0.5 * sin(u_zeit * 1.1 + wid * 30.0)) * lit * u_daemm; // (a faint warm shimmer on them)
+          }
         }
         c = mix(c, glas * (0.6 + 0.5 * tiefe), fenster * 0.9 * fein * eigen);
         c *= 1.0 - (laibung * 0.16) * fein * eigen;
@@ -286,7 +312,7 @@ void main() {
                                     : vec3(0.9, 0.93, 1.0) * (himmel + 0.1) * kontakt + vec3(1.0, 0.97, 0.92) * sonne * 0.6) // (the shade a light cool grey, not dark)
                           : vec3(himmel * kontakt + sonne * 0.62);
   float d = length(u_auge - vL);
-  farbe = vec4(dunst(c * licht * mix(1.0, 0.35, u_nacht) * dm(), d) + emis, 1.0);
+  farbe = vec4(dunst(c * licht * mix(1.0, 0.35, nacht(tauOut)) * dm() * wk(vL.xy), d) + emis, 1.0);
 }`;
 
 /**
@@ -336,7 +362,7 @@ out vec4 farbe;
 void main() {
   if (imFenster(vTiefe)) discard;
   vec3 n = normalize(vN);
-  float zur = dot(n, u_licht), sonne = max(zur, 0.0) * (1.0 - u_nacht) * schatten(vS), himmel = 0.55 + 0.25 * n.z;
+  float tkB = u_look >= 3 ? tauen(vStamm) : 0.0, zur = dot(n, lv(tkB)), sonne = max(zur, 0.0) * (1.0 - nacht(tkB)) * schatten(vS) * (u_look == 4 ? mix(u_fest.w, 1.0, tkB) : 1.0), himmel = 0.55 + 0.25 * n.z;
   vec3 c = u_stil == 0 ? mix(vec3(0.58, 0.59, 0.6), vec3(0.97, 0.975, 0.985), smoothstep(-0.15, 0.45, n.z)) : u_stil == 1 ? vec3(0.74, 0.76, 0.72) : vec3(0.8, 0.9, 0.84); // (grey crowns, snow on top)
   if (leben(vStamm, 4.0) > 0.5) { // awake: a green crown, its light in a few steps (pixel-like)
     float stufen = floor((0.5 + 0.5 * dot(n, u_licht)) * 4.0) / 4.0;
@@ -351,7 +377,7 @@ void main() {
 #endif
   float unten = mix(0.78, 1.0, smoothstep(-1.0, 0.2, vUnten)) * mix(0.75, 1.0, offen(vL.xy)); // the crown's underside in its own shade
   vec3 licht = vec3(0.9, 0.93, 1.0) * himmel * unten + vec3(1.0, 0.97, 0.92) * sonne * 0.62;
-  farbe = vec4(dunst(c * licht * mix(1.0, 0.35, u_nacht) * dm(), length(u_auge - vL)), 1.0);
+  farbe = vec4(dunst(c * licht * mix(1.0, 0.35, nacht(tkB)) * dm() * wk(vL.xy), length(u_auge - vL)), 1.0);
 }`;
 
 const GRUND_VS = /* glsl */ `
@@ -371,9 +397,9 @@ uniform vec3 u_rand; // (z: the plain's radius)
 in vec3 vL; in vec2 vUv; in vec4 vS;
 out vec4 farbe;
 void main() {
-  vec3 c = weissGrund() * mix(1.0, 0.3, u_nacht) * dm();
+  vec3 c = weissGrund() * mix(1.0, 0.3, nacht(0.0)) * dm();
   float d = length(u_auge - vL);
-  farbe = vec4(mix(dunst(c, d), dunstFarbe() * mix(1.0, 0.22, u_nacht), smoothstep(min(u_weite * 1.7, 0.4 * u_rand.z), min(u_weite * 6.0, 0.9 * u_rand.z), d)), 1.0); // (all haze before its edge)
+  farbe = vec4(mix(dunst(c, d), dunstFarbe() * mix(1.0, 0.22, nacht(0.0)), smoothstep(min(u_weite * 1.7, 0.4 * u_rand.z), min(u_weite * 6.0, 0.9 * u_rand.z), d)), 1.0); // (all haze before its edge)
 }`;
 /** How far the snow plain reaches (m): well past what the flight and the overview's city see. */
 const EBENE_R = 60000;
@@ -482,16 +508,16 @@ void main() {
   // relief: a faint hill shade from the height's slope
   float sx = dFdx(h) / max(1e-3, length(dFdx(vL.xy))), sy = dFdy(h) / max(1e-3, length(dFdy(vL.xy)));
   c *= 1.0 + clamp((sx - sy) * 2.5, -0.06, 0.06);
-  float sch = mix(1.0, mix(0.72, 1.0, schatten(vS)), (1.0 - u_nacht) * clamp(u_licht.z * 4.0, 0.0, 1.0));
+  float sch = mix(1.0, mix(0.72, 1.0, schatten(vS)), (1.0 - nacht(tauG)) * clamp(lv(tauG).z * 4.0, 0.0, 1.0));
   sch *= mix(0.6, 1.0, pow(offen(vL.xy), 1.2)); // the open sky over the street, less in the canyons
   sch = mix(sch, 1.0, hoch); // (from high up no shade between the houses: it would lie as a dark square in the snow)
   float d = length(u_auge - vL);
   vec3 sepia = u_look == 4 ? mix(mix(vec3(0.84, 0.92, 1.06), vec3(1.16, 0.97, 0.74), smoothstep(0.65, 1.0, sch)), vec3(1.0), tauG) : vec3(1.0); // (lights yellowed, shadows cold)
-  vec3 aus = dunst(c * sch * sepia * mix(1.0, 0.3, u_nacht) * dm(), d);
+  vec3 aus = dunst(c * sch * sepia * mix(1.0, 0.3, nacht(tauG)) * dm() * wk(vL.xy), d);
   float deckt = 1.0;
   if (u_rand.z > 0.0) { // (the far ground: no edge against the sky, it goes into the haze and then into the sky itself)
     float r = min(min(vUv.x, 1.0 - vUv.x) * u_rand.x, min(vUv.y, 1.0 - vUv.y) * u_rand.y);
-    aus = mix(dunst(weissGrund() * mix(1.0, 0.3, u_nacht), d), aus, smoothstep(0.3 * u_rand.z, u_rand.z, r)); // (into the snow plain's own white, EBENE_FS)
+    aus = mix(dunst(weissGrund() * mix(1.0, 0.3, nacht(0.0)), d), aus, smoothstep(0.3 * u_rand.z, u_rand.z, r)); // (into the snow plain's own white, EBENE_FS)
     deckt = smoothstep(0.0, 0.45 * u_rand.z, r);
   }
   farbe = vec4(aus, deckt);
@@ -517,7 +543,8 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     u_ao: { value: null }, u_aoMat: { value: new THREE.Matrix4() }, u_aoAn: { value: 0 }, u_fein: { value: 1 },
     u_viertelR: { value: new THREE.Vector4(...viertel) }, u_saum: { value: saum }, u_zeit: { value: 0 },
     u_fenster: fenster ?? { value: new THREE.Vector4(0, 0, 0, 0) }, // (the window round the figure, shared with the quarter's houses: fenster3.js)
-    u_daemm: { value: 0 }, u_fl: { value: Array.from({ length: MAX_FENSTERLICHT }, () => new THREE.Vector4()) }, u_flN: { value: 0 },
+    u_daemm: { value: 0 }, u_fl: { value: Array.from({ length: MAX_FENSTERLICHT }, () => new THREE.Vector4()) }, u_fl2: { value: Array.from({ length: MAX_FENSTERLICHT }, () => new THREE.Vector4()) }, u_flN: { value: 0 },
+    u_fest: { value: new THREE.Vector4(0, 0, 1, 1) }, u_wolke: { value: new THREE.Vector4(0, 0, 0, 0) },
     u_look: { value: LOOKS[look] }, u_tau: { value: new THREE.Vector4(0, 0, 0, 0) }, u_kit: { value: grauTex }, u_dach: { value: grauTex },
   };
   // the kits' pictures for look c and d (the sheets of assets/welt/haeuser: four façades side by side, the roof tiles)
@@ -579,6 +606,7 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
   // look d: the cars under snow and the things of the street, over the white quarter (strassenzeug3.js)
   const staublicht = look === 'fluch' ? baueStaublicht3({ THREE, gruppe: viertelGruppe }) : null;
   const lichter = fensterLichter();
+  let wolkeFest = null; // (null: the clouds come and go by themselves; a number 0 … 1 holds them there)
   let slZeit = performance.now();
   const zeug = look === 'd' || look === 'fluch' ? baueStrassenzeug3({ THREE, gruppe: viertelGruppe, u, grund: grundBild, grundLage: { west: gw, sued: gs, seite: s }, look, autos, viertel }) : null;
   const viertelFertig = Promise.all([
@@ -709,10 +737,18 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
   const sonnenKam = new THREE.OrthographicCamera(-SCH, SCH, SCH, -SCH, 1, s * 3);
   const tiefe = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
   let sonneZuletzt = new THREE.Vector3(), schattenZahl = 0;
+  const festeRichtung = new THREE.Vector3(...festeSonne()), wechsel = new URLSearchParams(globalThis.location?.search ?? '').get('licht') === 'wechsel'; // (?licht=wechsel: the sun wanders slowly, to compare)
   const lichtWelt = new THREE.Vector3(), mitteWelt = new THREE.Vector3();
+  // the curse: the shadow map follows the fixed sun, and is drawn with the same bending of houses and trees as the picture (flat roofs, cubes)
+  const tiefeFuer = new Map();
+  if (look === 'fluch') {
+    const tm = (vs, defines) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vs, fragmentShader: 'precision highp float; out vec4 o; void main() { o = vec4(1.0); }', uniforms: u, side: THREE.DoubleSide, defines });
+    tiefeFuer.set(material, tm(HAUS_VS)); tiefeFuer.set(baumMaterial, tm(BAUM_VS)); tiefeFuer.set(stammMaterial, tm(BAUM_VS, { STAMM: 1 }));
+  }
+  const tiefeVon = (m) => tiefeFuer.get(m.userData.mat) ?? tiefe;
   function schattenNeu(renderer) {
-    const l = u.u_licht.value;
-    if (u.u_nacht.value > 0.9 || l.z < 0.03) { u.u_schattenAn.value = 0; return; }
+    const l = look === 'fluch' ? festeRichtung : u.u_licht.value;
+    if (look !== 'fluch' && (u.u_nacht.value > 0.9 || l.z < 0.03)) { u.u_schattenAn.value = 0; return; }
     if (u.u_schattenAn.value && l.angleTo(sonneZuletzt) < 0.009) return; // (half a degree)
     sonneZuletzt.copy(l);
     welt.updateMatrixWorld();
@@ -723,8 +759,8 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     const vorher = renderer.getRenderTarget(), sichtbar = grund.visible;
     grund.visible = false;
     const funkenSichtbar = gruppe.children.filter((m) => m.isPoints).map((m) => ((m.visible = false), m));
-    for (const m of gruppe.children) if (m !== grund && !m.isPoints && !m.isGroup) m.material = tiefe;
-    for (const m of viertelGruppe.children) m.material = tiefe;
+    for (const m of gruppe.children) if (m !== grund && !m.isPoints && !m.isGroup) m.material = tiefeVon(m);
+    for (const m of viertelGruppe.children) m.material = tiefeVon(m);
     u.u_schatten.value = leer; // (meshes inside the sub-groups keep their own shaders, which sample the map: while it is the target, bind a stand-in, or WebGL reports a feedback loop)
     renderer.setRenderTarget(ziel); renderer.clear(); renderer.render(gruppe, sonnenKam); renderer.setRenderTarget(vorher);
     u.u_schatten.value = ziel.depthTexture;
@@ -828,14 +864,20 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
      */
     daemmerung(w) { const v = Math.min(1, Math.max(0, Number.isFinite(w) ? w : 0)); u.u_daemm.value = look === 'fluch' ? v : 0; staublicht?.daemmerung(v); },
     get daemmerungWert() { return u.u_daemm.value; },
+    /** Cloud shadows (look fluch): `wolken(1)` holds them over the city, `wolken(0)` none, `wolken(null)` back to their own coming and going. */
+    wolken(w) { wolkeFest = w == null || !Number.isFinite(w) ? null : Math.min(1, Math.max(0, w)); },
     /**
      * Light a house's windows warm at dusk (look fluch): `ort` = { x, y } or [x, y] in local metres east/north (the house's middle), `an`
-     * true/false, `radius` how far round it (m, default 14). At most 8 at once. The story calls it for the windows of the family's own home.
+     * true/false, `mehr` = a radius (m) or { radius (default 14), leute: true (dark outlines of people look out of the lit windows), schimmer: 0 … 1
+     * (a faint warm shimmer on them) }. Up to 24 houses at once; their windows go on one after the other (over about 9 s). The story calls it
+     * for the windows of the family's own home (and, with `leute`, for the curious neighbours).
      */
-    fensterLicht(ort, an = true, radius = 14) {
+    fensterLicht(ort, an = true, mehr = 14) {
       if (look !== 'fluch') return 0;
-      const n = lichter.setze(ort, an, radius), alle = lichter.alle();
-      u.u_flN.value = alle.length; alle.forEach((e, i) => u.u_fl.value[i].set(e[0], e[1], e[2], 0));
+      const o = typeof mehr === 'number' ? { radius: mehr } : mehr ?? {};
+      const n = lichter.setze(ort, an, o.radius ?? 14, { leute: !!o.leute, schimmer: o.schimmer ?? 0, t0: u.u_zeit.value });
+      const alle = lichter.eintraege();
+      u.u_flN.value = alle.length; alle.forEach((e, i) => { u.u_fl.value[i].set(e.x, e.y, e.radius, e.t0); u.u_fl2.value[i].set(e.leute ? 1 : 0, e.schimmer, 0, 0); });
       return n;
     },
     /** The circle as it is now: { x, y, radius, staerke }. */
@@ -845,6 +887,11 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     /** Each frame: where the camera is (local metres), and the way back from the scene into local metres. */
     takt(kamera, renderer) {
       u.u_zeit.value = performance.now() / 1000;
+      if (look === 'fluch') { // time stands still: a fixed low sun, now and then a faint flicker; cloud shadows now and then
+        const ts = u.u_zeit.value;
+        festeRichtung.set(...festeSonne(ts, wechsel)); u.u_fest.value.set(festeRichtung.x, festeRichtung.y, festeRichtung.z, sonnenFlackern(ts));
+        u.u_wolke.value.set(ts * 0.012, ts * 0.004, wolkeFest ?? wolkenTor(ts), 0);
+      }
       if (tauZeit) { // the circle grows or melts over its time
         const dt = Math.min(0.1, (performance.now() - tauJetzt) / 1000); tauZeit.rest -= dt;
         const w = Math.min(1, 1 - Math.max(0, tauZeit.rest) / tauZeit.dauer), e = w * w * (3 - 2 * w);
@@ -856,7 +903,7 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
       if (festeStufe === null) stufeTakt();
       welt.updateMatrixWorld(); inLokal.copy(welt.matrixWorld).invert();
       kamera.getWorldPosition(auge); auge.applyMatrix4(inLokal);
-      ganzTakt(); zeug?.takt(auge, viertelGruppe.visible, kamera, inLokal); { const jetztSl = performance.now(), dtSl = Math.min(0.1, (jetztSl - slZeit) / 1000); slZeit = jetztSl; staublicht?.takt(kamera, inLokal, viertelGruppe.visible, dtSl); }
+      ganzTakt(); zeug?.takt(auge, viertelGruppe.visible, kamera, inLokal); { const jetztSl = performance.now(), dtSl = Math.min(0.1, (jetztSl - slZeit) / 1000); slZeit = jetztSl; staublicht?.takt(kamera, inLokal, viertelGruppe.visible, dtSl, (x, y) => wolkenMaske(x, y, u.u_wolke.value.x, u.u_wolke.value.y, u.u_wolke.value.z) * 0.55 / 0.55); }
     },
     /** The far city for the flight: load it (once), show it or not; how far the haze lets one see (m; null: as the quality step says). */
     fernLaden,
