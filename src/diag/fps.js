@@ -204,3 +204,6 @@ function render() {
 }
 setInterval(render, 1000);
 render();
+
+// the city's measuring run in the Three.js world (welt.html?fps&messfahrt=stadt): src/diag/stadtfahrt.js
+if (new URLSearchParams(location.search).get('messfahrt') === 'stadt') import('./stadtfahrt.js');

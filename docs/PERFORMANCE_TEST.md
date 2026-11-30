@@ -239,6 +239,28 @@ Ein Foto der ausgefüllten Tabelle oder Bildschirmfotos der Anzeige genügen als
 - **Keine Wirkung auf das Spiel:** keine Änderung an Physik, Grafikqualität oder Rendering; keine automatische Qualitätsanpassung. Die Knöpfe der Anzeige halten ihre Berührungen vom Spiel fern. Geprüft: Die Szene bleibt beim Tippen unverändert.
 - **App:** Der Kurzbefehl „Leistungstest“ (`android/app/src/main/res/xml/shortcuts.xml`) startet `MainActivity` mit einer eigenen Aktion. Die App lädt dann die Seite mit `?fps`, auch die mitgelieferte Kopie. Fällt das Intro auf die Halle zurück, bleibt `?fps` erhalten (`src/intro/main.js`).
 
+## 5a. Messfahrt der weißen Stadt (seit 30.11., T21)
+
+Die ganze Stadt (Stand 149) lädt beim ersten Mal etwa 15 MB und gibt geladene Kacheln nicht wieder frei. Ob das Handy das trägt, misst diese feste Runde.
+
+**Adresse:** `welt.html?sicht=fahren&fps&messfahrt=stadt`. Das Handy dabei nicht bedienen; die Runde dauert gut zwei Minuten (`src/diag/stadtfahrt.js`).
+
+| Abschnitt | Was passiert |
+|---|---|
+| `viertel` | 10 s im Viertel stehen (Fahransicht) |
+| `ueber-nah` | 15 s Überblick in gut 1,5 km Abstand: die ferne Stadt kommt dazu |
+| `ueber-weit` | 15 s Überblick in gut 8 km Abstand: fast die ganze Stadt |
+| `stadtfahrt` | eine Fahrt über die Stadt zum Bahnhof und zurück, wie der Schulweg in Kapitel 1 |
+| `viertel-danach` | 10 s wieder im Viertel: zieht die geladene Stadt das Viertel nach? |
+
+Am Ende erscheint der Bericht; „Bericht kopieren“ tippen und hier einfügen. Neben den Bildzeiten je Abschnitt steht unter `stadt` nach jedem Abschnitt:
+- wie viele Kacheln geladen und sichtbar sind, und die Dreiecke
+- Geometrien und Texturen auf der Grafikkarte
+- JavaScript-Speicher (nur Chrome)
+- wie viele MB der Stadt schon übertragen sind
+
+Am besten einmal mit leerem Cache (erster Besuch) und einmal danach messen.
+
 ## 6. Bekannte Einschränkungen der Messung
 
 - **Hauptthread-Takt, nicht GPU-Zeit.** Gemessen wird, wann der Browser ein Bild ausgibt. Ist die GPU der Engpass, zeigt sich das als längere Bildabstände, aber ohne Aufschlüsselung, welcher Teil (Spiel, Cesium, Shader) die Zeit braucht. Dafür wären Entwicklerwerkzeuge nötig.
