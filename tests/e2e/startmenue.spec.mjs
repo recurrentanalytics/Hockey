@@ -17,7 +17,7 @@ test('the bare address opens the start menu; „Neues Spiel“ shows the intro o
   await page.click('#los');
   await expect(page.locator('body')).toHaveClass(/\banflug\b/, { timeout: 30_000 });
   await page.click('#ueberspringen');
-  await expect(page.locator('#rpgDialog .text')).toHaveText('Dort, mitten in der verschneiten Stadt, lebte eine Familie.', { timeout: 120_000 });
+  await expect(page.locator('#rpgDialog .text')).toHaveText('Dort, mitten in der grauen Stadt, lebte eine Familie.', { timeout: 120_000 });
   await expect(page.locator('body')).not.toHaveClass(/\bgelandet\b|\bkino\b/);
   expect(await page.evaluate(() => localStorage.getItem('boni.anflug'))).toBe('gesehen');
   expect(watched.problems.filter((p) => !/Failed to fetch|Failed to load tile/.test(p)), 'no errors').toEqual([]);

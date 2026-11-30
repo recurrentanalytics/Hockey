@@ -14,7 +14,7 @@ import { figurenRegister, mitspieler, platzhalter, fehlerFiguren, aussehenVon, b
 import { ladeFamilie, normalisiere, profilAus, namenListe, TIERARTEN, groesseFaktor } from '../rpg/familie.js';
 import { familienBaukasten } from '../rpg/baukasten.js';
 import { ladeEinrichtungen, ladeAdressen, wegArt, fahrtKamera } from '../rpg/hannover.js';
-import { segmente, ringe, heimArt, haltestelle, tuerVor, spurZurTuer, spurProben, fadenWeg, laengsAb, abweichung } from '../rpg/heim.js';
+import { segmente, ringe, heimArt, haltestelle, tuerVor, spurZurTuer, spurProben, fadenWeg, laengsAb, abweichung, weglaenge } from '../rpg/heim.js';
 import { herzfaden, vorAus } from './herzfaden3.js';
 import { ROLLE, ROLLEN } from '../rpg/dialog.js';
 import { gefaerbtUrl, gefaerbt } from '../rpg/faerben.js';
@@ -506,7 +506,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
    * heim.fahrt keeps a reload from losing the trip (the regie begins it again), heim.da holds until the homecoming is told. */
   const HEIMTEXT = {
     laufen: ['Der Rest des Weges war nicht mehr weit.', 'Dann tauchte das Haus auf, und im Fenster brannte Licht.'],
-    roller: ['Auf dem Roller ging es den geräumten Gehweg entlang.', 'Dann tauchte das Haus auf, und im Fenster brannte Licht.'],
+    roller: ['Auf dem Roller ging es den leeren Gehweg entlang.', 'Dann tauchte das Haus auf, und im Fenster brannte Licht.'],
     rad: ['Mit dem Fahrrad durch die graue Stadt, den Puck fest in der Jackentasche.', 'Dann tauchte das Haus auf, und im Fenster brannte Licht.'],
     bus: ['Im Bus nach Hause. Draußen zog die graue Stadt vorbei.', 'Dann tauchte das Haus auf, und im Fenster brannte Licht.'],
     bahn: ['In der Stadtbahn nach Hause. Draußen zog die graue Stadt vorbei.', 'Dann tauchte das Haus auf, und im Fenster brannte Licht.'],
@@ -536,8 +536,8 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   }
   /** How one gets there (until hannover.js decides by stops and lines): by distance and age. */
   const WEGTEXT = {
-    laufen: ['Zu Fuß durch den Schnee, an grauen Häusern vorbei.', 'Niemand auf dem Gehweg sah sich um.'],
-    roller: ['Mit dem Roller über den geräumten Gehweg.', 'Die Großen hasteten vorbei, das Telefon am Ohr.'],
+    laufen: ['Zu Fuß durch Reif und Papier, an grauen Häusern vorbei.', 'Niemand auf dem Gehweg sah sich um.'],
+    roller: ['Mit dem Roller über den leeren Gehweg.', 'Die Großen hasteten vorbei, das Telefon am Ohr.'],
     rad: ['Mit dem Fahrrad durch die graue Stadt.', 'An jeder Ampel standen die Großen und warteten, ohne aufzusehen.'],
     bus: ['Im Bus. Alle Großen starrten auf ihre Telefone.', 'Draußen zog die graue Stadt vorbei, Haltestelle um Haltestelle.'],
     bahn: ['In der Stadtbahn. Alle Großen starrten auf ihre Telefone.', 'Draußen zog die graue Stadt vorbei.'],
@@ -661,6 +661,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       case 'spur': spurAn = !!a.sichtbar; spurHeim = a.richtung === 'heim'; break; // (richtung 'heim': read backwards, from the Boni to the door)
       case 'graben': grabenAn = !!a.an; break;
       case 'aufheben': aufhebenAn = !!a.an; if (aufhebenAn && puck && !puck.liegtFrei) puck.frei(); break;
+      case 'farbhauch': document.getElementById('rpgDialog')?.classList.toggle('farbhauch', a.an !== false); break; // (a hint of colour on the cheeks of the one who speaks: css/rpg.css)
       case 'puls': puck?.puls(); sturm.puls(); buehne.klang?.('puls'); break;
       case 'familie': familieNach(a.wo).catch((e) => console.error('Familie:', e)); break;
       case 'wohnzimmer': wohnzimmer(!!a.an).catch((e) => { console.error('Wohnzimmer:', e); zimmer.weg(); buehne.figurZeigen(true); }); break;
@@ -675,7 +676,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   bus.an('regie_takt', (e) => { if (e.takt === 'stille') stilleBis = zeit + 2.5; }); // (the music holds its breath for 2.5 s)
   bus.an('dialog_aktion', (a) => tu(a, 'dialog'));
   bus.an('regie_aktion', (a) => tu(a, 'regie'));
-  bus.an('dialog_ende', (e) => { if (e.dialog === 'prolog.heimkehr' && welt.flag('heim.da')) welt.setze({ flags: { 'heim.da': false } }); sichern(); }); // (the far home: the story goes on from the stop again)
+  bus.an('dialog_ende', (e) => { document.getElementById('rpgDialog')?.classList.remove('farbhauch'); if (e.dialog === 'prolog.heimkehr' && welt.flag('heim.da')) welt.setze({ flags: { 'heim.da': false } }); sichern(); }); // (the far home: the story goes on from the stop again)
   bus.an('dialog_knoten', (e) => {
     if (dialoge[e.dialog]?.art === 'beilaeufig') return;
     const v = stand.dialoge.verlauf; v.push(`${e.dialog}.${e.knoten}`); if (v.length > 300) v.splice(0, v.length - 300); // (what was said, for later chapters)
@@ -781,6 +782,51 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   const regie = starteRegie(regieDaten, { orte, welt, bus });
   let laeuft = false, speicherUhr = 0, fuehren = null, zeit = 0, spurGefolgt = false;
   let fadenRoute = null, fadenSchl = '', fadenUhr = 0, fadenNeuUhr = 0, fadenZiel = null;
+  // ---- the evening of the way home (look `fluch`; elsewhere the stage does nothing): dusk comes slowly over the way, here and
+  // there a light goes on in a house near the trail, people look out curiously and shimmer faintly with colour as the child
+  // with the puck passes; the own home glows warmest. No text, no mechanics: only the stage's `daemmerung` and `fensterLicht`.
+  const abend = { wert: 0, letzt: 0, fenster: null, schl: '', letzte: -9, uhr: 0, haus: 0 };
+  const WEGHEIM = 80, ABSTAND = 45;
+  function abendFenster() { // the houses near the trail, one every 30 … 60 m, (court metres along the trail from the door)
+    const sp = spurPunkte, h = geoFertig?.haeuser;
+    if (!h?.length || sp.length < 2) return [];
+    const gesamt = weglaenge(sp), heimL = lokal(heim()), aus = [], genommen = new Set();
+    for (let k = 0, s = gesamt - 25; s > 20; k++, s -= ABSTAND * (0.7 + 0.6 * ((k * 7919) % 10) / 10)) {
+      const p = spurProben(sp, sp[0], { schritt: 1, lang: s + 1 }).at(-1)?.p; if (!p) continue;
+      const pl = lokal(p); let best = null;
+      for (const x of h) { const d = Math.hypot(x.mitte[0] - pl[0], x.mitte[1] - pl[1]); if (d >= 9 && d <= 30 && !genommen.has(x) && Math.hypot(x.mitte[0] - heimL[0], x.mitte[1] - heimL[1]) > 16 && (!best || d < best.d)) best = { d, x }; }
+      if (best) { genommen.add(best.x); aus.push({ ort: [best.x.mitte[0], best.x.mitte[1]], s, stufe: 0 }); }
+    }
+    return aus;
+  }
+  function abendTakt(dt) {
+    abend.uhr += dt;
+    const heimweg = q.zustand('prologue.homecoming') === 'aktiv' && !!puck?.getragen, ende = q.zustand('prologue.homecoming') === 'erledigt' && !welt.flag('kapitel1.frei');
+    const spurL = spurPunkte.length > 1 ? weglaenge(spurPunkte) : 0;
+    const sKind = spurL ? laengsAb(spurPunkte, buehne.z.ab).s : 0, fortschritt = spurL ? Math.max(0, Math.min(1, 1 - sKind / spurL)) : 0;
+    const ziel = laeuft && (ende ? 0.8 : heimweg ? 0.8 * fortschritt : 0);
+    abend.wert += (ziel - abend.wert) * Math.min(1, dt * 0.8);
+    if (Math.abs(abend.wert - abend.letzt) > 0.004 || (ziel === 0 && abend.wert < 0.004 && abend.letzt !== 0)) { abend.letzt = abend.wert < 0.004 ? 0 : abend.wert; buehne.daemmerung?.(abend.letzt); }
+    const an = laeuft && (heimweg || ende);
+    if (!an) { // the evening is over (or not begun): the lights go out again
+      if (abend.fenster) { for (const f of abend.fenster) if (f.stufe) buehne.fensterLicht?.(f.ort, false); abend.fenster = null; if (abend.haus) buehne.fensterLicht?.(lokal(heim()), false); abend.haus = 0; }
+      return;
+    }
+    const schl = `${spurPunkte.length}|${geoFertig ? 1 : 0}`;
+    if (!abend.fenster || abend.schl !== schl) { abend.fenster = abendFenster(); abend.schl = schl; } // (the places are local metres already)
+    for (const f of abend.fenster) {
+      const nah = Math.abs(sKind - f.s) < 40, voraus = ende ? true : sKind < f.s + WEGHEIM;
+      let stufe = !voraus ? 0 : nah ? 2 : 1;
+      if (ende) stufe = 1; // (at the end the lights stay as they are)
+      if (stufe > f.stufe && f.stufe === 0 && abend.uhr - abend.letzte < 3.5) continue; // (one after the other, a few seconds apart)
+      if (stufe !== f.stufe && !(stufe < f.stufe && f.stufe === 2)) {
+        if (f.stufe === 0) abend.letzte = abend.uhr;
+        f.stufe = stufe; buehne.fensterLicht?.(f.ort, stufe > 0, { radius: 12, leute: true, schimmer: stufe === 2 ? 0.4 : 0.2 });
+      }
+    }
+    const heimL = lokal(heim()), stufeHaus = ende || fortschritt > 0.85 ? 1 : 0;
+    if (stufeHaus !== abend.haus) { abend.haus = stufeHaus; buehne.fensterLicht?.(heimL, !!stufeHaus, { radius: 18, leute: true, schimmer: 0.5 }); } // (the family at the door: the warmest)
+  }
   /** Where the thread leads now: the trail to the Boni or back home (the regie's `spur`), else the place of the active quest's goal ('ort_erreicht'). */
   function fadenZielWahl() {
     if (spurAn && spurPunkte.length > 1) return spurHeim ? { art: 'heim', ort: spurPunkte[0], basis: [...spurPunkte].reverse() } : { art: 'boni', ort: spurPunkte.at(-1), basis: spurPunkte };
@@ -906,6 +952,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       if (p) lichter.push({ x: p.x, y: p.y, r: 18, a: 1 - Math.max(0, k0 - 0.85) / 0.15 });
     }
     if (hausLicht) { const p = buehne.zumBild(hausLicht); if (p) lichter.push({ x: p.x, y: p.y, r: 14 + 4 * Math.sin(zeit * 4), a: 0.95 }); } // (the house being chosen)
+    abendTakt(dt);
     // the heart thread (herzfaden3.js): along the streets from the child to the goal, recalculated (throttled) when the child leaves it
     fadenUhr -= dt;
     if (fadenUhr <= 0) { fadenUhr = 0.4; fadenZiel = laeuft ? fadenZielWahl() : null; }
@@ -928,7 +975,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       const dx5 = buehne.zumBild([vl[0] + r[0] * 5, vl[1] + r[1] * 5, 0]), pxm = a && dx5 ? Math.hypot(dx5.x - a.x, dx5.y - a.y) / 5 : 40;
       const hochPx = a && bb ? Math.abs(a.y - bb.y) : 1, vorPx = a && cc ? Math.abs(a.y - cc.y) : 1;
       faden.takt(dt, {
-        kipp: vorPx / (vorPx + hochPx + 1e-6), s: fadenSichtbar ? laengsAb(fadenRoute, ab0).s : 0, rechts: r, pxm, sichtbar: fadenSichtbar, zeigerDarf: !box.offen && !waehlt && !stand.dialoge.offen,
+        kipp: 0.4 + 0.6 * vorPx / (vorPx + hochPx + 1e-6), s: fadenSichtbar ? laengsAb(fadenRoute, ab0).s : 0, rechts: r, pxm, sichtbar: fadenSichtbar, zeigerDarf: !box.offen && !waehlt && !stand.dialoge.offen,
         zielBild: zl ? buehne.zumBild([zl[0], zl[1], 0.1]) : null, zielRichtung: [dv[0] * r[0] + dv[1] * r[1], -(dv[0] * vv[0] + dv[1] * vv[1])],
       });
     }
@@ -937,7 +984,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       const sw = Math.min(1, (sturm.staerke - 0.25) * 4), w = innerWidth, h = innerHeight, rand = 14;
       for (const [i, q] of spurProben(fadenRoute, ab0, { schritt: 3, lang: 90 }).entries()) {
         const p = buehne.zumBild([...lokal(q.p), 0.15]); if (!p || p.x < rand || p.x > w - rand || p.y < rand || p.y > h - rand) break;
-        lichter.push({ x: p.x, y: p.y, r: 7, a: Math.max(0.5, 1 - i * 0.025) * sw });
+        lichter.push({ x: p.x, y: p.y, r: 13, a: Math.max(0.7, 1 - i * 0.02) * sw });
       }
     }
     if (spurAn && spurPunkte.length > 1) {

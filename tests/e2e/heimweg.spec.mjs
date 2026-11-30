@@ -26,7 +26,7 @@ const abstand = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
 async function bisZurHeimkehr(page, adresse) {
   await page.goto('/welt.html?geschichte=1&ohneanflug&google=0&ton=0');
   await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
-  await expect(text(page)).toHaveText('Dort, mitten in der verschneiten Stadt, lebte eine Familie.', { timeout: 30_000 });
+  await expect(text(page)).toHaveText('Dort, mitten in der grauen Stadt, lebte eine Familie.', { timeout: 30_000 });
   await page.keyboard.press('Space');
   await page.locator('#rpgFamilie button.haupt').click();
   await expect(text(page)).toContainText('Das waren', { timeout: 15_000 }); await page.keyboard.press('Space');
@@ -49,7 +49,7 @@ async function bisZurHeimkehr(page, adresse) {
   await setze(page, [0.5, 0.3]);
   await page.waitForFunction(() => welt3.geschichte.pruefung.moeglich()?.art === 'graben', null, { timeout: 30_000 });
   for (let i = 0; i < 40 && !(await pruef(page, () => welt3.geschichte.pruefung.puck.liegtFrei)); i++) { await page.keyboard.press('Space'); await page.waitForTimeout(500); } // (a spadeful takes 0.45 s at least)
-  await expect(text(page)).toHaveText('Ein Hockey-Puck? Mitten im Schnee?', { timeout: 90_000 });
+  await expect(text(page)).toHaveText('Ein Hockey-Puck? Mitten unter lauter Papier?', { timeout: 90_000 });
   await weiter(page);
   await page.waitForFunction(() => welt3.geschichte.pruefung.moeglich()?.art === 'aufheben', null, { timeout: 240_000 });
   await page.locator('#spielstart').click();
@@ -68,10 +68,10 @@ test('a near address that is no listed house is home itself: the way home ends a
   expect(await pruef(page, () => welt3.geschichte.spielstand.zuhauseFern)).toBeNull();
   expect(abstand(await pruef(page, () => welt3.geschichte.pruefung.orte.zuhause.ort), ziel)).toBeLessThan(25);
   // a reload in the middle of the homecoming conversation: it goes on at its line (P1), the family comes out of the door again
-  await page.keyboard.press('Space'); await expect(text(page)).toHaveText('Komm her. Du bist ja ganz kalt.');
+  await page.keyboard.press('Space'); await expect(text(page)).toHaveText('Komm her. Du bist ja ganz kalt. Der Kakao steht schon da.');
   await pruef(page, () => welt3.geschichte.pruefung.sichern());
   await page.reload(); await page.waitForFunction(() => window.welt3?.geschichte?.pruefung?.laeuft, null, { timeout: 240_000 });
-  await expect(text(page)).toHaveText('Komm her. Du bist ja ganz kalt.', { timeout: 60_000 });
+  await expect(text(page)).toHaveText('Komm her. Du bist ja ganz kalt. Der Kakao steht schon da.', { timeout: 60_000 });
   await weiter(page);
   expect(await pruef(page, () => welt3.geschichte.pruefung.q.zustand('prologue.homecoming'))).toBe('erledigt');
   expect(watched.problems.filter((p) => !/Failed to fetch|Failed to load tile/.test(p)), 'no errors').toEqual([]);

@@ -92,7 +92,7 @@ export function randPunkt(dx, dy, w, h, { rand = 44, unten = 110, oben = 64 } = 
 /** Sizes in metres for a view that shows `pxm` pixels to the metre: the thread's width, a heart's width, the distance of the hearts (about 150 px apart on the screen, in steps of two). */
 export function masse(pxm) {
   const p = Math.max(0.05, pxm || 40);
-  return { breite: Math.max(0.6, Math.min(12, 10 / p)), herz: Math.max(0.9, Math.min(16, 38 / p)), raster: 4 * Math.pow(2, Math.max(0, Math.ceil(Math.log2(150 / (4 * p))))) };
+  return { breite: Math.max(0.9, Math.min(14, 15 / p)), herz: Math.max(0.9, Math.min(16, 38 / p)), raster: 4 * Math.pow(2, Math.max(0, Math.ceil(Math.log2(150 / (4 * p))))) };
 }
 
 /** Screen up on the ground for the camera's screen right `rechts` (both local metres, unit vectors). */
@@ -124,8 +124,8 @@ export function herzfaden(THREE, { dokument = document } = {}) {
     fragmentShader: `uniform float u_ab; uniform float u_hell; uniform float u_puls; uniform float u_deckung; varying float v_q; varying float v_l;
       void main() { if (v_l < u_ab - 1.0) discard;
         float an = smoothstep(u_ab - 1.0, u_ab + 5.0, v_l), kern = 1.0 - smoothstep(0.55, 1.0, abs(v_q)), glut = 1.0 - smoothstep(0.0, 0.55, abs(v_q));
-        vec3 farbe = mix(vec3(0.78, 0.06, 0.12), vec3(1.0, 0.42, 0.38), 0.25 + 0.55 * u_hell + 0.2 * u_puls) + vec3(0.25) * glut * u_hell;
-        gl_FragColor = vec4(farbe, kern * an * u_deckung * (0.72 + 0.28 * u_hell) * (0.9 + 0.1 * u_puls)); }`,
+        vec3 farbe = mix(vec3(0.86, 0.04, 0.1), vec3(1.0, 0.36, 0.32), 0.35 + 0.5 * u_hell + 0.2 * u_puls) + vec3(0.25) * glut * u_hell;
+        gl_FragColor = vec4(farbe, kern * an * u_deckung * (0.88 + 0.12 * u_hell) * (0.9 + 0.1 * u_puls)); }`,
   });
   let netz = null, strecke = null;
   // ---- the hearts: instances (x, y, size, alpha), flat on the ground, upright to the camera
