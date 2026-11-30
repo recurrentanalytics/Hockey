@@ -57,6 +57,7 @@
 - 🟡 **Übersetzen:** nur als Animation (`crossT`). Es bringt keinen Schwung in der Kurve.
 - ❌ **Kurvenradius nach Tempo:** Der Wenderadius hängt nicht vom Tempo ab. Es gibt keine Kantenlage und kein Carving.
 - ❌ **Rückwärtsfahren:** keine eigene Mechanik. Die Figur dreht sich zur Stickrichtung.
+- ⚠️ **Zweites Fahrmodell in der Welt:** Durch das Viertel und die Stadt fährt die Figur mit `schritt` (`src/welt/spieler.js:129-147`, genutzt von `src/drei/welt3.js:30`): `ab += Richtung · TEMPO · gas · dt` mit festen 5,5 m/s. Das ist konstantes Tempo ohne Trägheit, Gleiten oder Bremsen, eher Gehen mit Rollschuh-Bildern. Wer durch Hannover fährt, übt nicht das Skaten des Spiels.
 
 ### Eingabe (`src/input/`)
 - ✅ **Geräte:**

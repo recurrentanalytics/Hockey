@@ -9,6 +9,41 @@
 - Keine Engine-Migration.
 - Alles, was funktioniert, bleibt.
 
+## Nachtrag: Kamera und 3D-Skaten (30.11.)
+
+Frage des Besitzers: Braucht es eine ganz andere Kamera, mehr 3D-Skaten? **Antwort: ja, aber je nach Lage eine andere.**
+
+**Befund:**
+- **Zwei Fahrmodelle.** In der Welt fährt die Figur mit konstanten 5,5 m/s ohne Trägheit (`src/welt/spieler.js:129-147`). Im Spiel gilt das Modell mit Schwung aus `src/world/skater.js`.
+- **Zwei Kameras.**
+  - Die Fahrkamera der Welt ist schon eine 3D-Kamera hinter der Figur, mit Nachschwenken (`DREHEN`, `spieler.js:63`) und Zoom.
+  - Das Spiel auf dem Boni-Platz zeigt eine feste Fernsehkamera (`src/drei/spiel3.js`), mit 2D-Figuren auf einer Leinwand darüber.
+- **Bilder.** Die Welt-Figur hat Ansichten von hinten (`character.skater.stride-hinten`). Die Hockeyfiguren (`src/world/pixelfiguren.js`) gibt es nur von der Seite.
+
+**Empfehlung:**
+1. **Ein Skating-Modell für Welt und Spiel.** Das Modell wird aus `world/skater.js` in ein reines Modul gelöst (`src/game/skaten.js`, ohne Bilder). `schritt` in der Welt nutzt es, die Kollisionen der Welt (`ausweichen`, `loese`) bleiben. So wird jede Fahrt durch Hannover zum Skaten, und Kinder üben beim Herumfahren.
+2. **3D-Skatekamera** fürs freie Fahren, für Training und Übungen. Die vorhandene Fahrkamera bekommt:
+   - tiefer und näher bei Tempo
+   - Bildwinkel leicht weiter beim Sprint
+   - leichtes Neigen in Kurven
+   - Nachfedern beim Stopp
+
+   Der Puck ist dort ein 3D-Objekt (`src/drei/puck3.js` gibt es schon).
+3. **Partien behalten eine Übersichtskamera, aber eine lebendige.** Sie schwenkt mit dem Spiel, zoomt leicht und rückt bei Toren heran. Das setzt voraus, dass das Spiel in die 3D-Szene zeichnet (`docs/LEISTUNG.md`, Schritt 4). Eine Spielerkamera hinter dem eigenen Spieler kann später als Wahl für Ältere dazukommen.
+4. **Bilder:** Hockeyfiguren von hinten und von vorn für die Kamera hinter der Figur, über SpriteCook; der Besitzer wählt. Für Training und Übungen reicht zuerst die Welt-Figur.
+
+**Neue Reihenfolge** (ersetzt die Reihenfolge weiter unten):
+
+| # | Schritt |
+|---|---|
+| 1 | Messbarkeit (Seed, Kennzahlen, Labor) |
+| 2 | ein Skating-Modell für Welt und Spiel, mit Kanten, Stopp, Übersetzen |
+| 3 | 3D-Skatekamera für freies Fahren und Übungen |
+| 4 | Puckkontrolle und Schuss |
+| 5 | Übungen in der 3D-Kamera auf dem Boni-Platz |
+| 6 | Spiel in der 3D-Szene mit lebendiger Übersichtskamera |
+| 7 | KI über Entscheidungen |
+
 ## Die fünf wichtigsten Verbesserungen
 
 | # | Verbesserung | Spielerlebnis | Machbarkeit | Aufwand | Bedeutung fürs Ganze |
@@ -163,3 +198,4 @@ Was ein günstiges Modell abliefert, wird an Tests und am Spielen gemessen, nich
 1. **Ziel für Tore je Spiel:** heute 4,6. Soll es wieder etwa 7,5 werden, oder ist ein ruhigeres Spiel gewollt?
 2. **Bremse:** eine eigene Taste oder nur Stick gegen die Fahrtrichtung? Mein Vorschlag ist beides.
 3. **Weiche Puckführung:** Darf der Puck bei Kindern auf der Stufe „Kinder“ überhaupt verloren gehen? Mein Vorschlag: kaum, auf „schwer“ deutlich.
+4. **Bilder der Hockeyfiguren von hinten und von vorn** für die Kamera hinter der Figur: bestellen (SpriteCook, Vergleichsbogen), wenn Schritt 3 steht?
