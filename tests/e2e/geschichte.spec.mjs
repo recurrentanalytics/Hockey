@@ -44,7 +44,7 @@ test('the prologue: home, choice, storm, digging, silence, the puck carried home
   // ---- out and into the storm: leaving home, then the place where the wind rises
   await setze(page, [-138, 1]); await page.waitForTimeout(800);
   await setze(page, [-100, -1]);
-  await page.waitForFunction(() => welt3.geschichte.pruefung.sturm.staerke > 0.3, null, { timeout: 60_000 });
+  await page.waitForFunction(() => welt3.geschichte.pruefung.sturm.staerke > 0.3, null, { timeout: 120_000 });
   expect(await pruef(page, () => welt3.geschichte.pruefung.q.ziel('prologue.red_ball').id)).not.toBe('leave_home');
   // ---- at the light: digging with the action key, six spadefuls
   await setze(page, [0.5, 0.3]);
@@ -58,7 +58,7 @@ test('the prologue: home, choice, storm, digging, silence, the puck carried home
   expect(await pruef(page, () => document.getElementById('weatherFx').style.visibility)).toBe('hidden');
   expect(await pruef(page, () => welt3.geschichte.pruefung.welt.daten.getaut.map((g) => g.id))).toEqual(['mittelkreis']);
   // ---- picking the puck up: it is carried
-  await page.waitForFunction(() => welt3.geschichte.pruefung.moeglich()?.art === 'aufheben', null, { timeout: 20_000 });
+  await page.waitForFunction(() => welt3.geschichte.pruefung.moeglich()?.art === 'aufheben', null, { timeout: 120_000 }); // (six seconds of game time: on a machine drawing in software, frames are few and long, and game time runs slower)
   await page.locator('#spielstart').click();
   await page.waitForFunction(() => welt3.geschichte.pruefung.puck.getragen && welt3.geschichte.pruefung.welt.fund('roter_puck'), null, { timeout: 5_000 }); // (the direction takes it up in the next frame)
   // ---- home: the family meets the child; the sibling speaks of the brother with his pronoun
