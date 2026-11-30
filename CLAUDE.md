@@ -17,4 +17,4 @@ Browserspiel (Vanilla-JS, ES-Module, **kein Build-Schritt**), Inlinehockey der B
 - Grafik/Assets wählt der Besitzer; Kunst entsteht über SpriteCook.
 
 ## Zusammenarbeit mehrerer Agenten
-Wer welche Arbeit macht, mit welchem Konto/Modell und in welchem Worktree: `docs/AGENT_WORKFLOW.md`. Aufgaben stehen in Linear (Team KRA, Projekt BORSTENBOOM). Arbeite nur in den Dateien, die deine Aufgabe dir zuweist.
+Wer welche Arbeit macht, mit welchem Konto/Modell und in welchem Worktree: `docs/AGENT_WORKFLOW.md`. Aufgaben stehen in Linear (Team KRA, Projekt Tauwetter). Arbeite nur in den Dateien, die deine Aufgabe dir zuweist.

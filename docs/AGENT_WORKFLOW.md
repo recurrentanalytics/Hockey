@@ -1,6 +1,6 @@
 # Arbeitsweise mit mehreren Agenten und Konten
 
-Kurzfassung: Der Hauptagent (Claude Max, Desktop-App, `~/Hockey-Max`) ist Architekt und Integrator. Andere Konten und die API liefern zusätzliche, getrennt abgerechnete Arbeitskraft. Geteilt werden nur Git, die Doku und **Linear** (Workspace `krawalker`, Team KRA, Projekt BORSTENBOOM).
+Kurzfassung: Der Hauptagent (Claude Max, Desktop-App, `~/Hockey-Max`) ist Architekt und Integrator. Andere Konten und die API liefern zusätzliche, getrennt abgerechnete Arbeitskraft. Geteilt werden nur Git, die Doku und **Linear** (Workspace `krawalker`, Team KRA, Projekt Tauwetter).
 
 - Pools und Zugänge: [orchestration/RESOURCE_POOLS.md](../orchestration/RESOURCE_POOLS.md)
 - Welche Aufgabe wohin: [orchestration/ROUTING_RULES.md](../orchestration/ROUTING_RULES.md)
