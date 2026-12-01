@@ -59,3 +59,18 @@ Im Spiel (`src/world/pixelfiguren.js`):
 **Kosten:** 2 Standbild-Runden (48) + 11 Feldspieler-Animationen (286) + 6 Torhüter-Animationen (156) = 490 Credits.
 
 **Offen:** Die Trikotnummern fehlen bei den neuen Figuren (die Schrift wäre feiner als die Figurenpixel). Die Kopfbilder im Menü und der Jubel im Abspann zeigen weiter die bisherigen Zeichnungen.
+
+## Stufe H: Bewegungen für den Körper (2026-12-01, Kandidaten, Wahl beim Besitzer)
+
+Seit Stufe H (docs/hockey/PLAN.md) fährt die Figur rückwärts und seitlich mit Blick nach vorn, übersetzt, schießt Schlagschuss und Rückhand und täuscht. Bisher standen dafür vorhandene Bögen ein. Bestellt aus dem Feldspieler `7e62f7ea-…`, wie oben (`pixel-engine-v1.5`, 8 Bilder, `spritesheet`, `auto_enhance_prompt: false`, „Completely empty hands, no stick, no bat, no club“), je 26 Credits, zusammen 156:
+
+| Bogen | Asset | `edge_margin` | soll ersetzen |
+|---|---|---|---|
+| `rueckwaerts` | `bb8af643-2ca5-4dff-83df-917861babd12` | 10 | Laufbogen rückwärts abgespielt (Front halten) |
+| `seitlich` | `ded39e6f-945f-4d85-9fdc-706d36eaad1a` | 10 | Laufbogen beim Seitwärtsfahren |
+| `uebersetzen` | `9f6088e3-02fc-4bf0-8ee8-c94e6fb92b05` | 10 | `cross` aus dem Laufbogen |
+| `schlagschuss` | `9b6e99ee-2e30-4847-a290-150a028db2f3` | 16 | `windup`/`release` beim Schlagschuss |
+| `rueckhand` | `24738638-6b0c-4f52-8493-ea31994f2c6f` | 14 | `release` bei einem Rückhandschuss |
+| `taeuschen` | `4973fce5-8aa9-4897-ad75-556df1b6912f` | 12 | `lunge` bei der Täuschung |
+
+Vergleichsbogen lokal: `art/candidates/2026-12-01-hockey-koerper/bogen.png`, Rohbögen in `roh/`.
