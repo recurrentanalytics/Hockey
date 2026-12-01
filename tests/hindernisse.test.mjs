@@ -52,9 +52,9 @@ test('obstacles: a building between the camera and the player is found, one behi
   assert.ok(!davor([mitte, haus.box[1] - 3], welt).has(haus.id), 'player in front of the building');
 });
 
-test('obstacles: with momentum (the figure skates, docs/hockey/PLAN.md Stufe C) long frames do not carry it through the fence', () => {
+test('obstacles: with momentum (on inline skates, z.skates, a later feature) long frames do not carry it through the fence', () => {
   for (const dt of [1 / 60, 0.05, 0.1]) {
-    const z = { ab: [0, 0], tasten: [0, 1], ziel: null, rechts: true, faehrt: false, phase: 0 };
+    const z = { ab: [0, 0], tasten: [0, 1], ziel: null, rechts: true, faehrt: false, phase: 0, skates: true };
     for (let t = 0; t < 4; t += dt) schritt(z, dt, [], welt);
     z.tasten = [-1, 0.3];                                     // along the fence at speed, a little into it
     for (let t = 0; t < 2; t += dt) schritt(z, dt, [], welt);

@@ -108,6 +108,8 @@
     </div>
   <button class="haupt" id="spielstart" type="button">Spiel starten ▶</button>
   <!-- passen die Skripte nach einem Update nicht zusammen, holt dieses sie frisch und lädt einmal neu -->
+  <!-- before any module: config.js reads it when it loads (src/welt/spieler.js imports it early since Hockey Stufe C), as in welt.html -->
+  <script>globalThis.BONI_3D = globalThis.BONI_3D ?? { pausiert: true };</script>
   <script src="src/app/heile.js"></script>
   <script src="src/native/pads.js"></script>
   <script type="module" src="src/welt/welt.js?v=158"></script>

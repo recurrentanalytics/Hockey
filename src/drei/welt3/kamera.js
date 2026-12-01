@@ -76,7 +76,7 @@ export function starteKamera(wz) {
   const SKATE_KAM = { naeher: 0.1, tief: 0.25, weiter: 7, rollen: rad(3), nicken: 1.8 };
   function skateGefuehl() {
     const jetzt = performance.now(), dt = Math.min(0.1, Math.max(0, (jetzt - (sg.zeit || jetzt)) / 1000)); sg.zeit = jetzt;
-    if (ruhig) return sg;
+    if (ruhig || !wz.z.skates) return sg; // (only on inline skates, a later feature: walking keeps the camera as it was)
     const z = wz.z, v = z.vel ?? [0, 0], tempo = z.tempo ?? 0, r = Math.min(1.6, tempo / 5.5);
     const weg = tempo > 1 ? Math.atan2(v[1], v[0]) : null;
     let drehung = 0;
@@ -103,7 +103,7 @@ export function starteKamera(wz) {
     const breitePx = flaeche.w, h = flaeche.h, f = kamPunkt();
     if (wz.ansicht === 'fahren') {
       const g = skateGefuehl(); // (speed you can feel: docs/hockey/PLAN.md, Stufe C; ?ruhig leaves it out)
-      const p = rad(fahrNeigung() + g.nicken), k = rad(wz.kurs), ziel = [f[0], f[1], 1 - g.tief], abstand = wz.abstand * g.naeher;
+      const p = rad(fahrNeigung() + g.nicken), k = rad(wz.kurs), ziel = [f[0], f[1], 1 - g.tief], abstand = wz.abstand * g.naeher; // (the tilt from the touch camera, Welle 2a, plus the skating feel)
       const auge = [ziel[0] - Math.sin(k) * Math.cos(p) * abstand, ziel[1] - Math.cos(k) * Math.cos(p) * abstand, ziel[2] + Math.sin(p) * abstand];
       kameraP.fov = FOV + g.weiter; kameraP.aspect = breitePx / h; kameraP.near = 0.5; kameraP.far = fern(); kameraP.updateProjectionMatrix();
       kameraP.position.copy(inSzene(auge)); kameraP.lookAt(inSzene(ziel));

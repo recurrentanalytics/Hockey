@@ -133,10 +133,36 @@ export function vorausZiel(r, blick = [0, 1]) {
  * Stufe C), with the real court's values and the world's own top speed (TEMPO, R or Shift: × SCHULTER.sprint). So every
  * trip through the city is skating practice: momentum, wide turns at speed, the hockey stop (stick back, or `bremse`).
  */
+/** One step of walking (the world's way to move, now and in the prologue): towards the keys' direction or the tapped target, then out of the trunks. */
+function gehSchritt(z, dt, baeume, welt = null) {
+  let [ra, rb] = z.tasten;
+  if (!ra && !rb && z.ziel) {
+    const da = z.ziel[0] - z.ab[0], db = z.ziel[1] - z.ab[1], d = Math.hypot(da, db);
+    if (d < 0.25) z.ziel = null; else { ra = da / d; rb = db / d; }
+  } else if (ra || rb) { z.ziel = null; const l = Math.hypot(ra, rb); ra /= l; rb /= l; }
+  z.faehrt = !!(ra || rb);
+  if (z.faehrt) {
+    const vor = z.ab;
+    const gas = (z.ziel ? 1 : z.gas ?? 1) * (z.sprint ? SCHULTER.sprint : 1); // a stick pushed a little drives slowly (a tap on the ground always drives at full speed); R or Shift sprints
+    z.ab = ausweichen([z.ab[0] + ra * TEMPO * gas * dt, z.ab[1] + rb * TEMPO * gas * dt], baeume);
+    if (welt) z.ab = loese(z.ab, vor, welt); // walls, fences, buildings
+    if (Math.abs(ra) > 0.05) z.rechts = ra > 0;
+    z.phase += dt * 9 * (0.5 + 0.5 * gas);
+    if (z.ziel && Math.hypot(z.ab[0] - vor[0], z.ab[1] - vor[1]) < TEMPO * dt * 0.15) z.ziel = null; // stuck on a trunk: stop pushing
+  }
+  return z;
+}
+
+/**
+ * One step of movement. In the world one walks (owner, 01.12.2026: „Nein, wir laufen.“); skating through the
+ * city on inline skates is a later feature of its own (`z.skates`), prepared here, off by default.
+ */
+export function schritt(z, dt, baeume, welt = null) { return z.skates ? skateSchritt(z, dt, baeume, welt) : gehSchritt(z, dt, baeume, welt); }
+
 export const WELT_SKATE = { ...BONI_SKATE, maxSpeed: TEMPO };
 
-/** One step of movement: towards the keys' direction or the tapped target, skating; then out of the trunks and walls. */
-export function schritt(z, dt, baeume, welt = null) {
+/** One step on inline skates (a later way to move through the world, beside walking; z.skates): towards the keys' direction or the tapped target, skating; then out of the trunks and walls. */
+function skateSchritt(z, dt, baeume, welt = null) {
   let [ra, rb] = z.tasten;
   z.vel ??= [0, 0];
   let bremse = !!z.bremse || (!!z.haelt && !ra && !rb); // (z.haelt: stopping on a tapped target goes on until it stands)

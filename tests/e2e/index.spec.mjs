@@ -19,9 +19,11 @@ test('hall: title, menus, a match, a goal and the final whistle', async ({ page 
 
   // steer a little: the controlled skater must move
   const before = await page.evaluate(() => { const s = window.app.top.match.humans[0].skater; return [s.pos.x, s.pos.y]; });
-  await page.keyboard.down('KeyD'); await page.waitForTimeout(900); await page.keyboard.up('KeyD');
-  const after = await page.evaluate(() => { const s = window.app.top.match.humans[0].skater; return [s.pos.x, s.pos.y]; });
-  expect(Math.hypot(after[0] - before[0], after[1] - before[1]), 'the skater moved').toBeGreaterThan(0.3);
+  // (held until it has moved: in software rendering few frames pass, and skating starts with a push, not at full speed)
+  const weg = () => page.evaluate(([x, y]) => { const s = window.app.top.match.humans[0].skater; return Math.hypot(s.pos.x - x, s.pos.y - y); }, before);
+  await page.keyboard.down('KeyD');
+  await expect.poll(weg, { message: 'the skater moved', timeout: 15_000 }).toBeGreaterThan(0.3);
+  await page.keyboard.up('KeyD');
 
   await scoreHomeGoal(page);
 
