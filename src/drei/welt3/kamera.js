@@ -93,6 +93,7 @@ export function starteKamera(wz) {
     return sg;
   }
   function stelleKamera() {
+    if (wz.blatt) return wz.blatt.kamera(kameraP); // (?blatt: the fixed camera of the sheet, blatt.js)
     if (fahrt.laeuft && wz.wechselZustand) return perspektive(kameraW, wz.wechselZustand);
     if (wz.flugJetzt) { // the approach: from space down to the court; deep enough for the whole earth behind it
       const k = perspektive(kameraW, wz.flugJetzt), t = flugTiefe(stand(wz.flugJetzt, aspekt()).abstand);

@@ -31,6 +31,7 @@ export function neuerZustand({ Q, melde }) {
     // ---- the parts, once started (welt3.js): kamera.js, fern.js, eingabe.js, start.js; and the world's own
     kamera: null, fern: null, eingabe: null, start: null,
     spiel: null, rahmen: null, bedienung: null, musik: null, licht: null, stadt: null, kacheln: null, erde: null,
+    blatt: null, startZeit: 0, // (blatt.js: ?blatt=<name>, a fixed camera and world for the comparison with Godot; the page's start time)
     ball: null, flug: null, nachmittag: null, geschichte: null, anflugVideo: null,
     starteSpiel: () => {}, amPlatz: () => false, himmelSetze: () => {},
     // ---- what the page is (welt3.js, start.js): the story runs; the approach runs; act 0 (the grey world)

@@ -1,0 +1,798 @@
+{
+  "version": 1,
+  "zweck": "Sechs Blattkameras des Browserspiels (welt.html?blatt=<name>) für den Vergleich Browser gegen Godot (docs/godot/PLAN_GODOT.md, Look-Beweis P0). Godot baut daraus dieselben Kameras. Erzeugt von tools/test/blatt.mjs aus src/drei/welt3/blatt.js; nicht von Hand ändern.",
+  "bild": {
+    "breite": 1920,
+    "hoehe": 1080,
+    "sichtfeld": "senkrecht (Godot: Camera3D keep_aspect = KEEP_HEIGHT, fov = fov_senkrecht_grad)"
+  },
+  "koordinaten": {
+    "utm32": "EPSG:25832 (ETRS89 / UTM 32N), Ost/Nord in Metern, Höhe in Metern über dem Boden (Boden z = 0, Platzmitte)",
+    "lokal_ost_nord_hoch": "Meter Ost, Nord, Hoch um den Ursprung (ursprung_utm32); die Achsen der Welt im Browser (Three.js: x = Ost, y = Hoch, z = −Nord)",
+    "platz_a_b_hoch": "Platzrahmen: a längs des Platzes (Ecke A → D), b quer (A → B), Höhe in Metern; Platzmitte (0, 0). Die Achsen a und b stehen unten; Umrechnung a = Ost·achse_a[0] + Nord·achse_a[1], b = Ost·achse_b[0] + Nord·achse_b[1]",
+    "hinweis_massstab": "UTM-Gitterstrecken sind am Boni 0.999632 der Naturstrecke (rahmen.json); die Blätter rechnen in Metern der Welt (lokal), UTM-Werte sind Ursprung + lokal."
+  },
+  "ursprung_utm32": [
+    550675.46,
+    5804566.23
+  ],
+  "achse_a": [
+    -0.466829,
+    -0.884347
+  ],
+  "achse_b": [
+    0.884347,
+    -0.466829
+  ],
+  "meridiankonvergenz_grad": 0.59,
+  "look": "fluch",
+  "sonne": {
+    "richtung_ost_nord_hoch": [
+      -0.7084,
+      -0.6712,
+      0.2182
+    ],
+    "kompass_grad": 226.55,
+    "hoehe_grad": 12.61,
+    "flackern": 1,
+    "wolkenschatten": 0,
+    "wandert": false
+  },
+  "wetter": {
+    "modus": "pick",
+    "look": "snow",
+    "jahreszeit": "winter",
+    "stunde": 15,
+    "hinweis": "Akt 0 der Geschichte (welt3.js): Winter, Schneelook, 15 Uhr für Himmel und Farbstimmung; die Sonne des Fluchs ist fest und tief (sonne), kein Tageslauf, kein Schnee fällt (Aktenstaub, kein Schneefall)"
+  },
+  "zeit": "angehalten: keine Wolkenschatten, kein Sonnenflackern, das Herz steht auf dem Höhepunkt seines ersten Schlags (herz = 1); Fensterlicht ist ganz an",
+  "ohne": [
+    "Google-3D-Kacheln",
+    "Oberfläche (Menü, Leiste, Hinweise)",
+    "Passanten, Verkehr, Szene (Akt 0 blendet sie aus)"
+  ],
+  "motive": [
+    {
+      "name": "start",
+      "titel": "Startmenü: graue Stadt von oben, das Herz pocht am Boni",
+      "kamera": {
+        "auge": {
+          "lokal_ost_nord_hoch": [
+            685.292,
+            771.779,
+            1046.625
+          ],
+          "platz_a_b_hoch": [
+            -1002.434,
+            245.747,
+            1046.625
+          ],
+          "utm32_ost_nord_hoch": [
+            551360.752,
+            5805338.009,
+            1046.625
+          ]
+        },
+        "ziel": {
+          "lokal_ost_nord_hoch": [
+            227.116,
+            -487.051,
+            0
+          ],
+          "platz_a_b_hoch": [
+            324.698,
+            428.218,
+            0
+          ],
+          "utm32_ost_nord_hoch": [
+            550902.576,
+            5804079.179,
+            0
+          ]
+        },
+        "fov_senkrecht_grad": 50,
+        "nah_m": 0.3,
+        "fern_m": 70000,
+        "sichtweite_m": 2400,
+        "ferne_stadt": true
+      },
+      "figur": null,
+      "welt": {
+        "tau": null,
+        "tauBoden": 0,
+        "daemmerung": 0,
+        "fenster": [],
+        "sturm": 0,
+        "puck": "vergraben"
+      },
+      "stand": {
+        "uhr_ms": 600000,
+        "herz": 1,
+        "kamera_gezeichnet": {
+          "auge_lokal_ost_nord_hoch": [
+            685.292,
+            771.779,
+            1046.625
+          ],
+          "fov_senkrecht_grad": 50,
+          "seitenverhaeltnis": 1.778
+        }
+      }
+    },
+    {
+      "name": "boni",
+      "titel": "Boni im Fluch: der Platz, das Kind, das Herz in der Mitte",
+      "kamera": {
+        "auge": {
+          "lokal_ost_nord_hoch": [
+            11.242,
+            6.73,
+            2.6
+          ],
+          "platz_a_b_hoch": [
+            -11.2,
+            6.8,
+            2.6
+          ],
+          "utm32_ost_nord_hoch": [
+            550686.702,
+            5804572.96,
+            2.6
+          ]
+        },
+        "ziel": {
+          "lokal_ost_nord_hoch": [
+            -1.351,
+            -0.418,
+            0.9
+          ],
+          "platz_a_b_hoch": [
+            1,
+            -1,
+            0.9
+          ],
+          "utm32_ost_nord_hoch": [
+            550674.109,
+            5804565.812,
+            0.9
+          ]
+        },
+        "fov_senkrecht_grad": 50,
+        "nah_m": 0.3,
+        "fern_m": 4000,
+        "sichtweite_m": null,
+        "ferne_stadt": false
+      },
+      "figur": {
+        "kennung": "character.kind-a.winter",
+        "hoehe_m": 1.35,
+        "ort": {
+          "lokal_ost_nord_hoch": [
+            4.513,
+            3.837,
+            0
+          ],
+          "platz_a_b_hoch": [
+            -5.5,
+            2.2,
+            0
+          ],
+          "utm32_ost_nord_hoch": [
+            550679.973,
+            5804570.067,
+            0
+          ]
+        }
+      },
+      "welt": {
+        "tau": null,
+        "tauBoden": 0,
+        "daemmerung": 0,
+        "fenster": [],
+        "sturm": 0,
+        "puck": "vergraben"
+      },
+      "stand": {
+        "uhr_ms": 600000,
+        "herz": 1,
+        "kamera_gezeichnet": {
+          "auge_lokal_ost_nord_hoch": [
+            11.242,
+            6.73,
+            2.6
+          ],
+          "fov_senkrecht_grad": 50,
+          "seitenverhaeltnis": 1.778
+        }
+      }
+    },
+    {
+      "name": "strasse",
+      "titel": "Straße im Viertel: grau, gleichförmig, Autos unter Staub",
+      "kamera": {
+        "auge": {
+          "lokal_ost_nord_hoch": [
+            -2.245,
+            30.02,
+            2.5
+          ],
+          "platz_a_b_hoch": [
+            -25.5,
+            -16,
+            2.5
+          ],
+          "utm32_ost_nord_hoch": [
+            550673.215,
+            5804596.25,
+            2.5
+          ]
+        },
+        "ziel": {
+          "lokal_ost_nord_hoch": [
+            22.516,
+            16.949,
+            1.7
+          ],
+          "platz_a_b_hoch": [
+            -25.5,
+            12,
+            1.7
+          ],
+          "utm32_ost_nord_hoch": [
+            550697.976,
+            5804583.179,
+            1.7
+          ]
+        },
+        "fov_senkrecht_grad": 50,
+        "nah_m": 0.3,
+        "fern_m": 4000,
+        "sichtweite_m": null,
+        "ferne_stadt": false
+      },
+      "figur": {
+        "kennung": "character.kind-a.winter",
+        "hoehe_m": 1.35,
+        "ort": {
+          "lokal_ost_nord_hoch": [
+            8.784,
+            23.067,
+            0
+          ],
+          "platz_a_b_hoch": [
+            -24.5,
+            -3,
+            0
+          ],
+          "utm32_ost_nord_hoch": [
+            550684.244,
+            5804589.297,
+            0
+          ]
+        }
+      },
+      "welt": {
+        "tau": null,
+        "tauBoden": 0,
+        "daemmerung": 0,
+        "fenster": [],
+        "sturm": 0,
+        "puck": "vergraben"
+      },
+      "stand": {
+        "uhr_ms": 600000,
+        "herz": 1,
+        "kamera_gezeichnet": {
+          "auge_lokal_ost_nord_hoch": [
+            -2.245,
+            30.02,
+            2.5
+          ],
+          "fov_senkrecht_grad": 50,
+          "seitenverhaeltnis": 1.778
+        }
+      }
+    },
+    {
+      "name": "tauen",
+      "titel": "Taukreis am Boni: Farbe und Pixel kommen zurück",
+      "kamera": {
+        "auge": {
+          "lokal_ost_nord_hoch": [
+            11.773,
+            6.45,
+            4
+          ],
+          "platz_a_b_hoch": [
+            -11.2,
+            7.4,
+            4
+          ],
+          "utm32_ost_nord_hoch": [
+            550687.233,
+            5804572.68,
+            4
+          ]
+        },
+        "ziel": {
+          "lokal_ost_nord_hoch": [
+            0,
+            0,
+            0.2
+          ],
+          "platz_a_b_hoch": [
+            0,
+            0,
+            0.2
+          ],
+          "utm32_ost_nord_hoch": [
+            550675.46,
+            5804566.23,
+            0.2
+          ]
+        },
+        "fov_senkrecht_grad": 50,
+        "nah_m": 0.3,
+        "fern_m": 4000,
+        "sichtweite_m": null,
+        "ferne_stadt": false
+      },
+      "figur": {
+        "kennung": "character.kind-a.winter",
+        "hoehe_m": 1.35,
+        "ort": {
+          "lokal_ost_nord_hoch": [
+            5.196,
+            2.346,
+            0
+          ],
+          "platz_a_b_hoch": [
+            -4.5,
+            3.5,
+            0
+          ],
+          "utm32_ost_nord_hoch": [
+            550680.656,
+            5804568.576,
+            0
+          ]
+        }
+      },
+      "welt": {
+        "tau": {
+          "mitte": [
+            0,
+            0
+          ],
+          "radius": 26,
+          "staerke": 1,
+          "mitte_lokal": [
+            0,
+            0
+          ]
+        },
+        "tauBoden": 9,
+        "daemmerung": 0,
+        "fenster": [],
+        "sturm": 0,
+        "puck": "frei"
+      },
+      "stand": {
+        "uhr_ms": 600000,
+        "herz": 1,
+        "kamera_gezeichnet": {
+          "auge_lokal_ost_nord_hoch": [
+            11.773,
+            6.45,
+            4
+          ],
+          "fov_senkrecht_grad": 50,
+          "seitenverhaeltnis": 1.778
+        }
+      }
+    },
+    {
+      "name": "daemmerung",
+      "titel": "Heimweg in der Dämmerung: Fensterlicht, das Kind trägt das Herz",
+      "kamera": {
+        "auge": {
+          "lokal_ost_nord_hoch": [
+            2.594,
+            26.335,
+            1.9
+          ],
+          "platz_a_b_hoch": [
+            -24.5,
+            -10,
+            1.9
+          ],
+          "utm32_ost_nord_hoch": [
+            550678.054,
+            5804592.565,
+            1.9
+          ]
+        },
+        "ziel": {
+          "lokal_ost_nord_hoch": [
+            23.217,
+            18.275,
+            3.2
+          ],
+          "platz_a_b_hoch": [
+            -27,
+            12,
+            3.2
+          ],
+          "utm32_ost_nord_hoch": [
+            550698.677,
+            5804584.505,
+            3.2
+          ]
+        },
+        "fov_senkrecht_grad": 50,
+        "nah_m": 0.3,
+        "fern_m": 4000,
+        "sichtweite_m": null,
+        "ferne_stadt": false
+      },
+      "figur": {
+        "kennung": "character.kind-a.winter",
+        "hoehe_m": 1.35,
+        "ort": {
+          "lokal_ost_nord_hoch": [
+            9.086,
+            22.568,
+            0
+          ],
+          "platz_a_b_hoch": [
+            -24.2,
+            -2.5,
+            0
+          ],
+          "utm32_ost_nord_hoch": [
+            550684.546,
+            5804588.798,
+            0
+          ]
+        }
+      },
+      "welt": {
+        "tau": null,
+        "tauBoden": 0,
+        "daemmerung": 0.9,
+        "fenster": {
+          "naechste": 14,
+          "heim": 1
+        },
+        "sturm": 0,
+        "puck": "getragen",
+        "fenster_haeuser": [
+          {
+            "heim": true,
+            "radius_m": 18,
+            "lokal_ost_nord": [
+              34.2,
+              28.2
+            ],
+            "platz_a_b": [
+              -40.906,
+              17.111
+            ],
+            "utm32_ost_nord": [
+              550709.688,
+              5804594.417
+            ]
+          },
+          {
+            "heim": false,
+            "radius_m": 12,
+            "lokal_ost_nord": [
+              38.6,
+              40.1
+            ],
+            "platz_a_b": [
+              -53.498,
+              15.372
+            ],
+            "utm32_ost_nord": [
+              550714.028,
+              5804606.365
+            ]
+          },
+          {
+            "heim": false,
+            "radius_m": 12,
+            "lokal_ost_nord": [
+              -13.4,
+              58.3
+            ],
+            "platz_a_b": [
+              -45.33,
+              -39.059
+            ],
+            "utm32_ost_nord": [
+              550662.08,
+              5804624.551
+            ]
+          },
+          {
+            "heim": false,
+            "radius_m": 12,
+            "lokal_ost_nord": [
+              54.7,
+              19.9
+            ],
+            "platz_a_b": [
+              -43.107,
+              39.067
+            ],
+            "utm32_ost_nord": [
+              550730.132,
+              5804586.114
+            ]
+          },
+          {
+            "heim": false,
+            "radius_m": 12,
+            "lokal_ost_nord": [
+              -8.6,
+              70.6
+            ],
+            "platz_a_b": [
+              -58.444,
+              -40.531
+            ],
+            "utm32_ost_nord": [
+              550666.9,
+              5804636.836
+            ]
+          },
+          {
+            "heim": false,
+            "radius_m": 12,
+            "lokal_ost_nord": [
+              47.9,
+              58.8
+            ],
+            "platz_a_b": [
+              -74.372,
+              14.952
+            ],
+            "utm32_ost_nord": [
+              550723.401,
+              5804625.021
+            ]
+          },
+          {
+            "heim": false,
+            "radius_m": 12,
+            "lokal_ost_nord": [
+              -49.1,
+              30
+            ],
+            "platz_a_b": [
+              -3.568,
+              -57.435
+            ],
+            "utm32_ost_nord": [
+              550626.333,
+              5804596.198
+            ]
+          },
+          {
+            "heim": false,
+            "radius_m": 12,
+            "lokal_ost_nord": [
+              71.3,
+              10.4
+            ],
+            "platz_a_b": [
+              -42.454,
+              58.197
+            ],
+            "utm32_ost_nord": [
+              550746.745,
+              5804576.606
+            ]
+          },
+          {
+            "heim": false,
+            "radius_m": 12,
+            "lokal_ost_nord": [
+              -42.4,
+              -18.6
+            ],
+            "platz_a_b": [
+              36.248,
+              -28.792
+            ],
+            "utm32_ost_nord": [
+              550633.077,
+              5804547.615
+            ]
+          },
+          {
+            "heim": false,
+            "radius_m": 12,
+            "lokal_ost_nord": [
+              24.7,
+              88
+            ],
+            "platz_a_b": [
+              -89.365,
+              -19.258
+            ],
+            "utm32_ost_nord": [
+              550700.147,
+              5804654.25
+            ]
+          },
+          {
+            "heim": false,
+            "radius_m": 12,
+            "lokal_ost_nord": [
+              54.3,
+              74.4
+            ],
+            "platz_a_b": [
+              -91.174,
+              13.31
+            ],
+            "utm32_ost_nord": [
+              550729.794,
+              5804640.645
+            ]
+          },
+          {
+            "heim": false,
+            "radius_m": 12,
+            "lokal_ost_nord": [
+              -38,
+              -30.7
+            ],
+            "platz_a_b": [
+              44.936,
+              -19.277
+            ],
+            "utm32_ost_nord": [
+              550637.434,
+              5804535.49
+            ]
+          },
+          {
+            "heim": false,
+            "radius_m": 12,
+            "lokal_ost_nord": [
+              -23.3,
+              -41.7
+            ],
+            "platz_a_b": [
+              47.709,
+              -1.14
+            ],
+            "utm32_ost_nord": [
+              550652.18,
+              5804524.571
+            ]
+          },
+          {
+            "heim": false,
+            "radius_m": 12,
+            "lokal_ost_nord": [
+              4.7,
+              -54
+            ],
+            "platz_a_b": [
+              45.547,
+              29.324
+            ],
+            "utm32_ost_nord": [
+              550680.13,
+              5804512.261
+            ]
+          }
+        ]
+      },
+      "stand": {
+        "uhr_ms": 600000,
+        "herz": 1,
+        "kamera_gezeichnet": {
+          "auge_lokal_ost_nord_hoch": [
+            2.594,
+            26.335,
+            1.9
+          ],
+          "fov_senkrecht_grad": 50,
+          "seitenverhaeltnis": 1.778
+        }
+      }
+    },
+    {
+      "name": "sturm",
+      "titel": "Staubsturm mit Papier: nur das Herz leuchtet durch",
+      "kamera": {
+        "auge": {
+          "lokal_ost_nord_hoch": [
+            10.65,
+            6.251,
+            2.8
+          ],
+          "platz_a_b_hoch": [
+            -10.5,
+            6.5,
+            2.8
+          ],
+          "utm32_ost_nord_hoch": [
+            550686.11,
+            5804572.481,
+            2.8
+          ]
+        },
+        "ziel": {
+          "lokal_ost_nord_hoch": [
+            0,
+            0,
+            1.2
+          ],
+          "platz_a_b_hoch": [
+            0,
+            0,
+            1.2
+          ],
+          "utm32_ost_nord_hoch": [
+            550675.46,
+            5804566.23,
+            1.2
+          ]
+        },
+        "fov_senkrecht_grad": 50,
+        "nah_m": 0.3,
+        "fern_m": 4000,
+        "sichtweite_m": null,
+        "ferne_stadt": false
+      },
+      "figur": {
+        "kennung": "character.kind-a.winter",
+        "hoehe_m": 1.35,
+        "ort": {
+          "lokal_ost_nord_hoch": [
+            4.545,
+            3.255,
+            0
+          ],
+          "platz_a_b_hoch": [
+            -5,
+            2.5,
+            0
+          ],
+          "utm32_ost_nord_hoch": [
+            550680.005,
+            5804569.485,
+            0
+          ]
+        }
+      },
+      "welt": {
+        "tau": null,
+        "tauBoden": 0,
+        "daemmerung": 0,
+        "fenster": [],
+        "sturm": 0.85,
+        "puck": "vergraben"
+      },
+      "stand": {
+        "uhr_ms": 600000,
+        "herz": 1,
+        "kamera_gezeichnet": {
+          "auge_lokal_ost_nord_hoch": [
+            10.65,
+            6.251,
+            2.8
+          ],
+          "fov_senkrecht_grad": 50,
+          "seitenverhaeltnis": 1.778
+        }
+      }
+    }
+  ]
+}

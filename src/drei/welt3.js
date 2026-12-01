@@ -482,7 +482,7 @@ async function main() {
   const groesse = () => { renderer.setSize(innerWidth, innerHeight, false); };
   addEventListener('resize', groesse); groesse();
   let zuletzt = performance.now();
-  const start = zuletzt;
+  const start = (wz.startZeit = zuletzt);
   const startKnopf = (wz.startKnopf = $('spielstart'));
   startKnopf.onclick = starteSpiel;
   let amPlatzWar = null, lichterAn = false;
@@ -600,10 +600,10 @@ async function main() {
     kamera.zoomFolgen(dt); kamera.leisteZeigen(); // (a + or − on its way; the bar top left shows the level)
     if (wz.gleit[0] || wz.gleit[1]) { const k = Math.exp(-4.5 * dt); wz.gleit = wz.gleit.map((v) => (Math.abs(v * k) < 0.02 ? 0 : v * k)); }
     fern.kamerafahrtTakt(jetzt); // (a trip over the city: the story's way to school, kamerafahrt)
-    fern.ueberblickFern(); // (far out in the overview: the earth, as in the approach)
+    if (!wz.blatt) fern.ueberblickFern(); // (far out in the overview: the earth, as in the approach)
     marke('kamera'); const kam = stelleKamera();
     // the window round the figure in the views that follow it; none in the overview
-    if (ansichtJetzt() === 'schraeg') fenster.value.set(0, 0, 0, 0);
+    if (ansichtJetzt() === 'schraeg' || wz.blatt) fenster.value.set(0, 0, 0, 0);
     else {
       kam.updateMatrixWorld(); const p = inSzene([f[0], f[1], 1]), tiefe = -p.clone().applyMatrix4(kam.matrixWorldInverse).z, ndc = p.clone().project(kam);
       renderer.getDrawingBufferSize(puffer);
@@ -612,7 +612,7 @@ async function main() {
     const flugJetzt = wz.flugJetzt, ankunftJetzt = wz.ankunftJetzt, anflugVideo = wz.anflugVideo, erde = wz.erde, flugWeite = wz.flugWeite;
     marke('kacheln'); if (!flugJetzt || (ankunftJetzt?.google && !anflugVideo?.verdeckt)) kacheln?.takt(kam);
     stadt?.takt(kam, renderer);
-    if (akt === 0) { for (const c of welt.children) if (!bleibt(c)) c.visible = false; if (!geschichte) wz.ball?.takt((jetzt - start) / 1000, kamera.abstandJetzt(kam)); } // (the story beats the puck itself)
+    if (akt === 0) { for (const c of welt.children) if (!bleibt(c)) c.visible = false; if (!geschichte) wz.ball?.takt((jetzt - start) / 1000, kamera.abstandJetzt(kam), wz.blatt?.traeger() ?? null); } // (the story beats the puck itself)
     if (flugJetzt) { if (anflugVideo?.verdeckt) erde?.schnee?.takt(flugWeite); else erde?.takt(kam, flugWeite); }
     marke('boden'); if (!fahrt.laeuft && (!flugJetzt || ankunftJetzt?.viertel)) bodenGezeichnet?.takt(kam);
     marke('lampen'); lampenLicht(kam, f, fahrt.laeuft && wz.wechselZustand ? wz.wechselZustand.neigung : wz.ansicht === 'iso' ? ISO.neigung : wz.ansicht === 'schraeg' ? ueber.neigung : neigungBei(wz.abstand)); // not while the view changes: every tile would want another fineness at once (measured: 18 % of frames late)
@@ -664,8 +664,8 @@ async function main() {
   const geschichteGruppe = (wz.geschichteGruppe = new THREE.Group()); welt.add(geschichteGruppe); // (the story's things: geschichte3.js)
   // the story is the game (since Stand 151): it runs at the bare address, in the grey world of act 0. ?geschichte=0 opens
   // the free world without it (the colourful quarter, the afternoon, the festival); so do the test views (?sicht=…)
-  const mitGeschichte = (wz.mitGeschichte = Q.has('geschichte') ? Q.get('geschichte') !== '0' : !Q.has('sicht') && !Q.has('akt') && !Q.has('anpfiff'));
-  const akt = (wz.akt = Q.has('akt') ? Number(Q.get('akt')) : mitGeschichte ? 0 : null); // (the story's acts; ?akt=0 shows the grey start without the story)
+  const mitGeschichte = (wz.mitGeschichte = Q.has('blatt') ? false : Q.has('geschichte') ? Q.get('geschichte') !== '0' : !Q.has('sicht') && !Q.has('akt') && !Q.has('anpfiff'));
+  const akt = (wz.akt = Q.has('blatt') ? 0 : Q.has('akt') ? Number(Q.get('akt')) : mitGeschichte ? 0 : null); // (the story's acts; ?akt=0 shows the grey start without the story)
   // in act 0 only these stay in the world: the white model, the figure, the ball, the earth of the approach
   const bleibt = (c) => c === wz.stadt?.gruppe || c === figur.mesh || c === wz.ball?.gruppe || c === wz.erde?.gruppe || c === geschichteGruppe;
   if (mitStadt) {
@@ -761,6 +761,7 @@ async function main() {
     await starteGeschichte(wz, { figurWechseln, manifest });
     window.welt3.geschichte = wz.geschichte;
   }
+  if (Q.has('blatt')) await import('./welt3/blatt.js').then((m) => m.starteBlatt(wz, { figurWechseln, haeuser, rahmen: frame })); // (the sheet's cameras for the comparison with Godot: welt3/blatt.js)
   startMenue.menueWorte(); // the start menu's words: „Weiterspielen“ once a family is chosen, else „Neues Spiel“
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); wz.bedienung.markiere();
