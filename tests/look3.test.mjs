@@ -15,6 +15,10 @@ test('?look= wählt a bis d oder fluch, alles andere bleibt beim Standard fluch'
   assert.equal(lookAusAdresse('?look=constructor'), 'fluch', 'nur eigene Namen gelten');
   assert.equal(lookAusAdresse('?look=z'), 'fluch');
   assert.equal(lookAusAdresse('?look='), 'fluch');
+  assert.equal(lookAusAdresse('?geschichte=0'), 'a', 'die freie Welt bleibt ohne Fluch');
+  assert.equal(lookAusAdresse('?sicht=boni'), 'a', 'Prüfansichten ohne Geschichte');
+  assert.equal(lookAusAdresse('?geschichte=1&akt=2'), 'fluch', 'mit Geschichte gilt der Fluch');
+  assert.equal(lookAusAdresse('?geschichte=0&look=fluch'), 'fluch', 'ausdrücklich gewählt gilt immer');
 });
 
 test('der getaute Kreis: bereinigt, innen voll, weich nach außen, null bei Radius 0 oder Unsinn', () => {
