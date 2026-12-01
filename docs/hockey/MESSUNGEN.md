@@ -119,3 +119,38 @@ Tests: `tests/hockey-puck.test.mjs`.
 **Boni-Platz:** Der kleinere Torwart allein bringt wenig. Die KI schießt dort sehr viele kurze Schüsse aus 0–6 m (über 700 in 12 Spielen), fast alle gehalten. Das liegt an der Schusswahl der KI, nicht am Torwart: Arbeit für Stufe G. Ein Versuch, auch den Abstand des Torwarts vom Tor zu verkleinern, brachte nichts (2,58) und ist nicht drin.
 
 **Im Browser geprüft (Software-Grafik, Halle):** Tippen auf J gab einen Handgelenkschuss mit 22 m/s. Der Schlagschuss per Taste halten kam in der Browserprobe nicht zustande, vermutlich durch das langsame Bild in der Software-Grafik (Bully dazwischen). Kopflos ist er geprüft (`tests/hockey-puck.test.mjs`). Am echten Gerät bitte gegenprüfen.
+
+## Nach Stufe G: KI über Entscheidungen (01.12.)
+
+**Änderungen:**
+- **Schussart:** Die KI schießt aus der Nähe Handgelenkschüsse statt langsamer, kaum geladener Schüsse.
+- **Zielen:** Sie zielt im Verhältnis zum Tor; Ecke und Zielfehler schrumpfen auf dem kleinen Boni-Tor mit.
+- **Schussauswahl nach Stufe:**
+
+  | Stufe | Nahschüsse | Fernschüsse |
+  |---|---|---|
+  | Kinder | 0,8 | 1,5 |
+  | leicht | 0,9 | 1,25 |
+  | normal | 1 | 1 |
+  | schwer | 1,25 | 0,6 |
+
+  Leichte Gegner probieren es von weit, schwere warten auf die nahe Chance.
+- **Eigener Torwart:** Auf den Stufen Kinder und leicht spielt er mindestens „normal“.
+- **Herausforderung in der Welt:**
+  - Verlängerung und Strafzeiten richten sich nach ihrer eigenen Länge (180 s), nicht nach der Drittellänge im Menü.
+  - Ein Sieg im Penaltyschießen zählt dort nicht als Tor.
+
+**Balance:**
+
+| Ort | Tore je Spiel vorher (Stufe D) | jetzt | Trefferquote | Paraden |
+|---|---|---|---|---|
+| Halle | 5,92 | 7,72 ± 0,45 | 17,4 % | 82,6 % |
+| Boni-Platz | 3,17 | 3,92 ± 0,65 | 6,1 % | 93,9 % |
+
+- **Halle:** 7,7 Tore entspricht dem ursprünglichen Ziel von etwa 7,5 (HANDOVER, BALANCE_ANALYSE). Es ist lebhafter als die 6 nach Stufe B.
+- **Unterschied der Stufen:** In der Halle zeigt er sich vor allem in den Torschüssen (leicht 35, schwer 57 je Spiel), kaum in den Toren. Die Torhüter-Stufe wirkt dort mit.
+- **Boni-Platz:** spürbar besser, aber noch torarm. Der Rest liegt vermutlich an der Enge (3 gegen 3 auf 23 × 17 m, viele geblockte Schüsse) und ist nicht weiter untersucht.
+
+**Noch offen aus G:**
+- Abbrechen der Herausforderung wird nicht gespeichert (`nachmittag.js` und die Pause; Teilsystem welt).
+- Eine Markierung für den besten Passempfänger.

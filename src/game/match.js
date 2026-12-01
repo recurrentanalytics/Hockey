@@ -62,7 +62,9 @@ export class Match {
         this.skaters.push(s);
       }
       if (cfg.goalie !== false) {
-        this.goalies.push(new Goalie({ team: cfg.team, side: key === 'home' ? -1 : 1, sideKey: key, difficulty }));
+        // the players' own goalie does not get worse on an easy level (Stufe G): it plays at least normal
+        const eigener = humans.some((h) => h.side === key) && ['kids', 'easy'].includes(difficulty);
+        this.goalies.push(new Goalie({ team: cfg.team, side: key === 'home' ? -1 : 1, sideKey: key, difficulty: eigener ? 'normal' : difficulty }));
       }
     }
     this.humans = humans.map((h) => ({ ...h }));

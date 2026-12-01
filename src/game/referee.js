@@ -387,7 +387,7 @@ export class Referee {
     const m = this.m;
     const winner = this.decided();
     if (winner) {
-      m.score[winner] += 1; // the shootout winner is credited one goal
+      if (!this.r.torGrenze) m.score[winner] += 1; // the shootout winner is credited one goal (not in a first-to-N challenge: no goal was scored)
       this.finish(winner, 'N.P.');
       return;
     }

@@ -81,3 +81,11 @@ test('the aim assist reaches wider the easier the level', () => {
   assert.ok(ZIELHILFE.kids > ZIELHILFE.easy && ZIELHILFE.easy > ZIELHILFE.normal && ZIELHILFE.normal > ZIELHILFE.hard);
   assert.ok(ZIELHILFE.hard > 0.15 && ZIELHILFE.kids <= 0.8);
 });
+
+test('Stufe G: the players\' own goalie stays at least normal on an easy level', async () => {
+  const { Referee } = await import('../src/game/referee.js');
+  void Referee;
+  const m = new Match({ home: { team: 'blazers', skaters: 3 }, away: { team: 'waves', skaters: 3 }, humans: [{ side: 'home', controller: 'p' }], ai: ['home', 'away'], difficulty: 'kids' });
+  const eigen = m.goalies.find((g) => g.sideKey === 'home'), fremd = m.goalies.find((g) => g.sideKey === 'away');
+  assert.ok(eigen.skill.react < fremd.skill.react, 'the own goalie reacts faster than the kids-level opponent');
+});

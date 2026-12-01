@@ -39,7 +39,9 @@ const WHISTLE = { 'DEAD PUCK': 'BALL BLOCKIERT - BULLY', GEHALTEN: 'TORWART HÄL
 
 /** The match a scene plays: rules, teams in kits that do not clash, the line-up. Also for baking its figures ahead (vorbacken). */
 function baueMatch({ mode = 'practice', humans, teams = null, regeln = null, schwierigkeit = null }) {
-  const rules = mode === 'practice' || mode === 'uebung' ? null : { ...resolveRules(settings.ruleset, settings.periodLength), ...(regeln ?? {}) };
+  // a challenge brings its own length: overtime and penalties follow it, not the menu's period length (Stufe G)
+  const laenge = regeln?.periodSeconds ? regeln.periodSeconds / 60 : settings.periodLength;
+  const rules = mode === 'practice' || mode === 'uebung' ? null : { ...resolveRules(settings.ruleset, laenge), ...(regeln ?? {}) };
   let homeKey = teams?.home ?? settings.homeTeam;
   let awayKey = teams?.away ?? (mode === 'practice' || mode === 'uebung' ? otherTeam(settings.homeTeam) : settings.awayTeam);
   // Kit clash (same colours): the away side wears its cream away kit.
