@@ -762,7 +762,7 @@ async function main() {
   melde('bereit'); rahmen.frisch(); wz.bedienung.markiere();
   requestAnimationFrame(bild);
   // ?anpfiff: the test of the match on the Boni (preview): the free world without the approach, straight onto the court
-  // and into the game's menu („LOS GEHTS“ under the cursor)
-  if (Q.has('anpfiff')) requestAnimationFrame(() => starteSpiel());
+  // and straight into the match (the game's menu comes after it)
+  if (Q.has('anpfiff')) requestAnimationFrame(() => { if (amPlatz()) spiel.betrete({ sofort: true }); });
 }
 main().catch((e) => { console.error(e); melde(`Die Welt konnte nicht geladen werden. (${e.message})`); });
