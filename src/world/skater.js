@@ -160,7 +160,7 @@ export class Skater {
     }
     if (this.front) {
       if (blick != null) this.dir = turnToward(this.dir, blick, TURN_RATE * dt);
-    } else if (mlen > 0.05) {
+    } else if (mlen > 0.05 && !(bremse && this.downT <= 0 && blick == null)) { // (braking: the body stays as it is, also during the stop)
       // slippery court (wet, snow, ice, wet leaves): a hard turn at speed can take the skates away
       const sp0 = this.speed;
       if (SURF.slip > 0 && this.downT <= 0 && sp0 > SKATE.maxSpeed * SURF.speed * 0.6) {

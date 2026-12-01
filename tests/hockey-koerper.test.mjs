@@ -38,6 +38,7 @@ test('the brake at speed is still the hockey stop; the body is held only once sl
   fahre(s, 0.6, (k) => { if (k.vel.x > SKATE.stoppBis + 0.5 && k.front) gehalten = true; return { move: { x: -1, y: 0 }, bremse: true }; });
   assert.ok(v0 > 6 && !gehalten, 'not held while fast: it stops first');
   assert.ok(s.front && s.vel.x <= 0.1, 'then held, and going backwards or still');
+  assert.ok(Math.cos(s.dir) > 0.95, 'and the body did not turn round during the stop (it still faces the way it came)');
 });
 
 test('the AI may pivot into a held body at speed and turns it towards what it looks at', () => {
