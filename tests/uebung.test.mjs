@@ -108,3 +108,18 @@ test('tempo: a lost puck counts once, not every step', async () => {
   for (let i = 0; i < 120; i++) l.takt(1 / 60);
   assert.equal(l.zustand().fehler, 1);
 });
+
+test('pass through gates: drive up to each gate, pass flat through it, collect the puck again', () => {
+  const def = UEBUNGEN.find((u) => u.id === 'passtore');
+  let n = 0;
+  const z = spiele(def, ({ ich, p, tor, lauf }) => {
+    const t = lauf.aufbau.dinge.filter((d) => d.art === 'tor')[lauf.zustand().schritt];
+    if (!t) return {};
+    if (!ich.hasPuck) return { move: hin(ich, [p.pos.x * tor, p.pos.y], tor) };     // after the puck
+    const vor = [t.x - 3, t.y], d = Math.hypot(vor[0] * tor - ich.pos.x, vor[1] - ich.pos.y);
+    if (d > 0.6) { n = 0; return { move: hin(ich, vor, tor), down: { brake: d < 1.2 && ich.speed > 2 } }; }
+    ich.dir = Math.atan2(t.y - ich.pos.y, t.x * tor - ich.pos.x); n++;
+    return n === 1 ? { down: { pass: true } } : n === 2 ? { released: { pass: true } } : {};
+  });
+  assert.equal(z.phase, 'fertig', JSON.stringify(z)); assert.ok(z.sterne >= 1, `${z.ergebnis} s, ${z.sterne} stars`);
+});

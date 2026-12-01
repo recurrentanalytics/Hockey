@@ -89,3 +89,16 @@ test('Stufe G: the players\' own goalie stays at least normal on an easy level',
   const eigen = m.goalies.find((g) => g.sideKey === 'home'), fremd = m.goalies.find((g) => g.sideKey === 'away');
   assert.ok(eigen.skill.react < fremd.skill.react, 'the own goalie reacts faster than the kids-level opponent');
 });
+
+test('the marked pass receiver is the one the pass goes to', () => {
+  seed(9);
+  const m = new Match({ home: { team: 'blazers', skaters: 3 }, away: { team: 'waves', skaters: 0 }, humans: [{ side: 'home', controller: 'p' }], ai: [], rules: null });
+  openPlay(m);
+  const ich = m.humans[0].skater, [a, b] = m.skaters.filter((x) => x !== ich && x.sideKey === 'home');
+  ich.pos.x = 0; ich.pos.y = 0; ich.dir = 0; a.pos.x = 8; a.pos.y = 1; b.pos.x = -6; b.pos.y = 0;
+  m.puck.carrier = ich; ich.hasPuck = true;
+  const markiert = m.passZiel(ich);
+  assert.equal(markiert, a, 'the one ahead');
+  m.pass(ich);
+  assert.equal(m.puck.passTo, markiert);
+});

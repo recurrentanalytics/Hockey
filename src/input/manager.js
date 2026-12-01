@@ -110,6 +110,17 @@ function moveFrom(val) {
   return { x, y };
 }
 
+/**
+ * A saved profile from an older version gets the actions added since (BREMSEN, Stufe B of docs/hockey/PLAN.md) with
+ * their default keys, as far as those keys are not already used for something else. Returns a new profile.
+ */
+export function ergaenzeFehlende(prof, standard) {
+  const neu = { ...prof };
+  const belegt = new Set(Object.values(prof).flatMap((v) => (Array.isArray(v) ? v : [])));
+  for (const [a, tasten] of Object.entries(standard)) if (Array.isArray(tasten) && !(a in neu)) neu[a] = tasten.filter((t) => !belegt.has(t));
+  return neu;
+}
+
 export class InputManager {
   constructor(display, canvas) {
     this.display = display;
@@ -120,6 +131,7 @@ export class InputManager {
     this.menuPad = new MenuPad();
     this.ruheVon = ruheWaechter(); // where each pad's axes rest (pads.js)
     this.bindings = load('bindings', {});
+    for (const k of ['kb1', 'kb2']) if (this.bindings[k]) this.bindings[k] = ergaenzeFehlende(this.bindings[k], defaultProfile(k)); // (a save from before BREMSEN existed)
     this.controllers = new Map([
       ['kb1', new Controller('kb1', 'keyboard', 'TASTATUR 1', 'kb1')],
       ['kb2', new Controller('kb2', 'keyboard', 'TASTATUR 2', 'kb2')],

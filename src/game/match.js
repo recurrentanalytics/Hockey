@@ -502,8 +502,9 @@ export class Match {
     return true;
   }
 
-  pass(s, { lupfer = false } = {}) {
-    const p = this.puck;
+  /** The teammate a pass would go to now (the one the stick points at most, not too far), or null. The game marks
+   * him for players (scenes/rink.js); pass() uses the same choice. */
+  passZiel(s) {
     let best = null, bestScore = -Infinity;
     for (const m of this.skaters) {
       if (m === s || m.sideKey !== s.sideKey) continue;
@@ -513,6 +514,12 @@ export class Match {
       const score = Math.cos(diff) * 3 - dist * 0.08;
       if (score > bestScore) { bestScore = score; best = m; }
     }
+    return best;
+  }
+
+  pass(s, { lupfer = false } = {}) {
+    const p = this.puck;
+    const best = this.passZiel(s);
     let ang = s.dir, speed = 14;
     if (best) {
       const dist = Math.hypot(best.pos.x - s.pos.x, best.pos.y - s.pos.y);

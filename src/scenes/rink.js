@@ -294,6 +294,16 @@ export class RinkScene {
   effects() {
     const out = [];
     const t = performance.now() / 1000;
+    // the teammate a pass would reach now, for a player carrying the puck: a small arrow in the player's colour
+    for (const h of this.match.humans) {
+      const s = h.skater, ziel = s?.hasPuck && this.match.state === 'play' ? this.match.passZiel(s) : null;
+      if (!ziel) continue;
+      out.push({ sortY: Infinity, draw: (ctx, ox, oy) => {
+        const q = project(ziel.pos.x, ziel.pos.y, 2.2), x = Math.round(q.x + ox), y = Math.round(q.y + oy - Math.abs(Math.sin(t * 5)) * 2);
+        ctx.fillStyle = PAL.ink; ctx.fillRect(x - 3, y - 4, 7, 3); ctx.fillRect(x - 1, y - 1, 3, 3);
+        ctx.fillStyle = h.color; ctx.fillRect(x - 2, y - 3, 5, 1); ctx.fillRect(x, y - 2, 1, 2);
+      } });
+    }
     if (this.cheerT > 0) {
       out.push({
         sortY: -100,
