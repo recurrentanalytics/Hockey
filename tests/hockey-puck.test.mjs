@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Match, seed, DT, openPlay } from './helpers/headless.mjs';
 const { SHOT } = await import('../src/config.js');
-const { PUCKVERLUST, ZIELHILFE } = await import('../src/game/match.js');
+const { PUCKVERLUST, ZIELHILFE, BRUCH } = await import('../src/game/match.js');
+BRUCH.schuss = 0; // (a stick breaking is tested in hockey-schlaeger.test.mjs; here every slap shot holds)
 
 /** A practice match with one human on the home side (and one teammate), opponents none; returns it and a pad. */
 function partie(difficulty = 'normal') {

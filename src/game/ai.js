@@ -133,7 +133,9 @@ export class AI {
   thinkTeam(key, dt) {
     const m = this.m, p = m.puck, lv = this.levels[key];
     const A = m.sides[key].attack;
-    const team = m.skaters.filter((s) => s.sideKey === key);
+    // without a stick (Stufe H): off to the team's stick place for a new one, and out of the team's plans until then
+    for (const s of m.skaters) if (s.sideKey === key && s.ohneSchlaeger && this.isAI(s)) { s.ai ??= { decideT: 0, charging: false, chargeTo: 0, pokeT: 0 }; this.controls.set(s, this.steer(s, m.schlaegerStelle(key), lv, false)); }
+    const team = m.skaters.filter((s) => s.sideKey === key && !s.ohneSchlaeger);
     const opps = m.skaters.filter((s) => s.sideKey !== key);
     const ownGoal = { x: -A * RINK.goalLineX, y: 0 };
     if (!team.length) return; // nobody on the ice (penalty shot / shootout)

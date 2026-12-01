@@ -28,6 +28,17 @@ function turnToward(a, b, max) {
   return a + Math.max(-max, Math.min(max, d));
 }
 
+/** A stick's shaft from (x0, y0) to (x1, y1), bowed `bogen` pixels out at its middle (a straight line at 0). */
+function schaft(ctx, x0, y0, x1, y1, bogen) {
+  if (Math.abs(bogen) < 0.5) { pixelLine(ctx, x0, y0, x1, y1); return; }
+  const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, N = 6;
+  let px = x0, py = y0;
+  for (let i = 1; i <= N; i++) {
+    const t = i / N, a = Math.sin(Math.PI * t) * bogen, x = Math.round(x0 + dx * t + nx * a), y = Math.round(y0 + dy * t + ny * a);
+    pixelLine(ctx, px, py, x, y); px = x; py = y;
+  }
+}
+
 /** Draw in full world-layer resolution (undoes the layer's RES scale). */
 function hd(ctx, fn) {
   ctx.save();
@@ -120,6 +131,7 @@ export class Skater {
     this.charging = false; this.charge = 0;
     this.pokeT = 0; this.followT = 0; this.noPickup = 0;
     this.front = false; this.lage = 0; this.kurs = null;
+    this.ohneSchlaeger = false; this.holT = 0; this.biegeT = null; // (at a stoppage everyone has a stick again)
   }
 
   update(dt, { move = { x: 0, y: 0 }, sprint = false, bremse = false, limit = 1, blick = null } = {}) {
@@ -199,6 +211,7 @@ export class Skater {
     this.protectT = Math.max(0, (this.protectT ?? 0) - dt);
     this.hitCd = Math.max(0, (this.hitCd ?? 0) - dt);
     this.dekeT = Math.max(0, (this.dekeT ?? 0) - dt); this.dekeCd = Math.max(0, (this.dekeCd ?? 0) - dt);
+    if (this.biegeT != null) this.biegeT = this.biegeT > 0.4 ? null : this.biegeT + dt;
 
     const effort = (this.speed / SKATE.maxSpeed) ** 2;
     this.fatigue = Math.min(1, Math.max(0, this.fatigue + ((0.004 * effort + (this.sprinting ? 0.006 : 0)) * SURF.tire - (this.speed < 2 ? 0.01 : 0)) * dt));
@@ -213,7 +226,7 @@ export class Skater {
   }
 
   poke() {
-    if (this.pokeCd > 0) return false;
+    if (this.pokeCd > 0 || this.ohneSchlaeger) return false;
     this.pokeT = POKE_TIME;
     this.pokeCd = 0.65;
     return true;
@@ -225,6 +238,12 @@ export class Skater {
     if (this.charging) return REACH - 0.45 * this.charge;
     if (this.followT > 0) return REACH + 0.3;
     return REACH;
+  }
+
+  /** How far the shaft is bent now (Stufe H): after a slap shot it bows and springs back, a damped swing (−1 … 1). */
+  biegung() {
+    if (this.biegeT == null) return 0;
+    return (this.biegeStaerke ?? 0) * Math.exp(-this.biegeT / 0.09) * Math.cos(this.biegeT * 32);
   }
 
   bladeHeight() {
@@ -377,10 +396,11 @@ export class Skater {
       ctx.fillStyle = PAL.ink;
       ctx.fillRect(Math.round(tx + (dx / d) * 3) - 1, Math.round(ty + (dy / d) * 3) - 1, 2, 2);
     }
+    const bogen = this.biegung() * 6;
     ctx.fillStyle = dark;
-    pixelLine(ctx, hx, hy + 1, bx, by);
+    schaft(ctx, hx, hy + 1, bx, by, bogen);
     ctx.fillStyle = wood;
-    pixelLine(ctx, hx, hy, bx, by - 1);
+    schaft(ctx, hx, hy, bx, by - 1, bogen);
     // The blade points the way the stick swings: back during a wind-up.
     let toward = Math.abs(Math.cos(this.dir)) > 0.15 ? Math.sign(Math.cos(this.dir)) : f;
     if (bx * toward < hx * toward) toward = -toward;
@@ -406,10 +426,11 @@ export class Skater {
     const ex = Math.round(hx + (dx / d) * 4), ey = Math.round(hy + (dy / d) * 4);
     ctx.save();
     ctx.scale(K, K);
+    const bogen = this.biegung() * 3; // (pixels the middle of the shaft bows out)
     ctx.fillStyle = PAL.woodDark;
-    pixelLine(ctx, ex, ey + 1, bx, by);
+    schaft(ctx, ex, ey + 1, bx, by, bogen);
     ctx.fillStyle = PAL.wood;
-    pixelLine(ctx, ex, ey, bx, by - 1);
+    schaft(ctx, ex, ey, bx, by - 1, bogen);
     let toward = Math.abs(Math.cos(this.dir)) > 0.15 ? Math.sign(Math.cos(this.dir)) : f;
     if (bx * toward < hx * toward) toward = -toward;
     const x0 = toward > 0 ? bx : bx - 4;
@@ -522,11 +543,11 @@ export class Skater {
           kipp = (qx / (Math.hypot(qx, qy) || 1)) * Math.sin(this.lage) * 0.5;
         }
         if (Math.abs(kipp) > 0.02) { ctx.save(); ctx.transform(1, 0, -kipp, 1, kipp * Y, 0); }
-        const behind = this.stickPoint().y < this.pos.y - 0.05;
+        const stock = !this.ohneSchlaeger, behind = stock && this.stickPoint().y < this.pos.y - 0.05;
         if (behind) this.drawStick(ctx, X, Y, fr);
         ctx.drawImage(img, X - ax, Y - AY);
         this.drawNumber(ctx, X, Y, fr);
-        if (!behind) this.drawStick(ctx, X, Y, fr);
+        if (stock && !behind) this.drawStick(ctx, X, Y, fr);
         if (Math.abs(kipp) > 0.02) ctx.restore();
       }
     });

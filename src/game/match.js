@@ -24,6 +24,13 @@ export const RUECKHAND = { wucht: 0.78, streuung: 0.05, pass: 0.88 };
 export function rueckhandWinkel(s, ang, ab = 0.12) {
   return Math.atan2(Math.sin(ang - s.dir), Math.cos(ang - s.dir)) * (s.seite ?? 1) < -ab;
 }
+/**
+ * The stick (Stufe H, owner 01.12.2026): a slap shot near full power can break it (`schuss` at full power, none below
+ * `ab` of the wind-up), and a slash sometimes (`stockschlag`). Not in the kinder level. Without a stick no puck: the
+ * player gets a new one at the team's stick place by the near boards (`schlaegerStelle`, `holen` seconds there), if one
+ * is there (`ersatz` per side: null always; the stock of sticks is a later mechanic). At a stoppage everyone has one again.
+ */
+export const BRUCH = { schuss: 0.03, ab: 0.6, stockschlag: 0.1, holen: 0.5, wucht: 0.45 };
 /** How firmly a skater stands against a hit (1 gliding; more standing, holding the body or braking; less winding up). */
 export function standfestigkeit(s) {
   return Math.max(0.7, 1 + (s.front ? 0.5 : 0) + (s.speed < 1.5 ? 0.4 : 0) + ((s.brakeT ?? 0) > 0 ? 0.3 : 0) - (s.charging ? 0.3 : 0));
@@ -87,6 +94,8 @@ export class Match {
     this.score = { home: 0, away: 0 };
     this.shots = { home: 0, away: 0 };
     this.events = [];
+    this.bruchstuecke = []; // pieces of broken sticks on the court
+    this.ersatz = { home: null, away: null }; // spare sticks per side (null: always one there)
     const blank = () => ({ ppGoals: 0, ppOpp: 0, pim: 0, faceoffs: 0, hits: 0 });
     this.stats = { home: blank(), away: blank() };
     this.difficulty = difficulty;
@@ -217,6 +226,7 @@ export class Match {
     for (const s of this.roster) if (s.benched) s.fatigue = Math.max(0, (s.fatigue ?? 0) - 0.02 * dt);
     this.ai.think(dt);
     for (const s of this.skaters) if (!s.human) s.update(dt, this.ai.controls.get(s) ?? {});
+    this.schlaeger(dt);
     // a carrier turning hard at speed can lose the puck off the blade (docs/hockey/PLAN.md, Stufe D): puck control
     // is a skill, kinder hardly ever, hard often (PUCKVERLUST: per second of a hard turn near top speed)
     for (const h of this.humans) {
@@ -455,6 +465,46 @@ export class Match {
 
   // ------------------------------------------------------------------ puck play
 
+  /** Where a side's spare sticks are: by the near boards in its own half (Stufe H). */
+  schlaegerStelle(side) {
+    return { x: -this.sides[side].attack * Math.min(4, RINK.length * 0.1), y: RINK.width / 2 - 0.9 };
+  }
+
+  /** A skater's stick breaks: two pieces fly off, the hands are empty until a new one is fetched. */
+  bricht(s) {
+    if (s.ohneSchlaeger) return;
+    const b = s.stickPoint(), c = Math.cos(s.dir), sn = Math.sin(s.dir);
+    s.ohneSchlaeger = true; s.holT = 0; s.charging = false; s.charge = 0; s.biegeT = null;
+    if (s.hasPuck && this.puck.carrier === s) this.release(s);
+    for (const kelle of [true, false]) {
+      const r = kelle ? 0 : -0.45;
+      this.bruchstuecke.push({ x: b.x + c * r, y: b.y + sn * r, z: kelle ? 0.1 : 0.6, vx: s.vel.x * 0.4 + (zufall() - 0.5) * 3, vy: s.vel.y * 0.4 + (zufall() - 0.5) * 3,
+        vz: 1.5 + zufall() * 2, rot: s.dir + (kelle ? 0 : Math.PI / 2), vr: (zufall() - 0.5) * 18, lang: kelle ? 0.55 : 0.7, kelle, t: 8 });
+    }
+    this.events.push({ type: 'bruch', by: s, side: s.sideKey });
+  }
+
+  /** Each step: pieces of broken sticks fall and slide; who has none fetches a new one at the stick place. */
+  schlaeger(dt) {
+    for (const b of this.bruchstuecke) {
+      b.vz -= 9.8 * dt; b.z += b.vz * dt;
+      if (b.z <= 0) { b.z = 0; b.vz = 0; const k = Math.exp(-3 * dt); b.vx *= k; b.vy *= k; b.vr *= Math.exp(-6 * dt); }
+      b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.vr * dt; b.t -= dt;
+    }
+    if (this.bruchstuecke.length) this.bruchstuecke = this.bruchstuecke.filter((b) => b.t > 0);
+    for (const s of this.skaters) {
+      if (!s.ohneSchlaeger) continue;
+      s.noPickup = Math.max(s.noPickup, 0.25);
+      const st = this.schlaegerStelle(s.sideKey), da = this.ersatz[s.sideKey] !== 0;
+      s.holT = da && Math.hypot(s.pos.x - st.x, s.pos.y - st.y) < 1.4 ? (s.holT ?? 0) + dt : 0;
+      if (s.holT >= BRUCH.holen) {
+        s.ohneSchlaeger = false; s.holT = 0; s.noPickup = 0;
+        if (this.ersatz[s.sideKey] != null) this.ersatz[s.sideKey] -= 1;
+        this.events.push({ type: 'neuerSchlaeger', by: s, side: s.sideKey });
+      }
+    }
+  }
+
   /** The puck comes off a carrier's blade (a hard turn): it keeps going the way the skater went, a little aside. */
   verliert(s) {
     const p = this.puck;
@@ -492,7 +542,9 @@ export class Match {
     // the wrist shot: quick and accurate, middling speed, low; the slap shot: as hard as it was wound up, less accurate
     const wucht = (handgelenk ? SHOT.handgelenk : charge) * (rueckhand ? RUECKHAND.wucht : 1);
     ang += (zufall() - 0.5) * ((handgelenk ? 0.03 : 0.04 + 0.1 * charge) + (rueckhand ? RUECKHAND.streuung : 0));
-    const speed = lerp(SHOT.minSpeed, SHOT.maxSpeed, wucht);
+    // the stick can give way under a slap shot near full power (Stufe H): the shot dies and the stick is in two pieces
+    const bruch = !handgelenk && this.difficulty !== 'kids' && charge > BRUCH.ab && zufall() < (BRUCH.schuss * (charge - BRUCH.ab)) / (1 - BRUCH.ab);
+    const speed = lerp(SHOT.minSpeed, SHOT.maxSpeed, wucht) * (bruch ? BRUCH.wucht : 1);
     const b = s.bladePoint();
     p.pos.x = b.x; p.pos.y = b.y;
     this.release(s);
@@ -505,6 +557,8 @@ export class Match {
     p.passTo = null;
     s.followT = 0.22;
     s.releaseT = 0.38; s.releaseKind = 'shot'; s.releaseCharge = handgelenk ? 0 : charge; s.releaseRueckhand = rueckhand;
+    if (bruch) this.bricht(s);
+    else if (!handgelenk && charge > 0.3) { s.biegeT = 0; s.biegeStaerke = charge; } // (the shaft bends against the court and springs back)
     this.events.push({ type: 'shot', by: s, art: p.shot.art, rueckhand });
   }
 
@@ -570,13 +624,17 @@ export class Match {
   pokes() {
     const p = this.puck;
     for (const s of this.skaters) {
-      if (s.pokeT <= 0) { s.pokeChecked = false; continue; }
+      if (s.pokeT <= 0 || s.ohneSchlaeger) { s.pokeChecked = false; continue; }
       const tip = s.bladePoint();
       if (this.ref && !s.pokeChecked && Math.hypot(tip.x - p.pos.x, tip.y - p.pos.y) > 0.6) {
         const body = this.skaters.find((o) => o.sideKey !== s.sideKey && Math.hypot(tip.x - o.pos.x, tip.y - o.pos.y) < 0.42);
         if (body) {
           s.pokeChecked = true;
-          if (zufall() < 0.3) this.ref.foul(s, body, zufall() < 0.5 ? 'BEINSTELLEN' : 'STOCKSCHLAG');
+          if (zufall() < 0.3) {
+            const art = zufall() < 0.5 ? 'BEINSTELLEN' : 'STOCKSCHLAG';
+            this.ref.foul(s, body, art);
+            if (art === 'STOCKSCHLAG' && this.difficulty !== 'kids' && zufall() < BRUCH.stockschlag) this.bricht(s); // (a slash can break it)
+          }
         }
       }
       if (!p.carrier || p.carrier.sideKey === s.sideKey || p.carrier.protectT > 0) continue;

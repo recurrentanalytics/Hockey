@@ -214,3 +214,10 @@ Was ein günstiges Modell abliefert, wird an Tests und am Spielen gemessen, nich
 2. **Bremse:** eine eigene Taste oder nur Stick gegen die Fahrtrichtung? Mein Vorschlag ist beides.
 3. **Weiche Puckführung:** Darf der Puck bei Kindern auf der Stufe „Kinder“ überhaupt verloren gehen? Mein Vorschlag: kaum, auf „schwer“ deutlich.
 4. **Bilder der Hockeyfiguren von hinten und von vorn** für die Kamera hinter der Figur: bestellen (SpriteCook, Vergleichsbogen), wenn Schritt 3 steht?
+
+### Stufe H: der Schläger (01.12., Wunsch des Besitzers)
+- **Biegen:** Nach einem Schlagschuss (über 30 % Ausholen) biegt sich der Schaft und federt gedämpft zurück (`Skater.biegung()`, gezeichnet mit `schaft()` in `skater.js`).
+- **Brechen:** Ein Schlagschuss über 60 % Ausholen bricht ihn selten (`BRUCH.schuss` 3 % bei vollem Ausholen), ein Stockschlag-Foul in 10 % der Fälle; nicht auf Stufe Kinder. Der Schuss verpufft, zwei Stücke fliegen und bleiben 8 s liegen.
+- **Neuen holen:** Ohne Schläger kein Puck, kein Stochern. Neuer Schläger an der Schlägerstelle der eigenen Seite (nahe Bande, eigene Hälfte, `schlaegerStelle`), 0,5 s dort. Die KI fährt selbst hin; für Menschen blinkt die Stelle, dazu eine Meldung. **Ob einer da ist:** `match.ersatz[side]` (null = immer; der Vorrat ist eine spätere Mechanik). Bei jeder Unterbrechung hat jeder wieder einen.
+- Keine Regel aus `RULES.md` (die Regelwerke dort nennen den gebrochenen Schläger nicht); Spielmechanik nach Wunsch des Besitzers.
+- **Offen (Übergabe):** Balance nach dem Schläger: Halle 6,53 Tore/Spiel (vorher 7,53), Boni 3,42 (vorher 4,00). Brüche sind selten (0,17 je 10 min KI-Spiel), vermutlich verschobene Zufallsfolge; noch nicht mit anderen Seeds gegengeprüft (`balance.mjs --seed 2000` gegen Stand `994b7a9`).

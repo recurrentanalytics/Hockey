@@ -3,7 +3,7 @@
 // live state is put back afterwards.
 
 const SKATER = ['anim', 'pushing', 'sprinting', 'hasPuck', 'charging', 'charge', 'pokeT', 'followT', 'releaseT', 'dekeT', 'dekeSeite',
-  'releaseKind', 'releaseCharge', 'releaseRueckhand', 'front', 'lage', 'brakeT', 'crossT', 'downT', 'downMax', 'celebrateT', 'happyT', 'sadT',
+  'releaseKind', 'releaseCharge', 'releaseRueckhand', 'front', 'lage', 'ohneSchlaeger', 'biegeT', 'biegeStaerke', 'brakeT', 'crossT', 'downT', 'downMax', 'celebrateT', 'happyT', 'sadT',
   'stance', 'dribble', 'dir', 'facing', 't', 'fatigue', 'stamina'];
 const GOALIE = ['holdT', 'saveT', 'saveKind', 'diving', 'diveKind', 't'];
 const PUCK = ['z'];

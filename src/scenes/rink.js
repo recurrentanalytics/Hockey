@@ -1,7 +1,7 @@
 // On-ice scene: runs a Match and draws it with single, shared or split cameras.
 import { PAL } from '../engine/palette.js';
 import { drawText, textWidth, fitText, drawTextOutlined, drawArt } from '../engine/font.js';
-import { panel } from '../engine/draw.js';
+import { panel, pixelLine } from '../engine/draw.js';
 import { PLAYER_COLORS, TEAMS, RINK, GOAL, isBoarTeam, kitClash } from '../config.js';
 import { settings } from '../settings.js';
 import { Camera } from '../world/camera.js';
@@ -223,6 +223,8 @@ export class RinkScene {
         case 'boards': sfx.play('boards', e.speed / 15); if (e.speed > 6) globalThis.BONI_3D?.klang?.('boards', { staerke: e.speed / 15 }); break;
         case 'post': sfx.play('post', e.speed / 20); globalThis.BONI_3D?.klang?.('post', { staerke: e.speed / 20 }); sfx.play('ooh'); sfx.say('post'); this.shake = Math.max(this.shake, 0.15); this.app.world.jiggle(Math.sign(m.puck.pos.x), 0.35); break;
         case 'save': sfx.play('save'); globalThis.BONI_3D?.klang?.('save'); this.fx.puff(m.puck.pos.x, m.puck.pos.y); if (e.speed > 20 || e.dist < 5) { sfx.play('ooh', 0.8); sfx.say('save'); } break;
+        case 'bruch': sfx.play('post', 0.7); sfx.play('hit', 0.4); this.fx.puff(e.by.pos.x, e.by.pos.y, 0.3, 6); this.notice = { text: e.by.human ? 'SCHLÄGER GEBROCHEN - NEUEN AN DER BANDE HOLEN' : 'SCHLÄGER GEBROCHEN', t: 2.4 }; break;
+        case 'neuerSchlaeger': sfx.play('stick', 0.7); break;
         case 'slip': sfx.play('hit', 0.35); this.fx.puff(e.skater.pos.x, e.skater.pos.y, 0.1, 7); break;
         case 'hit': if (e.approach > 4.5 || e.victim.downT > 0) sfx.play('hit', e.approach / 8); if (e.approach > 5) { this.shake = Math.max(this.shake, 0.2); this.fx.stars(e.victim.pos.x, e.victim.pos.y); } if (e.victim.downT > 0) this.fx.puff(e.victim.pos.x, e.victim.pos.y, 0.1, 9); break;
         case 'goal': { const gegen = this.ownSide !== null && e.side !== this.ownSide; sfx.play('horn'); globalThis.BONI_3D?.klang?.('goal'); sfx.say(BOAR_TEAMS.has(m.sides[e.side].team) ? 'goalBoar' : 'goal', { force: true }); this.shake = gegen ? 0.2 : 0.5; this.slowT = gegen ? 0.5 : 1.1; if (!e.shootout && !gegen) { this.torT = 2.2; this.torBoar = BOAR_TEAMS.has(m.sides[e.side].team); } this.cheerT = 3; this.lampSide = Math.sign(m.puck.pos.x); this.app.world.jiggle(this.lampSide, 1); if (e.side === 'home') this.waveT = 3.5; if (!gegen) this.fx.confetti(m.puck.pos.x - Math.sign(m.puck.pos.x) * 3, m.puck.pos.y); break; }
@@ -302,6 +304,25 @@ export class RinkScene {
         const q = project(ziel.pos.x, ziel.pos.y, 2.2), x = Math.round(q.x + ox), y = Math.round(q.y + oy - Math.abs(Math.sin(t * 5)) * 2);
         ctx.fillStyle = PAL.ink; ctx.fillRect(x - 3, y - 4, 7, 3); ctx.fillRect(x - 1, y - 1, 3, 3);
         ctx.fillStyle = h.color; ctx.fillRect(x - 2, y - 3, 5, 1); ctx.fillRect(x, y - 2, 1, 2);
+      } });
+    }
+    // broken sticks (Stufe H): the pieces on the court, and where the player without one gets a new one
+    for (const b of this.match.bruchstuecke) {
+      out.push({ sortY: b.y, draw: (ctx, ox, oy) => {
+        const c = Math.cos(b.rot) * b.lang * 0.5, sn = Math.sin(b.rot) * b.lang * 0.5;
+        const a = project(b.x - c, b.y - sn, b.z), e = project(b.x + c, b.y + sn, b.z);
+        ctx.fillStyle = PAL.woodDark; pixelLine(ctx, Math.round(a.x + ox), Math.round(a.y + oy) + 1, Math.round(e.x + ox), Math.round(e.y + oy) + 1);
+        ctx.fillStyle = PAL.wood; pixelLine(ctx, Math.round(a.x + ox), Math.round(a.y + oy), Math.round(e.x + ox), Math.round(e.y + oy));
+        if (b.kelle) { ctx.fillStyle = '#2a2438'; ctx.fillRect(Math.round(e.x + ox) - 1, Math.round(e.y + oy) - 1, 3, 2); }
+      } });
+    }
+    for (const h of this.match.humans) {
+      if (!h.skater?.ohneSchlaeger || this.match.state !== 'play') continue;
+      const st = this.match.schlaegerStelle(h.side);
+      out.push({ sortY: st.y, draw: (ctx, ox, oy) => {
+        const q = project(st.x, st.y, 0), x = Math.round(q.x + ox), y = Math.round(q.y + oy), an = Math.floor(t * 4) % 2;
+        ctx.fillStyle = PAL.ink; ctx.fillRect(x - 1, y - 13, 3, 12); ctx.fillRect(x - 1, y - 2, 6, 3);
+        ctx.fillStyle = an ? h.color : PAL.wood; ctx.fillRect(x, y - 12, 1, 11); ctx.fillRect(x, y - 1, 4, 1);
       } });
     }
     if (this.cheerT > 0) {
