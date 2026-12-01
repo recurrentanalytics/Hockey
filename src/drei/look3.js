@@ -19,8 +19,15 @@ export const setzeAktivenLook = (look) => { aktiv = look ?? null; };
 
 /** Der Look einer Adresse (`?look=…`; alles andere: der Standard). `suche`: location.search. */
 export function lookAusAdresse(suche = globalThis.location?.search ?? '') {
-  const v = new URLSearchParams(suche).get('look')?.toLowerCase();
-  return v && Object.hasOwn(LOOKS, v) ? v : STANDARD_LOOK;
+  const q = new URLSearchParams(suche), v = q.get('look')?.toLowerCase();
+  if (v && Object.hasOwn(LOOKS, v)) return v;
+  return mitGeschichte(q) ? STANDARD_LOOK : 'a'; // (the curse only in the story; the free world stays as it was)
+}
+
+/** Die Geschichte läuft (dieselbe Regel wie `wz.mitGeschichte` in welt3.js): `?geschichte=0` oder Prüfansichten
+ * (`?sicht`, `?akt` ohne `?geschichte`) sind die freie Welt. */
+export function mitGeschichte(q) {
+  return q.has('geschichte') ? q.get('geschichte') !== '0' : !q.has('sicht') && !q.has('akt');
 }
 
 /** Der feste Kreis für das Blatt bei `?look=d`: am Mittelpunkt des Boni (Ursprung des Platzes, locations/boni), Meter. */
