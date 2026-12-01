@@ -65,7 +65,7 @@ export const verdeckt = (ding, weit, platz, platzWeit) =>
 export function starteSpiel3({ THREE, ort, A, B, zuLokal, inSzene, baeume = [], beiWechsel = () => {}, fern = () => 4000 }) {
   const kamera = new THREE.PerspectiveCamera(20, 1, 1, 4000);
   const zuSzene = new THREE.Matrix4().fromArray(spielZuSzene(A, B)), matrix = new THREE.Matrix4();
-  let imSpiel = false, geladen = false, vorbei = false, menue = null, rink = null, naechstes = null; // naechstes: the challenge waiting
+  let imSpiel = false, geladen = false, vorbei = false, menue = null, rink = null, naechstes = null, direkt = false; // naechstes: the challenge waiting; direkt: past the menu once
   const B3 = (globalThis.BONI_3D ??= { pausiert: true });
 
   function stelle() {
@@ -105,10 +105,13 @@ export function starteSpiel3({ THREE, ort, A, B, zuLokal, inSzene, baeume = [], 
       return;
     }
     naechstes = null;
-    app.push(new menue.MainMenuScene(app, { onBack: () => B3.zurWelt() }));
+    const m = new menue.MainMenuScene(app, { onBack: () => B3.zurWelt() });
+    app.push(m);
+    if (direkt) { direkt = false; m.start(); } // (?anpfiff: as if „LOS GEHTS“ were pressed; after the match, the menu)
   }
-  async function betrete() {
+  async function betrete({ sofort = false } = {}) {
     if (imSpiel) return;
+    direkt = sofort;
     imSpiel = true; beiWechsel(true);
     stelle(); raeume(true);
     B3.pausiert = false;
