@@ -135,6 +135,8 @@ export function starteSpiel3({ THREE, ort, A, B, zuLokal, inSzene, baeume = [], 
     betrete, verlasse, kamera,
     /** The challenge (nachmittag.js, HERAUSFORDERUNG and what to do after it): a short match without the menu. */
     herausfordern(spiel) { naechstes = spiel; vorbei = true; return betrete(); },
+    /** The trees were dressed anew (welt3.js kleideBaeume): the ones before the court step aside again, during a match. */
+    baeumeNeu() { if (!imSpiel) return; weg.length = 0; raeume(true); },
     get imSpiel() { return imSpiel; },
     /** Je Bild im Spiel: die Kamera steht fest; nur die Ferne folgt, wenn die Google-Kacheln an- oder ausgehen. */
     takt() { if (kamera.far !== fern()) stelle(); },

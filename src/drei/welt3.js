@@ -61,6 +61,9 @@ import { loese } from '../welt/hindernisse.js';
 import ORT from '../../locations/boni/ort.js';
 
 const Q = new URLSearchParams(location.search);
+// ?anpfiff (the test of the match on the Boni): only what the match needs – no city round the quarter, no photographed
+// tiles, no passers-by, no cars, no afternoon (each can be had back by naming it, e.g. ?anpfiff&stadt=a)
+if (Q.has('anpfiff')) for (const [k, v] of Object.entries({ stadt: '0', google: '0', passanten: '0', autos: '0', nachmittag: '0' })) if (!Q.has(k)) Q.set(k, v);
 const $ = (id) => document.getElementById(id);
 const melde = starteMeldung(); // the one place for messages, as in the world (src/welt/rahmen.js)
 
@@ -193,6 +196,7 @@ async function main() {
     }
     baumOrte.length = 0;
     for (const { b, orte } of neu) { welt.add(b.mesh); batches.push(b); baumBatches.push(b); baumOrte.push(...orte); }
+    wz.spiel?.baeumeNeu(); // (new dress during a match: the trees before the court step aside again)
     schatten?.baeume(neu.filter((x) => x.satz).flatMap((x) => x.baeume.map((tt) => ({ t: tt, fuss: lokal(tt.en), bild: x.satz }))));
   }
   let schatten = null; // the shadows of houses and trees (schatten3.js), once the houses stand (the sun the weather last set: wz.sonneJetzt)
