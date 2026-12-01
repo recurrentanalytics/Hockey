@@ -1,0 +1,72 @@
+# GitHub Pages with a preview: the published branch at / and the branch `vorschau` at /vorschau/
+# (https://recurrentanalytics.github.io/Hockey/vorschau/index.html), so the owner can try a piece of work on his
+# devices before it is taken over. Needs Settings → Pages → Source: „GitHub Actions“ (the owner switches it).
+#
+# Triggers: a push to the published branch; the start of the CI run of a push to `vorschau` (workflow_run runs in the
+# default branch's context – the environment `github-pages` lets only the default branch deploy, so a run on
+# `vorschau` itself would be turned away); by hand.
+name: Pages
+
+on:
+  push:
+    branches: [claude/inline-hockey-game-v0a0yo]
+  workflow_run:
+    workflows: [CI]
+    types: [requested]
+    branches: [vorschau]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  bauen:
+    name: Seite zusammenstellen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Veröffentlichter Stand
+        uses: actions/checkout@v4
+        with:
+          ref: claude/inline-hockey-game-v0a0yo
+          path: haupt
+      - name: Vorschau (fehlt der Zweig, gibt es eben keine)
+        id: vorschau
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          ref: vorschau
+          path: vorschau
+      - name: Zusammenlegen
+        run: |
+          mkdir -p _site
+          rsync -a --exclude .git --exclude .github haupt/ _site/
+          if [ "${{ steps.vorschau.outcome }}" = "success" ] && [ -d vorschau ]; then
+            mkdir -p _site/vorschau
+            rsync -a --exclude .git --exclude .github vorschau/ _site/vorschau/
+            echo "Vorschau: $(git -C vorschau log -1 --format='%h %s')" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Keine Vorschau (Zweig vorschau fehlt)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "Veröffentlicht: $(git -C haupt log -1 --format='%h %s')" >> "$GITHUB_STEP_SUMMARY"
+          du -sh _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  ausliefern:
+    name: Ausliefern
+    needs: bauen
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
