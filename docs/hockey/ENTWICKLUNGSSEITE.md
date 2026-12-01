@@ -41,26 +41,29 @@ Ausführlich in Worten: `docs/hockey/MESSUNGEN.md`; Hintergrund: `BESTANDSAUFNAH
 
 ## Was die Zahlen erzählen (Kern für die Seite)
 
-| | vorher | B | D | G | H |
-|---|---|---|---|---|---|
-| Kurve bei 7 m/s (Halle): Radius | 0,89 m | 3,61 m | 3,61 m | 3,61 m | 3,61 m |
-| Kurve bei 7 m/s (Halle): Tempoverlust | 72 % | 3 % | 3 % | 3 % | 3 % |
-| Stopp aus Höchsttempo (Halle) | 1,55 m (nur Stick zurück) | 1,22 m (Hockey-Stopp) | 1,22 m | 1,22 m | 1,22 m |
-| Ausrollen (Halle) | 2,19 m | 5,94 m | 5,94 m | 5,94 m | 5,94 m |
-| Rückwärts mit Blick nach vorn (Halle) | nein, dreht um | nein | nein | nein | 4,5 m/s |
-| Tore je Spiel, Halle | 4,58 | 5,92 | 5,92 | 7,72 | 7,53 |
-| Tore je Spiel, Boni | 2,25 | 2,75 | 3,17 | 3,92 | 4,00 |
-| Paraden auf dem Boni-Platz | 98,8 % | 96,8 % | 96,3 % | 93,9 % | 93,8 % |
-| Strafen je Spiel, Halle | 6,6 | 5,3 | 5,3 | 5,8 | 3,3 |
+| | vorher | B | D | G | H | I |
+|---|---|---|---|---|---|---|
+| Kurve bei 7 m/s (Halle): Radius | 0,89 m | 3,61 m | 3,61 m | 3,61 m | 3,61 m | 3,61 m |
+| Kurve bei 7 m/s (Halle): Tempoverlust | 72 % | 3 % | 3 % | 3 % | 3 % | 3 % |
+| Stopp aus Höchsttempo (Halle) | 1,55 m (nur Stick zurück) | 1,22 m (Hockey-Stopp) | 1,22 m | 1,22 m | 1,22 m | 1,22 m |
+| Ausrollen (Halle) | 2,19 m | 5,94 m | 5,94 m | 5,94 m | 5,94 m | 5,94 m |
+| Rückwärts mit Blick nach vorn (Halle) | nein, dreht um | nein | nein | nein | 4,5 m/s | 4,5 m/s |
+| Tore je Spiel, Halle | 5,47 | 5,31 | 5,31 | 7,69 | 7,03 | 6,83 |
+| Tore je Spiel, Boni | 2,08 | 1,75 | 3,50 | 4,17 | 3,17 | 5,08 |
+| Paraden auf dem Boni-Platz | 97,8 % | 97,3 % | 95,2 % | 93,8 % | 96,3 % | 92,2 % |
+| Strafen je Spiel, Halle | 6,1 | 5,8 | 5,8 | 5,5 | 3,6 | 3,1 |
 
-Jeder Wert stammt aus der Messung in `verlauf.json`.
+Jeder Wert stammt aus der Messung in `verlauf.json` (neu vermessen am 01.12. nach Stufe I, alle Stände in derselben Umgebung).
+
+**Wie genau die Tore sind:** Jeder Stand spielt eine Seed-Reihe (Halle 36 Spiele, Boni 12), der Fehler liegt bei etwa ± 0,45 (Halle) und ± 0,7 (Boni) Toren je Spiel. Mit drei Seed-Reihen liegt die Halle seit H bei 6,5–6,8, der Boni bei 3,4 (H) und 4,4 (I) (`MESSUNGEN.md`). Die KI-Spiele sind chaotisch: Schon kleinste Rechenunterschiede (vermutlich eine andere Node-Version) verschieben sie. Deshalb weicht diese Messung von der vorigen Fassung der Datei um bis zu 0,9 Tore je Stand ab; das Fahrgefühl ist auf die Stelle gleich geblieben.
 
 **Die Geschichte dahinter:**
 - Vorher drehte die Figur auf der Stelle und verlor dabei fast alles Tempo. Das ist eine Spielfigur, keine Skaterin.
 - Jetzt fährt sie schnell weite Bögen, langsam enge, und bremst aktiv.
-- Die Halle hat das angestrebte Tempo von etwa 6 Toren je Spiel.
-- Seit Stufe H hat die Figur einen Körper: Sie fährt rückwärts mit Blick nach vorn, legt sich in die Kurve, hat eine Stockseite. Die KI-Verteidiger halten den Abstand rückwärts statt hineinzustochern, deshalb fallen die Strafen fast um die Hälfte.
-- Der Boni-Platz war gegen die KI fast torlos. Seit Stufe G (Schusswahl und Zielen der KI im Maß des kleinen Tores) fallen dort fast doppelt so viele Tore wie vorher; die Halle liegt wieder beim ursprünglichen Ziel von etwa 7,5.
+- Die Halle hat mit 6,5 bis 7 Toren je Spiel ein lebhaftes Tempo.
+- Seit Stufe H hat die Figur einen Körper: Sie fährt rückwärts mit Blick nach vorn, legt sich in die Kurve, hat eine Stockseite. Die KI-Verteidiger halten den Abstand rückwärts statt hineinzustochern, deshalb fallen die Strafen um etwa ein Drittel.
+- Der Boni-Platz war gegen die KI fast torlos. Seit Stufe G (Schusswahl und Zielen der KI im Maß des kleinen Tores) fallen dort etwa doppelt so viele Tore wie vorher.
+- Seit Stufe I nutzt die KI die Züge der Spieler: Sie täuscht, lupft, spielt quer vors Tor und schießt direkt. In der Halle bleibt die Torzahl gleich, auf dem engen Boni-Platz fällt etwa ein Tor mehr je Spiel.
 
 ## Vorschläge für die Seite
 

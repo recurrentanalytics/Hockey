@@ -1,6 +1,6 @@
 {
  "version": 1,
- "erzeugt": "2026-12-01T09:13:58.654Z",
+ "erzeugt": "2026-12-01T10:37:12.509Z",
  "werkzeug": "tools/test/hockey-verlauf.mjs",
  "hinweis": "Jeder Stand mit derselben heutigen Messung vermessen (KI gegen KI, feste Seeds; Fahrgefühl am echten Skater-Code des Stands). Keine Bildraten: die Software-Grafik sagt nichts über Geräte.",
  "stufen": [
@@ -9,7 +9,7 @@
    "titel": "Stand vor der Überarbeitung (Stufe A misst nur, ändert nichts)",
    "notiz": "Beschleunigung in Stickrichtung, Seitenhaftung wie Reifen, Bremsen nur durch Loslassen, Puck klebt, ein Schusstyp.",
    "commit": "5c331ea",
-   "datum": "2026-11-30T21:23:38+00:00",
+   "datum": "2026-11-30T21:23:38Z",
    "betreff": "Hockey, Stufe A: das Spielgefühl messbar machen",
    "werte": {
     "halle": {
@@ -107,56 +107,56 @@
      "spiele": 36,
      "spieler": 4,
      "reihen": 1,
-     "toreJeSpiel": 4.58,
-     "toreSE": 0.35,
-     "toreJe10min": 3.84,
-     "torschuesseJeSpiel": 43.9,
-     "versucheJeSpiel": 63.1,
-     "trefferquote": 0.104,
-     "paraden": 0.896,
-     "passquote": 0.818,
-     "paesseJeSpiel": 47.1,
-     "pfostenJeSpiel": 6.4,
-     "strafenJeSpiel": 6.6,
+     "toreJeSpiel": 5.47,
+     "toreSE": 0.48,
+     "toreJe10min": 4.44,
+     "torschuesseJeSpiel": 47.1,
+     "versucheJeSpiel": 66.7,
+     "trefferquote": 0.116,
+     "paraden": 0.884,
+     "passquote": 0.796,
+     "paesseJeSpiel": 48.7,
+     "pfostenJeSpiel": 6.9,
+     "strafenJeSpiel": 6.1,
      "unbeendet": 0,
      "nachEntfernung": [
       {
        "bereich": "0-6 m",
-       "schuesse": 266,
-       "tore": 39,
-       "quote": 0.147
+       "schuesse": 302,
+       "tore": 54,
+       "quote": 0.179
       },
       {
        "bereich": "6-10 m",
-       "schuesse": 1336,
-       "tore": 125,
-       "quote": 0.094
+       "schuesse": 1410,
+       "tore": 143,
+       "quote": 0.101
       },
       {
        "bereich": "10-14 m",
-       "schuesse": 437,
-       "tore": 1,
-       "quote": 0.002
+       "schuesse": 468,
+       "tore": 0,
+       "quote": 0
       },
       {
        "bereich": "14-+ m",
-       "schuesse": 82,
+       "schuesse": 79,
        "tore": 0,
        "quote": 0
       }
      ],
      "jeStufe": {
       "easy": {
-       "toreJeSpiel": 5.5,
-       "paraden": 0.829
+       "toreJeSpiel": 6.92,
+       "paraden": 0.797
       },
       "normal": {
-       "toreJeSpiel": 5.25,
-       "paraden": 0.884
+       "toreJeSpiel": 6.33,
+       "paraden": 0.87
       },
       "hard": {
-       "toreJeSpiel": 3,
-       "paraden": 0.945
+       "toreJeSpiel": 3.17,
+       "paraden": 0.946
       }
      }
     },
@@ -164,56 +164,56 @@
      "spiele": 12,
      "spieler": 3,
      "reihen": 2,
-     "toreJeSpiel": 2.25,
-     "toreSE": 0.34,
-     "toreJe10min": 1.21,
-     "torschuesseJeSpiel": 187.7,
-     "versucheJeSpiel": 205.8,
-     "trefferquote": 0.012,
-     "paraden": 0.988,
-     "passquote": 0.872,
-     "paesseJeSpiel": 62.3,
-     "pfostenJeSpiel": 1.8,
-     "strafenJeSpiel": 9.5,
-     "unbeendet": 5,
+     "toreJeSpiel": 2.08,
+     "toreSE": 0.18,
+     "toreJe10min": 1.62,
+     "torschuesseJeSpiel": 94.8,
+     "versucheJeSpiel": 108.7,
+     "trefferquote": 0.022,
+     "paraden": 0.978,
+     "passquote": 0.891,
+     "paesseJeSpiel": 55.6,
+     "pfostenJeSpiel": 0.7,
+     "strafenJeSpiel": 10.3,
+     "unbeendet": 1,
      "nachEntfernung": [
       {
        "bereich": "0-6 m",
-       "schuesse": 1227,
-       "tore": 3,
-       "quote": 0.002
+       "schuesse": 771,
+       "tore": 2,
+       "quote": 0.003
       },
       {
        "bereich": "6-10 m",
-       "schuesse": 97,
-       "tore": 1,
-       "quote": 0.01
+       "schuesse": 82,
+       "tore": 0,
+       "quote": 0
       },
       {
        "bereich": "10-14 m",
-       "schuesse": 7,
+       "schuesse": 2,
        "tore": 0,
        "quote": 0
       },
       {
        "bereich": "14-+ m",
-       "schuesse": 3,
+       "schuesse": 1,
        "tore": 0,
        "quote": 0
       }
      ],
      "jeStufe": {
       "easy": {
-       "toreJeSpiel": 1.25,
-       "paraden": 0.995
+       "toreJeSpiel": 2,
+       "paraden": 0.956
       },
       "normal": {
-       "toreJeSpiel": 2.5,
-       "paraden": 0.967
+       "toreJeSpiel": 2,
+       "paraden": 0.972
       },
       "hard": {
-       "toreJeSpiel": 3,
-       "paraden": 0.988
+       "toreJeSpiel": 2.25,
+       "paraden": 0.987
       }
      }
     }
@@ -286,7 +286,7 @@
    "titel": "Skaten mit Kanten",
    "notiz": "Kurven nach Tempo (langsam eng, schnell weit), Hockey-Stopp und Bremstaste, Übersetzen, längeres Ausrollen, runde Totzone.",
    "commit": "6e7b6c6",
-   "datum": "2026-11-30T21:37:41+00:00",
+   "datum": "2026-11-30T21:37:41Z",
    "betreff": "Hockey, Stufe B: Skaten mit Kanten, Hockey-Stopp, Übersetzen",
    "werte": {
     "halle": {
@@ -400,56 +400,56 @@
      "spiele": 36,
      "spieler": 4,
      "reihen": 1,
-     "toreJeSpiel": 5.92,
-     "toreSE": 0.45,
-     "toreJe10min": 4.97,
-     "torschuesseJeSpiel": 42.3,
-     "versucheJeSpiel": 62.6,
-     "trefferquote": 0.14,
-     "paraden": 0.86,
-     "passquote": 0.797,
+     "toreJeSpiel": 5.31,
+     "toreSE": 0.42,
+     "toreJe10min": 4.43,
+     "torschuesseJeSpiel": 44.4,
+     "versucheJeSpiel": 65.1,
+     "trefferquote": 0.119,
+     "paraden": 0.881,
+     "passquote": 0.819,
      "paesseJeSpiel": 43.9,
-     "pfostenJeSpiel": 8.5,
-     "strafenJeSpiel": 5.3,
+     "pfostenJeSpiel": 8.4,
+     "strafenJeSpiel": 5.8,
      "unbeendet": 0,
      "nachEntfernung": [
       {
        "bereich": "0-6 m",
-       "schuesse": 450,
-       "tore": 89,
-       "quote": 0.198
+       "schuesse": 454,
+       "tore": 85,
+       "quote": 0.187
       },
       {
        "bereich": "6-10 m",
-       "schuesse": 1206,
-       "tore": 124,
-       "quote": 0.103
+       "schuesse": 1271,
+       "tore": 106,
+       "quote": 0.083
       },
       {
        "bereich": "10-14 m",
-       "schuesse": 372,
+       "schuesse": 394,
        "tore": 0,
        "quote": 0
       },
       {
        "bereich": "14-+ m",
-       "schuesse": 69,
+       "schuesse": 59,
        "tore": 0,
        "quote": 0
       }
      ],
      "jeStufe": {
       "easy": {
-       "toreJeSpiel": 5.92,
-       "paraden": 0.812
+       "toreJeSpiel": 6.17,
+       "paraden": 0.797
       },
       "normal": {
-       "toreJeSpiel": 7.17,
-       "paraden": 0.833
+       "toreJeSpiel": 6.08,
+       "paraden": 0.864
       },
       "hard": {
-       "toreJeSpiel": 4.67,
-       "paraden": 0.911
+       "toreJeSpiel": 3.67,
+       "paraden": 0.937
       }
      }
     },
@@ -457,56 +457,56 @@
      "spiele": 12,
      "spieler": 3,
      "reihen": 2,
-     "toreJeSpiel": 2.75,
-     "toreSE": 0.43,
-     "toreJe10min": 2.13,
-     "torschuesseJeSpiel": 85.3,
-     "versucheJeSpiel": 98.7,
-     "trefferquote": 0.032,
-     "paraden": 0.968,
-     "passquote": 0.863,
-     "paesseJeSpiel": 51.8,
-     "pfostenJeSpiel": 2.8,
-     "strafenJeSpiel": 7.3,
-     "unbeendet": 1,
+     "toreJeSpiel": 1.75,
+     "toreSE": 0.29,
+     "toreJe10min": 1.54,
+     "torschuesseJeSpiel": 64,
+     "versucheJeSpiel": 79.1,
+     "trefferquote": 0.027,
+     "paraden": 0.973,
+     "passquote": 0.871,
+     "paesseJeSpiel": 47.8,
+     "pfostenJeSpiel": 2.3,
+     "strafenJeSpiel": 7.4,
+     "unbeendet": 0,
      "nachEntfernung": [
       {
        "bereich": "0-6 m",
-       "schuesse": 611,
-       "tore": 5,
-       "quote": 0.008
+       "schuesse": 557,
+       "tore": 1,
+       "quote": 0.002
       },
       {
        "bereich": "6-10 m",
-       "schuesse": 75,
+       "schuesse": 84,
        "tore": 0,
        "quote": 0
       },
       {
        "bereich": "10-14 m",
-       "schuesse": 3,
+       "schuesse": 0,
        "tore": 0,
        "quote": 0
       },
       {
        "bereich": "14-+ m",
-       "schuesse": 6,
-       "tore": 1,
-       "quote": 0.167
+       "schuesse": 2,
+       "tore": 0,
+       "quote": 0
       }
      ],
      "jeStufe": {
       "easy": {
-       "toreJeSpiel": 2.75,
-       "paraden": 0.974
+       "toreJeSpiel": 1.25,
+       "paraden": 0.968
       },
       "normal": {
-       "toreJeSpiel": 3.25,
-       "paraden": 0.951
+       "toreJeSpiel": 1.75,
+       "paraden": 0.972
       },
       "hard": {
        "toreJeSpiel": 2.25,
-       "paraden": 0.973
+       "paraden": 0.975
       }
      }
     }
@@ -579,7 +579,7 @@
    "titel": "Die Welt skatet",
    "notiz": "Die Figur in der Welt fährt mit demselben Modell; Tempo-Kamera. Am Spiel nichts geändert.",
    "commit": "40a595f",
-   "datum": "2026-11-30T22:16:47+00:00",
+   "datum": "2026-11-30T22:16:47Z",
    "betreff": "Hockey, Stufe C: die Figur in der Welt skatet, Tempo-Kamera",
    "werte": {
     "halle": {
@@ -693,56 +693,56 @@
      "spiele": 36,
      "spieler": 4,
      "reihen": 1,
-     "toreJeSpiel": 5.92,
-     "toreSE": 0.45,
-     "toreJe10min": 4.97,
-     "torschuesseJeSpiel": 42.3,
-     "versucheJeSpiel": 62.6,
-     "trefferquote": 0.14,
-     "paraden": 0.86,
-     "passquote": 0.797,
+     "toreJeSpiel": 5.31,
+     "toreSE": 0.42,
+     "toreJe10min": 4.43,
+     "torschuesseJeSpiel": 44.4,
+     "versucheJeSpiel": 65.1,
+     "trefferquote": 0.119,
+     "paraden": 0.881,
+     "passquote": 0.819,
      "paesseJeSpiel": 43.9,
-     "pfostenJeSpiel": 8.5,
-     "strafenJeSpiel": 5.3,
+     "pfostenJeSpiel": 8.4,
+     "strafenJeSpiel": 5.8,
      "unbeendet": 0,
      "nachEntfernung": [
       {
        "bereich": "0-6 m",
-       "schuesse": 450,
-       "tore": 89,
-       "quote": 0.198
+       "schuesse": 454,
+       "tore": 85,
+       "quote": 0.187
       },
       {
        "bereich": "6-10 m",
-       "schuesse": 1206,
-       "tore": 124,
-       "quote": 0.103
+       "schuesse": 1271,
+       "tore": 106,
+       "quote": 0.083
       },
       {
        "bereich": "10-14 m",
-       "schuesse": 372,
+       "schuesse": 394,
        "tore": 0,
        "quote": 0
       },
       {
        "bereich": "14-+ m",
-       "schuesse": 69,
+       "schuesse": 59,
        "tore": 0,
        "quote": 0
       }
      ],
      "jeStufe": {
       "easy": {
-       "toreJeSpiel": 5.92,
-       "paraden": 0.812
+       "toreJeSpiel": 6.17,
+       "paraden": 0.797
       },
       "normal": {
-       "toreJeSpiel": 7.17,
-       "paraden": 0.833
+       "toreJeSpiel": 6.08,
+       "paraden": 0.864
       },
       "hard": {
-       "toreJeSpiel": 4.67,
-       "paraden": 0.911
+       "toreJeSpiel": 3.67,
+       "paraden": 0.937
       }
      }
     },
@@ -750,56 +750,56 @@
      "spiele": 12,
      "spieler": 3,
      "reihen": 2,
-     "toreJeSpiel": 2.75,
-     "toreSE": 0.43,
-     "toreJe10min": 2.13,
-     "torschuesseJeSpiel": 85.3,
-     "versucheJeSpiel": 98.7,
-     "trefferquote": 0.032,
-     "paraden": 0.968,
-     "passquote": 0.863,
-     "paesseJeSpiel": 51.8,
-     "pfostenJeSpiel": 2.8,
-     "strafenJeSpiel": 7.3,
-     "unbeendet": 1,
+     "toreJeSpiel": 1.75,
+     "toreSE": 0.29,
+     "toreJe10min": 1.54,
+     "torschuesseJeSpiel": 64,
+     "versucheJeSpiel": 79.1,
+     "trefferquote": 0.027,
+     "paraden": 0.973,
+     "passquote": 0.871,
+     "paesseJeSpiel": 47.8,
+     "pfostenJeSpiel": 2.3,
+     "strafenJeSpiel": 7.4,
+     "unbeendet": 0,
      "nachEntfernung": [
       {
        "bereich": "0-6 m",
-       "schuesse": 611,
-       "tore": 5,
-       "quote": 0.008
+       "schuesse": 557,
+       "tore": 1,
+       "quote": 0.002
       },
       {
        "bereich": "6-10 m",
-       "schuesse": 75,
+       "schuesse": 84,
        "tore": 0,
        "quote": 0
       },
       {
        "bereich": "10-14 m",
-       "schuesse": 3,
+       "schuesse": 0,
        "tore": 0,
        "quote": 0
       },
       {
        "bereich": "14-+ m",
-       "schuesse": 6,
-       "tore": 1,
-       "quote": 0.167
+       "schuesse": 2,
+       "tore": 0,
+       "quote": 0
       }
      ],
      "jeStufe": {
       "easy": {
-       "toreJeSpiel": 2.75,
-       "paraden": 0.974
+       "toreJeSpiel": 1.25,
+       "paraden": 0.968
       },
       "normal": {
-       "toreJeSpiel": 3.25,
-       "paraden": 0.951
+       "toreJeSpiel": 1.75,
+       "paraden": 0.972
       },
       "hard": {
        "toreJeSpiel": 2.25,
-       "paraden": 0.973
+       "paraden": 0.975
       }
      }
     }
@@ -872,7 +872,7 @@
    "titel": "Puck und Schuss",
    "notiz": "Handgelenk- und Schlagschuss, Lupfpass, Täuschung, Puckverlust in harten Wenden nach Stufe, Zielhilfe nach Stufe, Torwart im Maß des Tores. Die neuen Möglichkeiten gelten für Menschen; die KI-Balance misst sie kaum.",
    "commit": "6accdc8",
-   "datum": "2026-11-30T22:27:52+00:00",
+   "datum": "2026-11-30T22:27:52Z",
    "betreff": "Hockey, Stufe D: Puckkontrolle und Schuss",
    "werte": {
     "halle": {
@@ -994,56 +994,56 @@
      "spiele": 36,
      "spieler": 4,
      "reihen": 1,
-     "toreJeSpiel": 5.92,
-     "toreSE": 0.45,
-     "toreJe10min": 4.97,
-     "torschuesseJeSpiel": 42.3,
-     "versucheJeSpiel": 62.6,
-     "trefferquote": 0.14,
-     "paraden": 0.86,
-     "passquote": 0.797,
+     "toreJeSpiel": 5.31,
+     "toreSE": 0.42,
+     "toreJe10min": 4.43,
+     "torschuesseJeSpiel": 44.4,
+     "versucheJeSpiel": 65.1,
+     "trefferquote": 0.119,
+     "paraden": 0.881,
+     "passquote": 0.819,
      "paesseJeSpiel": 43.9,
-     "pfostenJeSpiel": 8.5,
-     "strafenJeSpiel": 5.3,
+     "pfostenJeSpiel": 8.4,
+     "strafenJeSpiel": 5.8,
      "unbeendet": 0,
      "nachEntfernung": [
       {
        "bereich": "0-6 m",
-       "schuesse": 450,
-       "tore": 89,
-       "quote": 0.198
+       "schuesse": 454,
+       "tore": 85,
+       "quote": 0.187
       },
       {
        "bereich": "6-10 m",
-       "schuesse": 1206,
-       "tore": 124,
-       "quote": 0.103
+       "schuesse": 1271,
+       "tore": 106,
+       "quote": 0.083
       },
       {
        "bereich": "10-14 m",
-       "schuesse": 372,
+       "schuesse": 394,
        "tore": 0,
        "quote": 0
       },
       {
        "bereich": "14-+ m",
-       "schuesse": 69,
+       "schuesse": 59,
        "tore": 0,
        "quote": 0
       }
      ],
      "jeStufe": {
       "easy": {
-       "toreJeSpiel": 5.92,
-       "paraden": 0.812
+       "toreJeSpiel": 6.17,
+       "paraden": 0.797
       },
       "normal": {
-       "toreJeSpiel": 7.17,
-       "paraden": 0.833
+       "toreJeSpiel": 6.08,
+       "paraden": 0.864
       },
       "hard": {
-       "toreJeSpiel": 4.67,
-       "paraden": 0.911
+       "toreJeSpiel": 3.67,
+       "paraden": 0.937
       }
      }
     },
@@ -1051,56 +1051,56 @@
      "spiele": 12,
      "spieler": 3,
      "reihen": 2,
-     "toreJeSpiel": 3.17,
-     "toreSE": 0.52,
-     "toreJe10min": 2.52,
-     "torschuesseJeSpiel": 86.3,
-     "versucheJeSpiel": 101.6,
-     "trefferquote": 0.037,
-     "paraden": 0.963,
-     "passquote": 0.881,
+     "toreJeSpiel": 3.5,
+     "toreSE": 0.45,
+     "toreJe10min": 2.92,
+     "torschuesseJeSpiel": 73.6,
+     "versucheJeSpiel": 87.3,
+     "trefferquote": 0.048,
+     "paraden": 0.952,
+     "passquote": 0.868,
      "paesseJeSpiel": 48.8,
-     "pfostenJeSpiel": 3.9,
-     "strafenJeSpiel": 9.7,
-     "unbeendet": 1,
+     "pfostenJeSpiel": 5.7,
+     "strafenJeSpiel": 9.3,
+     "unbeendet": 0,
      "nachEntfernung": [
       {
        "bereich": "0-6 m",
-       "schuesse": 711,
-       "tore": 13,
-       "quote": 0.018
+       "schuesse": 613,
+       "tore": 9,
+       "quote": 0.015
       },
       {
        "bereich": "6-10 m",
-       "schuesse": 82,
+       "schuesse": 78,
        "tore": 1,
-       "quote": 0.012
+       "quote": 0.013
       },
       {
        "bereich": "10-14 m",
-       "schuesse": 5,
+       "schuesse": 0,
        "tore": 0,
        "quote": 0
       },
       {
        "bereich": "14-+ m",
-       "schuesse": 3,
+       "schuesse": 2,
        "tore": 0,
        "quote": 0
       }
      ],
      "jeStufe": {
       "easy": {
-       "toreJeSpiel": 2.25,
-       "paraden": 0.938
+       "toreJeSpiel": 3.75,
+       "paraden": 0.913
       },
       "normal": {
-       "toreJeSpiel": 3.25,
-       "paraden": 0.976
+       "toreJeSpiel": 2.75,
+       "paraden": 0.97
       },
       "hard": {
        "toreJeSpiel": 4,
-       "paraden": 0.955
+       "paraden": 0.953
       }
      }
     }
@@ -1173,7 +1173,7 @@
    "titel": "Übungen und Skill-Challenges",
    "notiz": "Sechs Übungen mit Sternen und Bestzeiten (MEHR → ÜBUNGEN). Am Fahren und Schießen nichts geändert; die Zahlen bleiben wie D.",
    "commit": "a6388e5",
-   "datum": "2026-12-01T06:44:56+00:00",
+   "datum": "2026-12-01T06:44:56Z",
    "betreff": "Hockey, Stufe E: Übungen und Skill-Challenges",
    "werte": {
     "halle": {
@@ -1295,56 +1295,56 @@
      "spiele": 36,
      "spieler": 4,
      "reihen": 1,
-     "toreJeSpiel": 5.92,
-     "toreSE": 0.45,
-     "toreJe10min": 4.97,
-     "torschuesseJeSpiel": 42.3,
-     "versucheJeSpiel": 62.6,
-     "trefferquote": 0.14,
-     "paraden": 0.86,
-     "passquote": 0.797,
+     "toreJeSpiel": 5.31,
+     "toreSE": 0.42,
+     "toreJe10min": 4.43,
+     "torschuesseJeSpiel": 44.4,
+     "versucheJeSpiel": 65.1,
+     "trefferquote": 0.119,
+     "paraden": 0.881,
+     "passquote": 0.819,
      "paesseJeSpiel": 43.9,
-     "pfostenJeSpiel": 8.5,
-     "strafenJeSpiel": 5.3,
+     "pfostenJeSpiel": 8.4,
+     "strafenJeSpiel": 5.8,
      "unbeendet": 0,
      "nachEntfernung": [
       {
        "bereich": "0-6 m",
-       "schuesse": 450,
-       "tore": 89,
-       "quote": 0.198
+       "schuesse": 454,
+       "tore": 85,
+       "quote": 0.187
       },
       {
        "bereich": "6-10 m",
-       "schuesse": 1206,
-       "tore": 124,
-       "quote": 0.103
+       "schuesse": 1271,
+       "tore": 106,
+       "quote": 0.083
       },
       {
        "bereich": "10-14 m",
-       "schuesse": 372,
+       "schuesse": 394,
        "tore": 0,
        "quote": 0
       },
       {
        "bereich": "14-+ m",
-       "schuesse": 69,
+       "schuesse": 59,
        "tore": 0,
        "quote": 0
       }
      ],
      "jeStufe": {
       "easy": {
-       "toreJeSpiel": 5.92,
-       "paraden": 0.812
+       "toreJeSpiel": 6.17,
+       "paraden": 0.797
       },
       "normal": {
-       "toreJeSpiel": 7.17,
-       "paraden": 0.833
+       "toreJeSpiel": 6.08,
+       "paraden": 0.864
       },
       "hard": {
-       "toreJeSpiel": 4.67,
-       "paraden": 0.911
+       "toreJeSpiel": 3.67,
+       "paraden": 0.937
       }
      }
     },
@@ -1352,56 +1352,56 @@
      "spiele": 12,
      "spieler": 3,
      "reihen": 2,
-     "toreJeSpiel": 3.17,
-     "toreSE": 0.52,
-     "toreJe10min": 2.52,
-     "torschuesseJeSpiel": 86.3,
-     "versucheJeSpiel": 101.6,
-     "trefferquote": 0.037,
-     "paraden": 0.963,
-     "passquote": 0.881,
+     "toreJeSpiel": 3.5,
+     "toreSE": 0.45,
+     "toreJe10min": 2.92,
+     "torschuesseJeSpiel": 73.6,
+     "versucheJeSpiel": 87.3,
+     "trefferquote": 0.048,
+     "paraden": 0.952,
+     "passquote": 0.868,
      "paesseJeSpiel": 48.8,
-     "pfostenJeSpiel": 3.9,
-     "strafenJeSpiel": 9.7,
-     "unbeendet": 1,
+     "pfostenJeSpiel": 5.7,
+     "strafenJeSpiel": 9.3,
+     "unbeendet": 0,
      "nachEntfernung": [
       {
        "bereich": "0-6 m",
-       "schuesse": 711,
-       "tore": 13,
-       "quote": 0.018
+       "schuesse": 613,
+       "tore": 9,
+       "quote": 0.015
       },
       {
        "bereich": "6-10 m",
-       "schuesse": 82,
+       "schuesse": 78,
        "tore": 1,
-       "quote": 0.012
+       "quote": 0.013
       },
       {
        "bereich": "10-14 m",
-       "schuesse": 5,
+       "schuesse": 0,
        "tore": 0,
        "quote": 0
       },
       {
        "bereich": "14-+ m",
-       "schuesse": 3,
+       "schuesse": 2,
        "tore": 0,
        "quote": 0
       }
      ],
      "jeStufe": {
       "easy": {
-       "toreJeSpiel": 2.25,
-       "paraden": 0.938
+       "toreJeSpiel": 3.75,
+       "paraden": 0.913
       },
       "normal": {
-       "toreJeSpiel": 3.25,
-       "paraden": 0.976
+       "toreJeSpiel": 2.75,
+       "paraden": 0.97
       },
       "hard": {
        "toreJeSpiel": 4,
-       "paraden": 0.955
+       "paraden": 0.953
       }
      }
     }
@@ -1474,7 +1474,7 @@
    "titel": "KI über Entscheidungen",
    "notiz": "Die KI schießt nah Handgelenkschüsse und zielt im Maß des Tores, die Stufe entscheidet über die Schussauswahl; der eigene Torwart bleibt mindestens normal; Herausforderung richtig gerechnet.",
    "commit": "8c852d4",
-   "datum": "2026-12-01T07:00:55+00:00",
+   "datum": "2026-12-01T07:00:55Z",
    "betreff": "Hockey, Stufe G: KI über Entscheidungen, Herausforderung richtig gerechnet",
    "werte": {
     "halle": {
@@ -1596,55 +1596,55 @@
      "spiele": 36,
      "spieler": 4,
      "reihen": 1,
-     "toreJeSpiel": 7.72,
-     "toreSE": 0.45,
-     "toreJe10min": 6.41,
+     "toreJeSpiel": 7.69,
+     "toreSE": 0.58,
+     "toreJe10min": 6.46,
      "torschuesseJeSpiel": 44.4,
-     "versucheJeSpiel": 63.9,
-     "trefferquote": 0.174,
-     "paraden": 0.826,
-     "passquote": 0.81,
-     "paesseJeSpiel": 40.4,
-     "pfostenJeSpiel": 10,
-     "strafenJeSpiel": 5.8,
+     "versucheJeSpiel": 63.1,
+     "trefferquote": 0.173,
+     "paraden": 0.827,
+     "passquote": 0.793,
+     "paesseJeSpiel": 42.6,
+     "pfostenJeSpiel": 9.5,
+     "strafenJeSpiel": 5.5,
      "unbeendet": 0,
      "nachEntfernung": [
       {
        "bereich": "0-6 m",
-       "schuesse": 446,
-       "tore": 115,
-       "quote": 0.258
+       "schuesse": 433,
+       "tore": 104,
+       "quote": 0.24
       },
       {
        "bereich": "6-10 m",
-       "schuesse": 1347,
-       "tore": 161,
-       "quote": 0.12
+       "schuesse": 1307,
+       "tore": 173,
+       "quote": 0.132
       },
       {
        "bereich": "10-14 m",
-       "schuesse": 306,
-       "tore": 2,
-       "quote": 0.007
+       "schuesse": 329,
+       "tore": 0,
+       "quote": 0
       },
       {
        "bereich": "14-+ m",
-       "schuesse": 60,
+       "schuesse": 59,
        "tore": 0,
        "quote": 0
       }
      ],
      "jeStufe": {
       "easy": {
-       "toreJeSpiel": 7.42,
-       "paraden": 0.786
+       "toreJeSpiel": 6.92,
+       "paraden": 0.799
       },
       "normal": {
-       "toreJeSpiel": 7.83,
-       "paraden": 0.811
+       "toreJeSpiel": 8.67,
+       "paraden": 0.806
       },
       "hard": {
-       "toreJeSpiel": 7.92,
+       "toreJeSpiel": 7.5,
        "paraden": 0.862
       }
      }
@@ -1653,30 +1653,30 @@
      "spiele": 12,
      "spieler": 3,
      "reihen": 2,
-     "toreJeSpiel": 3.92,
-     "toreSE": 0.65,
-     "toreJe10min": 3.44,
-     "torschuesseJeSpiel": 64.3,
-     "versucheJeSpiel": 74.6,
-     "trefferquote": 0.061,
-     "paraden": 0.939,
-     "passquote": 0.889,
-     "paesseJeSpiel": 47.5,
-     "pfostenJeSpiel": 7.3,
-     "strafenJeSpiel": 8,
+     "toreJeSpiel": 4.17,
+     "toreSE": 0.6,
+     "toreJe10min": 3.64,
+     "torschuesseJeSpiel": 67.4,
+     "versucheJeSpiel": 77.5,
+     "trefferquote": 0.062,
+     "paraden": 0.938,
+     "passquote": 0.872,
+     "paesseJeSpiel": 49.7,
+     "pfostenJeSpiel": 8,
+     "strafenJeSpiel": 7.1,
      "unbeendet": 0,
      "nachEntfernung": [
       {
        "bereich": "0-6 m",
-       "schuesse": 543,
-       "tore": 22,
-       "quote": 0.041
+       "schuesse": 562,
+       "tore": 27,
+       "quote": 0.048
       },
       {
        "bereich": "6-10 m",
-       "schuesse": 79,
-       "tore": 1,
-       "quote": 0.013
+       "schuesse": 86,
+       "tore": 2,
+       "quote": 0.023
       },
       {
        "bereich": "10-14 m",
@@ -1693,16 +1693,16 @@
      ],
      "jeStufe": {
       "easy": {
-       "toreJeSpiel": 2.75,
-       "paraden": 0.93
+       "toreJeSpiel": 3.25,
+       "paraden": 0.921
       },
       "normal": {
-       "toreJeSpiel": 4.5,
-       "paraden": 0.922
+       "toreJeSpiel": 3.25,
+       "paraden": 0.945
       },
       "hard": {
-       "toreJeSpiel": 4.5,
-       "paraden": 0.953
+       "toreJeSpiel": 6,
+       "paraden": 0.941
       }
      }
     }
@@ -1775,7 +1775,7 @@
    "titel": "Der Körper",
    "notiz": "Blick getrennt von der Fahrt: Bremse halten nach dem Stopp, dann rückwärts und seitlich mit Blick nach vorn; die KI hält den Abstand rückwärts. Schräglage in der Kurve, Stockseite und Rückhand, Standfestigkeit beim Körperkontakt.",
    "commit": "48fef49",
-   "datum": "2026-12-01T09:04:25+00:00",
+   "datum": "2026-12-01T09:04:25Z",
    "betreff": "Hockey Stufe H: Schräglage über die Projektion (auch auf dem 3D-Platz), dt-Schutz, Vorhalt beim Rückhandpass",
    "werte": {
     "halle": {
@@ -1901,56 +1901,56 @@
      "spiele": 36,
      "spieler": 4,
      "reihen": 1,
-     "toreJeSpiel": 7.53,
-     "toreSE": 0.41,
-     "toreJe10min": 6.33,
-     "torschuesseJeSpiel": 40.9,
-     "versucheJeSpiel": 58.8,
-     "trefferquote": 0.184,
-     "paraden": 0.816,
-     "passquote": 0.806,
-     "paesseJeSpiel": 47.9,
-     "pfostenJeSpiel": 8.7,
-     "strafenJeSpiel": 3.3,
+     "toreJeSpiel": 7.03,
+     "toreSE": 0.49,
+     "toreJe10min": 5.98,
+     "torschuesseJeSpiel": 40.4,
+     "versucheJeSpiel": 59.2,
+     "trefferquote": 0.174,
+     "paraden": 0.826,
+     "passquote": 0.805,
+     "paesseJeSpiel": 47.1,
+     "pfostenJeSpiel": 8.1,
+     "strafenJeSpiel": 3.6,
      "unbeendet": 0,
      "nachEntfernung": [
       {
        "bereich": "0-6 m",
-       "schuesse": 369,
-       "tore": 107,
-       "quote": 0.29
+       "schuesse": 393,
+       "tore": 125,
+       "quote": 0.318
       },
       {
        "bereich": "6-10 m",
-       "schuesse": 1252,
-       "tore": 161,
-       "quote": 0.129
+       "schuesse": 1181,
+       "tore": 127,
+       "quote": 0.108
       },
       {
        "bereich": "10-14 m",
-       "schuesse": 314,
+       "schuesse": 354,
        "tore": 1,
        "quote": 0.003
       },
       {
        "bereich": "14-+ m",
-       "schuesse": 63,
+       "schuesse": 73,
        "tore": 0,
        "quote": 0
       }
      ],
      "jeStufe": {
       "easy": {
-       "toreJeSpiel": 6.25,
-       "paraden": 0.785
+       "toreJeSpiel": 5.42,
+       "paraden": 0.802
       },
       "normal": {
-       "toreJeSpiel": 8,
-       "paraden": 0.82
+       "toreJeSpiel": 7.33,
+       "paraden": 0.825
       },
       "hard": {
        "toreJeSpiel": 8.33,
-       "paraden": 0.831
+       "paraden": 0.839
       }
      }
     },
@@ -1958,34 +1958,34 @@
      "spiele": 12,
      "spieler": 3,
      "reihen": 2,
-     "toreJeSpiel": 4,
-     "toreSE": 0.59,
-     "toreJe10min": 3.52,
-     "torschuesseJeSpiel": 65,
-     "versucheJeSpiel": 73.9,
-     "trefferquote": 0.062,
-     "paraden": 0.938,
-     "passquote": 0.849,
-     "paesseJeSpiel": 47.4,
-     "pfostenJeSpiel": 6.4,
-     "strafenJeSpiel": 6.2,
+     "toreJeSpiel": 3.17,
+     "toreSE": 0.7,
+     "toreJe10min": 2.31,
+     "torschuesseJeSpiel": 86.4,
+     "versucheJeSpiel": 97.9,
+     "trefferquote": 0.037,
+     "paraden": 0.963,
+     "passquote": 0.867,
+     "paesseJeSpiel": 54.6,
+     "pfostenJeSpiel": 8,
+     "strafenJeSpiel": 8.3,
      "unbeendet": 0,
      "nachEntfernung": [
       {
        "bereich": "0-6 m",
-       "schuesse": 579,
+       "schuesse": 707,
        "tore": 17,
-       "quote": 0.029
+       "quote": 0.024
       },
       {
        "bereich": "6-10 m",
-       "schuesse": 86,
-       "tore": 3,
-       "quote": 0.035
+       "schuesse": 95,
+       "tore": 1,
+       "quote": 0.011
       },
       {
        "bereich": "10-14 m",
-       "schuesse": 0,
+       "schuesse": 6,
        "tore": 0,
        "quote": 0
       },
@@ -1998,16 +1998,321 @@
      ],
      "jeStufe": {
       "easy": {
-       "toreJeSpiel": 3,
-       "paraden": 0.922
+       "toreJeSpiel": 2,
+       "paraden": 0.977
       },
       "normal": {
-       "toreJeSpiel": 5,
-       "paraden": 0.926
+       "toreJeSpiel": 2.5,
+       "paraden": 0.962
       },
       "hard": {
+       "toreJeSpiel": 5,
+       "paraden": 0.953
+      }
+     }
+    }
+   },
+   "wetter": {
+    "trocken": {
+     "ballWeg": 13.337,
+     "ballZeit": 7.183,
+     "ballDrift": 0,
+     "ballSprung": 0.169,
+     "anfahrenS": 0.467,
+     "bremswegM": 3.186,
+     "wendenS": 0.417,
+     "stuerzeVon200": 0
+    },
+    "regen": {
+     "ballWeg": 9.086,
+     "ballZeit": 4.417,
+     "ballDrift": 0,
+     "ballSprung": 0.038,
+     "anfahrenS": 0.517,
+     "bremswegM": 5.941,
+     "wendenS": 0.9,
+     "stuerzeVon200": 31
+    },
+    "schnee": {
+     "ballWeg": 5.32,
+     "ballZeit": 2.517,
+     "ballDrift": 0,
+     "ballSprung": 0.017,
+     "anfahrenS": 0.783,
+     "bremswegM": 2.708,
+     "wendenS": 0.667,
+     "stuerzeVon200": 16
+    },
+    "glaette": {
+     "ballWeg": 11.291,
+     "ballZeit": 8.867,
+     "ballDrift": 0,
+     "ballSprung": 0.263,
+     "anfahrenS": 0.45,
+     "bremswegM": 5.482,
+     "wendenS": 0.767,
+     "stuerzeVon200": 31
+    },
+    "hitze": {
+     "ballWeg": 13.79,
+     "ballZeit": 6.85,
+     "ballDrift": 0,
+     "ballSprung": 0.121,
+     "anfahrenS": 0.45,
+     "bremswegM": 2.986,
+     "wendenS": 0.417,
+     "stuerzeVon200": 0
+    },
+    "wind": {
+     "ballWeg": 12.964,
+     "ballZeit": 8.817,
+     "ballDrift": 3.039,
+     "ballSprung": 0.169,
+     "anfahrenS": 0.467,
+     "bremswegM": 3.186,
+     "wendenS": 0.417,
+     "stuerzeVon200": 0
+    }
+   }
+  },
+  {
+   "stufe": "I",
+   "titel": "Die KI nutzt die Züge",
+   "notiz": "Der Schläger biegt sich und bricht selten (Ende von H). Die KI täuscht gegen einen Stockcheck, lupft über einen Schläger in der Passbahn, spielt quer vors Tor und schießt direkt, zieht selten von der Spitze ab; wie oft, entscheidet die Stufe.",
+   "commit": "1d178b3",
+   "datum": "2026-12-01T11:33:25+01:00",
+   "betreff": "Hockey Stufe I: die KI nutzt die Züge – täuschen, lupfen, Querpass mit Direktschuss, Schlagschuss von der Spitze",
+   "werte": {
+    "halle": {
+     "SKATE": {
+      "radius": 0.4,
+      "accel": 15,
+      "maxSpeed": 7.5,
+      "sprintSpeed": 9.5,
+      "glideDrag": 0.4,
+      "brakeDrag": 1.2,
+      "grip": 4.5,
+      "boardBounce": 0.25,
+      "kanteAb": 1.5,
+      "kanteBreite": 2,
+      "kurveLangsam": 4.2,
+      "kurveSchnell": 1.7,
+      "kurvenVerlust": 0.05,
+      "uebersetzen": 2.5,
+      "stopp": 22,
+      "stoppBis": 0.8,
+      "rueckTempo": 0.6,
+      "rueckAntritt": 0.6
+     },
+     "SHOT": {
+      "minSpeed": 13,
+      "maxSpeed": 32,
+      "chargeTime": 0.9,
+      "minLift": 1.5,
+      "maxLift": 3.8,
+      "tippBis": 0.18,
+      "handgelenk": 0.5,
+      "lupfAb": 0.25,
+      "lupfHoch": 3.2
+     }
+    },
+    "boni": {
+     "SKATE": {
+      "radius": 0.4,
+      "accel": 13,
+      "maxSpeed": 5.7,
+      "sprintSpeed": 7.2,
+      "glideDrag": 0.6,
+      "brakeDrag": 1.6,
+      "grip": 7.5,
+      "boardBounce": 0.2,
+      "kanteAb": 1.2,
+      "kanteBreite": 1.8,
+      "kurveLangsam": 4.8,
+      "kurveSchnell": 2.4,
+      "kurvenVerlust": 0.05,
+      "uebersetzen": 2,
+      "stopp": 20,
+      "stoppBis": 0.8,
+      "rueckTempo": 0.6,
+      "rueckAntritt": 0.6
+     },
+     "SHOT": {
+      "minSpeed": 10.66,
+      "maxSpeed": 25.6,
+      "chargeTime": 0.9,
+      "minLift": 1.5,
+      "maxLift": 3.8,
+      "tippBis": 0.18,
+      "handgelenk": 0.5,
+      "lupfAb": 0.25,
+      "lupfHoch": 3.2
+     }
+    }
+   },
+   "gefuehl": {
+    "halle": {
+     "hoechst": 7.5,
+     "antritt_s": 0.48,
+     "ausrollen_m": 5.94,
+     "stopp_m": 1.22,
+     "wende": {
+      "3": {
+       "radius_m": 0.49,
+       "tempoverlust": 0.42,
+       "seitenzug_g": 1.87
+      },
+      "5": {
+       "radius_m": 1.96,
+       "tempoverlust": 0.01,
+       "seitenzug_g": 1.3
+      },
+      "7": {
+       "radius_m": 3.61,
+       "tempoverlust": 0.03,
+       "seitenzug_g": 1.38
+      }
+     },
+     "rueckwaerts": {
+      "tempo": 4.5,
+      "blickGehalten": true
+     }
+    },
+    "boni": {
+     "hoechst": 5.7,
+     "antritt_s": 0.45,
+     "ausrollen_m": 3.33,
+     "stopp_m": 0.78,
+     "wende": {
+      "3": {
+       "radius_m": 0.78,
+       "tempoverlust": 0.14,
+       "seitenzug_g": 1.17
+      },
+      "5": {
+       "radius_m": 1.73,
+       "tempoverlust": 0.08,
+       "seitenzug_g": 1.47
+      }
+     },
+     "rueckwaerts": {
+      "tempo": 3.42,
+      "blickGehalten": true
+     }
+    }
+   },
+   "balance": {
+    "halle": {
+     "spiele": 36,
+     "spieler": 4,
+     "reihen": 1,
+     "toreJeSpiel": 6.83,
+     "toreSE": 0.53,
+     "toreJe10min": 5.72,
+     "torschuesseJeSpiel": 42.7,
+     "versucheJeSpiel": 62.2,
+     "trefferquote": 0.16,
+     "paraden": 0.84,
+     "passquote": 0.757,
+     "paesseJeSpiel": 62.9,
+     "pfostenJeSpiel": 8.5,
+     "strafenJeSpiel": 3.1,
+     "unbeendet": 0,
+     "nachEntfernung": [
+      {
+       "bereich": "0-6 m",
+       "schuesse": 392,
+       "tore": 93,
+       "quote": 0.237
+      },
+      {
+       "bereich": "6-10 m",
+       "schuesse": 1201,
+       "tore": 152,
+       "quote": 0.127
+      },
+      {
+       "bereich": "10-14 m",
+       "schuesse": 367,
+       "tore": 0,
+       "quote": 0
+      },
+      {
+       "bereich": "14-+ m",
+       "schuesse": 138,
+       "tore": 1,
+       "quote": 0.007
+      }
+     ],
+     "jeStufe": {
+      "easy": {
+       "toreJeSpiel": 6.5,
+       "paraden": 0.806
+      },
+      "normal": {
+       "toreJeSpiel": 7.83,
+       "paraden": 0.815
+      },
+      "hard": {
+       "toreJeSpiel": 6.17,
+       "paraden": 0.882
+      }
+     }
+    },
+    "boni": {
+     "spiele": 12,
+     "spieler": 3,
+     "reihen": 2,
+     "toreJeSpiel": 5.08,
+     "toreSE": 0.53,
+     "toreJe10min": 4.44,
+     "torschuesseJeSpiel": 64.8,
+     "versucheJeSpiel": 72.7,
+     "trefferquote": 0.078,
+     "paraden": 0.922,
+     "passquote": 0.801,
+     "paesseJeSpiel": 52.8,
+     "pfostenJeSpiel": 8.8,
+     "strafenJeSpiel": 6.4,
+     "unbeendet": 0,
+     "nachEntfernung": [
+      {
+       "bereich": "0-6 m",
+       "schuesse": 570,
+       "tore": 36,
+       "quote": 0.063
+      },
+      {
+       "bereich": "6-10 m",
+       "schuesse": 83,
+       "tore": 1,
+       "quote": 0.012
+      },
+      {
+       "bereich": "10-14 m",
+       "schuesse": 0,
+       "tore": 0,
+       "quote": 0
+      },
+      {
+       "bereich": "14-+ m",
+       "schuesse": 3,
+       "tore": 0,
+       "quote": 0
+      }
+     ],
+     "jeStufe": {
+      "easy": {
+       "toreJeSpiel": 4.5,
+       "paraden": 0.859
+      },
+      "normal": {
        "toreJeSpiel": 4,
-       "paraden": 0.955
+       "paraden": 0.938
+      },
+      "hard": {
+       "toreJeSpiel": 6.75,
+       "paraden": 0.931
       }
      }
     }
