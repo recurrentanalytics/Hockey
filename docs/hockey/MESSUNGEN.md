@@ -170,3 +170,17 @@ Gemessen mit `tools/test/hockey-verlauf.mjs` (Halle 36 Spiele, Boni 12, feste Se
 | Rückwärts (Bremse halten, Stick zurück) | dreht um, 0,5 m/s | 4,5 m/s, Blick vorn |
 
 Die Tore bleiben im Rauschen. Weniger Strafen, weil die KI beim Abstandhalten nicht stochert (ein erster Stand mit Stochern hatte 9,4 Strafen je Spiel). Fahrgefühl vorwärts unverändert (Referenz `tests/referenz/hockey-gefuehl.json`, neue Felder `rueckwaerts`, `seitenzug_g`).
+
+## Gegenprobe Schläger und Stufe I: die KI nutzt die Züge (01.12.)
+Gemessen mit `tools/test/balance.mjs` (Halle 36 Spiele, Boni 12) je Seed 1000, 2000, 3000; Tore je Spiel:
+
+| Stand | Halle (Seeds 1000 / 2000 / 3000) | Mittel | Boni (1000 / 2000 / 3000) | Mittel |
+|---|---|---|---|---|
+| vor dem Schläger `994b7a9` | 7,03 / 6,56 / 6,92 | 6,83 | 3,17 / 4,08 / 3,75 | 3,67 |
+| Schläger `8ecc856` | 7,11 / 6,25 / 6,14 | 6,50 | 3,83 / 3,75 / 2,58 | 3,39 |
+| Stufe I | 6,83 / 6,44 / 6,42 | 6,56 | 5,08 / 3,50 / 4,58 | 4,39 |
+
+- **Schläger:** Der Rückgang nach Stufe H (Übergabe: 7,53 → 6,53) war eine verschobene Zufallsfolge. Mit drei Seeds liegt er bei 0,3 Toren, innerhalb des Rauschens.
+- **Stufe I, Halle:** Tore gleich. Mehr Pässe (47 → 62 je Spiel), Passquote 80 → 75 % (Lupfer und Querpässe sind gewagter), Paraden 83,5 → 84,9 % (mehr Schüsse von weit).
+- **Stufe I, Boni:** etwa ein Tor mehr je Spiel, Paraden 95,5 → 93,5 %. Der Querpass mit Direktschuss öffnet den engen Platz.
+- **Ein erster Stand** spielte den Querpass auch, wenn der eigene Schuss gut stand: Die Halle fiel auf 5,80 Tore. Jetzt nur bei schlechtem eigenem Schuss.

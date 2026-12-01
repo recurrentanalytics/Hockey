@@ -93,4 +93,4 @@ const m = miss({ Skater, SKATE, RINK });  // … und die Seite zeigt sofort Radi
 
 - **Bildraten** aus der Entwicklungsumgebung (Software-Grafik) sagen nichts über Geräte und gehören nicht auf die Seite. Gerätewerte gibt es nur aus den Messungen des Besitzers (`docs/DREI_PROBE.md`, Stadt-Messfahrt T21).
 - **Das Gefühl selbst** ist nur am Gerät zu beurteilen. Die Zahlen zeigen, was sich am Modell geändert hat, nicht, wie es sich anfühlt. Ein Spieltest des Besitzers steht aus.
-- **Die KI-Balance** misst die neuen Möglichkeiten für Menschen (Schussarten, Lupfer, Täuschung) kaum, weil die KI sie nicht nutzt (Stufe G).
+- **Die KI-Balance** misst die neuen Möglichkeiten seit Stufe I mit: Die KI täuscht, lupft, schießt direkt und zieht von der Spitze ab, je nach Stufe. Bis Stufe H nutzte sie davon nur die Schussarten.

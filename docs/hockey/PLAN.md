@@ -220,4 +220,18 @@ Was ein günstiges Modell abliefert, wird an Tests und am Spielen gemessen, nich
 - **Brechen:** Ein Schlagschuss über 60 % Ausholen bricht ihn selten (`BRUCH.schuss` 3 % bei vollem Ausholen), ein Stockschlag-Foul in 10 % der Fälle; nicht auf Stufe Kinder. Der Schuss verpufft, zwei Stücke fliegen und bleiben 8 s liegen.
 - **Neuen holen:** Ohne Schläger kein Puck, kein Stochern. Neuer Schläger an der Schlägerstelle der eigenen Seite (nahe Bande, eigene Hälfte, `schlaegerStelle`), 0,5 s dort. Die KI fährt selbst hin; für Menschen blinkt die Stelle, dazu eine Meldung. **Ob einer da ist:** `match.ersatz[side]` (null = immer; der Vorrat ist eine spätere Mechanik). Bei jeder Unterbrechung hat jeder wieder einen.
 - Keine Regel aus `RULES.md` (die Regelwerke dort nennen den gebrochenen Schläger nicht); Spielmechanik nach Wunsch des Besitzers.
-- **Offen (Übergabe):** Balance nach dem Schläger: Halle 6,53 Tore/Spiel (vorher 7,53), Boni 3,42 (vorher 4,00). Brüche sind selten (0,17 je 10 min KI-Spiel), vermutlich verschobene Zufallsfolge; noch nicht mit anderen Seeds gegengeprüft (`balance.mjs --seed 2000` gegen Stand `994b7a9`).
+- **Balance nach dem Schläger (gegengeprüft 01.12.):** mit drei Seeds (1000, 2000, 3000) gegen Stand `994b7a9` Halle 6,83 → 6,50 Tore je Spiel, Boni 3,67 → 3,39. Der Unterschied liegt im Rauschen (Spanne je Seed 6,1–7,1 bzw. 2,6–4,1): Die Brüche verschieben die Zufallsfolge, an der Spielstärke ändern sie kaum etwas (`MESSUNGEN.md`).
+
+## Stufe I: die KI nutzt die Züge (01.12., Wunsch des Besitzers)
+Seit Stufe D können Menschen täuschen, lupfen, direkt schießen und den Schlagschuss aufziehen; die KI konnte nur Handgelenk- und Schlagschuss. Jetzt nutzt sie alle Züge, wie oft entscheidet die Stufe (`kniff` in `ai.js`: Kinder 0,15, leicht 0,4, normal 0,7, schwer 1).
+
+| Zug | Wann | Wo |
+|---|---|---|
+| **Täuschen** | Ein Gegner vor dem Puckführer greift mit dem Schläger nach dem Puck (Kelle näher als 1,2 m): einmal je Gegner, mit 35 % × `kniff` | `ai.js` `carrierThink`, `match.js` `deke()` (dieselbe Täuschung wie mit I) |
+| **Lupfpass** | Die Passbahn ist zu, aber nur in der Mitte (der Gegner steht mehr als 2,2 m vom Passgeber und 1,8 m vom Empfänger weg), 5–18 m, Empfänger frei. Bei jeder zweiten Entscheidung × `kniff` erlaubt. | `ai.js` `passTarget(…, lupfen)` |
+| **Querpass und Direktschuss** | Steht der eigene Schuss schlecht (weit oder Gegner in der Bahn) und ein Mitspieler frei vor dem Tor, kommt der Pass quer. Der Empfänger schießt ihn direkt, wenn das Tor nicht hinter ihm liegt und die Bahn frei ist (nah 80 % × `kniff`, weiter 50 %). Auch auf Pässe des Menschen an KI-Mitspieler. | `ai.js` `direkt`, `match.js` `oneTimer(s, reich)`, `puck.passNr` |
+| **Schlagschuss von der Spitze** | Aus 16–21 m (Halle; auf dem Boni im Maß des Platzes), niemand näher als 3,5 m, Bahn frei: weit ausgeholt (75–100 %), selten (10 % × `kniff` je Entscheidung). Kann den Schläger brechen wie bei Menschen. | `ai.js` `carrierThink` |
+
+**Gemessen** (drei Seeds, `MESSUNGEN.md`): Halle 6,50 → 6,56 Tore je Spiel (gleich), Boni 3,39 → 4,39 (der Platz war torarm). Je 40 min KI-Spiel in der Halle auf schwer etwa 230 Täuschungen, 55 Lupfer, 30 Direktschüsse (8 Tore daraus), 17 Schüsse von weiter als 16 m (vorher 12); auf Kinder kaum welche. Test: `tests/hockey-ki-zuege.test.mjs`.
+
+**Nicht in Stufe I:** Rückhand vermeiden (die KI zielt wie bisher, ein Rückhandschuss ergibt sich zufällig), Rückwärtsfahren im Angriff, Abschirmen des Pucks.

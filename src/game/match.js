@@ -451,7 +451,7 @@ export class Match {
         if (c.down.pass) s.passT = (s.passT ?? 0) + dt;
         if (c.released.pass && s.passT > 0) { this.pass(s, { lupfer: s.passT >= SHOT.lupfAb }); s.passT = 0; }
         // the check button while carrying: a deke, the puck pulled aside past a poke
-        if (c.pressed.check && (s.dekeCd ?? 0) <= 0) { s.dekeT = 0.35; s.dekeSeite = (s.dekeSeite ?? 1) * -1; s.protectT = Math.max(s.protectT ?? 0, 0.4); s.dekeCd = 1.2; this.events.push({ type: 'deke', by: s }); }
+        if (c.pressed.check) this.deke(s);
       }
       return;
     }
@@ -523,7 +523,15 @@ export class Match {
     p.lastTouch = s;
   }
 
-  shoot(s, charge, { handgelenk = false } = {}) {
+  /** The deke (Stufe D): the puck pulled aside past a poke, a short protection; the AI uses it too (Stufe I). */
+  deke(s) {
+    if ((s.dekeCd ?? 0) > 0) return false;
+    s.dekeT = 0.35; s.dekeSeite = (s.dekeSeite ?? 1) * -1; s.protectT = Math.max(s.protectT ?? 0, 0.4); s.dekeCd = 1.2;
+    this.events.push({ type: 'deke', by: s });
+    return true;
+  }
+
+  shoot(s, charge, { handgelenk = false, direkt = false } = {}) {
     const p = this.puck;
     const side = this.sides[s.sideKey];
     const goalX = side.attack * RINK.goalLineX;
@@ -553,24 +561,24 @@ export class Match {
     p.z = 0.05;
     p.vz = lerp(SHOT.minLift, SHOT.maxLift, handgelenk ? 0.25 : charge) * (0.7 + zufall() * 0.5);
     if (rueckhand) p.vz *= 1.15;
-    p.shot = { by: s, side: s.sideKey, charge, dist: Math.hypot(goalX - s.pos.x, s.pos.y), art: handgelenk ? 'handgelenk' : 'schlag', rueckhand };
+    p.shot = { by: s, side: s.sideKey, charge, dist: Math.hypot(goalX - s.pos.x, s.pos.y), art: handgelenk ? 'handgelenk' : 'schlag', rueckhand, direkt };
     p.passTo = null;
     s.followT = 0.22;
     s.releaseT = 0.38; s.releaseKind = 'shot'; s.releaseCharge = handgelenk ? 0 : charge; s.releaseRueckhand = rueckhand;
     if (bruch) this.bricht(s);
     else if (!handgelenk && charge > 0.3) { s.biegeT = 0; s.biegeStaerke = charge; } // (the shaft bends against the court and springs back)
-    this.events.push({ type: 'shot', by: s, art: p.shot.art, rueckhand });
+    this.events.push({ type: 'shot', by: s, art: p.shot.art, rueckhand, direkt });
   }
 
-  /** Shoot a loose puck straight off the pass without stopping it. */
-  oneTimer(s) {
+  /** Shoot a loose puck straight off the pass without stopping it (`reich`: how far the stick reaches for it). */
+  oneTimer(s, reich = 0.9) {
     const p = this.puck;
     if (!p.loose || p.z > 0.6 || s.noPickup > 0) return false;
     const b = s.bladePoint();
-    if (Math.hypot(p.pos.x - b.x, p.pos.y - b.y) > 0.9) return false;
+    if (Math.hypot(p.pos.x - b.x, p.pos.y - b.y) > reich) return false;
     p.carrier = s;
     s.hasPuck = true;
-    this.shoot(s, 0.65);
+    this.shoot(s, 0.65, { direkt: true });
     return true;
   }
 
@@ -618,6 +626,7 @@ export class Match {
     s.followT = 0.12;
     s.releaseT = 0.2; s.releaseKind = 'pass';
     p.passTo = best;
+    p.passNr = (p.passNr ?? 0) + 1; // (each pass counted: the AI decides once per pass whether to take it as a one-timer)
     this.events.push({ type: 'pass', by: s, to: best, lupfer });
   }
 
