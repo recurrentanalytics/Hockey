@@ -18,12 +18,16 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // speed: share of top speed · react: seconds between decisions
 // poke: chance to poke when in range · shotErr: aim error (m) · pass: chance to pass under pressure
 // nah / weit: how keen it is to shoot from close in / from afar (Stufe G: the level is also judgement, not only pace)
+// kniff: how often it uses the moves players have (Stufe I): the deke past a poke, the lob over a stick in the lane,
+// the one-timer off a pass, the slap shot from the point
 const LEVELS = {
-  kids:   { speed: 0.7,  react: 0.5,  poke: 0.08, shotErr: 0.6, pass: 0.3, read: 0.85, nah: 0.8, weit: 1.5 }, // slow, forgiving, rarely steals the ball
-  easy:   { speed: 0.82, react: 0.38, poke: 0.18, shotErr: 0.4, pass: 0.45, read: 0.6, nah: 0.9, weit: 1.25 },
-  normal: { speed: 0.92, react: 0.24, poke: 0.3, shotErr: 0.26, pass: 0.65, read: 0.35, nah: 1, weit: 1 },
-  hard:   { speed: 1.0,  react: 0.14, poke: 0.45, shotErr: 0.15, pass: 0.85, read: 0.2, nah: 1.25, weit: 0.6 },
+  kids:   { speed: 0.7,  react: 0.5,  poke: 0.08, shotErr: 0.6, pass: 0.3, read: 0.85, nah: 0.8, weit: 1.5, kniff: 0.15 }, // slow, forgiving, rarely steals the ball
+  easy:   { speed: 0.82, react: 0.38, poke: 0.18, shotErr: 0.4, pass: 0.45, read: 0.6, nah: 0.9, weit: 1.25, kniff: 0.4 },
+  normal: { speed: 0.92, react: 0.24, poke: 0.3, shotErr: 0.26, pass: 0.65, read: 0.35, nah: 1, weit: 1, kniff: 0.7 },
+  hard:   { speed: 1.0,  react: 0.14, poke: 0.45, shotErr: 0.15, pass: 0.85, read: 0.2, nah: 1.25, weit: 0.6, kniff: 1 },
 };
+// the reach of shots, scaled to the court (the Boni court is small, but not that small)
+const REICH = Math.max(K, 0.55);
 
 function dist(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
@@ -234,6 +238,7 @@ export class AI {
           const along = Math.max(0, (rcv.pos.x - p.pos.x) * ux + (rcv.pos.y - p.pos.y) * uy);
           const meet = legal(p.pos.x + ux * along, p.pos.y + uy * along, 0);
           targets.set(rcv, { ...meet, chase: true });
+          this.direkt(rcv, key, lv, opps, dt); // (a one-timer sets its own controls; the rest of the team still moves)
         }
       }
       if (this.isAI(chaser) && !targets.has(chaser)) targets.set(chaser, { ...pp, chase: true });
@@ -340,6 +345,17 @@ export class AI {
       return;
     }
 
+    // the deke (Stufe I): a defender in front reaching for the puck – pull it aside past his stick, once per defender
+    const b = s.bladePoint();
+    const drohung = opps.find((o) => !o.ohneSchlaeger && !(o.downT > 0) && dist(o.bladePoint(), b) < 1.2
+      && (o.pos.x - s.pos.x) * Math.cos(s.dir) + (o.pos.y - s.pos.y) * Math.sin(s.dir) > 0);
+    if (!drohung) s.ai.dekeGegen = null;
+    else if (s.ai.dekeGegen !== drohung) {
+      s.ai.dekeGegen = drohung;
+      // (?.: right after an update a browser may still hold the match.js from before deke(); then no deke, no crash)
+      if ((s.dekeCd ?? 0) <= 0 && zufall() < lv.kniff * 0.35) m.deke?.(s);
+    }
+
     s.ai.slowT = s.speed < 1.2 ? (s.ai.slowT ?? 0) + dt : 0;
     if (s.ai.slowT > 2) {
       // Pinned with nobody to pass to: chip it ahead along the boards.
@@ -352,7 +368,19 @@ export class AI {
     if (s.ai.decideT <= 0) {
       s.ai.decideT = lv.react + zufall() * 0.15;
       const inFront = Math.abs(s.pos.y) < (A * (gx - s.pos.x)) * 0.9 + 1.5;
-      if (X > 8 * K && X < RINK.goalLineX - 0.5 && goalDist < 16 * Math.max(K, 0.55) && inFront) {
+      // the slap shot from the point (Stufe I): from beyond the shooting range, wound up hard, when nobody is near to
+      // block it and the lane is clear – it seldom goes in, but it brings rebounds and the goalie has to work
+      if (X > 0 && goalDist >= 16 * REICH && goalDist < 21 * REICH && inFront && near > 3.5
+        && !opps.some((o) => segDist(o.pos, s.pos, { x: gx, y: 0 }) < 0.9) && zufall() < 0.1 * lv.kniff) {
+        s.ai.charging = true;
+        s.ai.chargeTo = 0.75 + zufall() * 0.25;
+        s.charging = true;
+        s.charge = 0;
+        this.aimShot(s, key, lv);
+        this.controls.set(s, { move: { x: 0, y: 0 }, limit: lv.speed });
+        return;
+      }
+      if (X > 8 * K && X < RINK.goalLineX - 0.5 && goalDist < 16 * REICH && inFront) {
         // the level decides how picky the shooter is (Stufe G): a hard AI waits for the close chance, an easy one tries from afar
         let chance = (goalDist < 8 ? 0.3 * lv.nah : goalDist < 12 ? 0.18 : 0.08 * lv.weit);
         // A defender in the shooting lane: look for a pass or a better angle instead.
@@ -368,15 +396,21 @@ export class AI {
           return;
         }
       }
-      const pick = this.passTarget(s, key, opps);
+      const pick = this.passTarget(s, key, opps, zufall() < lv.kniff * 0.5);
       if (pick) {
-        const { mate, open } = pick;
+        const { mate, open, lupfer } = pick;
         const pressured = near < 1.7;
         const better = A * mate.pos.x > X + 5 && open > 3;
         const stuck = s.ai.slowT > 1;
-        if (stuck || (pressured && zufall() < lv.pass) || (better && zufall() < 0.2)) {
+        // the pass across to a teammate better placed in front of the net, for the one-timer (Stufe I)
+        const mateDist = Math.hypot(gx - mate.pos.x, mate.pos.y);
+        // (only when the own shot is poor: from afar, or a defender in its lane)
+        const eigenerSchlecht = goalDist > 9 * REICH || opps.some((o) => segDist(o.pos, s.pos, { x: gx, y: 0 }) < 0.9);
+        const quer = !lupfer && eigenerSchlecht && X > 8 * K && mateDist < 9 * REICH && mateDist < goalDist - 1 && open > 2.5
+          && Math.abs(mate.pos.y) < (A * (gx - mate.pos.x)) * 0.9 + 1.5;
+        if (stuck || (pressured && zufall() < lv.pass) || (better && zufall() < 0.2) || (quer && zufall() < 0.3 * lv.kniff)) {
           s.dir = Math.atan2(mate.pos.y - s.pos.y, mate.pos.x - s.pos.x);
-          m.pass(s);
+          m.pass(s, { lupfer });
           return;
         }
       }
@@ -413,7 +447,9 @@ export class AI {
     s.dir = Math.atan2(s.ai.aimY - s.pos.y, gx - s.pos.x);
   }
 
-  passTarget(s, key, opps) {
+  /** The teammate to pass to, or null. With `lupfen` a lane blocked by a stick in the middle may be played over it
+   * as a lob (Stufe I), when the receiver stands open beyond it. */
+  passTarget(s, key, opps, lupfen = false) {
     const A = this.m.sides[key].attack;
     let best = null, bestScore = -Infinity;
     for (const mte of this.m.skaters) {
@@ -423,13 +459,53 @@ export class AI {
       // Where the pass will meet the receiver, and how much room defenders have to step into it.
       const lead = d / 14;
       const meet = { x: mte.pos.x + mte.vel.x * lead, y: mte.pos.y + mte.vel.y * lead };
+      const frei = 0.95 + d * 0.035;
       const lane = opps.reduce((v, o) => Math.min(v, segDist(o.pos, s.pos, meet) - Math.hypot(o.vel.x, o.vel.y) * 0.08), Infinity);
-      if (lane < 0.95 + d * 0.035) continue;
       const open = opps.reduce((v, o) => Math.min(v, dist(o.pos, mte.pos)), Infinity);
-      const score = A * mte.pos.x * 0.3 + Math.min(open, 5) - d * 0.05;
-      if (score > bestScore) { bestScore = score; best = { mate: mte, open }; }
+      let lupfer = false;
+      if (lane < frei) {
+        // over the stick: only who is in the lane must be well away from both ends, and the receiver open
+        if (!lupfen || d < 5 || d > 18 || open < 2) continue;
+        const ueber = opps.every((o) => segDist(o.pos, s.pos, meet) >= frei + 0.3 || (dist(o.pos, s.pos) > 2.2 && dist(o.pos, meet) > 1.8));
+        if (!ueber) continue;
+        lupfer = true;
+      }
+      const score = A * mte.pos.x * 0.3 + Math.min(open, 5) - d * 0.05 - (lupfer ? 1.5 : 0);
+      if (score > bestScore) { bestScore = score; best = { mate: mte, open, lupfer }; }
     }
     return best;
+  }
+
+  /**
+   * The one-timer (Stufe I): a pass coming to the receiver in front of the net is shot straight off the blade, without
+   * stopping it, when the net is not behind the receiver and the lane is open. Decided once as the puck
+   * arrives. True when it shot.
+   */
+  direkt(s, key, lv, opps, dt) {
+    const m = this.m, p = m.puck;
+    if (s.ai.direktFuer === p.passNr || s.ohneSchlaeger || !p.loose || p.z > 0.6 || s.noPickup > 0) return false;
+    // (the stick meets it within this step: the receiver reaches out for the pass before it settles on the blade)
+    const b = s.bladePoint();
+    const kommt = Math.max(0, -((p.pos.x - b.x) * (p.vel.x - s.vel.x) + (p.pos.y - b.y) * (p.vel.y - s.vel.y)) / (Math.hypot(p.pos.x - b.x, p.pos.y - b.y) || 1));
+    const reich = 0.9 + kommt * dt * 1.5;
+    if (Math.hypot(p.pos.x - b.x, p.pos.y - b.y) > reich) return false;
+    const A = m.sides[key].attack, gx = A * RINK.goalLineX;
+    const goalDist = Math.hypot(gx - s.pos.x, s.pos.y);
+    const inFront = Math.abs(s.pos.y) < (A * (gx - s.pos.x)) * 0.9 + 1.5;
+    const zumTor = Math.atan2(-s.pos.y, gx - s.pos.x);
+    const dreh = Math.abs(Math.atan2(Math.sin(zumTor - s.dir), Math.cos(zumTor - s.dir)));
+    s.ai.direktFuer = p.passNr; // (one decision per pass)
+    if (!inFront || goalDist > 12 * REICH || A * (gx - s.pos.x) < 0.8 || dreh > 2.0) return false; // (the stick swings round to the net: up to a right angle and a bit past the pass)
+    if (opps.some((o) => segDist(o.pos, s.pos, { x: gx, y: 0 }) < 0.6)) return false;
+    if (zufall() >= lv.kniff * (goalDist < 8 * REICH ? 0.8 : 0.5)) return false;
+    s.charging = false;
+    // (aiming swings the blade round towards the net: it still meets the puck where the pass arrives)
+    const dir0 = s.dir;
+    this.aimShot(s, key, lv);
+    const b2 = s.bladePoint();
+    if (!m.oneTimer(s, reich + Math.hypot(b2.x - b.x, b2.y - b.y))) { s.dir = dir0; return false; }
+    this.controls.set(s, { move: { x: 0, y: 0 }, limit: lv.speed });
+    return true;
   }
 }
 
