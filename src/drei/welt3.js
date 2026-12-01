@@ -660,7 +660,7 @@ async function main() {
   const geschichteGruppe = (wz.geschichteGruppe = new THREE.Group()); welt.add(geschichteGruppe); // (the story's things: geschichte3.js)
   // the story is the game (since Stand 151): it runs at the bare address, in the grey world of act 0. ?geschichte=0 opens
   // the free world without it (the colourful quarter, the afternoon, the festival); so do the test views (?sicht=…)
-  const mitGeschichte = (wz.mitGeschichte = Q.has('geschichte') ? Q.get('geschichte') !== '0' : !Q.has('sicht') && !Q.has('akt'));
+  const mitGeschichte = (wz.mitGeschichte = Q.has('geschichte') ? Q.get('geschichte') !== '0' : !Q.has('sicht') && !Q.has('akt') && !Q.has('anpfiff'));
   const akt = (wz.akt = Q.has('akt') ? Number(Q.get('akt')) : mitGeschichte ? 0 : null); // (the story's acts; ?akt=0 shows the grey start without the story)
   // in act 0 only these stay in the world: the white model, the figure, the ball, the earth of the approach
   const bleibt = (c) => c === wz.stadt?.gruppe || c === figur.mesh || c === wz.ball?.gruppe || c === wz.erde?.gruppe || c === geschichteGruppe;
@@ -738,7 +738,7 @@ async function main() {
     },
   }, { load: ladeSpeicher, save: speichere })).then((n) => {
     wz.nachmittag = n;
-    if (!n.stand.spiele && !['anflug', 'gelandet'].some((k) => document.body.classList.contains(k))) setTimeout(() => melde('Fahr los! Am Platz wartet jemand auf dich.'), 1500); // the one word a first afternoon needs (after the approach: at „Losfahren“)
+    if (!n.stand.spiele && !Q.has('anpfiff') && !['anflug', 'gelandet'].some((k) => document.body.classList.contains(k))) setTimeout(() => melde('Fahr los! Am Platz wartet jemand auf dich.'), 1500); // the one word a first afternoon needs (after the approach: at „Losfahren“)
   }).catch((e) => console.error('Nachmittag:', e));
   $('erlebnisseKnopf')?.addEventListener('click', () => { $('menue').hidden = true; wz.nachmittag?.zeigeAlbum(); });
   window.welt3 = { THREE, renderer, scene, z, spiel, musik, // lage: for the measurement (src/diag/fps.js): which view, moving, far out
@@ -761,5 +761,8 @@ async function main() {
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); wz.bedienung.markiere();
   requestAnimationFrame(bild);
+  // ?anpfiff: the test of the match on the Boni (preview): the free world without the approach, straight onto the court
+  // and into the game's menu („LOS GEHTS“ under the cursor)
+  if (Q.has('anpfiff')) requestAnimationFrame(() => starteSpiel());
 }
 main().catch((e) => { console.error(e); melde(`Die Welt konnte nicht geladen werden. (${e.message})`); });
