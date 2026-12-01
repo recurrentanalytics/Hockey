@@ -17,7 +17,8 @@ Für die Leitung (Entwicklungs-Thread, Max), die die Entwicklungsseite baut. Wun
     werte:   { halle: { SKATE, SHOT }, boni: { SKATE, SHOT } },          // die Einstellungen
     gefuehl: { halle | boni: {
       hoechst (m/s), antritt_s (0 → 90 %), ausrollen_m (Stick los), stopp_m (Stick zurück / Bremse),
-      wende: { "3" | "5" | "7": { radius_m, tempoverlust (0…1) } } } },   // Kurve bei 3/5/7 m/s
+      wende: { "3" | "5" | "7": { radius_m, tempoverlust (0…1), seitenzug_g } },   // Kurve bei 3/5/7 m/s
+      rueckwaerts: { tempo (m/s), blickGehalten } } },                   // Bremse halten, Stick zurück (Stufe H)
     balance: { halle | boni: {
       spiele, spieler, reihen, toreJeSpiel, toreSE, toreJe10min, torschuesseJeSpiel, versucheJeSpiel,
       trefferquote, paraden, passquote, paesseJeSpiel, pfostenJeSpiel, strafenJeSpiel, unbeendet,
@@ -40,15 +41,17 @@ Ausführlich in Worten: `docs/hockey/MESSUNGEN.md`; Hintergrund: `BESTANDSAUFNAH
 
 ## Was die Zahlen erzählen (Kern für die Seite)
 
-| | vorher | B | D | G |
-|---|---|---|---|---|
-| Kurve bei 7 m/s (Halle): Radius | 0,89 m | 3,61 m | 3,61 m | 3,61 m |
-| Kurve bei 7 m/s (Halle): Tempoverlust | 72 % | 3 % | 3 % | 3 % |
-| Stopp aus Höchsttempo (Halle) | 1,55 m (nur Stick zurück) | 1,22 m (Hockey-Stopp) | 1,22 m | 1,22 m |
-| Ausrollen (Halle) | 2,19 m | 5,94 m | 5,94 m | 5,94 m |
-| Tore je Spiel, Halle | 4,58 | 5,92 | 5,92 | 7,72 |
-| Tore je Spiel, Boni | 2,25 | 2,75 | 3,17 | 3,92 |
-| Paraden auf dem Boni-Platz | 98,8 % | 96,8 % | 96,3 % | 93,9 % |
+| | vorher | B | D | G | H |
+|---|---|---|---|---|---|
+| Kurve bei 7 m/s (Halle): Radius | 0,89 m | 3,61 m | 3,61 m | 3,61 m | 3,61 m |
+| Kurve bei 7 m/s (Halle): Tempoverlust | 72 % | 3 % | 3 % | 3 % | 3 % |
+| Stopp aus Höchsttempo (Halle) | 1,55 m (nur Stick zurück) | 1,22 m (Hockey-Stopp) | 1,22 m | 1,22 m | 1,22 m |
+| Ausrollen (Halle) | 2,19 m | 5,94 m | 5,94 m | 5,94 m | 5,94 m |
+| Rückwärts mit Blick nach vorn (Halle) | nein, dreht um | nein | nein | nein | 4,5 m/s |
+| Tore je Spiel, Halle | 4,58 | 5,92 | 5,92 | 7,72 | 7,53 |
+| Tore je Spiel, Boni | 2,25 | 2,75 | 3,17 | 3,92 | 4,00 |
+| Paraden auf dem Boni-Platz | 98,8 % | 96,8 % | 96,3 % | 93,9 % | 93,8 % |
+| Strafen je Spiel, Halle | 6,6 | 5,3 | 5,3 | 5,8 | 3,3 |
 
 Jeder Wert stammt aus der Messung in `verlauf.json`.
 
@@ -56,6 +59,7 @@ Jeder Wert stammt aus der Messung in `verlauf.json`.
 - Vorher drehte die Figur auf der Stelle und verlor dabei fast alles Tempo. Das ist eine Spielfigur, keine Skaterin.
 - Jetzt fährt sie schnell weite Bögen, langsam enge, und bremst aktiv.
 - Die Halle hat das angestrebte Tempo von etwa 6 Toren je Spiel.
+- Seit Stufe H hat die Figur einen Körper: Sie fährt rückwärts mit Blick nach vorn, legt sich in die Kurve, hat eine Stockseite. Die KI-Verteidiger halten den Abstand rückwärts statt hineinzustochern, deshalb fallen die Strafen fast um die Hälfte.
 - Der Boni-Platz war gegen die KI fast torlos. Seit Stufe G (Schusswahl und Zielen der KI im Maß des kleinen Tores) fallen dort fast doppelt so viele Tore wie vorher; die Halle liegt wieder beim ursprünglichen Ziel von etwa 7,5.
 
 ## Vorschläge für die Seite

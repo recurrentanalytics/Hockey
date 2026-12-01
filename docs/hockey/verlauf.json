@@ -1,6 +1,6 @@
 {
  "version": 1,
- "erzeugt": "2026-12-01T07:09:25.094Z",
+ "erzeugt": "2026-12-01T09:13:58.654Z",
  "werkzeug": "tools/test/hockey-verlauf.mjs",
  "hinweis": "Jeder Stand mit derselben heutigen Messung vermessen (KI gegen KI, feste Seeds; Fahrgefühl am echten Skater-Code des Stands). Keine Bildraten: die Software-Grafik sagt nichts über Geräte.",
  "stufen": [
@@ -60,16 +60,23 @@
      "wende": {
       "3": {
        "radius_m": 0.19,
-       "tempoverlust": 0.67
+       "tempoverlust": 0.67,
+       "seitenzug_g": 4.93
       },
       "5": {
        "radius_m": 0.47,
-       "tempoverlust": 0.71
+       "tempoverlust": 0.71,
+       "seitenzug_g": 5.41
       },
       "7": {
        "radius_m": 0.89,
-       "tempoverlust": 0.72
+       "tempoverlust": 0.72,
+       "seitenzug_g": 5.57
       }
+     },
+     "rueckwaerts": {
+      "tempo": 7.49,
+      "blickGehalten": false
      }
     },
     "boni": {
@@ -80,12 +87,18 @@
      "wende": {
       "3": {
        "radius_m": 0.14,
-       "tempoverlust": 0.82
+       "tempoverlust": 0.82,
+       "seitenzug_g": 6.72
       },
       "5": {
        "radius_m": 0.25,
-       "tempoverlust": 0.86
+       "tempoverlust": 0.86,
+       "seitenzug_g": 10.34
       }
+     },
+     "rueckwaerts": {
+      "tempo": 0,
+      "blickGehalten": false
      }
     }
    },
@@ -340,16 +353,23 @@
      "wende": {
       "3": {
        "radius_m": 0.49,
-       "tempoverlust": 0.42
+       "tempoverlust": 0.42,
+       "seitenzug_g": 1.87
       },
       "5": {
        "radius_m": 1.96,
-       "tempoverlust": 0.01
+       "tempoverlust": 0.01,
+       "seitenzug_g": 1.3
       },
       "7": {
        "radius_m": 3.61,
-       "tempoverlust": 0.03
+       "tempoverlust": 0.03,
+       "seitenzug_g": 1.38
       }
+     },
+     "rueckwaerts": {
+      "tempo": 0.51,
+      "blickGehalten": false
      }
     },
     "boni": {
@@ -360,12 +380,18 @@
      "wende": {
       "3": {
        "radius_m": 0.78,
-       "tempoverlust": 0.14
+       "tempoverlust": 0.14,
+       "seitenzug_g": 1.17
       },
       "5": {
        "radius_m": 1.73,
-       "tempoverlust": 0.08
+       "tempoverlust": 0.08,
+       "seitenzug_g": 1.47
       }
+     },
+     "rueckwaerts": {
+      "tempo": 0.62,
+      "blickGehalten": false
      }
     }
    },
@@ -620,16 +646,23 @@
      "wende": {
       "3": {
        "radius_m": 0.49,
-       "tempoverlust": 0.42
+       "tempoverlust": 0.42,
+       "seitenzug_g": 1.87
       },
       "5": {
        "radius_m": 1.96,
-       "tempoverlust": 0.01
+       "tempoverlust": 0.01,
+       "seitenzug_g": 1.3
       },
       "7": {
        "radius_m": 3.61,
-       "tempoverlust": 0.03
+       "tempoverlust": 0.03,
+       "seitenzug_g": 1.38
       }
+     },
+     "rueckwaerts": {
+      "tempo": 0.51,
+      "blickGehalten": false
      }
     },
     "boni": {
@@ -640,12 +673,18 @@
      "wende": {
       "3": {
        "radius_m": 0.78,
-       "tempoverlust": 0.14
+       "tempoverlust": 0.14,
+       "seitenzug_g": 1.17
       },
       "5": {
        "radius_m": 1.73,
-       "tempoverlust": 0.08
+       "tempoverlust": 0.08,
+       "seitenzug_g": 1.47
       }
+     },
+     "rueckwaerts": {
+      "tempo": 0.62,
+      "blickGehalten": false
      }
     }
    },
@@ -908,16 +947,23 @@
      "wende": {
       "3": {
        "radius_m": 0.49,
-       "tempoverlust": 0.42
+       "tempoverlust": 0.42,
+       "seitenzug_g": 1.87
       },
       "5": {
        "radius_m": 1.96,
-       "tempoverlust": 0.01
+       "tempoverlust": 0.01,
+       "seitenzug_g": 1.3
       },
       "7": {
        "radius_m": 3.61,
-       "tempoverlust": 0.03
+       "tempoverlust": 0.03,
+       "seitenzug_g": 1.38
       }
+     },
+     "rueckwaerts": {
+      "tempo": 0.51,
+      "blickGehalten": false
      }
     },
     "boni": {
@@ -928,12 +974,18 @@
      "wende": {
       "3": {
        "radius_m": 0.78,
-       "tempoverlust": 0.14
+       "tempoverlust": 0.14,
+       "seitenzug_g": 1.17
       },
       "5": {
        "radius_m": 1.73,
-       "tempoverlust": 0.08
+       "tempoverlust": 0.08,
+       "seitenzug_g": 1.47
       }
+     },
+     "rueckwaerts": {
+      "tempo": 0.62,
+      "blickGehalten": false
      }
     }
    },
@@ -1196,16 +1248,23 @@
      "wende": {
       "3": {
        "radius_m": 0.49,
-       "tempoverlust": 0.42
+       "tempoverlust": 0.42,
+       "seitenzug_g": 1.87
       },
       "5": {
        "radius_m": 1.96,
-       "tempoverlust": 0.01
+       "tempoverlust": 0.01,
+       "seitenzug_g": 1.3
       },
       "7": {
        "radius_m": 3.61,
-       "tempoverlust": 0.03
+       "tempoverlust": 0.03,
+       "seitenzug_g": 1.38
       }
+     },
+     "rueckwaerts": {
+      "tempo": 0.51,
+      "blickGehalten": false
      }
     },
     "boni": {
@@ -1216,12 +1275,18 @@
      "wende": {
       "3": {
        "radius_m": 0.78,
-       "tempoverlust": 0.14
+       "tempoverlust": 0.14,
+       "seitenzug_g": 1.17
       },
       "5": {
        "radius_m": 1.73,
-       "tempoverlust": 0.08
+       "tempoverlust": 0.08,
+       "seitenzug_g": 1.47
       }
+     },
+     "rueckwaerts": {
+      "tempo": 0.62,
+      "blickGehalten": false
      }
     }
    },
@@ -1484,16 +1549,23 @@
      "wende": {
       "3": {
        "radius_m": 0.49,
-       "tempoverlust": 0.42
+       "tempoverlust": 0.42,
+       "seitenzug_g": 1.87
       },
       "5": {
        "radius_m": 1.96,
-       "tempoverlust": 0.01
+       "tempoverlust": 0.01,
+       "seitenzug_g": 1.3
       },
       "7": {
        "radius_m": 3.61,
-       "tempoverlust": 0.03
+       "tempoverlust": 0.03,
+       "seitenzug_g": 1.38
       }
+     },
+     "rueckwaerts": {
+      "tempo": 0.51,
+      "blickGehalten": false
      }
     },
     "boni": {
@@ -1504,12 +1576,18 @@
      "wende": {
       "3": {
        "radius_m": 0.78,
-       "tempoverlust": 0.14
+       "tempoverlust": 0.14,
+       "seitenzug_g": 1.17
       },
       "5": {
        "radius_m": 1.73,
-       "tempoverlust": 0.08
+       "tempoverlust": 0.08,
+       "seitenzug_g": 1.47
       }
+     },
+     "rueckwaerts": {
+      "tempo": 0.62,
+      "blickGehalten": false
      }
     }
    },
@@ -1625,6 +1703,311 @@
       "hard": {
        "toreJeSpiel": 4.5,
        "paraden": 0.953
+      }
+     }
+    }
+   },
+   "wetter": {
+    "trocken": {
+     "ballWeg": 13.337,
+     "ballZeit": 7.183,
+     "ballDrift": 0,
+     "ballSprung": 0.169,
+     "anfahrenS": 0.467,
+     "bremswegM": 3.186,
+     "wendenS": 0.417,
+     "stuerzeVon200": 0
+    },
+    "regen": {
+     "ballWeg": 9.086,
+     "ballZeit": 4.417,
+     "ballDrift": 0,
+     "ballSprung": 0.038,
+     "anfahrenS": 0.517,
+     "bremswegM": 5.941,
+     "wendenS": 0.9,
+     "stuerzeVon200": 31
+    },
+    "schnee": {
+     "ballWeg": 5.32,
+     "ballZeit": 2.517,
+     "ballDrift": 0,
+     "ballSprung": 0.017,
+     "anfahrenS": 0.783,
+     "bremswegM": 2.708,
+     "wendenS": 0.667,
+     "stuerzeVon200": 16
+    },
+    "glaette": {
+     "ballWeg": 11.291,
+     "ballZeit": 8.867,
+     "ballDrift": 0,
+     "ballSprung": 0.263,
+     "anfahrenS": 0.45,
+     "bremswegM": 5.482,
+     "wendenS": 0.767,
+     "stuerzeVon200": 31
+    },
+    "hitze": {
+     "ballWeg": 13.79,
+     "ballZeit": 6.85,
+     "ballDrift": 0,
+     "ballSprung": 0.121,
+     "anfahrenS": 0.45,
+     "bremswegM": 2.986,
+     "wendenS": 0.417,
+     "stuerzeVon200": 0
+    },
+    "wind": {
+     "ballWeg": 12.964,
+     "ballZeit": 8.817,
+     "ballDrift": 3.039,
+     "ballSprung": 0.169,
+     "anfahrenS": 0.467,
+     "bremswegM": 3.186,
+     "wendenS": 0.417,
+     "stuerzeVon200": 0
+    }
+   }
+  },
+  {
+   "stufe": "H",
+   "titel": "Der Körper",
+   "notiz": "Blick getrennt von der Fahrt: Bremse halten nach dem Stopp, dann rückwärts und seitlich mit Blick nach vorn; die KI hält den Abstand rückwärts. Schräglage in der Kurve, Stockseite und Rückhand, Standfestigkeit beim Körperkontakt.",
+   "commit": "48fef49",
+   "datum": "2026-12-01T09:04:25+00:00",
+   "betreff": "Hockey Stufe H: Schräglage über die Projektion (auch auf dem 3D-Platz), dt-Schutz, Vorhalt beim Rückhandpass",
+   "werte": {
+    "halle": {
+     "SKATE": {
+      "radius": 0.4,
+      "accel": 15,
+      "maxSpeed": 7.5,
+      "sprintSpeed": 9.5,
+      "glideDrag": 0.4,
+      "brakeDrag": 1.2,
+      "grip": 4.5,
+      "boardBounce": 0.25,
+      "kanteAb": 1.5,
+      "kanteBreite": 2,
+      "kurveLangsam": 4.2,
+      "kurveSchnell": 1.7,
+      "kurvenVerlust": 0.05,
+      "uebersetzen": 2.5,
+      "stopp": 22,
+      "stoppBis": 0.8,
+      "rueckTempo": 0.6,
+      "rueckAntritt": 0.6
+     },
+     "SHOT": {
+      "minSpeed": 13,
+      "maxSpeed": 32,
+      "chargeTime": 0.9,
+      "minLift": 1.5,
+      "maxLift": 3.8,
+      "tippBis": 0.18,
+      "handgelenk": 0.5,
+      "lupfAb": 0.25,
+      "lupfHoch": 3.2
+     }
+    },
+    "boni": {
+     "SKATE": {
+      "radius": 0.4,
+      "accel": 13,
+      "maxSpeed": 5.7,
+      "sprintSpeed": 7.2,
+      "glideDrag": 0.6,
+      "brakeDrag": 1.6,
+      "grip": 7.5,
+      "boardBounce": 0.2,
+      "kanteAb": 1.2,
+      "kanteBreite": 1.8,
+      "kurveLangsam": 4.8,
+      "kurveSchnell": 2.4,
+      "kurvenVerlust": 0.05,
+      "uebersetzen": 2,
+      "stopp": 20,
+      "stoppBis": 0.8,
+      "rueckTempo": 0.6,
+      "rueckAntritt": 0.6
+     },
+     "SHOT": {
+      "minSpeed": 10.66,
+      "maxSpeed": 25.6,
+      "chargeTime": 0.9,
+      "minLift": 1.5,
+      "maxLift": 3.8,
+      "tippBis": 0.18,
+      "handgelenk": 0.5,
+      "lupfAb": 0.25,
+      "lupfHoch": 3.2
+     }
+    }
+   },
+   "gefuehl": {
+    "halle": {
+     "hoechst": 7.5,
+     "antritt_s": 0.48,
+     "ausrollen_m": 5.94,
+     "stopp_m": 1.22,
+     "wende": {
+      "3": {
+       "radius_m": 0.49,
+       "tempoverlust": 0.42,
+       "seitenzug_g": 1.87
+      },
+      "5": {
+       "radius_m": 1.96,
+       "tempoverlust": 0.01,
+       "seitenzug_g": 1.3
+      },
+      "7": {
+       "radius_m": 3.61,
+       "tempoverlust": 0.03,
+       "seitenzug_g": 1.38
+      }
+     },
+     "rueckwaerts": {
+      "tempo": 4.5,
+      "blickGehalten": true
+     }
+    },
+    "boni": {
+     "hoechst": 5.7,
+     "antritt_s": 0.45,
+     "ausrollen_m": 3.33,
+     "stopp_m": 0.77,
+     "wende": {
+      "3": {
+       "radius_m": 0.78,
+       "tempoverlust": 0.14,
+       "seitenzug_g": 1.17
+      },
+      "5": {
+       "radius_m": 1.73,
+       "tempoverlust": 0.08,
+       "seitenzug_g": 1.47
+      }
+     },
+     "rueckwaerts": {
+      "tempo": 3.42,
+      "blickGehalten": true
+     }
+    }
+   },
+   "balance": {
+    "halle": {
+     "spiele": 36,
+     "spieler": 4,
+     "reihen": 1,
+     "toreJeSpiel": 7.53,
+     "toreSE": 0.41,
+     "toreJe10min": 6.33,
+     "torschuesseJeSpiel": 40.9,
+     "versucheJeSpiel": 58.8,
+     "trefferquote": 0.184,
+     "paraden": 0.816,
+     "passquote": 0.806,
+     "paesseJeSpiel": 47.9,
+     "pfostenJeSpiel": 8.7,
+     "strafenJeSpiel": 3.3,
+     "unbeendet": 0,
+     "nachEntfernung": [
+      {
+       "bereich": "0-6 m",
+       "schuesse": 369,
+       "tore": 107,
+       "quote": 0.29
+      },
+      {
+       "bereich": "6-10 m",
+       "schuesse": 1252,
+       "tore": 161,
+       "quote": 0.129
+      },
+      {
+       "bereich": "10-14 m",
+       "schuesse": 314,
+       "tore": 1,
+       "quote": 0.003
+      },
+      {
+       "bereich": "14-+ m",
+       "schuesse": 63,
+       "tore": 0,
+       "quote": 0
+      }
+     ],
+     "jeStufe": {
+      "easy": {
+       "toreJeSpiel": 6.25,
+       "paraden": 0.785
+      },
+      "normal": {
+       "toreJeSpiel": 8,
+       "paraden": 0.82
+      },
+      "hard": {
+       "toreJeSpiel": 8.33,
+       "paraden": 0.831
+      }
+     }
+    },
+    "boni": {
+     "spiele": 12,
+     "spieler": 3,
+     "reihen": 2,
+     "toreJeSpiel": 4,
+     "toreSE": 0.59,
+     "toreJe10min": 3.52,
+     "torschuesseJeSpiel": 65,
+     "versucheJeSpiel": 73.9,
+     "trefferquote": 0.062,
+     "paraden": 0.938,
+     "passquote": 0.849,
+     "paesseJeSpiel": 47.4,
+     "pfostenJeSpiel": 6.4,
+     "strafenJeSpiel": 6.2,
+     "unbeendet": 0,
+     "nachEntfernung": [
+      {
+       "bereich": "0-6 m",
+       "schuesse": 579,
+       "tore": 17,
+       "quote": 0.029
+      },
+      {
+       "bereich": "6-10 m",
+       "schuesse": 86,
+       "tore": 3,
+       "quote": 0.035
+      },
+      {
+       "bereich": "10-14 m",
+       "schuesse": 0,
+       "tore": 0,
+       "quote": 0
+      },
+      {
+       "bereich": "14-+ m",
+       "schuesse": 5,
+       "tore": 0,
+       "quote": 0
+      }
+     ],
+     "jeStufe": {
+      "easy": {
+       "toreJeSpiel": 3,
+       "paraden": 0.922
+      },
+      "normal": {
+       "toreJeSpiel": 5,
+       "paraden": 0.926
+      },
+      "hard": {
+       "toreJeSpiel": 4,
+       "paraden": 0.955
       }
      }
     }

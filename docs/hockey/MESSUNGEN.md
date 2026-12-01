@@ -157,3 +157,16 @@ Tests: `tests/hockey-puck.test.mjs`.
 
 ## Befund: Spiel in der Cesium-Welt auf Hallenmaßen (Stufe C bis G, behoben 01.12.)
 Der Browsertest `welt.spec.mjs` (Spiel startet in der Welt) war seit Stufe C rot: Das Match in `welt-cesium.html` lief auf dem 60-m-Feld der Halle statt auf dem 22,8-m-Platz. Ursache: `src/welt/spieler.js` holte die Skatewerte aus `src/config.js`. So wurde `config.js` geladen, bevor die Welt `BONI_3D` setzt, und legte Feld, Tor und Werte auf die Halle fest. Die Werte stehen jetzt in `src/game/skatewerte.js`, ohne Importe; `config.js` wählt daraus. `tests/config-reihenfolge.test.mjs` prüft den Importgraphen der Welt ohne Browser. Die 3D-Welt `welt.html` war nicht betroffen, sie setzt `BONI_3D` inline vor allen Modulen. Die Zahlen in `verlauf.json` bleiben gültig, die Messwerkzeuge setzen `BONI_3D` selbst.
+
+## Nach Stufe H: der Körper (01.12.)
+Gemessen mit `tools/test/hockey-verlauf.mjs` (Halle 36 Spiele, Boni 12, feste Seeds), Stand `48fef49`:
+
+| | G | H |
+|---|---|---|
+| Tore je Spiel, Halle | 7,72 | 7,53 (± 0,41) |
+| Tore je Spiel, Boni | 3,92 | 4,00 (± 0,59) |
+| Paraden Boni | 93,9 % | 93,8 % |
+| Strafen je Spiel, Halle | 5,8 | 3,3 |
+| Rückwärts (Bremse halten, Stick zurück) | dreht um, 0,5 m/s | 4,5 m/s, Blick vorn |
+
+Die Tore bleiben im Rauschen. Weniger Strafen, weil die KI beim Abstandhalten nicht stochert (ein erster Stand mit Stochern hatte 9,4 Strafen je Spiel). Fahrgefühl vorwärts unverändert (Referenz `tests/referenz/hockey-gefuehl.json`, neue Felder `rueckwaerts`, `seitenzug_g`).

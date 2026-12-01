@@ -29,6 +29,7 @@ export const STUFEN = [
   { stufe: 'D', ref: '6accdc8', titel: 'Puck und Schuss', notiz: 'Handgelenk- und Schlagschuss, Lupfpass, Täuschung, Puckverlust in harten Wenden nach Stufe, Zielhilfe nach Stufe, Torwart im Maß des Tores. Die neuen Möglichkeiten gelten für Menschen; die KI-Balance misst sie kaum.' },
   { stufe: 'E', ref: 'a6388e5', titel: 'Übungen und Skill-Challenges', notiz: 'Sechs Übungen mit Sternen und Bestzeiten (MEHR → ÜBUNGEN). Am Fahren und Schießen nichts geändert; die Zahlen bleiben wie D.' },
   { stufe: 'G', ref: '8c852d4', titel: 'KI über Entscheidungen', notiz: 'Die KI schießt nah Handgelenkschüsse und zielt im Maß des Tores, die Stufe entscheidet über die Schussauswahl; der eigene Torwart bleibt mindestens normal; Herausforderung richtig gerechnet.' },
+  { stufe: 'H', ref: '48fef49', titel: 'Der Körper', notiz: 'Blick getrennt von der Fahrt: Bremse halten nach dem Stopp, dann rückwärts und seitlich mit Blick nach vorn; die KI hält den Abstand rückwärts. Schräglage in der Kurve, Stockseite und Rückhand, Standfestigkeit beim Körperkontakt.' },
 ];
 
 const git = (...a) => execFileSync('git', a, { cwd: REPO, encoding: 'utf8' }).trim();
