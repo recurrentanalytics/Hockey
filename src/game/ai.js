@@ -179,10 +179,17 @@ export class AI {
         } else {
           // Close the gap goal-side, then go straight for the puck on the stick.
           const g = this.unit(carrier.pos, ownGoal);
-          const close = dist(presser.pos, carrier.pos) < 2.5;
-          const t = close ? p.pos : { x: carrier.pos.x + g.x * 0.5, y: carrier.pos.y + g.y * 0.5 };
-          targets.set(presser, { x: t.x, y: t.y, chase: true, near: carrier.pos });
-          this.tryPoke(presser, carrier, lv, dt);
+          const dc = dist(presser.pos, carrier.pos);
+          // the gap (Stufe H): a carrier coming at our net from far meets a defender goal-side who turns the body to
+          // face him and skates backwards with him, three metres off; near the net the defender goes for the puck
+          const kommt = carrier.vel.x * g.x + carrier.vel.y * g.y > 1;
+          const torseitig = dist(presser.pos, ownGoal) < dist(carrier.pos, ownGoal);
+          const front = kommt && torseitig && dist(carrier.pos, ownGoal) > 9 && dc < 10;
+          const close = !front && dc < 2.5;
+          const abstand = front ? 3 : 0.5;
+          const t = close ? p.pos : { x: carrier.pos.x + g.x * abstand, y: carrier.pos.y + g.y * abstand };
+          targets.set(presser, { x: t.x, y: t.y, chase: true, near: carrier.pos, front: front ? carrier.pos : null });
+          if (!front) this.tryPoke(presser, carrier, lv, dt); // (holding the gap, not poking at the body)
         }
       }
       const free = markers.slice();
@@ -292,6 +299,8 @@ export class AI {
       const closing = ((s.vel.x - o.vel.x) * ox + (s.vel.y - o.vel.y) * oy) / od;
       if (closing > (chase ? 5.5 : 3.5)) { limit *= clamp(0.35 + (od / 3) * 0.4, 0.35, 0.75); brace = true; }
     }
+    // holding the body towards someone (the gap, Stufe H): the brake held and the body turned towards him
+    if (t.front) return { move: { x: mx, y: my }, limit, bremse: true, blick: Math.atan2(t.front.y - s.pos.y, t.front.x - s.pos.x) };
     return { move: { x: mx, y: my }, sprint: d > 7 && s.stamina > 0.35 && !t.near && !brace, limit };
   }
 

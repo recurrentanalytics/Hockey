@@ -18,6 +18,17 @@ import { zufall } from '../engine/rng.js';
 export const PUCKVERLUST = { kids: 0.03, easy: 0.25, normal: 0.6, hard: 1.0 };
 export const ZIELHILFE = { kids: 0.7, easy: 0.55, normal: 0.42, hard: 0.28 };
 
+/** The backhand (Stufe H): how much weaker (wucht), wilder (streuung, rad) and, as a pass, softer it is. */
+export const RUECKHAND = { wucht: 0.78, streuung: 0.05, pass: 0.88 };
+/** Whether a shot or pass along `ang` goes across the body to the side away from the blade by more than `ab` rad. */
+export function rueckhandWinkel(s, ang, ab = 0.12) {
+  return Math.atan2(Math.sin(ang - s.dir), Math.cos(ang - s.dir)) * (s.seite ?? 1) < -ab;
+}
+/** How firmly a skater stands against a hit (1 gliding; more standing, holding the body or braking; less winding up). */
+export function standfestigkeit(s) {
+  return Math.max(0.7, 1 + (s.front ? 0.5 : 0) + (s.speed < 1.5 ? 0.4 : 0) + ((s.brakeT ?? 0) > 0 ? 0.3 : 0) - (s.charging ? 0.3 : 0));
+}
+
 const PASS = { min: 9, max: 19 };
 const PICKUP_RANGE = 0.5;
 const PICKUP_MAX_REL_SPEED = 17;
@@ -278,11 +289,15 @@ export class Match {
       p.vel.y = victim.vel.y * 0.5 + sy * 3;
       p.lastTouch = victim;
     }
-    victim.vel.x += sx * approach * 0.35;
-    victim.vel.y += sy * approach * 0.35;
+    // standing firm (Stufe H): a player who stands, holds the body or brakes is pushed less and knocked down less, and
+    // the hitter bounces off; one winding up a shot stands worst
+    const fest = standfestigkeit(victim);
+    victim.vel.x += (sx * approach * 0.35) / fest;
+    victim.vel.y += (sy * approach * 0.35) / fest;
+    if (fest > 1.2) { hitter.vel.x -= sx * approach * 0.12 * (fest - 1); hitter.vel.y -= sy * approach * 0.12 * (fest - 1); }
     // Knocked off the skates: by a real check, a hard human hit, or a genuine high-speed crash.
     // Ordinary bumps in puck battles only stagger (the push above).
-    const down = legalCheck ? approach > 4.5 : hitter.human ? approach > 7 : approach > 10;
+    const down = approach > (legalCheck ? 4.5 : hitter.human ? 7 : 10) * fest;
     if (down) { victim.downT = victim.downMax = 1.3; victim.charging = false; }
     // Count real checks only: legal checks, knockdowns and hard human hits (not incidental bumps).
     if (legalCheck || down || (hitter.human && approach > 5)) this.stats[hitter.sideKey].hits += 1;
@@ -472,9 +487,11 @@ export class Match {
       const yAim = Math.max(-HW + 0.12, Math.min(HW - 0.12, Number.isFinite(yCross) ? yCross : 0));
       ang = Math.atan2(yAim - s.pos.y, dx);
     }
+    // the backhand (Stufe H): a shot that goes across the body to the side away from the blade is weaker and wilder
+    const rueckhand = rueckhandWinkel(s, ang);
     // the wrist shot: quick and accurate, middling speed, low; the slap shot: as hard as it was wound up, less accurate
-    const wucht = handgelenk ? SHOT.handgelenk : charge;
-    ang += (zufall() - 0.5) * (handgelenk ? 0.03 : 0.04 + 0.1 * charge);
+    const wucht = (handgelenk ? SHOT.handgelenk : charge) * (rueckhand ? RUECKHAND.wucht : 1);
+    ang += (zufall() - 0.5) * ((handgelenk ? 0.03 : 0.04 + 0.1 * charge) + (rueckhand ? RUECKHAND.streuung : 0));
     const speed = lerp(SHOT.minSpeed, SHOT.maxSpeed, wucht);
     const b = s.bladePoint();
     p.pos.x = b.x; p.pos.y = b.y;
@@ -483,11 +500,12 @@ export class Match {
     p.vel.y = Math.sin(ang) * speed + s.vel.y * 0.3;
     p.z = 0.05;
     p.vz = lerp(SHOT.minLift, SHOT.maxLift, handgelenk ? 0.25 : charge) * (0.7 + zufall() * 0.5);
-    p.shot = { by: s, side: s.sideKey, charge, dist: Math.hypot(goalX - s.pos.x, s.pos.y), art: handgelenk ? 'handgelenk' : 'schlag' };
+    if (rueckhand) p.vz *= 1.15;
+    p.shot = { by: s, side: s.sideKey, charge, dist: Math.hypot(goalX - s.pos.x, s.pos.y), art: handgelenk ? 'handgelenk' : 'schlag', rueckhand };
     p.passTo = null;
     s.followT = 0.22;
     s.releaseT = 0.38; s.releaseKind = 'shot'; s.releaseCharge = charge;
-    this.events.push({ type: 'shot', by: s, art: p.shot.art });
+    this.events.push({ type: 'shot', by: s, art: p.shot.art, rueckhand });
   }
 
   /** Shoot a loose puck straight off the pass without stopping it. */
@@ -531,6 +549,7 @@ export class Match {
       const t = dist / speed;
       ang = Math.atan2(best.pos.y + best.vel.y * t - s.pos.y, best.pos.x + best.vel.x * t - s.pos.x);
     }
+    if (rueckhandWinkel(s, ang, 0.3)) speed *= RUECKHAND.pass; // (a backhand pass across the body: softer)
     this.release(s);
     p.vel.x = Math.cos(ang) * speed + s.vel.x * 0.2;
     p.vel.y = Math.sin(ang) * speed + s.vel.y * 0.2;

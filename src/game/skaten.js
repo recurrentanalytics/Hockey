@@ -5,6 +5,8 @@
 // schnell, wie die Kurve es bei diesem Tempo zulässt (langsam eng, schnell weit), und eine Kurve kostet wenig
 // Tempo. Gehaltene Kurven geben mit jedem Übersetzschritt etwas Schub. Stick gegen die Fahrt (über 120°) oder die
 // Bremstaste: Hockey-Stopp, kräftig, und danach ein schneller Antritt. Ohne Stick rollt man aus.
+// Stufe H: Hält man die Bremse nach dem Stopp, bleibt der Körper, wie er steht (`front`): man stößt sich rückwärts oder
+// seitlich ab, ohne Kanten, langsamer (der Skater gibt dafür `antrittFaktor` und ein kleineres `max`).
 
 /** Wrap an angle into (−π, π]. */
 const winkel = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -15,7 +17,7 @@ export const STOPP_AB = -0.5;
 
 /**
  * One step. `s`: { vel: {x, y}, stoppT?, antrittT? } (changed in place). `e`: { move: {x, y} (length ≤ 1), bremse,
- * max (m/s, already with sprint, fatigue, puck, surface) }. `W`: the place's values (SKATE). `B`: the surface (SURF).
+ * max (m/s, already with sprint, fatigue, puck, surface), front (body held: no stop, no edges), antrittFaktor }. `W`: the place's values (SKATE). `B`: the surface (SURF).
  * Returns { stoppt (a hockey stop is on), quer (how hard it turns, 0 … 1), schub (a crossover push this step) }.
  */
 export function skate(s, e, dt, W, B) {
@@ -27,7 +29,7 @@ export function skate(s, e, dt, W, B) {
   const gegen = mlen > 0.05 && sp > 1e-6 ? (m.x * ux + m.y * uy) / mlen : 1; // cos of the angle between stick and way
 
   // ---- the hockey stop: hard, straight along the way it goes, until nearly still
-  if (sp > W.stoppBis && (e.bremse || (mlen > 0.5 && gegen < STOPP_AB))) {
+  if (!e.front && sp > W.stoppBis && (e.bremse || (mlen > 0.5 && gegen < STOPP_AB))) {
     const neu = Math.max(0, sp - W.stopp * B.brake * Math.min(1, B.grip) ** 0.5 * dt); // (edges bite less on snow, ice, wet)
     s.vel.x = ux * neu; s.vel.y = uy * neu;
     s.stoppT = 0.15; s.antrittT = 0.35;
@@ -38,14 +40,14 @@ export function skate(s, e, dt, W, B) {
 
   if (mlen > 0.05) {
     const wx = m.x / mlen, wy = m.y / mlen;
-    const antritt = W.accel * B.accel * (s.antrittT > 0 ? 1.3 : 1);
+    const antritt = W.accel * B.accel * (s.antrittT > 0 ? 1.3 : 1) * (e.antrittFaktor ?? 1);
     // pushing off: at low speed into any direction, as before (the free part)
     const fx = s.vel.x + m.x * antritt * dt, fy = s.vel.y + m.y * antritt * dt;
     const along = fx * wx + fy * wy, g = Math.exp(-W.grip * B.grip * dt);
     const freiX = along * wx + (fx - along * wx) * g, freiY = along * wy + (fy - along * wy) * g;
     // on the edges: the way turns towards the stick at most as fast as this speed allows, the speed stays (a little
     // less in a hard turn), and the push goes along the way, as much as the stick points along it
-    const anteil = klemme((sp - W.kanteAb) / W.kanteBreite, 0, 1);
+    const anteil = e.front ? 0 : klemme((sp - W.kanteAb) / W.kanteBreite, 0, 1); // (held front: pushing off only)
     if (anteil > 0) {
       const weg = Math.atan2(uy, ux), soll = Math.atan2(wy, wx), d = winkel(soll - weg);
       const rate = W.kurveLangsam + (W.kurveSchnell - W.kurveLangsam) * klemme(sp / W.maxSpeed, 0, 1);

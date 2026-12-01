@@ -16,6 +16,11 @@ export const REACH = 0.72;      // body centre → blade, metres
 export const POKE_TIME = 0.24;
 const TURN_RATE = 9;            // rad/s
 const CARRY_TURN_RATE = 7;
+/** The body (Stufe H, docs/hockey/PLAN.md): the lean follows the sideways pull of a turn this fast (s), up to LAGE_MAX rad. */
+const LAGE_ZEIT = 0.1, LAGE_MAX = 0.6;
+/** The puck rests this far (m) to the stick side of the body. */
+const STOCKSEITE = 0.1;
+const winkel = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 function turnToward(a, b, max) {
   const TAU = Math.PI * 2;
@@ -95,6 +100,11 @@ export class Skater {
     this.human = null;  // set when a player controls this skater
     this.sideKey = null;
     this.look = look;
+    // the stick side (Stufe H): +1 or −1, the side of the body the blade and the puck are on (the forehand). From the
+    // look where it says so, else most players shoot left, as in European hockey
+    this.seite = look.schuss === 'rechts' ? -1 : look.schuss === 'links' ? 1 : (number % 5 === 2 || number % 5 === 4 ? -1 : 1);
+    this.front = false;  // the body held facing where it faces (brake held after the stop)
+    this.lage = 0;       // lean into the turn, rad (+ towards the left of the way)
     this.sprites = skaterFigures(this.team, look);
   }
 
@@ -109,9 +119,10 @@ export class Skater {
     this.facing = Math.cos(dir) >= 0 ? 1 : -1;
     this.charging = false; this.charge = 0;
     this.pokeT = 0; this.followT = 0; this.noPickup = 0;
+    this.front = false; this.lage = 0; this.kurs = null;
   }
 
-  update(dt, { move = { x: 0, y: 0 }, sprint = false, bremse = false, limit = 1 } = {}) {
+  update(dt, { move = { x: 0, y: 0 }, sprint = false, bremse = false, limit = 1, blick = null } = {}) {
     // Knocked down: no skating until back on the wheels.
     this.downT = Math.max(0, (this.downT ?? 0) - dt);
     this.celebrateT = Math.max(0, (this.celebrateT ?? 0) - dt);
@@ -137,7 +148,19 @@ export class Skater {
     if (this.charging) max *= 0.8;
     this.stamina = Math.max(0, Math.min(1, this.stamina + (this.sprinting ? -0.28 : 0.16) * dt));
 
-    if (mlen > 0.05) {
+    // the body held (Stufe H): the brake held once slow (after the stop) keeps the body facing where it faces; the
+    // stick then pushes backwards or sideways, slower. The AI may turn the held body towards something (`blick`), and
+    // with that it turns into it at any speed (a pivot) rather than stopping first.
+    this.front = bremse && this.downT <= 0 && (this.front || (mlen > 0.05 && (this.speed <= SKATE.stoppBis || blick != null))); // (the AI pivots at speed)
+    let antrittFaktor = 1;
+    if (this.front && mlen > 0.05) {
+      const vor = (move.x * Math.cos(this.dir) + move.y * Math.sin(this.dir)) / mlen; // 1 ahead … −1 straight back
+      const k = vor >= 0 ? 0.8 + 0.2 * vor : 0.8 + (SKATE.rueckTempo - 0.8) * -vor;
+      max *= k; antrittFaktor = vor >= 0 ? 1 : SKATE.rueckAntritt + (1 - SKATE.rueckAntritt) * (1 + vor);
+    }
+    if (this.front) {
+      if (blick != null) this.dir = turnToward(this.dir, blick, TURN_RATE * dt);
+    } else if (mlen > 0.05) {
       // slippery court (wet, snow, ice, wet leaves): a hard turn at speed can take the skates away
       const sp0 = this.speed;
       if (SURF.slip > 0 && this.downT <= 0 && sp0 > SKATE.maxSpeed * SURF.speed * 0.6) {
@@ -153,7 +176,14 @@ export class Skater {
     if (c > 0.2) this.facing = 1;
     else if (c < -0.2) this.facing = -1;
     // the skating itself (src/game/skaten.js): edges, the hockey stop, crossovers, rolling out
-    this.lauf = skate(this, { move, bremse: bremse && this.downT <= 0, max }, dt, SKATE, SURF);
+    this.lauf = skate(this, { move, bremse: bremse && this.downT <= 0 && (!this.front || mlen <= 0.05), max, front: this.front, antrittFaktor }, dt, SKATE, SURF);
+    // the lean: as far as the sideways pull of the turn (speed × how fast the way turns) against gravity, eased
+    {
+      const sp = this.speed, kurs = Math.atan2(this.vel.y, this.vel.x);
+      const ziel = sp > 1 && this.kurs != null && !this.front && this.downT <= 0 ? Math.max(-LAGE_MAX, Math.min(LAGE_MAX, Math.atan((sp * winkel(kurs - this.kurs)) / dt / 9.81))) : 0;
+      this.lage += (ziel - this.lage) * Math.min(1, dt / LAGE_ZEIT);
+      this.kurs = sp > 0.3 ? kurs : null;
+    }
     if (this.lauf.stoppt) this.brakeT = 0.15;
     if (this.lauf.schub && this.speed > 2) this.crossT = 0.2;
     this.pos.x += this.vel.x * dt;
@@ -174,7 +204,9 @@ export class Skater {
     this.fatigue = Math.min(1, Math.max(0, this.fatigue + ((0.004 * effort + (this.sprinting ? 0.006 : 0)) * SURF.tire - (this.speed < 2 ? 0.01 : 0)) * dt));
 
     this.pushing = mlen > 0.05 && this.speed > 0.6;
-    if (this.pushing) this.anim += dt * (2.2 + this.speed * 0.45);
+    // (skating backwards with the body held: the strides run the other way)
+    const rueck = this.front && this.vel.x * Math.cos(this.dir) + this.vel.y * Math.sin(this.dir) < -0.3;
+    if (this.pushing) this.anim += (rueck ? -1 : 1) * dt * (2.2 + this.speed * 0.45);
     // Stickhandling: the puck dances from side to side on the blade.
     if (this.hasPuck) this.dribble = (this.dribble ?? 0) + dt * (6 + this.speed * 0.6);
 
@@ -205,11 +237,11 @@ export class Skater {
   bladePoint() {
     let r = this.bladeReach();
     const c = Math.cos(this.dir), sn = Math.sin(this.dir);
-    let side = 0;
+    let side = this.hasPuck && !this.charging ? (this.seite ?? 1) * STOCKSEITE : 0; // (the puck on the forehand side)
     if (this.hasPuck && !this.charging && this.pokeT <= 0) {
       // Stickhandling: side to side across the body, with a little toe drag in and out.
       const d = this.dribble ?? 0;
-      side = Math.sin(d) * 0.17;
+      side += Math.sin(d) * 0.17;
       r += Math.cos(d * 2) * 0.05;
       // a deke (the check button while carrying, Stufe D): the puck pulled wide to one side and back
       if (this.dekeT > 0) side += (this.dekeSeite ?? 1) * 0.42 * Math.sin(Math.PI * (1 - this.dekeT / 0.35));
@@ -422,8 +454,8 @@ export class Skater {
     if (this.pokeT > 0) return { pose: 'lunge', mood: 'effort' };
     if (sad && this.speed < 3) return { pose: 'sad', mood: 'sad' };
     if (this.brakeT > 0) return { pose: 'stop', mood };
-    if (this.crossT > 0) return { pose: `cross${Math.floor(this.anim * 2) % 4}`, mood };
-    if (this.pushing) return { pose: `${this.sprinting ? 'sprint' : 'stride'}${Math.floor(this.anim * 2) % 8}`, mood, hop: happy };
+    if (this.crossT > 0) return { pose: `cross${((Math.floor(this.anim * 2) % 4) + 4) % 4}`, mood };
+    if (this.pushing) return { pose: `${this.sprinting ? 'sprint' : 'stride'}${((Math.floor(this.anim * 2) % 8) + 8) % 8}`, mood, hop: happy };
     // Blink now and then while gliding or standing.
     this.blinkT = (this.blinkT ?? Math.random() * 4) - 1 / 60;
     if (this.blinkT < -0.12) this.blinkT = 2 + Math.random() * 4;
@@ -468,11 +500,16 @@ export class Skater {
       } else if (this.downT > 0) {
         ctx.drawImage(img, X - ax, Y - AY);
       } else {
+        // the lean into a turn (Stufe H): the figure sheared about the skates, its head towards the inside of the turn
+        // (on screen only the sideways part shows; half the real angle, so it reads without tipping over)
+        const sp = this.speed, kipp = sp > 0.5 ? (-(this.vel.y / sp) * Math.sin(this.lage ?? 0) * 0.5) : 0;
+        if (Math.abs(kipp) > 0.02) { ctx.save(); ctx.transform(1, 0, -kipp, 1, kipp * Y, 0); }
         const behind = this.stickPoint().y < this.pos.y - 0.05;
         if (behind) this.drawStick(ctx, X, Y, fr);
         ctx.drawImage(img, X - ax, Y - AY);
         this.drawNumber(ctx, X, Y, fr);
         if (!behind) this.drawStick(ctx, X, Y, fr);
+        if (Math.abs(kipp) > 0.02) ctx.restore();
       }
     });
     const y = (Y + fr.headTop) / RES - 6;

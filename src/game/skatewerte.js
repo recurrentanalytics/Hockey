@@ -19,6 +19,9 @@ export const ARENA_SKATE = {
   // a turn costs kurvenVerlust of the speed per radian; crossovers push uebersetzen m/s² in a held turn; the hockey
   // stop brakes stopp m/s² (stick against the way or the brake button) down to stoppBis m/s
   kanteAb: 1.5, kanteBreite: 2, kurveLangsam: 4.2, kurveSchnell: 1.7, kurvenVerlust: 0.05, uebersetzen: 2.5, stopp: 22, stoppBis: 0.8,
+  // the body (Stufe H): holding the brake after the stop keeps the body facing where it faces; skating backwards then
+  // reaches rueckTempo of top speed (sideways halfway between), pushing off at rueckAntritt of the forward push
+  rueckTempo: 0.6, rueckAntritt: 0.6,
 };
 // the old rolling-out (glideDrag 0.5, brakeDrag 3.2) was the only brake; with a real stop the wheels roll on longer
 ARENA_SKATE.glideDrag = 0.4; ARENA_SKATE.brakeDrag = 1.2;

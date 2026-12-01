@@ -8,16 +8,23 @@
   "wende": {
    "3": {
     "radius_m": 0.49,
-    "tempoverlust": 0.42
+    "tempoverlust": 0.42,
+    "seitenzug_g": 1.87
    },
    "5": {
     "radius_m": 1.96,
-    "tempoverlust": 0.01
+    "tempoverlust": 0.01,
+    "seitenzug_g": 1.3
    },
    "7": {
     "radius_m": 3.61,
-    "tempoverlust": 0.03
+    "tempoverlust": 0.03,
+    "seitenzug_g": 1.38
    }
+  },
+  "rueckwaerts": {
+   "tempo": 4.5,
+   "blickGehalten": true
   }
  },
  "boni": {
@@ -29,12 +36,18 @@
   "wende": {
    "3": {
     "radius_m": 0.78,
-    "tempoverlust": 0.14
+    "tempoverlust": 0.14,
+    "seitenzug_g": 1.17
    },
    "5": {
     "radius_m": 1.73,
-    "tempoverlust": 0.08
+    "tempoverlust": 0.08,
+    "seitenzug_g": 1.47
    }
+  },
+  "rueckwaerts": {
+   "tempo": 3.42,
+   "blickGehalten": true
   }
  }
 }

@@ -144,6 +144,21 @@ Die Aufwände sind Schätzungen: S ist etwa ein Stand, M zwei bis drei, L mehr.
 
 **Abnahme:** Simulation je Stufe mit Kennzahlen (Torschüsse, Passquote, Tore), Unterschiede zwischen den Stufen nachweisbar.
 
+## Stufe H: der Körper (01.12., Wunsch des Besitzers)
+Bisher war eine Spielerin ein Kreis mit Tempo und einer Richtung, in die Blick und Schläger zeigen. Die Richtung lief der Fahrt hinterher. Stufe H gibt ihr einen einfachen Körper, ohne neue Bilder:
+
+| Teil | Was es im Spiel bewirkt | Wo |
+|---|---|---|
+| **Front halten:** Bremse halten nach dem Stopp (oder langsam) | Rückwärts und seitlich fahren mit Blick nach vorn (rückwärts 60 % des Tempos, seitlich 80 %). Schuss und Pass gehen weiter in Blickrichtung. | `skater.js` `front`, `skaten.js` `front`, `skatewerte.js` `rueckTempo`, `rueckAntritt` |
+| **KI hält den Abstand** | Kommt ein Puckführender von weit aufs Tor, dreht der Verteidiger torseitig ein (auch aus dem Tempo) und fährt drei Meter vor ihm rückwärts mit, ohne zu stochern. Nah am Tor greift er an. | `ai.js` Verteidigung, `steer` mit `bremse` und `blick` |
+| **Schräglage** | Der Körper legt sich nach dem Seitenzug der Kurve hinein (bis 0,6 rad, gedämpft). Im Bild ist das eine Scherung um die Rollen, zum Kurveninneren. | `skater.js` `lage`, `draw` |
+| **Stockseite und Rückhand** | Jede Spielerin hat eine Stockseite (`look.schuss`, sonst meist links). Der Puck liegt auf der Vorhandseite. Ein Schuss quer über den Körper zur Rückhandseite ist schwächer (78 %) und streut mehr, ein Rückhandpass ist weicher. | `skater.js` `seite`, `match.js` `RUECKHAND`, `rueckhandWinkel` |
+| **Standfestigkeit** | Wer steht, Front hält oder bremst, wird beim Körperkontakt weniger geschoben und seltener umgeworfen, der Checkende prallt ab. Wer zum Schuss ausholt, steht am schlechtesten. | `match.js` `standfestigkeit`, `contact` |
+
+**Gemessen** (`tools/test/gefuehl.mjs`, `hockeygefuehl.js`): `rueckwaerts.tempo` und `rueckwaerts.blickGehalten`, dazu `seitenzug_g` je Kurve. Vor Stufe H drehte sich die Figur bei Bremse und Stick zurück um.
+
+**Nicht in Stufe H:** eigene Bilder für Rückwärtsfahren, Rückhand, Übersetzen (eine Bestellung, wenn der Spieltest sie verlangt); die Welt-Figur (`spieler.js`) bleibt ohne Front.
+
 ## Danach (Phase 4–6, Umriss)
 - **Fortschritt mit Sinn:**
   - Übungen schalten weitere Übungen und Orte frei.

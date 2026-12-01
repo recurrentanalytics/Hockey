@@ -32,7 +32,8 @@ function aufTempo(Skater, SKATE, tempo, start) {
 
 /**
  * The measurements. `Skater`, `SKATE` and `RINK` from the running game (so the browser lab measures what it plays).
- * Returns { antritt_s, ausrollen_m, stopp_m, wende: { [tempo]: { radius_m, tempoverlust } }, hoechst: SKATE.maxSpeed }.
+ * Returns { antritt_s, ausrollen_m, stopp_m, wende: { [tempo]: { radius_m, tempoverlust, seitenzug_g } },
+ * rueckwaerts: { tempo, blickGehalten }, hoechst: SKATE.maxSpeed }.
  */
 export function miss({ Skater, SKATE, RINK }) {
   // a fixed sequence while measuring (a slippery court can make a skater fall by chance): the same numbers every time
@@ -58,6 +59,15 @@ function messe({ Skater, SKATE, RINK }) {
     fahre(s, 0.25, (k) => { const w = Math.atan2(k.vel.y, k.vel.x); weg += k.speed * DT; return { move: { x: Math.cos(w + Math.PI / 2), y: Math.sin(w + Math.PI / 2) }, limit }; });
     const dw = Math.abs(Math.atan2(Math.sin(Math.atan2(s.vel.y, s.vel.x) - w0), Math.cos(Math.atan2(s.vel.y, s.vel.x) - w0)));
     r.wende[tempo] = { radius_m: runde(dw > 1e-4 ? weg / dw : Infinity), tempoverlust: runde(1 - s.speed / v0) };
+    // the sideways pull of this turn in g (speed² / radius): what the body has to lean against (Stufe H)
+    r.wende[tempo].seitenzug_g = dw > 1e-4 ? runde((v0 * v0 * dw) / weg / 9.81) : 0;
+  }
+  // the body held (Stufe H): from rest, brake held, stick straight back for 3 s: the speed backwards, and whether the
+  // body still faces forward (before Stufe H the figure turned round and skated off forwards)
+  {
+    const s = neu(Skater, -x, 0);
+    fahre(s, 3, () => ({ move: { x: -1, y: 0 }, bremse: true }));
+    r.rueckwaerts = { tempo: runde(Math.max(0, -s.vel.x)), blickGehalten: Math.cos(s.dir) > 0.9 };
   }
   return r;
 }
