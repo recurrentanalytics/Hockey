@@ -56,6 +56,14 @@ export function startePuck3({ THREE, ort = [0, 0] }) {
   saeule.center.set(0.5, 0); saeule.renderOrder = 8; gruppe.add(saeule);
   const ringForm = new THREE.RingGeometry(0.92, 1, 48), ringMat = new THREE.MeshBasicMaterial({ color: 0xff4a40, transparent: true, depthWrite: false, opacity: 0 });
   const ring = new THREE.Mesh(ringForm, ringMat); ring.position.z = 0.04; ring.renderOrder = 6; gruppe.add(ring);
+  // the light the child carries: a warm pool on the ground round the child's feet, soft; it shows most at dusk (`nacht`), a little by day
+  const poolBild = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), pg = poolBild.getContext('2d');
+  const pv = pg.createRadialGradient(64, 64, 0, 64, 64, 64);
+  pv.addColorStop(0, 'rgba(255,170,60,0.95)'); pv.addColorStop(0.35, 'rgba(255,150,45,0.55)'); pv.addColorStop(0.7, 'rgba(240,125,30,0.18)'); pv.addColorStop(1, 'rgba(230,110,20,0)');
+  pg.fillStyle = pv; pg.fillRect(0, 0, 128, 128);
+  const poolMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(poolBild), transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending, toneMapped: false });
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), poolMat); pool.renderOrder = 5; pool.visible = false; gruppe.add(pool);
+  let traegerLichtAn = false, nachtWert = 0, poolSeit = 0;
   let gegraben = 0, liegtFrei = false, getragen = false, pulsSeit = 99, weitGlatt = 0;
   const basis = new THREE.Vector3(ort[0], ort[1], 0);
   return {
@@ -68,6 +76,11 @@ export function startePuck3({ THREE, ort = [0, 0] }) {
     /** Carried by the child (or put down again where it lay). */
     tragen(ja) { getragen = ja; if (ja) { liegtFrei = true; huegel.visible = false; } else gruppe.position.copy(basis); },
     get getragen() { return getragen; },
+    /** The child's light while it carries the puck: on/off (the story switches it with the carrying; default off). A warm pool at the child's feet, radius `radius` m. */
+    traegerLicht(ja, radius = 3.4) { traegerLichtAn = !!ja; pool.scale.set(radius * 2, radius * 2, 1); },
+    get traegerLichtAn() { return traegerLichtAn; },
+    /** How dark it is (0 day … 1 dusk; the story passes `stadt.daemmerung`'s value): the pool grows from faint to clear. */
+    nacht(w) { nachtWert = Math.min(1, Math.max(0, Number.isFinite(w) ? w : 0)); },
     puls() { pulsSeit = 0; },
     /**
      * Each frame: the beat (s: seconds), how far the camera is (the glow grows with it, so it is seen from high up),
@@ -91,6 +104,12 @@ export function startePuck3({ THREE, ort = [0, 0] }) {
       const r = pulsSeit < 2.2 ? pulsSeit / 2.2 : 1;
       ring.visible = r < 1; ring.scale.setScalar(0.5 + r * 11); ringMat.opacity = (1 - r) * 0.85;
       puck.visible = gegraben > 0.35 || getragen;
+      poolSeit += dt;
+      pool.visible = getragen && traegerLichtAn && !!traeger;
+      if (pool.visible) { // (under the child, not under the puck: the puck hangs at the child's side, 0.62 m up)
+        pool.position.set(traeger.rechts ? -0.32 : 0.32, 0.05, 0.03 - 0.62);
+        poolMat.opacity = (0.18 + 0.75 * nachtWert) * (0.92 + 0.08 * Math.sin(poolSeit * 2.1 + 0.5 * schlag));
+      }
       // the pillar: only while it lies buried and the eye is far (it would hide the court up close)
       const fern = Math.max(0, Math.min(1, (abstand - 40) / 120));
       saeule.visible = !getragen && !liegtFrei && fern > 0.01;

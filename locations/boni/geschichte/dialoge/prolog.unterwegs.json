@@ -6,9 +6,10 @@
   "start": "wehe_001",
   "nodes": {
     "wehe_001": { "sprecher": "spieler1", "text": { "de": "Juhuu!" }, "weiter": "wehe_002" },
-    "wehe_002": { "sprecher": "spieler1", "text": { "de": "So weich!" } },
+    "wehe_002": { "sprecher": "spieler1", "text": { "de": "So raschelig!" }, "weiter": "wehe_003" },
+    "wehe_003": { "sprecher": "spieler1", "text": { "de": "Ein Zettel klebt an meinem Hut. „Bitte warten.“ Na gut, später." } },
     "wehe_101": { "sprecher": "spieler1", "text": { "de": "Noch eine!" } },
-    "schrank_001": { "sprecher": "spieler1", "text": { "de": "Der Bücherschrank. Ganz zugeschneit." }, "weiter": "schrank_002" },
+    "schrank_001": { "sprecher": "spieler1", "text": { "de": "Der Bücherschrank. Ganz unter Papier begraben." }, "weiter": "schrank_002" },
     "schrank_002": { "sprecher": "spieler1", "text": { "de": "Frieren Bücher eigentlich?" } },
     "bank_001": { "sprecher": "spieler1", "text": { "de": "Heute sitzt hier keiner." } },
     "wall_001": { "sprecher": "spieler1", "text": { "de": "Treffer!" } },

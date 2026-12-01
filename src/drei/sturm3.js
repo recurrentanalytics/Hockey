@@ -1,3 +1,5 @@
+// Beim Look `?look=fluch` (look3.js) ist es ein Staubsturm: graue Staubflocken, ein grauer Schleier, Fahnen von Staub in der
+// Windrichtung und dazwischen wirbelnde Blätter (glatte helle Rechtecke, keine Schrift, keine Zeichen).
 // Der Schneesturm der Geschichte (docs/rpg/SCHEMA.md, Szene): eine Schicht über dem Bild, grob gepixelt wie die
 // Figuren. Flocken im Wind, Böen als treibende Schneefahnen, Schnee, der über den Boden fegt, und ein weißer Schleier,
 // der die Sicht um das Kind enger macht, je stärker der Sturm ist. Darüber, was durch den Sturm leuchtet: das rote Licht
@@ -24,7 +26,36 @@ export function sturmJetzt(von, ziel, sekunden, seit) {
 
 // ------------------------------------------------------------------ the page (browser)
 
-const PIX = 3; // screen pixels per pixel of the layer: the flakes are pixels like the figures'
+import { lookAusAdresse } from './look3.js';
+
+const PIX = 3;
+
+// 5 x 7 pixels of three letters: only for the page's big marks (nonsense: no word, no name, no sign)
+const GLYPHEN = { B: ['1111.', '1...1', '1...1', '1111.', '1...1', '1...1', '1111.'], K: ['1...1', '1..1.', '1.1..', '11...', '1.1..', '1..1.', '1...1'], X: ['1...1', '1...1', '.1.1.', '..1..', '.1.1.', '1...1', '1...1'] };
+let papierCache = null;
+/** The paper's pictures, painted once (pixel by pixel): { seite, karte, zettel, schnipsel } each a few variants. A page has a title bar, the lines of a form,
+ *  small boxes, three big nonsense letters and an empty stamp circle; no readable text. */
+function papierBilder() {
+  if (papierCache) return papierCache;
+  const lein = (w, h, f) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d'); f(g, w, h); return c; };
+  const CREME = '#e2dccb', RAND = '#b9b2a0', LINIE = '#9d978a', DUNKEL = '#6f6a60', STEMPEL = '#7d8794';
+  const seite = (variante) => lein(21, 29, (g, w, h) => {
+    g.fillStyle = CREME; g.fillRect(0, 0, w, h); g.fillStyle = RAND; g.fillRect(0, 0, w, 1); g.fillRect(0, h - 1, w, 1); g.fillRect(0, 0, 1, h); g.fillRect(w - 1, 0, 1, h);
+    g.fillStyle = DUNKEL; g.fillRect(2, 2, w - 4, 2); // the title bar (blank)
+    g.fillStyle = LINIE;
+    for (let y = 7; y < h - 5; y += 3) { if (variante === 1 && y > 17 && y < 26) continue; g.fillRect(variante === 2 ? 6 : 3, y, w - (variante === 2 ? 9 : 6), 1); }
+    g.fillStyle = DUNKEL; for (let y = 7; y < 20; y += 6) { g.fillRect(2, y - 1, 2, 1); g.fillRect(2, y + 1, 2, 1); g.fillRect(2, y, 1, 1); g.fillRect(3, y, 1, 1); } // little boxes
+    const f = ['B', 'K', 'X'], start = variante % 3;
+    g.fillStyle = DUNKEL;
+    for (let i = 0; i < 3; i++) { const gl = GLYPHEN[f[(start + i) % 3]]; gl.forEach((row, yy) => [...row].forEach((ch, xx) => { if (ch === '1') g.fillRect(3 + i * 6 + xx, 9 + yy * 1, 1, 1); })); }
+    g.strokeStyle = STEMPEL; g.lineWidth = 1; g.beginPath(); g.arc(w - 7, h - 8, 4.3, 0, Math.PI * 2); g.stroke(); // the empty stamp circle
+  });
+  const karte = () => lein(9, 6, (g, w, h) => { g.fillStyle = CREME; g.fillRect(0, 0, w, h); g.fillStyle = RAND; g.fillRect(0, 0, w, 1); g.fillRect(0, h - 1, w, 1); g.fillStyle = LINIE; g.fillRect(1, 2, w - 2, 1); g.fillRect(1, 4, w - 4, 1); });
+  const zettel = (v) => lein(7, 7, (g, w, h) => { g.fillStyle = CREME; g.fillRect(0, 0, w, h); g.fillStyle = RAND; g.fillRect(0, 0, w, 1); for (let i = 0; i < w; i++) { g.fillRect(i, i, 1, 1); } g.fillStyle = LINIE; if (v) g.fillRect(1, 5, 4, 1); g.fillStyle = '#c8c1ae'; for (let y = 0; y < h; y++) for (let x = y + 1; x < w; x++) g.fillRect(x, y, 1, 1); }); // folded: one half darker
+  const schnipsel = (n) => lein(5, 4, (g, w, h) => { g.fillStyle = n ? '#d6cfba' : CREME; g.fillRect(0, 0, w, h); g.clearRect(w - 1, 0, 1, 1); g.clearRect(0, h - 1, 1, 1); if (n > 1) g.clearRect(w - 2, h - 1, 2, 1); g.fillStyle = LINIE; g.fillRect(1, 1, 2, 1); });
+  papierCache = { seite: [seite(0), seite(1), seite(2)], karte: [karte()], zettel: [zettel(0), zettel(1)], schnipsel: [schnipsel(0), schnipsel(1), schnipsel(2)] };
+  return papierCache;
+} // screen pixels per pixel of the layer: the flakes are pixels like the figures'
 
 /**
  * The layer. `lautstaerke()`: kept for callers, unused (no sound here). Returns { sturm(ziel, sekunden), get staerke,
@@ -41,7 +72,9 @@ export function starteSturm3({ eltern = document.body, lautstaerke = () => 0.75 
   const groesse = () => { W = Math.ceil(innerWidth / PIX); H = Math.ceil(innerHeight / PIX); c.width = W; c.height = H; };
   addEventListener('resize', groesse); groesse();
   let staerke = 0, von = 0, ziel = 0, dauer = 0, seit = 0, zeit = 0;
-  const flocken = [], wolken = [], puffs = [], wuerfe = [];
+  const staub = lookAusAdresse() === 'fluch'; // dust instead of snow: grey, matt
+  const flocken = [], wolken = [], puffs = [], wuerfe = [], blaetter = [];
+  let rich = [1, 0.12]; // the storm's direction on the screen (unit-ish), see `richtung`
   let pulsZeit = -9, schneit = true; // (after the storm: not a flake)
 
   // (no sound here: the wind and the puck's beat are the music's, src/klang via musik3.js: one sound way)
@@ -63,6 +96,8 @@ export function starteSturm3({ eltern = document.body, lautstaerke = () => 0.75 
       if (!(sekunden > 0)) { staerke = ziel; }
     },
     get staerke() { return staerke; },
+    /** The direction the dust or snow blows, on the screen (x right, y down); default: from left to right, a little down. */
+    richtung(dx = 1, dy = 0.12) { const l = Math.hypot(dx, dy) || 1; rich = [dx / l, dy / l]; },
     /** Whether light snow falls when there is no storm. */
     schneit(ja) { schneit = !!ja; },
     /** The wind on the ground for the child (court metres per second, before the gust): across the street, gusting. */
@@ -84,7 +119,7 @@ export function starteSturm3({ eltern = document.body, lautstaerke = () => 0.75 
       if (s > 0.01) {
         const fx = figur ? figur.x / PIX : W / 2, fy = figur ? figur.y / PIX : H / 2, kurz = Math.min(W, H), r0 = sicht(s) * kurz;
         const verlauf = g.createRadialGradient(fx, fy, r0 * 0.35, fx, fy, r0 * 1.15 + 1);
-        const weiss = (a) => `rgba(236,240,246,${Math.min(0.97, a).toFixed(3)})`;
+        const weiss = (a) => (staub ? `rgba(150,140,122,${Math.min(0.94, a).toFixed(3)})` : `rgba(236,240,246,${Math.min(0.97, a).toFixed(3)})`);
         verlauf.addColorStop(0, weiss(0)); verlauf.addColorStop(1, weiss(0.92 * Math.min(1, s * 1.25)));
         g.fillStyle = verlauf; g.fillRect(0, 0, W, H);
         // gusts: wide plumes of blown snow passing through
@@ -92,8 +127,8 @@ export function starteSturm3({ eltern = document.body, lautstaerke = () => 0.75 
         while (wolken.length < anzahlW) wolken.push({ x: Math.random() * W - W, y: Math.random() * H, r: (0.15 + Math.random() * 0.25) * kurz, v: 0.6 + Math.random() * 0.6 });
         wolken.length = Math.min(wolken.length, anzahlW);
         for (const w of wolken) {
-          w.x += (60 + 160 * s * b) * w.v * dt / PIX * 3; w.y += 12 * dt * w.v;
-          if (w.x - w.r > W) { w.x = -w.r; w.y = Math.random() * H; }
+          w.x += (60 + 160 * s * b) * w.v * dt / PIX * 3 * rich[0]; w.y += (12 + (60 + 160 * s * b) * rich[1] * 0.3) * dt * w.v;
+          if (w.x - w.r > W || w.x + w.r < -W || w.y - w.r > H) { w.x = rich[0] >= 0 ? -w.r : W + w.r; w.y = Math.random() * H; }
           const v2 = g.createRadialGradient(w.x, w.y, 0, w.x, w.y, w.r);
           v2.addColorStop(0, weiss(0.35 * s * b)); v2.addColorStop(1, weiss(0));
           g.fillStyle = v2; g.fillRect(w.x - w.r, w.y - w.r, w.r * 2, w.r * 2);
@@ -110,19 +145,39 @@ export function starteSturm3({ eltern = document.body, lautstaerke = () => 0.75 
         g.fillStyle = `rgba(255,220,120,${(0.8 * a).toFixed(3)})`; g.fillRect(x, y, 1, 1);
       }
       // ---- the flakes: a few in light snow, a flurry in the storm, slanting with the wind
-      const want = Math.round(((schneit ? 40 : 0) + 1100 * s * s) * (W * H) / (430 * 240));
+      const want = staub ? 0 : Math.round(((schneit ? 40 : 0) + 1100 * s * s) * (W * H) / (430 * 240)); // (the curse: no flakes, paper)
       while (flocken.length < want) flocken.push({ x: Math.random() * W, y: Math.random() * H, v: 0.5 + Math.random(), z: Math.random() < 0.15 ? 2 : 1 });
       flocken.length = Math.min(flocken.length, want);
-      const vx = (8 + 230 * s * b) / PIX, vy = (22 + 60 * s) / PIX;
-      g.fillStyle = 'rgba(255,255,255,0.92)';
+      const vx = ((8 + 230 * s * b) / PIX) * rich[0], vy = (22 + 60 * s) / PIX + ((230 * s * b) / PIX) * rich[1] * 0.4;
+      g.fillStyle = staub ? 'rgba(112,104,90,0.9)' : 'rgba(255,255,255,0.92)';
       for (const f of flocken) {
         f.x += vx * f.v * dt * 3; f.y += vy * f.v * dt * 3 + Math.sin(zeit * 2 + f.v * 9) * 0.05;
-        if (f.x > W + 2) { f.x = -2; f.y = Math.random() * H; } if (f.y > H + 2) { f.y = -2; f.x = Math.random() * W; }
+        if (f.x > W + 2 || f.x < -3) { f.x = rich[0] >= 0 ? -2 : W + 2; f.y = Math.random() * H; } if (f.y > H + 2) { f.y = -2; f.x = Math.random() * W; }
         g.fillRect(Math.round(f.x), Math.round(f.y), f.z + (s > 0.6 && f.v > 1.1 ? 1 : 0), f.z);
+      }
+      // ---- the curse's paper: scraps, index cards, folded notes, now and then a whole page; they tumble and turn, near ones big
+      if (staub) {
+        const nb = Math.round(((schneit ? 12 : 0) + 120 * s * s) * (W * H) / (430 * 240)) + (schneit || s > 0.05 ? 1 : 0);
+        while (blaetter.length < nb) {
+          const r = Math.random(), art = r < 0.08 ? 'seite' : r < 0.3 ? 'karte' : r < 0.5 ? 'zettel' : 'schnipsel', nah = art === 'seite' ? 1 + Math.random() * 1.3 : 0.7 + Math.random() * 1.9;
+          blaetter.push({ x: Math.random() * W, y: Math.random() * H, v: 0.5 + nah * 0.4, w: Math.random() * 6.28, d: (Math.random() - 0.5) * 5, art, nah, k: Math.floor(Math.random() * 3), p: Math.random() * 6.28 });
+        }
+        blaetter.length = Math.min(blaetter.length, nb);
+        const bild = papierBilder();
+        g.imageSmoothingEnabled = false; // (crisp pixels when a page is drawn big)
+        for (const f of blaetter) {
+          f.x += (vx * 0.8 + 6 / PIX) * f.v * dt * 3 * rich[0] / (Math.abs(rich[0]) || 1); f.y += (vy * 0.55 + Math.sin(zeit * 1.1 + f.p) * 16 / PIX) * f.v * dt * 3; f.w += f.d * dt * (1 + 3 * s);
+          const m = 30;
+          if (f.x > W + m || f.x < -m) { f.x = rich[0] >= 0 ? -m + 4 : W + m - 4; f.y = Math.random() * H; } if (f.y > H + m) { f.y = -m + 4; f.x = Math.random() * W; } if (f.y < -m - 8) f.y = H + m;
+          const img = bild[f.art][f.k % bild[f.art].length], flip = Math.max(0.18, Math.abs(Math.cos(f.w))); // (it turns over: seen thin for a moment)
+          g.save(); g.translate(Math.round(f.x), Math.round(f.y)); g.rotate(Math.sin(f.w * 0.5) * 0.9 + f.p * 0.05); g.scale(f.nah, f.nah * flip);
+          g.drawImage(img, -Math.round(img.width / 2), -Math.round(img.height / 2));
+          g.restore();
+        }
       }
       // ---- snow swept over the ground round the child's feet
       if (s > 0.3 && figur) {
-        g.fillStyle = `rgba(255,255,255,${(0.5 * s).toFixed(3)})`;
+        g.fillStyle = staub ? `rgba(120,111,96,${(0.5 * s).toFixed(3)})` : `rgba(255,255,255,${(0.5 * s).toFixed(3)})`;
         for (let i = 0; i < 18 * s; i++) { const t = (zeit * (1.2 + (i % 5) * 0.2) + i * 0.37) % 1; g.fillRect(Math.round(figur.x / PIX - 60 + t * 120 + (i * 13) % 20), Math.round(figur.y / PIX + 2 + (i * 7) % 12 - 6), 4 + (i % 3) * 2, 1); }
       }
       // ---- puffs and snowballs

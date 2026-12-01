@@ -75,13 +75,13 @@ test('the prologue: the child asks, Mama asks for a name, the dialogue waits for
   assert.equal(spieler.setze(1, { figur: 'kind_b', name: 'Kim' }), true);
   d.fortsetzen();
   assert.equal(d.aktuell.id, 'boni_001', 'one player: straight on, to the Boni'); assert.equal(d.aktuell.text, 'Ich geh nur bis zum Boni.');
-  d.weiter(); assert.equal(d.aktuell.text, 'Da spielt doch schon lange keiner mehr.');
+  d.weiter(); assert.equal(d.aktuell.text, 'Da spielt doch keiner mehr … dafür bräuchte man bestimmt einen Antrag. Ach, egal.');
   d.weiter(); assert.equal(d.aktuell.text, 'Dann spiel eben ich da.');
   d.weiter(); assert.equal(d.aktuell.sprecher, 'geschwister', 'alone: the sibling says goodbye');
   assert.equal(d.aktuell.text, 'Bring mir was Schönes mit!');
   d.weiter(); assert.equal(d.aktuell.text, 'Mal sehen!');
   assert.equal(q.zustand('prologue.red_ball'), 'offen', 'the quest starts as the child goes');
-  d.weiter(); assert.equal(d.fertig, true);
+  d.weiter(); assert.equal(d.aktuell.id, 'abschied_001'); d.weiter(); assert.equal(d.aktuell.id, 'abschied_002'); d.weiter(); assert.equal(d.fertig, true);
   assert.equal(q.zustand('prologue.red_ball'), 'aktiv'); assert.equal(w.mission(), 'prologue.red_ball');
   assert.equal(w.flag('name_gegeben'), true);
   assert.equal(fuelle('{spieler1.name}, kommst du?', platzhalter(spieler, register)), 'Kim, kommst du?');
@@ -574,7 +574,7 @@ test('an only child at home: the sibling\'s goodbye and the answer to it are lef
   const d = starteDialog(daten('dialoge/prolog.zuhause.json'), { welt: w, text: platzhalter(spieler, register), da });
   const gesagt = []; while (d.aktuell && gesagt.length < 20) { gesagt.push(d.aktuell.id); d.weiter(); if (d.wartet) d.fortsetzen(); }
   assert.ok(!gesagt.includes('geschwister_001') && !gesagt.includes('kind_005'), gesagt.join(' '));
-  assert.equal(gesagt.at(-1), 'kind_004', 'the child goes out after its own line');
+  assert.equal(gesagt.at(-1), 'abschied_002', 'the child goes out after the goodbye (the cap, the wave at the door)');
 });
 
 test('pets: the dog wants to come along and may not; at the homecoming each kind of pet has its own little line', () => {
@@ -641,13 +641,13 @@ test('the homecoming is warm: comfort first, wonder instead of doubt, no line th
     return { gesagt, klang };
   };
   const { gesagt, klang } = lauf(false);
-  assert.equal(gesagt[0], 'Da bist du ja endlich!'); assert.equal(gesagt[1], 'Komm her. Du bist ja ganz kalt.');
+  assert.equal(gesagt[0], 'Da bist du ja endlich!'); assert.equal(gesagt[1], 'Komm her. Du bist ja ganz kalt. Der Kakao steht schon da.');
   assert.deepEqual(klang, ['heimkehr'], 'the chord of the homecoming at „Komm her“');
   assert.ok(gesagt.includes('Der leuchtet ja!') && gesagt.includes('Darum war es auf einmal so still …'));
   for (const alt of ['Das ist doch unmöglich.', 'Was hast du denn da?', 'Du bist bei diesem Wetter ganz allein losgezogen?']) assert.ok(!gesagt.includes(alt), alt);
   assert.ok(!gesagt.join(' ').includes('Draußen ist es ganz still') && !gesagt.join(' ').includes('Rucksack'));
   const zwei = lauf(true);
-  assert.equal(zwei.gesagt[1], 'Alle beide! Kommt her, ihr seid ganz kalt.'); assert.ok(zwei.gesagt.includes('Der leuchtet ja!'), 'two players: a parent marvels too');
+  assert.equal(zwei.gesagt[1], 'Alle beide! Kommt her, ihr seid ganz kalt. Der Kakao ist fertig.'); assert.ok(zwei.gesagt.includes('Der leuchtet ja!'), 'two players: a parent marvels too');
 });
 
 test('chapter 1 does not begin by itself after the prologue; with the flag (?kapitel1) it does', () => {

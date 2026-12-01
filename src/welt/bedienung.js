@@ -40,6 +40,32 @@ export const pfeileFuer = ([x, y], schwelle = 0.38) => ({ hoch: y > schwelle, ru
 /** The next view on the one key (V, the pad's north button): driving, isometric, overview, and round again. */
 export const naechsteAnsicht = (jetzt) => (jetzt === 'fahren' ? 'iso' : jetzt === 'iso' ? 'schraeg' : 'fahren');
 
+/**
+ * The overview on its own key (O, and the pad's VIEW button; 30.11.): from any other view into the overview, from the
+ * overview back to the view one came from (driving when there is none). `davor`: the view before the overview.
+ */
+export const ueberblickZiel = (jetzt, davor) => (jetzt === 'schraeg' ? (davor === 'iso' || davor === 'fahren' ? davor : 'fahren') : 'schraeg');
+
+/**
+ * One finger on free ground in the driving view looks round (30.11.): left and right turn the camera round the figure,
+ * up and down tilt it a little (`neig`, degrees on top of the rail's own tilt). A touch must travel `schwelle` pixels
+ * before it is a drag, so a short tap stays a tap; a mouse drags at once. After letting go the tilt stays `halten`
+ * seconds, then eases back (time constant `abklingen`); the bearing stays, because the pad's directions mean the screen.
+ */
+export const BLICK = { schwelle: 8, kursProPx: 0.3, neigProPx: 0.2, neigMin: -12, neigMax: 40, halten: 1.6, abklingen: 0.55 };
+/** Has a touch that started where it is now gone far enough to count as a drag? */
+export const istZug = (dx, dy, schwelle = BLICK.schwelle) => Math.hypot(dx, dy) > schwelle;
+/** A drag of (dx, dy) pixels: the bearing's change in degrees and the new tilt (finger down: looks up). */
+export const blickZug = (dx, dy, neig = 0) => ({ kurs: -dx * BLICK.kursProPx, neig: Math.min(BLICK.neigMax, Math.max(BLICK.neigMin, neig - dy * BLICK.neigProPx)) });
+/** The tilt after `dt` seconds with the finger up for `ruhe` seconds so far: held, then eased to 0. Returns { neig, ruhe }. */
+export function blickRueckkehr(neig, ruhe, dt) {
+  if (ruhe < BLICK.halten) return { neig, ruhe: ruhe + dt };
+  const n = neig * Math.exp(-Math.max(0, dt) / BLICK.abklingen);
+  return { neig: Math.abs(n) < 0.15 ? 0 : n, ruhe };
+}
+/** The pinch of two fingers: the distance now against before, as the factor for the camera's distance (spread: nearer). */
+export const kneifFaktor = (vorher, jetzt) => (vorher > 1 && jetzt > 1 ? Math.min(1.5, Math.max(0.67, vorher / jetzt)) : 1);
+
 /** Is this a touch screen? A coarse pointer, or ?touch=1 to try it on a desktop (?touch=0: never). */
 export function istTouch(q, matchMedia = () => ({ matches: false })) {
   if (q.get('touch') === '1') return true;
@@ -51,20 +77,20 @@ export function istTouch(q, matchMedia = () => ({ matches: false })) {
 const HILFE = {
   fahren: {
     titel: 'Fahren',
-    tastatur: () => ['Pfeiltasten oder WASD: fahren (hoch fährt ins Bild)', 'Umschalt: sprinten', 'Ziehen: Kamera drehen · + und −, Mausrad: Zoomstufen', 'V: nächste Ansicht (Fahren, Iso, Überblick)'],
-    controller: (n) => ['Linker Stick oder Steuerkreuz: fahren', 'Rechter Stick: Kamera drehen, näher und weiter', `${n.r}: sprinten`, `${n.nord}: nächste Ansicht (Fahren, Iso, Überblick)`],
-    touch: () => ['Steuerkreuz unten links: fahren, je weiter außen, desto schneller', 'Auf den Boden tippen: dorthin fahren', 'Ein Finger ziehen: Kamera drehen · zwei Finger: zoomen'],
+    tastatur: () => ['Pfeiltasten oder WASD: fahren (hoch fährt ins Bild)', 'Umschalt: sprinten', 'Ziehen: Kamera drehen · + und −, Mausrad: Zoomstufen', 'V: nächste Ansicht (Fahren, Iso, Überblick) · O: Überblick an oder aus'],
+    controller: (n) => ['Linker Stick oder Steuerkreuz: fahren', 'Rechter Stick: Kamera drehen, näher und weiter', `${n.r}: sprinten`, `${n.nord}: nächste Ansicht · ${n.select}: Überblick an oder aus`],
+    touch: () => ['Steuerkreuz unten links: fahren, je weiter außen, desto schneller', 'Rechts auf freie Fläche ziehen: Kamera drehen und neigen · zwei Finger: zoomen', 'Oben links: Überblick'],
   },
   iso: {
     titel: 'Iso',
-    tastatur: () => ['Pfeiltasten oder WASD: fahren, in Bildschirmrichtung', 'Q und E: in Vierteln drehen', '+ und − oder Mausrad: Zoomstufen, bis über das ganze Viertel', 'Ziehen: verschieben', 'V: nächste Ansicht (Überblick)'],
-    controller: (n) => ['Linker Stick oder Steuerkreuz: fahren, in Bildschirmrichtung', `${n.l} und ${n.r}: in Vierteln drehen · ${n.zr}: sprinten`, `${n.nord}: nächste Ansicht (Überblick)`],
+    tastatur: () => ['Pfeiltasten oder WASD: fahren, in Bildschirmrichtung', 'Q und E: in Vierteln drehen', '+ und − oder Mausrad: Zoomstufen, bis über das ganze Viertel', 'Ziehen: verschieben', 'V: nächste Ansicht (Überblick) · O: Überblick an oder aus'],
+    controller: (n) => ['Linker Stick oder Steuerkreuz: fahren, in Bildschirmrichtung', `${n.l} und ${n.r}: in Vierteln drehen · ${n.zr}: sprinten`, `${n.nord}: nächste Ansicht (Überblick) · ${n.select}: Überblick an oder aus`],
     touch: () => ['Steuerkreuz unten links: fahren', '＋ und －: zoomen · ⟲ und ⟳: drehen', 'Ziehen: verschieben'],
   },
   ueberblick: {
     titel: 'Überblick',
-    tastatur: () => ['Pfeiltasten oder WASD, Ziehen: verschieben', '+ und −, Mausrad: Zoomstufen, bis die ganze Erde zu sehen ist', 'Q und E: drehen · R und F, Strg + Ziehen: kippen', 'V: nächste Ansicht (Fahren)'],
-    controller: (n) => ['Linker Stick: verschieben', 'Rechter Stick: drehen und zoomen, bis die ganze Erde zu sehen ist', `${n.l} und ${n.r} halten: kippen`, `${n.nord}: nächste Ansicht (Fahren)`],
+    tastatur: () => ['Pfeiltasten oder WASD, Ziehen: verschieben', '+ und −, Mausrad: Zoomstufen, bis die ganze Erde zu sehen ist', 'Q und E: drehen · R und F, Strg + Ziehen: kippen', 'V: nächste Ansicht (Fahren) · O: zurück in die vorige Ansicht'],
+    controller: (n) => ['Linker Stick: verschieben', 'Rechter Stick: drehen und zoomen, bis die ganze Erde zu sehen ist', `${n.l} und ${n.r} halten: kippen`, `${n.nord}: nächste Ansicht (Fahren) · ${n.select}: zurück in die vorige Ansicht`],
     touch: () => ['Ein Finger: verschieben · zwei Finger: zoomen und kippen', 'Fahren oder Iso: zurück'],
   },
 };
@@ -74,7 +100,7 @@ const UEBERALL = {
   controller: (n) => [`Spiel starten: auf den Platz fahren, dann ${n.ok}`, `${n.start}: Menü (Wetter, Ton, Vollbild)`],
   touch: () => ['Spiel starten: auf den Platz fahren, dann den gelben Knopf antippen', '☰ oben rechts: Menü (Wetter, Ton, Vollbild)'],
 };
-const STANDARD_NAMEN = { ok: 'A', nord: 'Y', west: 'X', r: 'RB', l: 'LB', zr: 'RT', zl: 'LT', start: 'MENÜ' };
+const STANDARD_NAMEN = { ok: 'A', nord: 'Y', west: 'X', r: 'RB', l: 'LB', zr: 'RT', zl: 'LT', start: 'MENÜ', select: 'VIEW' };
 /** Which help card a view has. */
 export const hilfeFuer = (ansicht) => HILFE[ansicht === 'fahren' || ansicht === 'iso' ? ansicht : 'ueberblick'];
 /** The help card as HTML, for one device only ('tastatur' | 'controller' | 'touch'): the one in the hand. */
@@ -107,11 +133,15 @@ export function starteBedienung({ Q, ansicht, view, iso, spieler, imSpiel, gerae
   hilfe.onclick = (ev) => { if (ev.target.closest('.zu')) zeigeHilfe(false); };
   // the isometric view's own buttons
   for (const b of document.querySelectorAll('[data-iso]')) b.onclick = () => { const [was, r] = b.dataset.iso.split(':'); iso()?.[was]?.(Number(r)); };
+  // the overview on its own key: in, and back to the view before (davor: noted by markiere)
+  let davor = 'fahren';
+  const ueberblick = () => { if (!imSpiel()) view(ueberblickZiel(ansicht(), davor)); };
   // keys: V changes between driving and isometric, H the help. Not while typing in a field, not over the approach or the title.
   addEventListener('keydown', (ev) => {
     if (imSpiel() || ev.ctrlKey || ev.metaKey || ev.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(ev.target?.tagName ?? '')) return;
     if (['anflug', 'gelandet', 'laedt'].some((k) => body.classList.contains(k))) return;
     if (ev.key === 'v' || ev.key === 'V') view(naechsteAnsicht(ansicht()));
+    else if ((ev.key === 'o' || ev.key === 'O') && !ev.repeat) ueberblick();
     else if (ev.key === 'h' || ev.key === 'H' || ev.key === '?') zeigeHilfe(hilfe.hidden);
   });
   // the pad: one finger on it drives; from the overview it starts driving. The knob follows the finger at once; the
@@ -143,11 +173,12 @@ export function starteBedienung({ Q, ansicht, view, iso, spieler, imSpiel, gerae
     markiere() {
       const jetzt = ansicht();
       if (jetzt === war) return;
-      war = jetzt; body.dataset.ansicht = jetzt;
+      war = jetzt; if (jetzt === 'fahren' || jetzt === 'iso') davor = jetzt; body.dataset.ansicht = jetzt;
       for (const b of document.querySelectorAll('#ansicht [data-sicht]')) { const an = b.dataset.sicht === (jetzt === 'fahren' || jetzt === 'iso' ? jetzt : 'schraeg'); b.classList.toggle('an', an); b.setAttribute('aria-pressed', String(an)); }
       if (!hilfe.hidden) fuelle();
     },
     zeigeHilfe,
+    ueberblick,
     touch,
   };
 }

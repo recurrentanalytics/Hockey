@@ -2,7 +2,7 @@
 // driving and the isometric view, the help card for each view; and the gamepad's north button for the same change.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { padRichtung, naechsteAnsicht, istTouch, hilfeFuer, hilfeHtml } from '../src/welt/bedienung.js';
+import { padRichtung, naechsteAnsicht, istTouch, hilfeFuer, hilfeHtml, ueberblickZiel, BLICK, istZug, blickZug, blickRueckkehr, kneifFaktor } from '../src/welt/bedienung.js';
 import { lies } from '../src/welt/steuerpult.js';
 
 const nah = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
@@ -109,4 +109,40 @@ test('pad: the figure comes up to speed quickly, rolls out a little slower, and 
   assert.deepEqual(pfeileFuer([0, 1]), { hoch: true, runter: false, rechts: false, links: false });
   assert.deepEqual(pfeileFuer([0.7, 0.7]), { hoch: true, runter: false, rechts: true, links: false }, 'diagonal: two arrows');
   assert.deepEqual(pfeileFuer([0.1, -0.1]), { hoch: false, runter: false, rechts: false, links: false });
+});
+
+test('overview key: in from anywhere, back to the view before (driving when none)', () => {
+  assert.equal(ueberblickZiel('fahren', 'iso'), 'schraeg');
+  assert.equal(ueberblickZiel('iso', 'fahren'), 'schraeg');
+  assert.equal(ueberblickZiel('schraeg', 'iso'), 'iso');
+  assert.equal(ueberblickZiel('schraeg', 'fahren'), 'fahren');
+  assert.equal(ueberblickZiel('schraeg', undefined), 'fahren');
+});
+
+test('help cards name the overview key for every device and the pad button in its own lettering', () => {
+  assert.match(hilfeHtml('fahren', 'tastatur'), /O: Überblick/);
+  assert.match(hilfeHtml('fahren', 'controller'), /VIEW: Überblick an oder aus/);
+  assert.match(hilfeHtml('iso', 'controller', { ...{ nord: 'X', l: 'L', r: 'R', zr: 'ZR' }, select: '−' }), /−: Überblick an oder aus/);
+  assert.match(hilfeHtml('ueberblick', 'controller'), /VIEW: zurück/);
+  assert.doesNotMatch(hilfeHtml('fahren', 'touch'), /dorthin fahren/, 'tap-to-drive is not there, the card must not promise it');
+});
+
+test('look round by touch: a tap stays a tap, a drag turns and tilts within limits, the tilt eases back after a pause', () => {
+  assert.equal(istZug(3, 4), false, 'a short tap or a wobble');
+  assert.equal(istZug(BLICK.schwelle, 5), true);
+  const l = blickZug(-100, 0); assert.ok(l.kurs > 0 && l.neig === 0, 'finger left: bearing changes, no tilt');
+  assert.equal(blickZug(0, 100000).neig, BLICK.neigMin, 'finger far down: looks up, to the limit');
+  assert.equal(blickZug(0, -100000).neig, BLICK.neigMax);
+  assert.ok(blickZug(0, 40, 5).neig < 5, 'down looks up from where it was');
+  let s = { neig: 20, ruhe: 0 };
+  for (let t = 0; t < 1.0; t += 0.05) s = blickRueckkehr(s.neig, s.ruhe, 0.05);
+  assert.equal(s.neig, 20, 'held while the pause lasts');
+  for (let t = 0; t < 6; t += 0.05) s = blickRueckkehr(s.neig, s.ruhe, 0.05);
+  assert.equal(s.neig, 0, 'then back to the rail');
+});
+
+test('pinch: spreading brings the camera nearer, pinching takes it back, a jump is limited', () => {
+  assert.ok(kneifFaktor(100, 120) < 1 && kneifFaktor(120, 100) > 1);
+  assert.equal(kneifFaktor(100, 1000), 0.67);
+  assert.equal(kneifFaktor(0, 100), 1);
 });

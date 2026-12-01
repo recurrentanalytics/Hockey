@@ -16,6 +16,11 @@ export const KANTEN = {
 const GESCHWISTER = ['geschwister', 'halbgeschwister', 'stiefgeschwister'];
 const ELTERN = ['elternteil', 'stiefelternteil'];
 
+/** How tall a grown-up stands (a whole figure scaled, pixels kept sharp); a child's size comes from its age (figuren.js). */
+export const GROESSEN = { klein: 0.9, mittel: 1, gross: 1.1 };
+/** The factor of a member's size: grown-ups by `groesse` (none: medium), everyone else 1. */
+export const groesseFaktor = (m) => (m?.art === 'erwachsen' ? GROESSEN[m.groesse] ?? 1 : 1);
+
 /** How many: the model has no limit, the picture and the living room do. */
 export const GRENZEN = { kinder: [1, 4], erwachsene: [1, 6], tiere: [0, 4] };
 
@@ -78,7 +83,7 @@ export function normalisiere(p) {
   } : {
     id: m.id, art: m.art === 'erwachsen' ? 'erwachsen' : 'kind', figur: sauber(m.figur, 40) || null, name: sauber(m.name),
     ...(m.einrichtung && typeof m.einrichtung.id === 'string' && Array.isArray(m.einrichtung.ort) ? { einrichtung: { id: m.einrichtung.id, name: sauber(m.einrichtung.name, 80), ort: m.einrichtung.ort.slice(0, 2).map(Number) } } : {}), // (Krippe, Kita or school: hannover.js; on the device only)
-    ...(m.art === 'erwachsen' ? { anrede: sauber(m.anrede) || null, ...(m.bezug in BEZUG ? { bezug: m.bezug } : {}), ...(m.adoptiv ? { adoptiv: true } : {}) } : { ...(m.geschwisterArt in GESCHWISTERART ? { geschwisterArt: m.geschwisterArt } : {}), alter: altersZahl(m.alter) ?? ALTER.standard, wesen: { ...wesenAus(m.kaertchen), ...pick(m.wesen) }, kaertchen: (m.kaertchen ?? []).filter((k) => KAERTCHEN.some((x) => x.id === k)).slice(0, 2) }),
+    ...(m.art === 'erwachsen' ? { anrede: sauber(m.anrede) || null, ...(m.groesse in GROESSEN && m.groesse !== 'mittel' ? { groesse: m.groesse } : {}), ...(m.bezug in BEZUG ? { bezug: m.bezug } : {}), ...(m.adoptiv ? { adoptiv: true } : {}) } : { ...(m.geschwisterArt in GESCHWISTERART ? { geschwisterArt: m.geschwisterArt } : {}), alter: altersZahl(m.alter) ?? ALTER.standard, wesen: { ...wesenAus(m.kaertchen), ...pick(m.wesen) }, kaertchen: (m.kaertchen ?? []).filter((k) => KAERTCHEN.some((x) => x.id === k)).slice(0, 2) }),
     pronomen: m.pronomen in PRONOMEN ? m.pronomen : 'name', aussehen: m.aussehen && typeof m.aussehen === 'object' ? { ...m.aussehen } : {},
   }));
   const ids = new Set(mitglieder.map((m) => m.id));

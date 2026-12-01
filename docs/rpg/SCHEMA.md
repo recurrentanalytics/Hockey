@@ -202,6 +202,7 @@ Unbekanntes ist falsch und wird von `fehlerBedingung()` gemeldet.
   "wiederholbar": false,
   "belohnung": { "flags": {…}, "entdeckt": [], "geborgen": [], "oeffne": ["boni_mittelkreis"], "kapitel": 1, "folgt": "prologue.homecoming" } } } }
 ```
+- `weg` (optional, ein Ortsname aus `orte.json`): wohin der Herzfaden (`src/drei/herzfaden3.js`) führt, solange das Ziel gilt; ohne `weg` führt er zum Ort eines Ziels `ort_erreicht`. Die Regie-Aktion `spur` (sichtbar, Richtung `heim`) schaltet ihn auf die Spur zum Boni bzw. zurück zur Tür.
 - Ziele nacheinander; ein optionales darf übersprungen werden, ein späteres Ereignis überspringt nie ein nötiges.
   Erfüllt durch ein Weltereignis auf dem Bus (`sende('welt', { typ, … })`) oder eine Bedingung (geprüft bei jedem
   Ereignis und mit `pruefe()`).

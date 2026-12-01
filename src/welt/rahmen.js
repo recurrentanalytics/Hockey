@@ -20,9 +20,9 @@ export function meldungArt(text) {
 
 /** The names of a pad's buttons as they are printed on it: Nintendo letters, Xbox letters or PlayStation signs. */
 export function padNamen(stil = 'xbox') {
-  if (stil === 'nintendo') return { ok: 'A', nord: 'X', west: 'Y', r: 'R', l: 'L', zr: 'ZR', zl: 'ZL', start: 'START' };
-  if (stil === 'playstation') return { ok: 'Kreuz', nord: 'Dreieck', west: 'Quadrat', r: 'R1', l: 'L1', zr: 'R2', zl: 'L2', start: 'OPTIONS' };
-  return { ok: 'A', nord: 'Y', west: 'X', r: 'RB', l: 'LB', zr: 'RT', zl: 'LT', start: 'MENÜ' };
+  if (stil === 'nintendo') return { ok: 'A', nord: 'X', west: 'Y', r: 'R', l: 'L', zr: 'ZR', zl: 'ZL', start: 'START', select: '−' };
+  if (stil === 'playstation') return { ok: 'Kreuz', nord: 'Dreieck', west: 'Quadrat', r: 'R1', l: 'L1', zr: 'R2', zl: 'L2', start: 'OPTIONS', select: 'SHARE' };
+  return { ok: 'A', nord: 'Y', west: 'X', r: 'RB', l: 'LB', zr: 'RT', zl: 'LT', start: 'MENÜ', select: 'VIEW' };
 }
 
 /**
@@ -143,6 +143,8 @@ export function starteRahmen({ ton, musik = null, anflug, zeigeHilfe, zustand })
     musik: () => { musik?.setze(!musik.an()); auffrischen(); },
     vollbild: () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())?.catch?.(() => {}); },
     anflug: () => anflug(),
+    // the family photo (src/rpg/familienfoto.js, the story's): a missing file or a fault is silent
+    familienfoto: () => { zeigeMenue(false); import('../rpg/familienfoto.js').then((m) => m.zeigeFamilienfoto()).catch(() => {}); },
     // the sources and licences: in the menu, not over the picture all the time (the title shows the short line)
     quellen: () => {
       zeigeMenue(false); zeigeHilfe(false);

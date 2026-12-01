@@ -11,10 +11,11 @@ import { weltzustand, auftraege, fehlerAuftraege } from '../rpg/welt.js';
 import { faellig, fehlerVeraenderungen, schneeGang } from '../rpg/umwelt.js';
 import { pruefe, fehlerBedingung } from '../rpg/kern.js';
 import { figurenRegister, mitspieler, platzhalter, fehlerFiguren, aussehenVon, basisVon, massVonAlter, altersZahl } from '../rpg/figuren.js';
-import { ladeFamilie, normalisiere, profilAus, namenListe, TIERARTEN } from '../rpg/familie.js';
+import { ladeFamilie, normalisiere, profilAus, namenListe, TIERARTEN, groesseFaktor } from '../rpg/familie.js';
 import { familienBaukasten } from '../rpg/baukasten.js';
 import { ladeEinrichtungen, ladeAdressen, wegArt, fahrtKamera } from '../rpg/hannover.js';
-import { segmente, ringe, heimArt, haltestelle, tuerVor, spurZurTuer, spurProben } from '../rpg/heim.js';
+import { segmente, ringe, heimArt, haltestelle, tuerVor, spurZurTuer, spurProben, fadenWeg, laengsAb, abweichung, weglaenge } from '../rpg/heim.js';
+import { herzfaden, vorAus } from './herzfaden3.js';
 import { ROLLE, ROLLEN } from '../rpg/dialog.js';
 import { gefaerbtUrl, gefaerbt } from '../rpg/faerben.js';
 import { ladeSpielstand, speichereSpielstand, exportiere, importiere } from '../rpg/spielstand.js';
@@ -162,6 +163,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   const sturm = starteSturm3({ lautstaerke: buehne.lautstaerke });
   const puck = buehne.puck;
   const spuren = fussSpuren(THREE); buehne.gruppe.add(spuren.mesh);
+  const faden = herzfaden(THREE); buehne.gruppe.add(faden.mesh); // (the heart thread: herzfaden3.js)
   const entdeckungen = orteDaten.entdeckungen.map((e) => {
     const form = schneeForm(THREE, e, lokal(e.ort), ((e.drehung ?? 0) * Math.PI) / 180 + buehne.achsenWinkel);
     buehne.gruppe.add(form);
@@ -176,7 +178,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   const familie = new Map(); // member id (or 'spieler2') → { b (batch), asset, ort (local metres now), ziel, h, w, phase }
   const ladeBild = (src) => new Promise((ok, nein) => { const i = new Image(); i.onload = () => ok(i); i.onerror = nein; i.src = src; });
   /** How big a member is drawn: a child by its age (familie.js), against the age its pictures show; a grown-up as drawn. */
-  const massVon = (m) => (m?.art === 'kind' ? massVonAlter(m.alter, register.get(basisVon(register, m.figur, m.aussehen) ?? m.figur)?.alter) : 1);
+  const massVon = (m) => (m?.art === 'kind' ? massVonAlter(m.alter, register.get(basisVon(register, m.figur, m.aussehen) ?? m.figur)?.alter) : groesseFaktor(m));
   /** A member in the world, walking in winter in its colours, at `ab` (court metres), kept under `schluessel`. */
   const stelle = async (schluessel, m, ab) => {
     const look = m.art === 'tier' ? null : aussehenVon(register, m.figur, m.aussehen ?? {}), id = look?.figur ?? m.figur, ersatz = look?.ersatz ?? {};
@@ -381,7 +383,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
     const profile = [{ id: 'standard', titel: standard.name || 'Familie am Boni', profil: standard }, ...liste.map((x) => ({ id: x.id, titel: x.titel, profil: x.profil, geraet: true }))];
     const start = Math.max(0, profile.findIndex((x) => x.id === geraet?.zuletzt));
     const eigenes = register.get('eigenes');
-    const farben = Object.fromEntries(['haar', 'jacke', 'muetze'].filter((g) => eigenes?.editor?.[g]).map((g) => [g, Object.entries(register.paletten[g] ?? {}).map(([name, f]) => ({ name, farbe: f[0] }))]));
+    const farben = Object.fromEntries(['haar', 'jacke', 'muetze', 'haut'].filter((g) => eigenes?.editor?.[g] || (g === 'haut' && register.paletten.haut)).map((g) => [g, Object.entries(register.paletten[g] ?? {}).map(([name, f]) => ({ name, farbe: f[0] }))]));
     const kinderBilder = (register.familie?.kinder ?? ['kind_a', 'kind_b']).map((id) => ({ id, titel: register.get(id)?.anzeige ?? id }));
     const erwachseneBilder = (register.familie?.eltern ?? ['mama', 'papa']).map((id) => ({ id, titel: `wie ${register.get(id)?.anzeige ?? id}` }));
     const bild = async (m) => {
@@ -504,7 +506,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
    * heim.fahrt keeps a reload from losing the trip (the regie begins it again), heim.da holds until the homecoming is told. */
   const HEIMTEXT = {
     laufen: ['Der Rest des Weges war nicht mehr weit.', 'Dann tauchte das Haus auf, und im Fenster brannte Licht.'],
-    roller: ['Auf dem Roller ging es den geräumten Gehweg entlang.', 'Dann tauchte das Haus auf, und im Fenster brannte Licht.'],
+    roller: ['Auf dem Roller ging es den leeren Gehweg entlang.', 'Dann tauchte das Haus auf, und im Fenster brannte Licht.'],
     rad: ['Mit dem Fahrrad durch die graue Stadt, den Puck fest in der Jackentasche.', 'Dann tauchte das Haus auf, und im Fenster brannte Licht.'],
     bus: ['Im Bus nach Hause. Draußen zog die graue Stadt vorbei.', 'Dann tauchte das Haus auf, und im Fenster brannte Licht.'],
     bahn: ['In der Stadtbahn nach Hause. Draußen zog die graue Stadt vorbei.', 'Dann tauchte das Haus auf, und im Fenster brannte Licht.'],
@@ -534,8 +536,8 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   }
   /** How one gets there (until hannover.js decides by stops and lines): by distance and age. */
   const WEGTEXT = {
-    laufen: ['Zu Fuß durch den Schnee, an grauen Häusern vorbei.', 'Niemand auf dem Gehweg sah sich um.'],
-    roller: ['Mit dem Roller über den geräumten Gehweg.', 'Die Großen hasteten vorbei, das Telefon am Ohr.'],
+    laufen: ['Zu Fuß durch Reif und Papier, an grauen Häusern vorbei.', 'Niemand auf dem Gehweg sah sich um.'],
+    roller: ['Mit dem Roller über den leeren Gehweg.', 'Die Großen hasteten vorbei, das Telefon am Ohr.'],
     rad: ['Mit dem Fahrrad durch die graue Stadt.', 'An jeder Ampel standen die Großen und warteten, ohne aufzusehen.'],
     bus: ['Im Bus. Alle Großen starrten auf ihre Telefone.', 'Draußen zog die graue Stadt vorbei, Haltestelle um Haltestelle.'],
     bahn: ['In der Stadtbahn. Alle Großen starrten auf ihre Telefone.', 'Draußen zog die graue Stadt vorbei.'],
@@ -659,6 +661,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       case 'spur': spurAn = !!a.sichtbar; spurHeim = a.richtung === 'heim'; break; // (richtung 'heim': read backwards, from the Boni to the door)
       case 'graben': grabenAn = !!a.an; break;
       case 'aufheben': aufhebenAn = !!a.an; if (aufhebenAn && puck && !puck.liegtFrei) puck.frei(); break;
+      case 'farbhauch': { const an = a.an !== false; document.getElementById('rpgDialog')?.classList.toggle('farbhauch', an); for (const [id, fg] of familie) if (fam.get(id)?.art === 'erwachsen') fg.b.wangen?.(an); break; } // (a hint of colour on the cheeks of the one who speaks: css/rpg.css)
       case 'puls': puck?.puls(); sturm.puls(); buehne.klang?.('puls'); break;
       case 'familie': familieNach(a.wo).catch((e) => console.error('Familie:', e)); break;
       case 'wohnzimmer': wohnzimmer(!!a.an).catch((e) => { console.error('Wohnzimmer:', e); zimmer.weg(); buehne.figurZeigen(true); }); break;
@@ -673,7 +676,7 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   bus.an('regie_takt', (e) => { if (e.takt === 'stille') stilleBis = zeit + 2.5; }); // (the music holds its breath for 2.5 s)
   bus.an('dialog_aktion', (a) => tu(a, 'dialog'));
   bus.an('regie_aktion', (a) => tu(a, 'regie'));
-  bus.an('dialog_ende', (e) => { if (e.dialog === 'prolog.heimkehr' && welt.flag('heim.da')) welt.setze({ flags: { 'heim.da': false } }); sichern(); }); // (the far home: the story goes on from the stop again)
+  bus.an('dialog_ende', (e) => { document.getElementById('rpgDialog')?.classList.remove('farbhauch'); for (const fg of familie.values()) fg.b.wangen?.(false); if (e.dialog === 'prolog.heimkehr' && welt.flag('heim.da')) welt.setze({ flags: { 'heim.da': false } }); sichern(); }); // (the far home: the story goes on from the stop again)
   bus.an('dialog_knoten', (e) => {
     if (dialoge[e.dialog]?.art === 'beilaeufig') return;
     const v = stand.dialoge.verlauf; v.push(`${e.dialog}.${e.knoten}`); if (v.length > 300) v.splice(0, v.length - 300); // (what was said, for later chapters)
@@ -778,6 +781,66 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
   // ---- the direction starts once the world is shown (after the title); then every frame
   const regie = starteRegie(regieDaten, { orte, welt, bus });
   let laeuft = false, speicherUhr = 0, fuehren = null, zeit = 0, spurGefolgt = false;
+  let fadenRoute = null, fadenSchl = '', fadenUhr = 0, fadenNeuUhr = 0, fadenZiel = null;
+  // ---- the evening of the way home (look `fluch`; elsewhere the stage does nothing): dusk comes slowly over the way, here and
+  // there a light goes on in a house near the trail, people look out curiously and shimmer faintly with colour as the child
+  // with the puck passes; the own home glows warmest. No text, no mechanics: only the stage's `daemmerung` and `fensterLicht`.
+  const abend = { wert: 0, letzt: 0, fenster: null, schl: '', letzte: -9, uhr: 0, haus: 0 };
+  const WEGHEIM = 80, ABSTAND = 45;
+  function abendFenster() { // the houses near the trail, one every 30 … 60 m, (court metres along the trail from the door)
+    const sp = spurPunkte, h = geoFertig?.haeuser;
+    if (!h?.length || sp.length < 2) return [];
+    const gesamt = weglaenge(sp), heimL = lokal(heim()), aus = [], genommen = new Set();
+    for (let k = 0, s = gesamt - 25; s > 20; k++, s -= ABSTAND * (0.7 + 0.6 * ((k * 7919) % 10) / 10)) {
+      const p = spurProben(sp, sp[0], { schritt: 1, lang: s + 1 }).at(-1)?.p; if (!p) continue;
+      const pl = lokal(p); let best = null;
+      for (const x of h) { const d = Math.hypot(x.mitte[0] - pl[0], x.mitte[1] - pl[1]); if (d >= 9 && d <= 30 && !genommen.has(x) && Math.hypot(x.mitte[0] - heimL[0], x.mitte[1] - heimL[1]) > 16 && (!best || d < best.d)) best = { d, x }; }
+      if (best) { genommen.add(best.x); aus.push({ ort: [best.x.mitte[0], best.x.mitte[1]], s, stufe: 0 }); }
+    }
+    return aus;
+  }
+  function abendTakt(dt) {
+    abend.uhr += dt;
+    const heimweg = q.zustand('prologue.homecoming') === 'aktiv' && !!puck?.getragen, ende = q.zustand('prologue.homecoming') === 'erledigt' && !welt.flag('kapitel1.frei');
+    const spurL = spurPunkte.length > 1 ? weglaenge(spurPunkte) : 0;
+    const sKind = spurL ? laengsAb(spurPunkte, buehne.z.ab).s : 0, fortschritt = spurL ? Math.max(0, Math.min(1, 1 - sKind / spurL)) : 0;
+    const ziel = laeuft && (ende ? 0.8 : heimweg ? 0.8 * fortschritt : 0);
+    abend.wert += (ziel - abend.wert) * Math.min(1, dt * 0.8);
+    puck?.nacht?.(abend.wert);
+    if (Math.abs(abend.wert - abend.letzt) > 0.004 || (ziel === 0 && abend.wert < 0.004 && abend.letzt !== 0)) { abend.letzt = abend.wert < 0.004 ? 0 : abend.wert; buehne.daemmerung?.(abend.letzt); }
+    const an = laeuft && (heimweg || ende);
+    puck?.traegerLicht?.(laeuft && heimweg); // (the warm circle round the child's feet while the puck is carried home)
+    if (!an) { // the evening is over (or not begun): the lights go out again
+      if (abend.fenster) { for (const f of abend.fenster) if (f.stufe) buehne.fensterLicht?.(f.ort, false); abend.fenster = null; if (abend.haus) buehne.fensterLicht?.(lokal(heim()), false); abend.haus = 0; }
+      return;
+    }
+    const schl = `${spurPunkte.length}|${geoFertig ? 1 : 0}`;
+    if (!abend.fenster || abend.schl !== schl) { abend.fenster = abendFenster(); abend.schl = schl; } // (the places are local metres already)
+    for (const f of abend.fenster) {
+      const nah = Math.abs(sKind - f.s) < 40, voraus = ende ? true : sKind < f.s + WEGHEIM;
+      let stufe = !voraus ? 0 : nah ? 2 : 1;
+      if (ende) stufe = 1; // (at the end the lights stay as they are)
+      if (stufe > f.stufe && f.stufe === 0 && abend.uhr - abend.letzte < 3.5) continue; // (one after the other, a few seconds apart)
+      if (stufe !== f.stufe && !(stufe < f.stufe && f.stufe === 2)) {
+        if (f.stufe === 0) abend.letzte = abend.uhr;
+        f.stufe = stufe; buehne.fensterLicht?.(f.ort, stufe > 0, { radius: 12, leute: true, schimmer: stufe === 2 ? 0.4 : 0.2 });
+      }
+    }
+    const heimL = lokal(heim()), stufeHaus = ende || fortschritt > 0.85 ? 1 : 0;
+    if (stufeHaus !== abend.haus) { abend.haus = stufeHaus; buehne.fensterLicht?.(heimL, !!stufeHaus, { radius: 18, leute: true, schimmer: 0.5 }); } // (the family at the door: the warmest)
+  }
+  /** Where the thread leads now: the trail to the Boni or back home (the regie's `spur`), else the place of the active quest's goal ('ort_erreicht'). */
+  function fadenZielWahl() {
+    if (spurAn && spurPunkte.length > 1) return spurHeim ? { art: 'heim', ort: spurPunkte[0], basis: [...spurPunkte].reverse() } : { art: 'boni', ort: spurPunkte.at(-1), basis: spurPunkte };
+    for (const id of Object.keys(aufDaten.auftraege)) {
+      if (q.zustand(id) !== 'aktiv') continue;
+      const z = q.ziel(id), name = z?.weg ?? (z?.bei?.typ === 'ort_erreicht' ? z.bei.ort : null), ort = name ? orte[name]?.ort : null;
+      if (!ort || (name === 'zuhause' && Array.isArray(stand.zuhauseFern))) continue;
+      if (name === 'boni' && spurPunkte.length > 1) return { art: `${id}.${z.id}`, ort: spurPunkte.at(-1), basis: spurPunkte }; // (to the Boni: along the data's trail)
+      return { art: `${id}.${z.id}`, ort, basis: null };
+    }
+    return null;
+  }
   /** A change the story makes to the world (umwelt.js, VERAENDERUNGEN): what this stage can show of it. */
   function veraendere(v) {
     if (v.art === 'taue') { const k = v.kreis ?? v.id; welt.taue(v.mitte, v.radius, k, { ziel: v.ziel, je_stunde: v.je_stunde }); if (!tauJetzt.has(k)) tauJetzt.set(k, 0.2); } // (kreis: a circle melted before goes on)
@@ -891,15 +954,43 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       if (p) lichter.push({ x: p.x, y: p.y, r: 18, a: 1 - Math.max(0, k0 - 0.85) / 0.15 });
     }
     if (hausLicht) { const p = buehne.zumBild(hausLicht); if (p) lichter.push({ x: p.x, y: p.y, r: 14 + 4 * Math.sin(zeit * 4), a: 0.95 }); } // (the house being chosen)
-    if (spurAn && spurPunkte.length > 1) {
-      // the red light along the trail ahead of the child, as light (it does not go out in a gust); where it leaves the
-      // picture it stays at the edge, where it goes on
-      const w = innerWidth, h = innerHeight, rand = 14, ende = spurPunkte.at(-1);
-      for (const [i, q] of spurProben(spurPunkte, buehne.z.ab, { vor: !spurHeim, schritt: 3, lang: 90 }).entries()) {
-        const p = buehne.zumBild([...lokal(q.p), 0.15]); if (!p) break;
-        if (p.x >= rand && p.x <= w - rand && p.y >= rand && p.y <= h - rand) lichter.push({ x: p.x, y: p.y, r: 7, a: Math.max(0.5, 1 - i * 0.025) });
-        else { lichter.push({ x: Math.min(w - rand, Math.max(rand, p.x)), y: Math.min(h - rand, Math.max(rand, p.y)), r: 11, a: 1 }); break; }
+    abendTakt(dt);
+    // the heart thread (herzfaden3.js): along the streets from the child to the goal, recalculated (throttled) when the child leaves it
+    fadenUhr -= dt;
+    if (fadenUhr <= 0) { fadenUhr = 0.4; fadenZiel = laeuft ? fadenZielWahl() : null; }
+    const fz = fadenZiel, ab0 = buehne.z.ab;
+    if (!fz) { if (fadenRoute) { fadenRoute = null; fadenSchl = ''; faden.setzeWeg(null); } }
+    else {
+      const schl = `${fz.art}|${fz.ort.join(',')}|${geoFertig ? 1 : 0}|${spurPunkte.length}|${spurPunkte[1]?.join(',')}`;
+      if (schl !== fadenSchl || (fadenNeuUhr <= 0 && abweichung(fadenRoute, ab0) > 7)) {
+        fadenSchl = schl; fadenNeuUhr = 1.5;
+        fadenRoute = fadenWeg({ von: [...ab0], basis: fz.basis, ziel: fz.ort, segs: geoFertig?.platzSegs ?? null });
+        faden.setzeWeg(fadenRoute.map((p) => lokal(p)));
       }
+    }
+    fadenNeuUhr -= dt;
+    const fadenSichtbar = !!fz && aussen && fadenRoute?.length > 1;
+    {
+      const r = buehne.rechts(), zl = fz ? lokal(fz.ort) : null, vl = lokal(ab0), dv = zl ? [zl[0] - vl[0], zl[1] - vl[1]] : [0, 0], vv = vorAus(r);
+      // how the camera sees the ground: the share of a metre forward against a metre up on the screen (the hearts lie or stand)
+      const a = buehne.zumBild([vl[0], vl[1], 0]), bb = buehne.zumBild([vl[0], vl[1], 1]), cc = buehne.zumBild([vl[0] + vv[0], vl[1] + vv[1], 0]);
+      const dx5 = buehne.zumBild([vl[0] + r[0] * 5, vl[1] + r[1] * 5, 0]), pxm = a && dx5 ? Math.hypot(dx5.x - a.x, dx5.y - a.y) / 5 : 40;
+      const hochPx = a && bb ? Math.abs(a.y - bb.y) : 1, vorPx = a && cc ? Math.abs(a.y - cc.y) : 1;
+      faden.takt(dt, {
+        kipp: 0.4 + 0.6 * vorPx / (vorPx + hochPx + 1e-6), s: fadenSichtbar ? laengsAb(fadenRoute, ab0).s : 0, rechts: r, pxm, sichtbar: fadenSichtbar, zeigerDarf: !box.offen && !waehlt && !stand.dialoge.offen,
+        zielBild: zl ? buehne.zumBild([zl[0], zl[1], 0.1]) : null, zielRichtung: [dv[0] * r[0] + dv[1] * r[1], -(dv[0] * vv[0] + dv[1] * vv[1])],
+      });
+    }
+    if (fadenSichtbar && sturm.staerke > 0.25) {
+      // in the storm the veil lies over the picture: the thread glows through it as light (it does not go out in a gust)
+      const sw = Math.min(1, (sturm.staerke - 0.25) * 4), w = innerWidth, h = innerHeight, rand = 14;
+      for (const [i, q] of spurProben(fadenRoute, ab0, { schritt: 3, lang: 90 }).entries()) {
+        const p = buehne.zumBild([...lokal(q.p), 0.15]); if (!p || p.x < rand || p.x > w - rand || p.y < rand || p.y > h - rand) break;
+        lichter.push({ x: p.x, y: p.y, r: 13, a: Math.max(0.7, 1 - i * 0.02) * sw });
+      }
+    }
+    if (spurAn && spurPunkte.length > 1) {
+      const ende = spurPunkte.at(-1);
       // followed: at the end of the trail, or near the court by a short cut (the optional goal is done by either)
       if (!spurHeim && !spurGefolgt && Math.hypot(buehne.z.ab[0] - ende[0], buehne.z.ab[1] - ende[1]) < 22) { spurGefolgt = true; bus.sende('welt', { typ: 'spur_gefolgt' }); }
     }
@@ -954,6 +1045,6 @@ export async function starteGeschichte3({ manifest, assets, ort, buehne }) {
       const mitte = orte.mitte.ort, abstandBoni = Math.hypot(buehne.z.ab[0] - mitte[0], buehne.z.ab[1] - mitte[1]);
       return { daten: welt.daten, sturm: sturm.staerke, stille: zeit < stilleBis, naehe: Math.max(0, Math.min(1, 1 - abstandBoni / 150)), station: station() };
     },
-    get pruefung() { return { regie, welt, q, sturm, puck, orte, sichern, entdeckungen, get familie() { return Object.fromEntries([...familie].map(([id, f]) => [id, buehne.zuPlatz(f.ort)])); }, zimmer, get dialog() { return d; }, get blase() { return blase.hidden ? null : blase.textContent; }, aktion, moeglich, gespraech, get laeuft() { return laeuft; } }; },
+    get pruefung() { return { faden, regie, welt, q, sturm, puck, orte, sichern, entdeckungen, get familie() { return Object.fromEntries([...familie].map(([id, f]) => [id, buehne.zuPlatz(f.ort)])); }, zimmer, get dialog() { return d; }, get blase() { return blase.hidden ? null : blase.textContent; }, aktion, moeglich, gespraech, get laeuft() { return laeuft; } }; },
   };
 }
