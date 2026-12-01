@@ -1,7 +1,7 @@
 // Start menu, approach and title of the Three.js world (part of src/drei/welt3.js; shared state in ./zustand.js).
 // The approach (src/welt/anflug.js, erde3.js), as in the world: from the whole planet down onto the Boni, told in the
 // words of the intro, ending over the court; then the title with „Losfahren“ and „Gleich ein Spiel“. Seen before:
-// straight to the title (the menu or ?anflug=1 shows it again); ?sicht=… or ?ohneanflug opens without it. The story
+// straight to the title (the menu or ?anflug=1 shows it again); ?sicht=…, ?anpfiff or ?ohneanflug open without it. The story
 // starts at its own menu (30.11.), with the grey city from far above behind it (TITELBILD).
 import { starteAnflug } from '../../welt/anflug.js';
 import { ANFLUG_VIDEO, videoFuer, sparsam } from '../../welt/anflugvideo.js';
@@ -43,7 +43,7 @@ export const titelSchritt = (d = 0) => {
  */
 export function anflugVideoVorab({ Q, ASSETS }) {
   const anflugGesehen = (() => { try { return localStorage.getItem('boni.anflug') === 'gesehen'; } catch { return false; } })();
-  const videoGewollt = !Q.has('sicht') && !Q.has('ohneanflug') && Q.get('anflug') !== '0' && (!anflugGesehen || Q.get('anflug') === '1') && Q.get('video') !== '0' && !Q.has('roh');
+  const videoGewollt = !Q.has('sicht') && !Q.has('anpfiff') && !Q.has('ohneanflug') && Q.get('anflug') !== '0' && (!anflugGesehen || Q.get('anflug') === '1') && Q.get('video') !== '0' && !Q.has('roh');
   const videoSparen = sparsam(navigator.connection), art = videoGewollt ? videoFuer({ breite: innerWidth, hoehe: innerHeight, dpr: devicePixelRatio || 1, sparen: videoSparen }) : null;
   const vorab = art ? ladeAnflugVideo(new URL(ANFLUG_VIDEO.dateien[art], ASSETS).href) : null;
   const stand = !videoGewollt ? 'nicht gewollt' : videoSparen ? 'Daten sparen' : art ? `lädt (${art})` : 'keine Fassung';
@@ -70,7 +70,7 @@ export async function starteStart(wz) {
     const v = rad(videoFov(videoSeiten, a)), k = Math.max(0, Math.min(1, (t - ANFLUG_VIDEO.bis) / 3)), m = k * k * (3 - 2 * k);
     return v + (normal - v) * m;
   };
-  const mitFlug = (wz.mitFlug = !Q.has('sicht') && !Q.has('ohneanflug') && Q.get('anflug') !== '0');
+  const mitFlug = (wz.mitFlug = !Q.has('sicht') && !Q.has('anpfiff') && !Q.has('ohneanflug') && Q.get('anflug') !== '0');
   let menueZuerst = false, nachIntro = null, startNeu = null, losWeiter = null, stummGelandet = false;
   let flugSetze = null, titelKreis = null; // (titelKreis: since when the menu's camera goes round, or null)
   wz.vorBild.push(() => {
