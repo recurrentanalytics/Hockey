@@ -504,7 +504,7 @@ export class Match {
     p.shot = { by: s, side: s.sideKey, charge, dist: Math.hypot(goalX - s.pos.x, s.pos.y), art: handgelenk ? 'handgelenk' : 'schlag', rueckhand };
     p.passTo = null;
     s.followT = 0.22;
-    s.releaseT = 0.38; s.releaseKind = 'shot'; s.releaseCharge = charge;
+    s.releaseT = 0.38; s.releaseKind = 'shot'; s.releaseCharge = handgelenk ? 0 : charge; s.releaseRueckhand = rueckhand;
     this.events.push({ type: 'shot', by: s, art: p.shot.art, rueckhand });
   }
 

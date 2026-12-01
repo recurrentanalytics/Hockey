@@ -61,7 +61,9 @@ test('the body leans into a turn, none when going straight, and the strides run 
   const r = neu(5); const a0 = r.anim;
   fahre(r, 1, { move: { x: -1, y: 0 }, bremse: true });
   assert.ok(r.anim < a0, 'backwards: the stride animation runs the other way');
-  assert.match(r.pose().pose, /^(stride|sprint|glide|idle|tired)[A-Z0-7]?/, 'a pose that exists');
+  assert.match(r.pose().pose, /^back[0-7]$/, 'backwards: the backwards strides (Stufe H pictures)');
+  const q = neu(0); fahre(q, 0.8, { move: { x: 0, y: 1 }, bremse: true });
+  assert.match(q.pose().pose, /^side[0-7]$/, 'sideways: the side steps');
 });
 
 test('the stick side: the puck rests on the forehand side, and a shot across to the backhand side is weaker', () => {
@@ -128,4 +130,15 @@ test('in a game the AI holds the gap backwards now and then, and the game still 
   assert.ok(front / n > 0.003, `held now and then (${(100 * front / n).toFixed(2)} % of the time)`);
   assert.ok(rueck > 30, `and skating backwards while held (${rueck} steps)`);
   assert.ok(schuesse > 5, `shots still happen (${schuesse})`);
+});
+
+test('the new pictures exist for every new pose (the strip and its manifest entry)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { bildFuer } = await import('../src/world/pixelfiguren.js');
+  const a = JSON.parse(readFileSync(new URL('../assets/manifest.json', import.meta.url), 'utf8')).assets.find((x) => x.id === 'character.hockey.feld');
+  for (const pose of ['back0', 'back7', 'side3', 'cross2', 'slapA', 'slapB', 'slapHit', 'slapOut', 'backhandIn', 'backhand', 'deke0', 'deke3']) {
+    const f = bildFuer(a.posen, pose);
+    assert.ok(f >= 24 && f < a.frames, `${pose} → frame ${f} of the new pictures`);
+    assert.ok(a.bilder[f].hand, `${pose}: the hand is measured (the stick is drawn from it)`);
+  }
 });

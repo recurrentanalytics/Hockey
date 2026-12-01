@@ -446,14 +446,26 @@ export class Skater {
     if (this.celebrateT > 0) return { pose: Math.floor(t * 5) % 2 ? 'cheerB' : 'cheerA', mood: 'happy', hop: true };
     if (this.stance === 'draw') return { pose: 'draw', mood };
     if (this.stance === 'ready') return { pose: 'ready', mood };
-    if (this.charging) return { pose: 'windup', mood: this.charge > 0.55 ? 'effort' : mood };
+    // winding up: past a tap it is the slap shot's high backswing (Stufe H pictures), else the short wind-up
+    if (this.charging) return { pose: this.charge > 0.25 ? (this.charge > 0.6 ? 'slapB' : 'slapA') : 'windup', mood: this.charge > 0.55 ? 'effort' : mood };
     if (this.releaseT > 0) {
+      const u = 1 - this.releaseT / 0.38; // (0 at the release … 1 at the end of the follow-through)
+      if (this.releaseKind === 'shot' && this.releaseRueckhand) return { pose: u < 0.25 ? 'backhandIn' : 'backhand', mood };
+      if (this.releaseKind === 'shot' && this.releaseCharge > 0.3) return { pose: u < 0.3 ? 'slapHit' : 'slapOut', mood: 'effort' };
       if (this.releaseKind === 'shot') return { pose: 'release', mood: this.releaseCharge > 0.5 ? 'effort' : mood };
       return { pose: 'passOut', mood };
     }
+    if (this.dekeT > 0) return { pose: `deke${Math.min(3, Math.floor((1 - this.dekeT / 0.35) * 4))}`, mood };
     if (this.pokeT > 0) return { pose: 'lunge', mood: 'effort' };
     if (sad && this.speed < 3) return { pose: 'sad', mood: 'sad' };
     if (this.brakeT > 0) return { pose: 'stop', mood };
+    // the body held (Stufe H): backwards or sideways strides, by the way it goes against the way it faces
+    if (this.front && this.pushing) {
+      const vor = (this.vel.x * Math.cos(this.dir) + this.vel.y * Math.sin(this.dir)) / (this.speed || 1);
+      const i = ((Math.floor(this.anim * 2) % 8) + 8) % 8;
+      if (vor < -0.5) return { pose: `back${i}`, mood };
+      if (vor < 0.5) return { pose: `side${i}`, mood };
+    }
     if (this.crossT > 0) return { pose: `cross${((Math.floor(this.anim * 2) % 4) + 4) % 4}`, mood };
     if (this.pushing) return { pose: `${this.sprinting ? 'sprint' : 'stride'}${((Math.floor(this.anim * 2) % 8) + 8) % 8}`, mood, hop: happy };
     // Blink now and then while gliding or standing.

@@ -1,6 +1,6 @@
 {
  "pixelboden": {
-  "hash": "e6f8260a672f0c19",
+  "hash": "a27e9564e923520f",
   "datei": "pixelboden.png",
   "meta": {
    "west": 9.742728928229539,
@@ -118,15 +118,15 @@
   }
  },
  "baeume": {
-  "hash": "2ccea86b983bf552",
+  "hash": "14feff34054db21a",
   "datei": "baeume.json"
  },
  "kleinteile": {
-  "hash": "7f20a4c956b83dde",
+  "hash": "5e7f73d0b42fd7b2",
   "datei": "kleinteile.json"
  },
  "gehwege": {
-  "hash": "79e35fa12b70b7c6",
+  "hash": "5c0f503c8228b2c0",
   "datei": "gehwege.json"
  },
  "autos": {

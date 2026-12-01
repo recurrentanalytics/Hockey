@@ -74,3 +74,5 @@ Seit Stufe H (docs/hockey/PLAN.md) fährt die Figur rückwärts und seitlich mit
 | `taeuschen` | `4973fce5-8aa9-4897-ad75-556df1b6912f` | 12 | `lunge` bei der Täuschung |
 
 Vergleichsbogen lokal: `art/candidates/2026-12-01-hockey-koerper/bogen.png`, Rohbögen in `roh/`.
+
+**Eingebaut (2026-12-01):** `seitlich` war zu schwach (die Beine kaum auseinander) und ist neu bestellt mit tiefer, breiter Grätsche: `88a7146c-4404-47b5-9ec7-9c23ebadb25e` (26 Credits). Die alten Rohbögen lagen nur lokal; sie sind über ihre Asset-IDs (`QUELLE` im Werkzeug) neu geladen, und das Werkzeug baut aus ihnen das bisherige Bild pixelgleich nach. `feld.png` hat jetzt 54 Bilder: die 24 bisherigen unverändert, dazu `back` (rückwärts, 8), `side` (seitlich, 8), `cross` (übersetzen, 4, statt Laufbildern), `slapA`/`slapB`/`slapHit`/`slapOut` (Schlagschuss), `backhandIn`/`backhand` (Rückhand), `deke` (täuschen, 4). Welche Pose wann: `pose()` in `src/world/skater.js`. Der Torwart bleibt, wie er war.

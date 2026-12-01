@@ -32,9 +32,18 @@ export const FELD = {
     ['steh', 0], ['steh', 3], ['gebeugt', 1], ['gebeugt', 3], ['gebeugt', 6], ['stopp', 3],
     ['schuss2', 3], ['schuss2', 6], ['schuss2', 7], ['ausfall', 3],
     ['sturz', 2], ['sturz', 5], ['sturz', 7], ['jubel', 3], ['jubel', 4], ['traurig', 5],
+    // Stufe H (2026-12-01): the body skates backwards and sideways, crosses over, shoots slap shots and backhands, dekes
+    ['rueckwaerts', 0], ['rueckwaerts', 1], ['rueckwaerts', 2], ['rueckwaerts', 3], ['rueckwaerts', 4], ['rueckwaerts', 5], ['rueckwaerts', 6], ['rueckwaerts', 7],
+    ['seitlich', 0], ['seitlich', 1], ['seitlich', 2], ['seitlich', 3], ['seitlich', 4], ['seitlich', 5], ['seitlich', 6], ['seitlich', 7],
+    ['uebersetzen', 2], ['uebersetzen', 3], ['uebersetzen', 4], ['uebersetzen', 5],
+    ['schlagschuss', 2], ['schlagschuss', 3], ['schlagschuss', 5], ['schlagschuss', 7],
+    ['rueckhand', 3], ['rueckhand', 6],
+    ['taeuschen', 3], ['taeuschen', 4], ['taeuschen', 5], ['taeuschen', 6],
   ],
   posen: {
-    stride: [0, 1, 2, 3, 4, 5, 6, 7], sprint: [0, 1, 2, 3, 4, 5, 6, 7], cross: [1, 3, 5, 7],
+    stride: [0, 1, 2, 3, 4, 5, 6, 7], sprint: [0, 1, 2, 3, 4, 5, 6, 7], cross: [40, 41, 42, 43],
+    back: [24, 25, 26, 27, 28, 29, 30, 31], side: [32, 33, 34, 35, 36, 37, 38, 39],
+    slapA: 44, slapB: 45, slapHit: 46, slapOut: 47, backhandIn: 48, backhand: 49, deke: [50, 51, 52, 53],
     glide: 8, idleA: 8, idleB: 9, ready: 9, draw: 10, rise: 10, tiredA: 11, tiredB: 12, stop: 13,
     windup: 14, passOut: 15, release: 16, lunge: 17, stumble: 18, sprawl: 19, kneel: 20,
     cheerA: 21, cheerB: 22, sad: 23,
@@ -236,7 +245,8 @@ export function baue(ordner, F) {
 /** Where the sheets came from (SpriteCook asset ids), for the manifest's "source". */
 const QUELLE = {
   feld: { asset_id: '7e62f7ea-d52d-43ae-ad81-35aae1033c81', model: 'pixel-engine-v1.5', still_model: 'gemini-nano-banana-2.1', prompt: 'docs/art/prompts/hockey.md', vorlage: '94403fa4-3412-479a-a5c2-6c92171fa2de',
-    boegen: { lauf: 'ef37f24a-37dc-457d-9414-3aa7486a566a', steh: '9a6029ec-afbb-4971-b40e-30342c4d9879', gebeugt: '5e2f1e2a-831c-4461-b477-b6f8ef0ab777', stopp: 'd9115996-5805-4aa3-9a07-a70fa1712383', schuss2: '0524169d-544d-48c7-abf1-c8f83cdea92d', ausfall: '0c43c0a2-29f6-49b5-8056-81f985836235', sturz: '769035c4-7947-4b26-850d-83e808994ac6', jubel: '598b8b10-c4b2-472f-933b-609a9d71266b', traurig: '12b524bd-8ce2-486f-8eee-2d69bb45da37' } },
+    boegen: { lauf: 'ef37f24a-37dc-457d-9414-3aa7486a566a', steh: '9a6029ec-afbb-4971-b40e-30342c4d9879', gebeugt: '5e2f1e2a-831c-4461-b477-b6f8ef0ab777', stopp: 'd9115996-5805-4aa3-9a07-a70fa1712383', schuss2: '0524169d-544d-48c7-abf1-c8f83cdea92d', ausfall: '0c43c0a2-29f6-49b5-8056-81f985836235', sturz: '769035c4-7947-4b26-850d-83e808994ac6', jubel: '598b8b10-c4b2-472f-933b-609a9d71266b', traurig: '12b524bd-8ce2-486f-8eee-2d69bb45da37',
+      rueckwaerts: 'bb8af643-2ca5-4dff-83df-917861babd12', seitlich: '88a7146c-4404-47b5-9ec7-9c23ebadb25e', uebersetzen: '9f6088e3-02fc-4bf0-8ee8-c94e6fb92b05', schlagschuss: '9b6e99ee-2e30-4847-a290-150a028db2f3', rueckhand: '24738638-6b0c-4f52-8493-ea31994f2c6f', taeuschen: '4973fce5-8aa9-4897-ad75-556df1b6912f' } },
   torwart: { asset_id: 'a537ddc9-1888-49e3-b16d-24c480c55692', model: 'pixel-engine-v1.5', still_model: 'gemini-nano-banana-2.1', prompt: 'docs/art/prompts/hockey.md', vorlage: '7e62f7ea-d52d-43ae-ad81-35aae1033c81',
     boegen: { 'tw-steh': '8a23b26c-c35d-4d1b-b844-692424f2e178', 'tw-seit': '996a10f2-bf85-42cb-bafe-ea4a2337fd0a', 'tw-butterfly': 'e7e002e5-080a-45f5-bb7b-ad7e3772e64a', 'tw-fang': '72856010-cd74-48a2-8457-1114cd938dd4', 'tw-stock': '11cd9b20-4009-4c11-b9fb-3ab51cbc1643', 'tw-decken': '5bd70309-744f-4363-8d1b-35e0e69153d5' } },
 };
