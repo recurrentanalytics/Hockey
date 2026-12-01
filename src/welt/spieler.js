@@ -5,7 +5,7 @@ import { tafelmass } from './bild.js';
 import { loese, davor, aufDemPlatz } from './hindernisse.js';
 import { PULT } from './steuerpult.js';
 import { skate } from '../game/skaten.js';
-import { SKATE_BONI } from '../config.js';
+import { BONI_SKATE } from '../game/skatewerte.js'; // (not config.js: loaded this early it would fix the game to the hall)
 import { SURF } from '../game/surface.js';
 const PULT_LANGSAM = PULT.langsamstes, PULT_DREHEN = PULT.drehen;
 
@@ -133,7 +133,7 @@ export function vorausZiel(r, blick = [0, 1]) {
  * Stufe C), with the real court's values and the world's own top speed (TEMPO, R or Shift: × SCHULTER.sprint). So every
  * trip through the city is skating practice: momentum, wide turns at speed, the hockey stop (stick back, or `bremse`).
  */
-export const WELT_SKATE = { ...SKATE_BONI, maxSpeed: TEMPO };
+export const WELT_SKATE = { ...BONI_SKATE, maxSpeed: TEMPO };
 
 /** One step of movement: towards the keys' direction or the tapped target, skating; then out of the trunks and walls. */
 export function schritt(z, dt, baeume, welt = null) {

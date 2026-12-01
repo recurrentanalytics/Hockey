@@ -154,3 +154,6 @@ Tests: `tests/hockey-puck.test.mjs`.
 **Noch offen aus G:**
 - Abbrechen der Herausforderung wird nicht gespeichert (`nachmittag.js` und die Pause; Teilsystem welt).
 - Eine Markierung für den besten Passempfänger.
+
+## Befund: Spiel in der Cesium-Welt auf Hallenmaßen (Stufe C bis G, behoben 01.12.)
+Der Browsertest `welt.spec.mjs` (Spiel startet in der Welt) war seit Stufe C rot: Das Match in `welt-cesium.html` lief auf dem 60-m-Feld der Halle statt auf dem 22,8-m-Platz. Ursache: `src/welt/spieler.js` holte die Skatewerte aus `src/config.js`. So wurde `config.js` geladen, bevor die Welt `BONI_3D` setzt, und legte Feld, Tor und Werte auf die Halle fest. Die Werte stehen jetzt in `src/game/skatewerte.js`, ohne Importe; `config.js` wählt daraus. `tests/config-reihenfolge.test.mjs` prüft den Importgraphen der Welt ohne Browser. Die 3D-Welt `welt.html` war nicht betroffen, sie setzt `BONI_3D` inline vor allen Modulen. Die Zahlen in `verlauf.json` bleiben gültig, die Messwerkzeuge setzen `BONI_3D` selbst.

@@ -3,6 +3,7 @@
 // (far boards → near boards), z is height.
 
 import BONI from '../locations/boni/ort.js';
+import { ARENA_SKATE, BONI_SKATE } from './game/skatewerte.js';
 
 export const VIEW = {
   baseHeight: 216,   // internal pixel height of the UI layer
@@ -49,31 +50,8 @@ export const RINK = BONI_3D ? BONI_RINK : ARENA_RINK;
 
 export const GOAL = BONI_3D ? { width: F.tor.breite, height: F.tor.hoehe, depth: F.tor.tiefe } : { width: 1.83, height: 1.22, depth: 1.0 };
 
-// Skating feel. grip: how fast sideways drift dies when steering (no "soap"); brakeDrag: how fast
-// a skater stops without input. On the small real court everything runs ~25 % slower so the
-// game stays wild but readable.
-const ARENA_SKATE = {
-  radius: 0.4,
-  accel: 15,
-  maxSpeed: 7.5,
-  sprintSpeed: 9.5,
-  glideDrag: 0.5,
-  brakeDrag: 3.2,
-  grip: 4.5,
-  boardBounce: 0.25,
-  // the edges (src/game/skaten.js, docs/hockey/PLAN.md, Stufe B): above kanteAb m/s (fully from kanteAb + kanteBreite)
-  // the way turns at most kurveLangsam … kurveSchnell rad/s (at rest … at top speed: slow is tight, fast is wide),
-  // a turn costs kurvenVerlust of the speed per radian; crossovers push uebersetzen m/s² in a held turn; the hockey
-  // stop brakes stopp m/s² (stick against the way or the brake button) down to stoppBis m/s
-  kanteAb: 1.5, kanteBreite: 2, kurveLangsam: 4.2, kurveSchnell: 1.7, kurvenVerlust: 0.05, uebersetzen: 2.5, stopp: 22, stoppBis: 0.8,
-};
-// the old rolling-out (glideDrag 0.5, brakeDrag 3.2) was the only brake; with a real stop the wheels roll on longer
-ARENA_SKATE.glideDrag = 0.4; ARENA_SKATE.brakeDrag = 1.2;
-const BONI_SKATE = { ...ARENA_SKATE, accel: 13, maxSpeed: 5.7, sprintSpeed: 7.2, glideDrag: 0.6, brakeDrag: 1.6, grip: 7.5, boardBounce: 0.2,
-  kanteAb: 1.2, kanteBreite: 1.8, kurveLangsam: 4.8, kurveSchnell: 2.4, stopp: 20, uebersetzen: 2 };
+// Skating feel: the values live in src/game/skatewerte.js (the world loads them before BONI_3D is set).
 export const SKATE = BONI_3D ? BONI_SKATE : ARENA_SKATE;
-/** The real court's skating values, whatever page loaded (the figure in the world skates with them: src/welt/spieler.js). */
-export const SKATE_BONI = BONI_SKATE;
 
 // tippBis: a shot let go within this many seconds is a quick wrist shot at `handgelenk` of the full power (Stufe D);
 // lupfAb: the pass held this long is a lob, rising at lupfHoch m/s
