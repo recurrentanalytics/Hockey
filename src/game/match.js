@@ -546,10 +546,11 @@ export class Match {
       // (the extra loss over the distance from drag and rolling resistance, as surface.js scales them)
       const extra = (SURF.ballDrag - 1) * p.phys.drag * dist + (SURF.ballFriction - 1) * p.phys.friction * dist / speed;
       if (extra > 0) speed = Math.min(PASS.max * 1.35, speed + extra);
+      // a backhand pass across the body is softer (Stufe H): known before aiming, so the lead fits its speed
+      if (rueckhandWinkel(s, Math.atan2(best.pos.y - s.pos.y, best.pos.x - s.pos.x), 0.3)) speed *= RUECKHAND.pass;
       const t = dist / speed;
       ang = Math.atan2(best.pos.y + best.vel.y * t - s.pos.y, best.pos.x + best.vel.x * t - s.pos.x);
     }
-    if (rueckhandWinkel(s, ang, 0.3)) speed *= RUECKHAND.pass; // (a backhand pass across the body: softer)
     this.release(s);
     p.vel.x = Math.cos(ang) * speed + s.vel.x * 0.2;
     p.vel.y = Math.sin(ang) * speed + s.vel.y * 0.2;

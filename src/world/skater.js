@@ -180,7 +180,7 @@ export class Skater {
     // the lean: as far as the sideways pull of the turn (speed × how fast the way turns) against gravity, eased
     {
       const sp = this.speed, kurs = Math.atan2(this.vel.y, this.vel.x);
-      const ziel = sp > 1 && this.kurs != null && !this.front && this.downT <= 0 ? Math.max(-LAGE_MAX, Math.min(LAGE_MAX, Math.atan((sp * winkel(kurs - this.kurs)) / dt / 9.81))) : 0;
+      const ziel = sp > 1 && dt > 0 && this.kurs != null && !this.front && this.downT <= 0 ? Math.max(-LAGE_MAX, Math.min(LAGE_MAX, Math.atan((sp * winkel(kurs - this.kurs)) / dt / 9.81))) : 0;
       this.lage += (ziel - this.lage) * Math.min(1, dt / LAGE_ZEIT);
       this.kurs = sp > 0.3 ? kurs : null;
     }
@@ -502,7 +502,13 @@ export class Skater {
       } else {
         // the lean into a turn (Stufe H): the figure sheared about the skates, its head towards the inside of the turn
         // (on screen only the sideways part shows; half the real angle, so it reads without tipping over)
-        const sp = this.speed, kipp = sp > 0.5 ? (-(this.vel.y / sp) * Math.sin(this.lage ?? 0) * 0.5) : 0;
+        // (the inside of the turn as the screen shows it: through the projection, so it also holds on the 3D court)
+        let kipp = 0;
+        const sp = this.speed;
+        if (sp > 0.5 && Math.abs(this.lage ?? 0) > 0.03) {
+          const q = project(this.pos.x - this.vel.y / sp, this.pos.y + this.vel.x / sp), qx = q.x - p.x, qy = q.y - p.y;
+          kipp = (qx / (Math.hypot(qx, qy) || 1)) * Math.sin(this.lage) * 0.5;
+        }
         if (Math.abs(kipp) > 0.02) { ctx.save(); ctx.transform(1, 0, -kipp, 1, kipp * Y, 0); }
         const behind = this.stickPoint().y < this.pos.y - 0.05;
         if (behind) this.drawStick(ctx, X, Y, fr);
