@@ -13,6 +13,7 @@ import { SettingsScene } from './settingsScene.js';
 import { RinkScene, vorbacken } from './rink.js';
 import { TournamentScene } from './tournamentScene.js';
 import { FIXED } from '../world/projection.js';
+import { UebungenScene } from './uebung.js';
 
 /** The opponent row: steps through the teams and skips the own one. */
 function opponent() {
@@ -96,6 +97,7 @@ export class MoreMenuScene extends MenuScene {
         ...(FIXED ? [] : [choice('SPIELORT', 'venue')]), // the real Boni court has no other venue
         { label: 'TURNIER', value: () => '>', onSelect: () => app.push(new TournamentScene(app)) },
         { label: 'TRAINING', value: () => '>', onSelect: () => app.push(new RinkScene(app, { title: 'TRAINING', mode: 'practice', humans: [{ controller: 'any', side: 'home' }] })) },
+        { label: 'ÜBUNGEN', value: () => '>', onSelect: () => app.push(new UebungenScene(app)) }, // (drills with stars and best times: src/scenes/uebung.js)
         { label: 'EINSTELLUNGEN', value: () => '>', onSelect: () => app.push(new SettingsScene(app)) },
         { label: 'ZURÜCK', onSelect: () => app.pop() },
       ],

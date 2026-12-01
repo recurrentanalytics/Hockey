@@ -804,6 +804,7 @@ export class Match {
         }
         const beaten = this.goalies.find((g) => g.sideKey !== scorer);
         if (beaten && counts) beaten.ga = (beaten.ga ?? 0) + 1;
+        p.torY = p.pos.y; p.torHoehe = p.z; // (where it went in: the drills ask for a corner, src/game/uebung.js)
         if (p.chain) p.chain.length = 0;
         if (p.carrier) { p.carrier.hasPuck = false; p.carrier = null; }
         p.shot = null;

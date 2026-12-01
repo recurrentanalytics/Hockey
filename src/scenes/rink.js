@@ -28,6 +28,7 @@ const LOOKAHEAD = 0.3;
 const N = FIXED ? 3 : 4;
 const MODES = {
   practice: { home: { team: 'blazers', skaters: 2 }, away: { team: 'waves', skaters: 0 }, ai: [] },
+  uebung:   { home: { team: 'blazers', skaters: 1 }, away: { team: 'waves', skaters: 0 }, ai: [] }, // (the drills: src/scenes/uebung.js)
   // on the small real Boni court (23 × 17 m) it is 3 on 3 plus goalies, like the kids play there
   ai:       { home: { team: 'blazers', skaters: N, lines: 2 }, away: { team: 'waves', skaters: N, lines: 2 }, ai: ['home', 'away'] },
   versus:   { home: { team: 'blazers', skaters: N, lines: 2 }, away: { team: 'waves', skaters: N, lines: 2 }, ai: ['home', 'away'] },
@@ -38,9 +39,9 @@ const WHISTLE = { 'DEAD PUCK': 'BALL BLOCKIERT - BULLY', GEHALTEN: 'TORWART HÄL
 
 /** The match a scene plays: rules, teams in kits that do not clash, the line-up. Also for baking its figures ahead (vorbacken). */
 function baueMatch({ mode = 'practice', humans, teams = null, regeln = null, schwierigkeit = null }) {
-  const rules = mode === 'practice' ? null : { ...resolveRules(settings.ruleset, settings.periodLength), ...(regeln ?? {}) };
+  const rules = mode === 'practice' || mode === 'uebung' ? null : { ...resolveRules(settings.ruleset, settings.periodLength), ...(regeln ?? {}) };
   let homeKey = teams?.home ?? settings.homeTeam;
-  let awayKey = teams?.away ?? (mode === 'practice' ? otherTeam(settings.homeTeam) : settings.awayTeam);
+  let awayKey = teams?.away ?? (mode === 'practice' || mode === 'uebung' ? otherTeam(settings.homeTeam) : settings.awayTeam);
   // Kit clash (same colours): the away side wears its cream away kit.
   if (isBoarTeam(homeKey) && isBoarTeam(awayKey) && TEAMS[`${awayKey}_away`]) awayKey = `${awayKey}_away`;
   // Kits that look alike (green against green): whoever has an away kit wears it, the guests first.
@@ -103,7 +104,7 @@ export class RinkScene {
     const teamsInGame = [this.match.sides.home.team, this.match.sides.away.team];
     app.world.configure({ venue: settings.venue, logo: teamsInGame.some((t) => BOAR_TEAMS.has(t)) ? 'boar' : 'puck' });
     this.snapCameras();
-    if (mode !== 'practice') setTimeout(() => app.audio.say('start', { force: true }), 900);
+    if (mode !== 'practice' && mode !== 'uebung') setTimeout(() => app.audio.say('start', { force: true }), 900);
   }
 
   get usesTouch() {
