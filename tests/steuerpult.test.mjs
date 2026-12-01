@@ -151,9 +151,12 @@ test('gamepad: the shoulder buttons sprint, bring the camera back, show an overv
   const pad = standard(sw, [0, 0, 0, 0], [4]), g = [], w = []; hoere((s, f) => g.push(f.l), { pads: () => [pad], naechstes: (f) => w.push(f) });
   w.shift()(); w.shift()(); assert.deepEqual(g, [true, false]);
   // R: faster by the factor, in the same direction
-  // (the figure skates with momentum since Stufe C of docs/hockey/PLAN.md: its top speed, reached after a few seconds)
-  const gehe = (sprint) => { const z = { ab: [0, 0], tasten: [0, 1], ziel: null, rechts: true, faehrt: false, phase: 0, sprint }; for (let i = 0; i < 240; i++) schritt(z, 1 / 60, []); return z.tempo; };
-  assert.ok(Math.abs(gehe(false) - TEMPO) < 0.05); assert.ok(Math.abs(gehe(true) - TEMPO * SCHULTER.sprint) < 0.08); assert.ok(SCHULTER.sprint > 1.2 && SCHULTER.sprint <= 2);
+  // walking (the world's way to move): the speed at once
+  const gehe = (sprint) => { const z = { ab: [0, 0], tasten: [0, 1], ziel: null, rechts: true, faehrt: false, phase: 0, sprint }; schritt(z, 1, []); return z.ab[1]; };
+  assert.ok(Math.abs(gehe(false) - TEMPO) < 1e-9); assert.ok(Math.abs(gehe(true) - TEMPO * SCHULTER.sprint) < 1e-9); assert.ok(SCHULTER.sprint > 1.2 && SCHULTER.sprint <= 2);
+  // on inline skates (a later feature, z.skates): the top speed, reached after a few seconds
+  const rolle = (sprint) => { const z = { ab: [0, 0], tasten: [0, 1], ziel: null, rechts: true, faehrt: false, phase: 0, sprint, skates: true }; for (let i = 0; i < 240; i++) schritt(z, 1 / 60, []); return z.tempo; };
+  assert.ok(Math.abs(rolle(false) - TEMPO) < 0.05); assert.ok(Math.abs(rolle(true) - TEMPO * SCHULTER.sprint) < 0.08);
   // L: the bearing along the last drive is the one whose "into the picture" is that drive
   for (const v of [[0, 1], [1, 0], [-0.6, 0.8], [0, -1]]) { const { vor } = blickBei(kursEntlang(v)); assert.ok(Math.abs(vor[0] - v[0]) < 1e-9 && Math.abs(vor[1] - v[1]) < 1e-9, `behind a drive along ${v}`); }
   // ZL: high enough to see the quarter, and never lower than the distance chosen

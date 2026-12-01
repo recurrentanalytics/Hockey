@@ -76,7 +76,7 @@ export function starteKamera(wz) {
   const SKATE_KAM = { naeher: 0.1, tief: 0.25, weiter: 7, rollen: rad(3), nicken: 1.8 };
   function skateGefuehl() {
     const jetzt = performance.now(), dt = Math.min(0.1, Math.max(0, (jetzt - (sg.zeit || jetzt)) / 1000)); sg.zeit = jetzt;
-    if (ruhig) return sg;
+    if (ruhig || !wz.z.skates) return sg; // (only on inline skates, a later feature: walking keeps the camera as it was)
     const z = wz.z, v = z.vel ?? [0, 0], tempo = z.tempo ?? 0, r = Math.min(1.6, tempo / 5.5);
     const weg = tempo > 1 ? Math.atan2(v[1], v[0]) : null;
     let drehung = 0;
