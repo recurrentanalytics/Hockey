@@ -27,7 +27,7 @@ export function lookAusAdresse(suche = globalThis.location?.search ?? '') {
 /** Die Geschichte läuft (dieselbe Regel wie `wz.mitGeschichte` in welt3.js): `?geschichte=0` oder Prüfansichten
  * (`?sicht`, `?akt` ohne `?geschichte`) sind die freie Welt. */
 export function mitGeschichte(q) {
-  if (q.has('blatt')) return true; // (die Blattkameras, welt3/blatt.js: der Fluch wie in der Geschichte, ohne sie)
+  if (q.has('blatt') || q.has('messung')) return true; // (die Blattkameras, welt3/blatt.js: der Fluch wie in der Geschichte, ohne sie)
   return q.has('geschichte') ? q.get('geschichte') !== '0' : !q.has('sicht') && !q.has('akt');
 }
 

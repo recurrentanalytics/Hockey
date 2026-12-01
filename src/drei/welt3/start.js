@@ -43,7 +43,7 @@ export const titelSchritt = (d = 0) => {
  */
 export function anflugVideoVorab({ Q, ASSETS }) {
   const anflugGesehen = (() => { try { return localStorage.getItem('boni.anflug') === 'gesehen'; } catch { return false; } })();
-  const videoGewollt = !Q.has('sicht') && !Q.has('blatt') && !Q.has('anpfiff') && !Q.has('ohneanflug') && Q.get('anflug') !== '0' && (!anflugGesehen || Q.get('anflug') === '1') && Q.get('video') !== '0' && !Q.has('roh');
+  const videoGewollt = !Q.has('sicht') && !Q.has('blatt') && !Q.has('messung') && !Q.has('anpfiff') && !Q.has('ohneanflug') && Q.get('anflug') !== '0' && (!anflugGesehen || Q.get('anflug') === '1') && Q.get('video') !== '0' && !Q.has('roh');
   const videoSparen = sparsam(navigator.connection), art = videoGewollt ? videoFuer({ breite: innerWidth, hoehe: innerHeight, dpr: devicePixelRatio || 1, sparen: videoSparen }) : null;
   const vorab = art ? ladeAnflugVideo(new URL(ANFLUG_VIDEO.dateien[art], ASSETS).href) : null;
   const stand = !videoGewollt ? 'nicht gewollt' : videoSparen ? 'Daten sparen' : art ? `lädt (${art})` : 'keine Fassung';
@@ -70,7 +70,7 @@ export async function starteStart(wz) {
     const v = rad(videoFov(videoSeiten, a)), k = Math.max(0, Math.min(1, (t - ANFLUG_VIDEO.bis) / 3)), m = k * k * (3 - 2 * k);
     return v + (normal - v) * m;
   };
-  const mitFlug = (wz.mitFlug = !Q.has('sicht') && !Q.has('blatt') && !Q.has('anpfiff') && !Q.has('ohneanflug') && Q.get('anflug') !== '0');
+  const mitFlug = (wz.mitFlug = !Q.has('sicht') && !Q.has('blatt') && !Q.has('messung') && !Q.has('anpfiff') && !Q.has('ohneanflug') && Q.get('anflug') !== '0');
   let menueZuerst = false, nachIntro = null, startNeu = null, losWeiter = null, stummGelandet = false;
   let flugSetze = null, titelKreis = null; // (titelKreis: since when the menu's camera goes round, or null)
   wz.vorBild.push(() => {

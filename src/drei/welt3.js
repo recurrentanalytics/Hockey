@@ -664,8 +664,8 @@ async function main() {
   const geschichteGruppe = (wz.geschichteGruppe = new THREE.Group()); welt.add(geschichteGruppe); // (the story's things: geschichte3.js)
   // the story is the game (since Stand 151): it runs at the bare address, in the grey world of act 0. ?geschichte=0 opens
   // the free world without it (the colourful quarter, the afternoon, the festival); so do the test views (?sicht=…)
-  const mitGeschichte = (wz.mitGeschichte = Q.has('blatt') ? false : Q.has('geschichte') ? Q.get('geschichte') !== '0' : !Q.has('sicht') && !Q.has('akt') && !Q.has('anpfiff'));
-  const akt = (wz.akt = Q.has('blatt') ? 0 : Q.has('akt') ? Number(Q.get('akt')) : mitGeschichte ? 0 : null); // (the story's acts; ?akt=0 shows the grey start without the story)
+  const mitGeschichte = (wz.mitGeschichte = Q.has('blatt') || Q.has('messung') ? false : Q.has('geschichte') ? Q.get('geschichte') !== '0' : !Q.has('sicht') && !Q.has('akt') && !Q.has('anpfiff'));
+  const akt = (wz.akt = Q.has('blatt') || Q.has('messung') ? 0 : Q.has('akt') ? Number(Q.get('akt')) : mitGeschichte ? 0 : null); // (the story's acts; ?akt=0 shows the grey start without the story)
   // in act 0 only these stay in the world: the white model, the figure, the ball, the earth of the approach
   const bleibt = (c) => c === wz.stadt?.gruppe || c === figur.mesh || c === wz.ball?.gruppe || c === wz.erde?.gruppe || c === geschichteGruppe;
   if (mitStadt) {
@@ -762,6 +762,7 @@ async function main() {
     window.welt3.geschichte = wz.geschichte;
   }
   if (Q.has('blatt')) await import('./welt3/blatt.js').then((m) => m.starteBlatt(wz, { figurWechseln, haeuser, rahmen: frame })); // (the sheet's cameras for the comparison with Godot: welt3/blatt.js)
+  else if (Q.has('messung')) await import('./welt3/messablauf.js').then((m) => m.starteMessung(wz, { figurWechseln, haeuser, rahmen: frame })); // (the fair measuring run, browser against Godot: welt3/messablauf.js)
   startMenue.menueWorte(); // the start menu's words: „Weiterspielen“ once a family is chosen, else „Neues Spiel“
   document.body.classList.remove('laedt'); // the world stands: its controls may show
   melde('bereit'); rahmen.frisch(); wz.bedienung.markiere();
