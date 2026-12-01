@@ -757,8 +757,9 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     lichtWelt.copy(l).transformDirection(welt.matrixWorld);
     sonnenKam.position.copy(mitteWelt).addScaledVector(lichtWelt, s * 1.4); sonnenKam.lookAt(mitteWelt); sonnenKam.updateMatrixWorld();
     u.u_sonnenMat.value.multiplyMatrices(bias, sonnenKam.projectionMatrix).multiply(sonnenKam.matrixWorldInverse);
-    const vorher = renderer.getRenderTarget(), sichtbar = grund.visible;
-    grund.visible = false;
+    const vorher = renderer.getRenderTarget(), sichtbar = grund.visible, fernSichtbar = fernGruppe.visible;
+    // (the far city is out of this map anyway, and its materials read the very texture drawn into here: a feedback loop)
+    grund.visible = false; fernGruppe.visible = false;
     const funkenSichtbar = gruppe.children.filter((m) => m.isPoints).map((m) => ((m.visible = false), m));
     for (const m of gruppe.children) if (m !== grund && !m.isPoints && !m.isGroup) m.material = tiefeVon(m);
     for (const m of viertelGruppe.children) m.material = tiefeVon(m);
@@ -768,7 +769,7 @@ export async function starteStadt3({ THREE, welt, assets, licht, viertel, utm0, 
     for (const m of gruppe.children) if (m !== grund && !m.isPoints && !m.isGroup) m.material = m.userData.mat;
     for (const m of viertelGruppe.children) m.material = m.userData.mat;
     for (const m of funkenSichtbar) m.visible = true;
-    grund.visible = sichtbar; u.u_schattenAn.value = 1; schattenZahl++;
+    grund.visible = sichtbar; fernGruppe.visible = fernSichtbar; u.u_schattenAn.value = 1; schattenZahl++;
   }
   // ---- the open sky (ambient occlusion), worked out once: the buildings' heights seen from above into a picture,
   // then for every spot of it how far the sky is hidden in 12 directions out to ~45 m. One look-up per pixel after that
