@@ -40,15 +40,15 @@ Ausführlich in Worten: `docs/hockey/MESSUNGEN.md`; Hintergrund: `BESTANDSAUFNAH
 
 ## Was die Zahlen erzählen (Kern für die Seite)
 
-| | vorher | B | D |
-|---|---|---|---|
-| Kurve bei 7 m/s (Halle): Radius | 0,89 m | 3,61 m | 3,61 m |
-| Kurve bei 7 m/s (Halle): Tempoverlust | 72 % | 3 % | 3 % |
-| Stopp aus Höchsttempo (Halle) | 1,55 m (nur Stick zurück) | 1,22 m (Hockey-Stopp) | 1,22 m |
-| Ausrollen (Halle) | 2,19 m | 5,94 m | 5,94 m |
-| Tore je Spiel, Halle | 4,58 | 5,92 | 5,92 |
-| Tore je Spiel, Boni | 2,25 | 2,75 | 3,17 |
-| Paraden auf dem Boni-Platz | 98,8 % | 96,8 % | 96,3 % |
+| | vorher | B | D | G |
+|---|---|---|---|---|
+| Kurve bei 7 m/s (Halle): Radius | 0,89 m | 3,61 m | 3,61 m | 3,61 m |
+| Kurve bei 7 m/s (Halle): Tempoverlust | 72 % | 3 % | 3 % | 3 % |
+| Stopp aus Höchsttempo (Halle) | 1,55 m (nur Stick zurück) | 1,22 m (Hockey-Stopp) | 1,22 m | 1,22 m |
+| Ausrollen (Halle) | 2,19 m | 5,94 m | 5,94 m | 5,94 m |
+| Tore je Spiel, Halle | 4,58 | 5,92 | 5,92 | 7,72 |
+| Tore je Spiel, Boni | 2,25 | 2,75 | 3,17 | 3,92 |
+| Paraden auf dem Boni-Platz | 98,8 % | 96,8 % | 96,3 % | 93,9 % |
 
 Jeder Wert stammt aus der Messung in `verlauf.json`.
 
@@ -56,7 +56,7 @@ Jeder Wert stammt aus der Messung in `verlauf.json`.
 - Vorher drehte die Figur auf der Stelle und verlor dabei fast alles Tempo. Das ist eine Spielfigur, keine Skaterin.
 - Jetzt fährt sie schnell weite Bögen, langsam enge, und bremst aktiv.
 - Die Halle hat das angestrebte Tempo von etwa 6 Toren je Spiel.
-- Der Boni-Platz ist gegen die KI fast torlos. Das ist die nächste Baustelle (Stufe G: Schusswahl der KI).
+- Der Boni-Platz war gegen die KI fast torlos. Seit Stufe G (Schusswahl und Zielen der KI im Maß des kleinen Tores) fallen dort fast doppelt so viele Tore wie vorher; die Halle liegt wieder beim ursprünglichen Ziel von etwa 7,5.
 
 ## Vorschläge für die Seite
 

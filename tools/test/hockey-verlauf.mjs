@@ -28,6 +28,7 @@ export const STUFEN = [
   { stufe: 'C', ref: '40a595f', titel: 'Die Welt skatet', notiz: 'Die Figur in der Welt fährt mit demselben Modell; Tempo-Kamera. Am Spiel nichts geändert.' },
   { stufe: 'D', ref: '6accdc8', titel: 'Puck und Schuss', notiz: 'Handgelenk- und Schlagschuss, Lupfpass, Täuschung, Puckverlust in harten Wenden nach Stufe, Zielhilfe nach Stufe, Torwart im Maß des Tores. Die neuen Möglichkeiten gelten für Menschen; die KI-Balance misst sie kaum.' },
   { stufe: 'E', ref: 'a6388e5', titel: 'Übungen und Skill-Challenges', notiz: 'Sechs Übungen mit Sternen und Bestzeiten (MEHR → ÜBUNGEN). Am Fahren und Schießen nichts geändert; die Zahlen bleiben wie D.' },
+  { stufe: 'G', ref: '8c852d4', titel: 'KI über Entscheidungen', notiz: 'Die KI schießt nah Handgelenkschüsse und zielt im Maß des Tores, die Stufe entscheidet über die Schussauswahl; der eigene Torwart bleibt mindestens normal; Herausforderung richtig gerechnet.' },
 ];
 
 const git = (...a) => execFileSync('git', a, { cwd: REPO, encoding: 'utf8' }).trim();
