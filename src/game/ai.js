@@ -352,7 +352,8 @@ export class AI {
     if (!drohung) s.ai.dekeGegen = null;
     else if (s.ai.dekeGegen !== drohung) {
       s.ai.dekeGegen = drohung;
-      if ((s.dekeCd ?? 0) <= 0 && zufall() < lv.kniff * 0.35) m.deke(s);
+      // (?.: right after an update a browser may still hold the match.js from before deke(); then no deke, no crash)
+      if ((s.dekeCd ?? 0) <= 0 && zufall() < lv.kniff * 0.35) m.deke?.(s);
     }
 
     s.ai.slowT = s.speed < 1.2 ? (s.ai.slowT ?? 0) + dt : 0;
