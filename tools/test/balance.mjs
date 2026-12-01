@@ -4,7 +4,10 @@
 //
 //   node tools/test/balance.mjs [--games 36] [--periods 5] [--seed 1000] [--ruleset all|worldskate|usars|ishd]
 //                               [--level all|easy|normal|hard] [--skaters 4] [--lines 1] [--home blazers] [--away waves]
-//                               [--root <dir holding src/>] [--json]
+//                               [--root <dir holding src/>] [--json] [--boni]
+//
+// --boni measures on the real Boni court (25.2 × 18 m, its own skating and shot values; 3 on 3 in 2 lines unless
+// --skaters/--lines say otherwise), as the game is played in welt.html.
 //
 // --root points at another checkout's src/ (e.g. an old commit unpacked with `git archive`), so the same
 // numbers can be compared across the history. Games use the same seeds as tests/simulation.test.mjs.
@@ -12,7 +15,9 @@ import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, all) => (v.startsWith('--') ? [...a, [v.slice(2), all[i + 1]?.startsWith('--') || all[i + 1] === undefined ? true : all[i + 1]]] : a), []));
-const GAMES = Number(args.games ?? 36), PERIODS = Number(args.periods ?? 5), SEED = Number(args.seed ?? 1000), SKATERS = Number(args.skaters ?? 4), LINES = Number(args.lines ?? 1); // the real game plays 2 lines
+const BONI = !!args.boni;
+if (BONI) globalThis.BONI_3D = {}; // (src/config.js reads only that it is set: the court's size and values)
+const GAMES = Number(args.games ?? 36), PERIODS = Number(args.periods ?? 5), SEED = Number(args.seed ?? 1000), SKATERS = Number(args.skaters ?? (BONI ? 3 : 4)), LINES = Number(args.lines ?? (BONI ? 2 : 1)); // the real game plays 2 lines
 const HOME = args.home ?? 'blazers', AWAY = args.away ?? 'waves';
 const ALL_RULES = ['worldskate', 'usars', 'ishd'], ALL_LEVELS = ['easy', 'normal', 'hard'];
 const RULES = args.ruleset && args.ruleset !== 'all' ? [args.ruleset] : ALL_RULES;

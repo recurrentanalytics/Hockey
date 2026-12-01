@@ -2,7 +2,7 @@
 // Snapshots are written straight onto the live objects while the match is frozen, and the
 // live state is put back afterwards.
 
-const SKATER = ['anim', 'pushing', 'sprinting', 'hasPuck', 'charging', 'charge', 'pokeT', 'followT', 'releaseT',
+const SKATER = ['anim', 'pushing', 'sprinting', 'hasPuck', 'charging', 'charge', 'pokeT', 'followT', 'releaseT', 'dekeT', 'dekeSeite',
   'releaseKind', 'releaseCharge', 'brakeT', 'crossT', 'downT', 'downMax', 'celebrateT', 'happyT', 'sadT',
   'stance', 'dribble', 'dir', 'facing', 't', 'fatigue', 'stamina'];
 const GOALIE = ['holdT', 'saveT', 'saveKind', 'diving', 'diveKind', 't'];

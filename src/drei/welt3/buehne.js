@@ -36,7 +36,7 @@ export function baueBuehne(wz, { figurWechseln }) {
     THREE, z: wz.z, zusatz: wz.zusatz, gruppe: wz.geschichteGruppe, puck: wz.ball, pixelBoden: wz.pixelBoden, fenster: wz.fenster, bereit: wz.vomTitel, ohneFlug: !wz.mitFlug,
     achsenWinkel: Math.atan2(A[1], A[0]), // (court axis a in local metres: things along the court turn with it)
     zuLokal, zuPlatz: ([x, y]) => [x * A[0] + y * A[1], x * B[0] + y * B[1]],
-    setzeFigur(ab) { wz.z.ab = [...ab]; wz.z.ziel = null; },
+    setzeFigur(ab) { wz.z.ab = [...ab]; wz.z.ziel = null; wz.z.vel = [0, 0]; wz.z.tempo = 0; }, // (set down: standing, the skating momentum gone)
     frei: (ab, von) => loese(ab, von ?? ab, wz.hindernisse), // (out of walls and fences, towards `von`)
     figurWechseln, figurZeigen(ja) { wz.figurDa = ja; }, figurHoehe: () => wz.fh,
     /** Another figure, drawn `mass` times its pictures' height (a child as tall as its age: geschichte3.js, figuren.js). */

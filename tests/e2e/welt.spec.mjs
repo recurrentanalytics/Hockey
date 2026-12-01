@@ -185,7 +185,7 @@ test('the player drives: keys move the figure, the match button shows on the cou
   await page.keyboard.down('ArrowUp');
   await wait(() => page.evaluate((s) => Math.hypot(window.welt.spieler.zustand.ab[0] - s[0], window.welt.spieler.zustand.ab[1] - s[1]), start), 'the figure moved').toBeGreaterThan(0.5);
   await page.keyboard.up('ArrowUp');
-  await page.evaluate(() => { window.welt.spieler.zustand.ab = [0, 0]; });
+  await page.evaluate(() => { const z = window.welt.spieler.zustand; z.ab = [0, 0]; z.vel = [0, 0]; }); // (set down standing: the figure skates with momentum)
   await expect(page.locator('#spielstart')).toBeVisible();
 });
 

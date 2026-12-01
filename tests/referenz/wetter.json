@@ -13,8 +13,8 @@
    "ballDrift": 0,
    "ballSprung": 0.169,
    "anfahrenS": 0.467,
-   "bremswegM": 1.106,
-   "wendenS": 0.217,
+   "bremswegM": 3.186,
+   "wendenS": 0.417,
    "stuerzeVon200": 0
   },
   "regen": {
@@ -22,20 +22,20 @@
    "ballZeit": 4.417,
    "ballDrift": 0,
    "ballSprung": 0.038,
-   "anfahrenS": 0.533,
-   "bremswegM": 2.139,
-   "wendenS": 0.2,
-   "stuerzeVon200": 13
+   "anfahrenS": 0.517,
+   "bremswegM": 5.941,
+   "wendenS": 0.9,
+   "stuerzeVon200": 31
   },
   "schnee": {
    "ballWeg": 5.32,
    "ballZeit": 2.517,
    "ballDrift": 0,
    "ballSprung": 0.017,
-   "anfahrenS": 0.9,
-   "bremswegM": 0.958,
-   "wendenS": 0.733,
-   "stuerzeVon200": 11
+   "anfahrenS": 0.783,
+   "bremswegM": 2.708,
+   "wendenS": 0.667,
+   "stuerzeVon200": 16
   },
   "glaette": {
    "ballWeg": 11.291,
@@ -43,18 +43,18 @@
    "ballDrift": 0,
    "ballSprung": 0.263,
    "anfahrenS": 0.45,
-   "bremswegM": 1.93,
-   "wendenS": 0.167,
-   "stuerzeVon200": 17
+   "bremswegM": 5.482,
+   "wendenS": 0.767,
+   "stuerzeVon200": 31
   },
   "hitze": {
    "ballWeg": 13.79,
    "ballZeit": 6.85,
    "ballDrift": 0,
    "ballSprung": 0.121,
-   "anfahrenS": 0.467,
-   "bremswegM": 1.064,
-   "wendenS": 0.183,
+   "anfahrenS": 0.45,
+   "bremswegM": 2.986,
+   "wendenS": 0.417,
    "stuerzeVon200": 0
   },
   "wind": {
@@ -63,8 +63,8 @@
    "ballDrift": 3.039,
    "ballSprung": 0.169,
    "anfahrenS": 0.467,
-   "bremswegM": 1.106,
-   "wendenS": 0.217,
+   "bremswegM": 3.186,
+   "wendenS": 0.417,
    "stuerzeVon200": 0
   }
  }

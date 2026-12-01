@@ -6,6 +6,7 @@ import { goalieFigures, shadowSprite, GK_W, GK_AX, GK_AY } from '../world/sprite
 import { pixelTorwart, kelle, MASS } from '../world/pixelfiguren.js';
 import { PAL } from '../engine/palette.js';
 import { pixelLine } from '../engine/draw.js';
+import { zufall } from '../engine/rng.js';
 
 // react: seconds before moving on a shot · err: how far off the read can be (m)
 export const SKILL = {
@@ -15,6 +16,7 @@ export const SKILL = {
   hard:   { react: 0.16, speed: 4.5, dive: 3.7, err: 0.17 },
 };
 const HW = GOAL.width / 2;
+const TOR_MASS = Math.min(1, GOAL.width / 1.83);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class Goalie {
@@ -49,8 +51,10 @@ export class Goalie {
 
   /** Blocking radius by puck height. */
   blockRadius(z = 0) {
-    const r = this.diving ? 0.45 : 0.38;
-    if (z < 0.3) return r + 0.1;   // butterfly: pads seal the bottom of the net
+    // sized to the net: the hall's 1.83 m goal is the measure; the Boni court's street-hockey goal (1.37 m) has a
+    // goalie in proportion, or it is nearly shut (measured: 98.8 % saves, docs/hockey/MESSUNGEN.md)
+    const r = (this.diving ? 0.45 : 0.38) * TOR_MASS;
+    if (z < 0.3) return r + 0.1 * TOR_MASS;   // butterfly: pads seal the bottom of the net
     return z > 0.8 ? r * 0.8 : r;   // top corners are the way in
   }
 
@@ -80,7 +84,7 @@ export class Goalie {
         // Goalies square up to shooters in close, so they react sooner to short-range shots.
         const near = Math.max(0.7, Math.min(1, 0.55 + (puck.shot?.dist ?? 10) * 0.06));
         if (this.reactT >= (this.skill.react + quick) * near) {
-          if (this.guess == null) this.guess = (Math.random() * 2 - 1) * this.skill.err * (1 + SURF.slip);
+          if (this.guess == null) this.guess = (zufall() * 2 - 1) * this.skill.err * (1 + SURF.slip);
           tx = this.pos.x;
           ty = clamp(yHit + this.guess, -HW - 0.15, HW + 0.15);
           speed = this.skill.dive * halt;

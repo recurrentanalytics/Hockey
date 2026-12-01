@@ -63,13 +63,22 @@ function axisValue(v) {
   return v < DEADZONE ? 0 : Math.min(1, (v - DEADZONE) / (1 - DEADZONE));
 }
 
-function bindingValue(c, binding) {
+function bindingValue(c, binding, roh = false) {
   if (binding.startsWith('b:')) return c.buttons[+binding.slice(2)] ?? 0;
   if (binding.startsWith('h:')) return hatValue(c.axes, binding);
   const m = /^a:(\d+)([+-])$/.exec(binding);
   if (!m) return 0;
   const v = achsenwert(c.axes, c.rest, +m[1]); // not from an axis that rests far from the middle (a trigger, a hat)
-  return axisValue(m[2] === '+' ? v : -v);
+  const w = m[2] === '+' ? v : -v;
+  return roh ? Math.min(1, Math.max(0, w)) : axisValue(w);
+}
+
+/** The stick as one vector with a round dead zone (a square one per axis pulls diagonals towards the axes). */
+function moveRund(valRoh) {
+  const x = valRoh('right') - valRoh('left'), y = valRoh('down') - valRoh('up'), len = Math.hypot(x, y);
+  if (len < DEADZONE) return { x: 0, y: 0 };
+  const k = Math.min(1, (len - DEADZONE) / (1 - DEADZONE)) / len;
+  return { x: x * k, y: y * k };
 }
 
 /**
@@ -325,7 +334,7 @@ export class InputManager {
       const val = (a) => Math.max(0, ...(prof[a] || []).map((b) => bindingValue(c, b)));
       const down = {};
       for (const a of ACTION_IDS) down[a] = val(a) > 0.5;
-      let move = moveFrom(val);
+      let move = moveRund((a) => Math.max(0, ...(prof[a] || []).map((b) => bindingValue(c, b, true))));
       const pad = padDirection(c);
       if (Math.hypot(move.x, move.y) < 0.2 && (pad.x || pad.y)) move = pad;
       if (!c.wach) { c.apply({}, { x: 0, y: 0 }); continue; }

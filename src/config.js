@@ -61,11 +61,23 @@ const ARENA_SKATE = {
   brakeDrag: 3.2,
   grip: 4.5,
   boardBounce: 0.25,
+  // the edges (src/game/skaten.js, docs/hockey/PLAN.md, Stufe B): above kanteAb m/s (fully from kanteAb + kanteBreite)
+  // the way turns at most kurveLangsam … kurveSchnell rad/s (at rest … at top speed: slow is tight, fast is wide),
+  // a turn costs kurvenVerlust of the speed per radian; crossovers push uebersetzen m/s² in a held turn; the hockey
+  // stop brakes stopp m/s² (stick against the way or the brake button) down to stoppBis m/s
+  kanteAb: 1.5, kanteBreite: 2, kurveLangsam: 4.2, kurveSchnell: 1.7, kurvenVerlust: 0.05, uebersetzen: 2.5, stopp: 22, stoppBis: 0.8,
 };
-const BONI_SKATE = { ...ARENA_SKATE, accel: 13, maxSpeed: 5.7, sprintSpeed: 7.2, glideDrag: 0.7, brakeDrag: 4.4, grip: 7.5, boardBounce: 0.2 };
+// the old rolling-out (glideDrag 0.5, brakeDrag 3.2) was the only brake; with a real stop the wheels roll on longer
+ARENA_SKATE.glideDrag = 0.4; ARENA_SKATE.brakeDrag = 1.2;
+const BONI_SKATE = { ...ARENA_SKATE, accel: 13, maxSpeed: 5.7, sprintSpeed: 7.2, glideDrag: 0.6, brakeDrag: 1.6, grip: 7.5, boardBounce: 0.2,
+  kanteAb: 1.2, kanteBreite: 1.8, kurveLangsam: 4.8, kurveSchnell: 2.4, stopp: 20, uebersetzen: 2 };
 export const SKATE = BONI_3D ? BONI_SKATE : ARENA_SKATE;
+/** The real court's skating values, whatever page loaded (the figure in the world skates with them: src/welt/spieler.js). */
+export const SKATE_BONI = BONI_SKATE;
 
-const ARENA_SHOT = { minSpeed: 13, maxSpeed: 32, chargeTime: 0.9, minLift: 1.5, maxLift: 3.8 };
+// tippBis: a shot let go within this many seconds is a quick wrist shot at `handgelenk` of the full power (Stufe D);
+// lupfAb: the pass held this long is a lob, rising at lupfHoch m/s
+const ARENA_SHOT = { minSpeed: 13, maxSpeed: 32, chargeTime: 0.9, minLift: 1.5, maxLift: 3.8, tippBis: 0.18, handgelenk: 0.5, lupfAb: 0.25, lupfHoch: 3.2 };
 // shots are a little slower on the small real court
 export const SHOT = BONI_3D ? { ...ARENA_SHOT, minSpeed: ARENA_SHOT.minSpeed * 0.82, maxSpeed: ARENA_SHOT.maxSpeed * 0.8 } : ARENA_SHOT;
 

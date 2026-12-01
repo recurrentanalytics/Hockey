@@ -17,7 +17,7 @@ async function weiter(page, bis = null, max = 30) {
   }
 }
 test.use({ reducedMotion: 'reduce' }); // (the lines stand at once: one press, one line)
-const setze = (page, ab) => page.evaluate((x) => { welt3.z.ab = x; welt3.z.ziel = null; }, ab);
+const setze = (page, ab) => page.evaluate((x) => { welt3.z.ab = x; welt3.z.ziel = null; welt3.z.vel = [0, 0]; }, ab);
 
 /** The opening's house: the picker shows, left and right turn the pages, Enter takes the one shown (the first: nearest the data's home). */
 async function hausNehmen(page) {

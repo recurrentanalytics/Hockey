@@ -51,3 +51,25 @@ test('obstacles: a building between the camera and the player is found, one behi
   assert.ok(davor([mitte, haus.box[3] + 3], welt).has(haus.id), 'player right behind the building, camera in front');
   assert.ok(!davor([mitte, haus.box[1] - 3], welt).has(haus.id), 'player in front of the building');
 });
+
+test('obstacles: with momentum (the figure skates, docs/hockey/PLAN.md Stufe C) long frames do not carry it through the fence', () => {
+  for (const dt of [1 / 60, 0.05, 0.1]) {
+    const z = { ab: [0, 0], tasten: [0, 1], ziel: null, rechts: true, faehrt: false, phase: 0 };
+    for (let t = 0; t < 4; t += dt) schritt(z, dt, [], welt);
+    z.tasten = [-1, 0.3];                                     // along the fence at speed, a little into it
+    for (let t = 0; t < 2; t += dt) schritt(z, dt, [], welt);
+    assert.ok(z.ab[1] < 9 - KOERPER + 0.4, `dt ${dt}: through the fence, b = ${z.ab[1]}`);
+  }
+});
+
+test('a tapped target: the figure stops on it, and gives it up when a fence stands in the way', () => {
+  const z = { ab: [0, 0], tasten: [0, 0], ziel: [3, 4], rechts: true, faehrt: false, phase: 0 };
+  for (let i = 0; i < 240 && z.ziel; i++) schritt(z, 1 / 60, [], welt);
+  assert.equal(z.ziel, null, 'reached');
+  for (let i = 0; i < 30; i++) schritt(z, 1 / 60, [], welt); // (the stop on it runs out)
+  assert.ok(Math.hypot(z.ab[0] - 3, z.ab[1] - 4) < 0.6, `stopped near it: ${z.ab}`);
+  assert.ok((z.tempo ?? 0) < 0.1, 'standing, not rolling on');
+  const w = { ab: [0, 0], tasten: [0, 0], ziel: [0, 14], rechts: true, faehrt: false, phase: 0 }; // behind the court's long-side fence
+  for (let i = 0; i < 300 && w.ziel; i++) schritt(w, 1 / 60, [], welt);
+  assert.equal(w.ziel, null, 'gave up against the fence'); assert.ok(w.ab[1] < 9, 'did not get through');
+});

@@ -4,6 +4,9 @@ import { ausweichen, KAMERA } from './baeume.js';
 import { tafelmass } from './bild.js';
 import { loese, davor, aufDemPlatz } from './hindernisse.js';
 import { PULT } from './steuerpult.js';
+import { skate } from '../game/skaten.js';
+import { SKATE_BONI } from '../config.js';
+import { SURF } from '../game/surface.js';
 const PULT_LANGSAM = PULT.langsamstes, PULT_DREHEN = PULT.drehen;
 
 export const TEMPO = 5.5; // metres per second
@@ -125,23 +128,55 @@ export function vorausZiel(r, blick = [0, 1]) {
   return { versatz: [blick[0] * l - blick[1] * q, blick[1] * l + blick[0] * q], weiter: 1 + VORAUS.weiter * Math.max(0, -laengs) };
 }
 
-/** One step of movement: towards the keys' direction or the tapped target, then out of the trunks. */
+/**
+ * How the figure skates through the world: the same skating as on the court (src/game/skaten.js, docs/hockey/PLAN.md,
+ * Stufe C), with the real court's values and the world's own top speed (TEMPO, R or Shift: × SCHULTER.sprint). So every
+ * trip through the city is skating practice: momentum, wide turns at speed, the hockey stop (stick back, or `bremse`).
+ */
+export const WELT_SKATE = { ...SKATE_BONI, maxSpeed: TEMPO };
+
+/** One step of movement: towards the keys' direction or the tapped target, skating; then out of the trunks and walls. */
 export function schritt(z, dt, baeume, welt = null) {
   let [ra, rb] = z.tasten;
+  z.vel ??= [0, 0];
+  let bremse = !!z.bremse || (!!z.haelt && !ra && !rb); // (z.haelt: stopping on a tapped target goes on until it stands)
+  if (ra || rb) z.haelt = false;
+  const spd = Math.hypot(z.vel[0], z.vel[1]);
   if (!ra && !rb && z.ziel) {
     const da = z.ziel[0] - z.ab[0], db = z.ziel[1] - z.ab[1], d = Math.hypot(da, db);
     if (d < 0.25) z.ziel = null; else { ra = da / d; rb = db / d; }
+    // a tapped target: stop on it (the stopping way at this speed, with a little room)
+    const stopp = WELT_SKATE.stopp * SURF.brake * Math.min(1, SURF.grip) ** 0.5; // (as the stop bites on this surface: src/game/skaten.js)
+    if (z.ziel && d < Math.max(0.3, (spd * spd) / (2 * stopp) + 0.2)) { bremse = true; ra = 0; rb = 0; z.haelt = true; }
   } else if (ra || rb) { z.ziel = null; const l = Math.hypot(ra, rb); ra /= l; rb /= l; }
-  z.faehrt = !!(ra || rb);
-  if (z.faehrt) {
-    const vor = z.ab;
-    const gas = (z.ziel ? 1 : z.gas ?? 1) * (z.sprint ? SCHULTER.sprint : 1); // a stick pushed a little drives slowly (a tap on the ground always drives at full speed); R or Shift sprints
-    z.ab = ausweichen([z.ab[0] + ra * TEMPO * gas * dt, z.ab[1] + rb * TEMPO * gas * dt], baeume);
-    if (welt) z.ab = loese(z.ab, vor, welt); // walls, fences, buildings
-    if (Math.abs(ra) > 0.05) z.rechts = ra > 0;
-    z.phase += dt * 9 * (0.5 + 0.5 * gas);
-    if (z.ziel && Math.hypot(z.ab[0] - vor[0], z.ab[1] - vor[1]) < TEMPO * dt * 0.15) z.ziel = null; // stuck on a trunk: stop pushing
+  const stick = ra || rb ? Math.min(1, z.ziel ? 1 : z.gas ?? 1) : 0; // (a stick pushed a little: slower; a tap on the ground: full)
+  const max = TEMPO * (z.sprint ? SCHULTER.sprint : 1) * Math.max(0.2, z.ziel ? 1 : z.gas ?? 1);
+  const s = { vel: { x: z.vel[0], y: z.vel[1] }, antrittT: z.antrittT, stoppT: 0 };
+  z.lauf = skate(s, { move: { x: ra * stick, y: rb * stick }, bremse, max }, dt, { ...WELT_SKATE, maxSpeed: max }, SURF);
+  z.antrittT = s.antrittT;
+  const vor = z.ab;
+  // in short pieces (at most 0.2 m each): with momentum a long frame (a hitch, a slow phone) would carry the figure
+  // through a fence that the walls test per step
+  const teile = Math.max(1, Math.ceil((Math.hypot(s.vel.x, s.vel.y) * dt) / 0.2));
+  let neu = z.ab;
+  for (let i = 0; i < teile; i++) {
+    const davor = neu;
+    neu = ausweichen([neu[0] + (s.vel.x * dt) / teile, neu[1] + (s.vel.y * dt) / teile], baeume);
+    if (welt) neu = loese(neu, davor, welt); // walls, fences, buildings
   }
+  z.ab = neu;
+  // what the walls and trunks left of the move is the speed now (sliding along a wall keeps its part along it)
+  z.vel = dt > 0 ? [(neu[0] - vor[0]) / dt, (neu[1] - vor[1]) / dt] : [s.vel.x, s.vel.y];
+  const v = Math.hypot(z.vel[0], z.vel[1]);
+  if (v > Math.hypot(s.vel.x, s.vel.y) + 1e-6) { const k = Math.hypot(s.vel.x, s.vel.y) / v; z.vel = [z.vel[0] * k, z.vel[1] * k]; } // (a push out of a trunk is no speed)
+  z.tempo = Math.min(v, Math.hypot(s.vel.x, s.vel.y));
+  if (z.haelt && z.tempo < 0.1) z.haelt = false;
+  z.faehrt = z.tempo > 0.3;
+  if (Math.abs(z.vel[0]) > 0.3) z.rechts = z.vel[0] > 0;
+  else if (Math.abs(ra) > 0.05) z.rechts = ra > 0;
+  if (z.faehrt) z.phase += dt * 9 * Math.min(1.6, 0.4 + z.tempo / TEMPO * 0.6);
+  // a tapped target: reached (stopped on it), or given up when the figure has pushed against a wall or trunk for half a second
+  if (z.ziel && z.tempo < 0.1) { z.steckt = (z.steckt ?? 0) + dt; if (!(ra || rb) || z.steckt > 0.5) { z.ziel = null; z.steckt = 0; } } else z.steckt = 0;
   return z;
 }
 
